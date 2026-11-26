@@ -188,39 +188,15 @@ function graffito(x, rnd, gx, gy, w, h) {
   }
 }
 
-/* ── primo piano: sagome vicinissime alla camera, scure e sfocate ── */
-function primoPiano(rnd) {
-  const pezzi = [];
-  const scuro = ['#0a1a12', '#0d2318', '#12301f'];
-  // cespi di banano: 4-5 foglie larghe con la costola, i bordi strappati
-  for (let k = 0; k < 3; k++) {
-    const [c, x] = tela(120, 132);
-    const piede = [60, 132];
-    for (let f = 0; f < 5; f++) {
-      const ang = -2.6 + f * 0.55 + (rnd() - 0.5) * 0.25, lung = 66 + rnd() * 36, larg = 13 + rnd() * 6;
-      const curva = (rnd() - 0.5) * 0.6;
-      for (let s = 0; s < lung; s++) {
-        const u = s / lung, a = ang + curva * u;
-        const cx = piede[0] + Math.cos(a) * s, cy = piede[1] - 36 + Math.sin(a) * s * 0.9 - (1 - u) * 18;
-        const meta = Math.sin(Math.min(1, u * 1.3) * Math.PI) * larg * (0.8 + 0.2 * Math.sin(s * 0.9));   // bordo strappato
-        for (let w = -meta; w <= meta; w++) {
-          if (((s * 13 + Math.round(w) * 7) % 23 === 0) && Math.abs(w) > meta * 0.4) continue;    // strappi
-          x.fillStyle = Math.abs(w) < 1 ? scuro[2] : w > 0 ? scuro[1] : scuro[0];
-          x.fillRect(Math.round(cx - Math.sin(a) * w), Math.round(cy + Math.cos(a) * w), 1, 1);
-        }
-      }
-    }
-    x.fillStyle = scuro[0]; x.fillRect(56, 90, 7, 42);
-    pezzi.push({ tela: sfoca(c, 1, 4), y: 24 });
-  }
-  // palo della luce con tre cavi che escono dall'inquadratura
-  {
-    const [c, x] = tela(144, A + 24);
-    x.fillStyle = '#07090d'; x.fillRect(66, 0, 7, A + 24); x.fillRect(48, 18, 43, 4);
-    for (const dy of [0, 6, 12]) for (let i = 0; i < 144; i++) x.fillRect(i, Math.round(19 + dy + Math.pow((i - 70) / 70, 2) * -8 + 8), 1, 1);
-    pezzi.push({ tela: sfoca(c, 1, 3), y: -A * 0.45 });
-  }
-  return pezzi;
+/* ── primo piano: le piante dipinte (strumenti/foglie.py) vicinissime alla camera, quindi scure e sfocate ──
+   banano e palma salgono dal basso, guayacán e bouganville pendono dall'alto */
+const FOGLIE = await Promise.all(['banano', 'palma', 'guayacan', 'buganvilla'].map((n) => carica(new URL(`../dati/foglie-${n}.png`, import.meta.url).href)));
+function primoPiano() {
+  return FOGLIE.map((img, k) => {
+    const c = sfoca(penombra(daImmagine(img), 0.32, [10, 26, 30], 0.3), 1, 4);     // scuro, un filo di verde-blu, sfocato
+    const dalBasso = k < 2;
+    return { tela: c, y: dalBasso ? A - Math.round(img.height * 0.42) : -Math.round(img.height * 0.5) };   // incorniciano, non coprono
+  });
 }
 
 export function creaSfondo(seme = 11) {
@@ -255,7 +231,7 @@ export function creaSfondo(seme = 11) {
   }
   s.citta = citta(rnd);
   s.strada = strada(rnd);
-  s.primoPiano = primoPiano(rnd);
+  s.primoPiano = primoPiano();
   return s;
 }
 
@@ -306,12 +282,12 @@ export function disegnaSfondo(ctx, s, cam, meteo, t) {
 
 /* davanti a tutto: pochi pezzi scuri e sfocati che passano più veloci della camera */
 export function disegnaPrimoPiano(ctx, s, cam) {
-  const f = 1.45, passo = 420;
+  const f = 1.45, passo = 560;
   const inizio = Math.floor((cam.x * f) / passo) - 1;
   for (let k = inizio; k < inizio + 3; k++) {
     const pezzo = s.primoPiano[((k % s.primoPiano.length) + s.primoPiano.length) % s.primoPiano.length];
     const x = Math.round(k * passo + ((k * 7919) % 150) - cam.x * f);
-    const y = Math.round(A - pezzo.tela.height * 0.55 + pezzo.y - (cam.y - (cam.rif || 0)) * 0.12);   // spuntano solo dal bordo basso
+    const y = Math.round(pezzo.y - (cam.y - (cam.rif || 0)) * 0.12);   // dal bordo basso o da quello alto, mai in mezzo
     ctx.drawImage(pezzo.tela, x, y);
   }
 }
