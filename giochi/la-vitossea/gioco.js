@@ -230,10 +230,12 @@ if (GGB) { GGB.pronto.then(aggiornaFantasmi); GGB.suCambio(aggiornaFantasmi); }
 const arrivi = mondo.oggetti.filter((o) => o.tipo === 'arrivo');
 const loquitos = mondo.oggetti.filter((o) => o.tipo === 'loquito').map((o) => { const r = STANZE[stanzaDi(STANZE, o.x, o.y - 4)]; return creaLoquito(o.x, o.y, r ? { x0: r.x0, x1: r.x1 } : null); });
 // gli uccelli da evitare: ognuno nella sua stanza. Dalla mappa (u, p, o) o dalla lista del livello, coi loro parametri
-// (tile del mondo; ax/ay/vel per la paloma, r/vel per il gallinazo, raggio per il perico)
+// (tile del mondo; ax/ay/vel per la paloma, r/vel per il gallinazo, raggio del giro per il perico)
 const nuovoUccello = (tipo, x, y, extra = {}) => {
   const r = STANZE[stanzaDi(STANZE, x, y)];
-  return Object.assign(creaUccello(tipo, x, y, r ? { x0: r.x0, x1: r.x1, y0: r.y0, y1: r.y1 } : null), extra);
+  const u = Object.assign(creaUccello(tipo, x, y, r ? { x0: r.x0, x1: r.x1, y0: r.y0, y1: r.y1 } : null), extra);
+  if (tipo === 'perico' && extra.raggio) u.giro = Math.min(36, extra.raggio);     // il perico gira in tondo: il raggio del giro
+  return u;
 };
 const uccelli = [
   ...mondo.oggetti.filter((o) => ['gallinazo', 'paloma', 'perico'].includes(o.tipo)).map((o) => nuovoUccello(o.tipo, o.x, o.y - 4)),
@@ -715,11 +717,6 @@ function disegna() {
     const sp = SPRITE_UCCELLI[u.tipo];
     for (const s of u.scia) { ctx.globalAlpha = s.vita / 0.12 * 0.35; const img = sp.volo[s.f]; ctx.drawImage(img, Math.round(s.x - img.width / 2 - v.x), Math.round(s.y - img.height / 2 - v.y)); }
     ctx.globalAlpha = 1;
-    // il perico che sta per scattare: la linea tratteggiata di dove andrà
-    if (u.tipo === 'perico' && u.carica > 0 && u.a) {
-      const n = 8; ctx.fillStyle = 'rgba(255,255,255,0.7)';
-      for (let i = 1; i < n; i += 2) ctx.fillRect(Math.round(u.x + (u.a.x - u.x) * i / n - v.x), Math.round(u.y + (u.a.y - u.y) * i / n - v.y), 1, 1);
-    }
   }
   // uccelli: in volo la sagoma a M che batte le ali, la paloma posata di profilo
   for (const u of uccelli) {

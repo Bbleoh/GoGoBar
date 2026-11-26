@@ -6,8 +6,8 @@
      paloma     vola a otto, veloce e largo; se Vito le passa sotto si ferma un attimo lampeggiando (mira)
                 e poi si butta giù a beccarlo; ogni tanto si posa;
                 un'arepa per terra lì vicino: ci va e la mangia (distratta)
-     perico     a scatti rapidissimi, quasi sempre verso Vito (ma legato al suo posto): prima di ogni scatto
-                trema un attimo e si vede la linea di dove andrà; pause corte
+     perico     gira in tondo attorno al suo posto, sempre uguale (chi in un verso chi nell'altro): non insegue,
+                è un ostacolo a ritmo: si guarda il giro e si passa quando è dall'altra parte
    Toccarli toglie 1 di vita. Il flash li spaventa: volano via in alto e tornano dopo un po'.
    Nessuno attacca appena Vito entra nella sua stanza: prima deve esserci da 2 secondi.
    Una paloma posata, se Vito ci arriva addosso, vola via e basta.
@@ -19,12 +19,11 @@ const caso = () => Math.random();
 const ease = (k) => k * k * (3 - 2 * k);
 const stringi = (v, a, b) => Math.max(a, Math.min(b, v));
 
-/* un uccello: oltre al corpo si tengono in vista il segno a terra dove scenderà e la linea dello scatto del perico */
+/* un uccello: oltre al corpo si tiene in vista il segno a terra dove scenderà */
 class Uccello extends Entita {
   sagome() {
     const s = [{ x0: this.x - 10, x1: this.x + 10, y0: this.y - 8, y1: this.y + 8 }];
     if (this.bersaglio && (this.stato === 'avvisa' || this.stato === 'mira' || this.stato === 'picchia')) s.push({ x0: this.bersaglio.x - 10, x1: this.bersaglio.x + 10, y0: this.bersaglio.terra - 6, y1: this.bersaglio.terra + 4 });
-    if (this.tipo === 'perico' && this.carica > 0 && this.a) s.push({ x0: Math.min(this.x, this.a.x), x1: Math.max(this.x, this.a.x), y0: Math.min(this.y, this.a.y), y1: Math.max(this.y, this.a.y) });
     return s;
   }
 }
@@ -33,12 +32,14 @@ export function creaUccello(tipo, x, y, limiti = null) {
               limiti, da: null, a: null, ctrl: null, durata: 0, meta: null, pausa: 0 });
   if (tipo === 'paloma') { u.ax = 44 + caso() * 16; u.ay = 16 + caso() * 10; u.vel = 1.9 + caso() * 0.6; }
   if (tipo === 'gallinazo') { u.r = 40 + caso() * 10; u.vel = 1.2; u.st = 3.2; }
+  if (tipo === 'perico') { u.giro = 26; u.verso = caso() < 0.5 ? 1 : -1; }   // il raggio del giro (il livello può darlo: raggio)
   u.dentroT = 0;                                                     // da quanto Vito è nella stanza di questo uccello
   return u;
 }
 const GRAZIA = 2;                                                    // secondi dopo l'ingresso di Vito prima di attaccare
 const RITMO = 3.2;                                                   // un gallinazo scende ogni 3,2 s
 const AVVISO = 0.6;
+const OMEGA_PERICO = Math.PI * 2 / 2.4;                              // un giro ogni 2,4 s
 
 /* le scatole per toccare Vito (grandi quanto il disegno) */
 export function corpoUccello(u) {
@@ -85,7 +86,8 @@ export function aggiornaUccello(u, dt, m, vito, arepas, ev) {
     u.y -= 100 * dt; u.x += u.dir * 60 * dt;
     if (u.st <= 0) u.stato = 'torna';
   } else if (u.stato === 'torna') {
-    if (verso(u, u.cx, u.cy, 90, dt)) { u.stato = 'vola'; u.st = 1 + caso() * 1.5; }
+    const tx = u.tipo === 'perico' ? u.casa.x + Math.cos(u.ang) * u.giro : u.cx, ty = u.tipo === 'perico' ? u.casa.y + Math.sin(u.ang) * u.giro * 0.8 : u.cy;
+    if (verso(u, tx, ty, 90, dt)) { u.stato = 'vola'; u.st = 1 + caso() * 1.5; }
   } else if (u.stato === 'picchia') {                                // le picchiate (gallinazo e paloma)
     suCurva(u);
     if (u.st <= 0) { u.stato = 'risale'; }
@@ -149,26 +151,10 @@ export function aggiornaUccello(u, dt, m, vito, arepas, ev) {
       else { u.stato = 'scende'; u.st = 0.6; u.durata = 0.6; u.da = { x: u.x, y: u.y }; u.a = { x: a.x, y: a.y - 3 }; }
     }
   } else if (u.tipo === 'perico') {
-    // un ciclo: punta un posto (quasi sempre verso Vito), trema 0,22 s (la linea mostra dove andrà), scatta in 0,18 s, sta fermo
-    if (u.fase === undefined) { u.fase = 'fermo'; u.st = 0.3 + caso() * 0.4; u.da = { x: u.x, y: u.y }; u.a = { x: u.x, y: u.y }; }
-    if (u.fase === 'fermo') {
-      u.y = u.a.y + Math.sin(u.t * 22) * 0.8;
-      if (u.st <= 0) {
-        let gx, gy;
-        if (vicino && caso() < 0.7) { gx = vito.x + (caso() - 0.5) * 30; gy = vito.y - 10 + (caso() - 0.6) * 24; }
-        else { gx = u.casa.x + (caso() * 2 - 1) * 50; gy = u.casa.y + (caso() * 2 - 1) * 26; }
-        const rg = u.raggio ?? 80;                                   // il guinzaglio: non va oltre questo dal suo posto
-        u.da = { x: u.x, y: u.y }; u.a = { x: stringi(gx, u.casa.x - rg, u.casa.x + rg), y: stringi(gy, u.casa.y - rg * 0.6, u.casa.y + rg * 0.75) };
-        u.fase = 'carica'; u.carica = 0.22; u.st = 0.22;
-      }
-    } else if (u.fase === 'carica') {
-      u.carica = Math.max(0, u.st); u.x = u.da.x + Math.sin(u.t * 70) * 0.8;
-      if (u.st <= 0) { u.fase = 'scatto'; u.st = 0.18; u.carica = 0; }
-    } else if (u.fase === 'scatto') {
-      const k = ease(1 - Math.max(0, u.st) / 0.18);
-      u.x = u.da.x + (u.a.x - u.da.x) * k; u.y = u.da.y + (u.a.y - u.da.y) * k;
-      if (u.st <= 0) { u.fase = 'fermo'; u.st = 0.4 + caso() * 0.25; }
-    }
+    // gira in tondo attorno al suo posto, sempre uguale (un giro ogni 2,4 s, chi in un verso chi nell'altro):
+    // non insegue nessuno, si impara il ritmo e si passa quando è dall'altra parte
+    u.ang += u.verso * OMEGA_PERICO * dt;
+    u.x = u.casa.x + Math.cos(u.ang) * u.giro; u.y = u.casa.y + Math.sin(u.ang) * u.giro * 0.8;
   }
   // dentro la sua stanza
   if (u.limiti) u.x = stringi(u.x, u.limiti.x0 + 6, u.limiti.x1 - 6);

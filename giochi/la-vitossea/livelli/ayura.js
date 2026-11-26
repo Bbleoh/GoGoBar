@@ -270,7 +270,7 @@ export const LIVELLO = {
     { tipo: 'perico', x: 350, y: 34 }, { tipo: 'perico', x: 356, y: 36 }, { tipo: 'perico', x: 366, y: 33 }, { tipo: 'perico', x: 372, y: 35 },
     // calle 85: gallinazos sulla strada e pericos tra le case
     { tipo: 'gallinazo', x: 398, y: 30, r: 46 }, { tipo: 'gallinazo', x: 426, y: 25, r: 40 },
-    { tipo: 'perico', x: 405, y: 36 }, { tipo: 'perico', x: 430, y: 33, raggio: 40 }, { tipo: 'perico', x: 436, y: 37 },
+    { tipo: 'perico', x: 405, y: 36 }, { tipo: 'perico', x: 430, y: 33, raggio: 40 }, { tipo: 'perico', x: 432, y: 37 },
     // centro de la moda: niente uccelli (la piazza del mazamorrero è tranquilla)
   ],
   // le piante davanti, vicinissime alla camera
