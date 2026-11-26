@@ -22,6 +22,7 @@ import { FRAME_M, frameManichino } from './sprite/manichino.js';
 import { disegnaLivello, casuale } from './arte/tile.js';
 import { creaSfondo, disegnaSfondo, disegnaPrimoPiano, piantePrimoPiano } from './arte/sfondo.js';
 import { creaPioggia } from './arte/pioggia.js';
+import { creaTraffico, disegnaStrada } from './arte/traffico.js';
 import { creaMeteo } from './motore/meteo.js';
 
 /* il livello: dall'indirizzo (?livello=...), di default il primo */
@@ -61,6 +62,16 @@ const { righe, rettangoli: STANZE } = componi(LIVELLO.stanze);
 const mondo = creaMondo(righe, LEGENDA, { quotaMuri: LIVELLO.quotaMuri });
 const disegnato = disegnaLivello(mondo, { graffiti: LIVELLO.graffiti || [], cartelli: LIVELLO.cartelli || [] });
 const fondoLivello = disegnato.tela, finti = disegnato.finti;
+// le strade col traffico (l'Autopista sotto la passerella): l'asfalto dietro a tutto il resto del livello
+const STRADE = (LIVELLO.strade || []).map((s) => { const k = STANZE.findIndex((r) => r.nome === s.stanza); return { ...s, k, x0: STANZE[k].x0, x1: STANZE[k].x1 }; });
+if (STRADE.length) {                                         // la strada su una tela a parte, poi dietro al livello
+  const t = document.createElement('canvas'); t.width = fondoLivello.width; t.height = fondoLivello.height;
+  for (const s of STRADE) disegnaStrada(t.getContext('2d'), s, mondo, T);
+  const c2 = fondoLivello.getContext('2d');
+  c2.globalCompositeOperation = 'destination-over'; c2.drawImage(t, 0, 0); c2.globalCompositeOperation = 'source-over';
+}
+const traffico = creaTraffico(STRADE);
+let investito = null;          // Vito caduto sull'asfalto: arriva un veicolo e lo fa volare via
 const sfondo = creaSfondo();
 sfondo.primoPiano = piantePrimoPiano(LIVELLO.primoPiano || [], mondo);
 const meteo = creaMeteo();
@@ -70,6 +81,8 @@ const inizio = mondo.oggetti.find((o) => o.tipo === 'vito');
 const vito = creaVito(inizio.x, inizio.y, LIVELLO.poteri || {});   // il dash si sblocca dal livello 2 (in palestra c'è già)
 let stanza = Math.max(0, stanzaDi(STANZE, vito.x, vito.y - 8));
 let passaggio = null;          // la camera che scivola da una stanza all'altra (il gioco si ferma un attimo)
+// dopo una ripresa (o un salto lontano): la stanza giusta e la camera subito lì
+const rimettiCamera = () => { stanza = Math.max(0, stanzaDi(STANZE, vito.x, vito.y - 8)); cam.segui(vito, mondo, 0, true, STANZE[stanza]); };
 // le canne: il punto di ripresa (si accendono passandoci, ridanno la vita)
 const canne = mondo.oggetti.filter((o) => o.tipo === 'canna').map((o) => ({ ...o, accesa: false, fumoT: 0 }));
 // le GoGoldBar nascoste: una per stanza al massimo, l'id viene dal nome della stanza (resta lo stesso se si sposta)
@@ -137,6 +150,8 @@ function ev(nome, d) {
     case 'loquitoGrida': audio.suona('sforzo', 0.45, 0.8); break;
     case 'loquitoMangia': audio.suona('mangia', 0.4, 0.9); break;
     case 'arrivo': audio.suona('raccogli', 0.7, 1.2); break;
+    case 'investito': audio.suona('pesante', 0.8, 1.1); audio.suona('ahi', 0.7); cam.trema(4, 0.3); fermo = 0.06;
+      scintille(d.x, d.y, 14, 0, ['#ffffff', '#ffe066', '#f4efe2']); break;
     case 'vuoto': audio.suona('vuoto', 0.3); break;
     case 'rimbalzo': audio.suona('rimbalzo', 0.6); polvere(d.x, d.y, 8, 1.2); scala.x = 0.7; scala.y = 1.35; break;
     case 'ferito': audio.suona('ahi', 0.7); cam.trema(4, 0.25); fermo = 0.12; break;
@@ -158,7 +173,21 @@ function aggiorna(dt) {
   tempo += dt;
   meteo.aggiorna(dt);
   if (meteo.tuono) audio.suona('tuono', meteo.tuonoForza, 0.5 + meteo.tuonoForza * 0.1);   // lontano: più piano
+  traffico.aggiorna(dt);
   if (fermo > 0) { fermo -= dt; return; }
+  if (investito) {                                            // caduto sull'Autopista: il veicolo arriva, lo prende, lui vola
+    const iv = investito; iv.t += dt;
+    if (!iv.colpito) {
+      vito.vx = 0; vito.vy = 0; vito.y = iv.y; vito.dir = -iv.verso;          // guarda chi arriva
+      const muso = iv.veicolo.x + (iv.veicolo.w / 2 - 3) * iv.verso;
+      if ((muso - vito.x) * iv.verso >= 0) { iv.colpito = true; iv.tColpo = iv.t; vito.vx = iv.verso * 240; vito.vy = -250; ev('investito', { x: vito.x, y: vito.y - 8 }); }
+    } else {
+      vito.vy += 900 * dt; vito.x += vito.vx * dt; vito.y += vito.vy * dt; iv.giro += dt * 14 * iv.verso;
+      if (iv.t > iv.tColpo + 0.85) { investito = null; vito.vx = 0; vito.vy = 0; vito.y = iv.y; ferisci(vito, 1, ev, true); rimettiCamera(); }
+    }
+    aggiornaParticelle(dt); pioggia.aggiorna(dt, meteo, cam, mondo);
+    return;
+  }
   if (finito) {                                               // arrivati: si aspetta il salto per ricominciare
     if (passaggio) { cam.x = passaggio.a.x; cam.y = passaggio.a.y; passaggio = null; }   // la camera finisce il suo passaggio
     finito.t += dt; aggiornaParticelle(dt); pioggia.aggiorna(dt, meteo, cam, mondo);
@@ -177,11 +206,19 @@ function aggiorna(dt) {
   const xPrima = vito.x, yPrima = vito.y;
   aggiornaVito(vito, input, mondo, dt, ev);
   // le stanze: passare in un'altra, cadere sotto (si torna all'ultimo punto sicuro), essere rimessi altrove
-  const rimettiCamera = () => { stanza = Math.max(0, stanzaDi(STANZE, vito.x, vito.y - 8)); cam.segui(vito, mondo, 0, true, STANZE[stanza]); };
   const s = stanzaDi(STANZE, vito.x, vito.y - 8);
   if (Math.hypot(vito.x - xPrima, vito.y - yPrima) > 40) rimettiCamera();
   else if (s >= 0 && s !== stanza) { stanza = s; passaggio = { t: 0, durata: 0.45, da: { x: cam.x, y: cam.y }, a: cam.mira(vito, mondo, STANZE[s]) }; }
   else if (s < 0 && vito.y - 8 >= STANZE[stanza].y1) { ferisci(vito, 1, ev, true); rimettiCamera(); }
+  // caduto sull'asfalto di una strada: arriva un veicolo (da una parte a caso, fuori dallo schermo)
+  const strada = STRADE.find((q) => q.k === stanza);
+  if (strada && vito.y >= strada.y && !investito) {
+    const verso = Math.random() < 0.5 ? 1 : -1;
+    vito.y = strada.y; vito.vx = 0; vito.vy = 0; vito.tuffo = false; vito.azione = null;
+    investito = { t: 0, y: strada.y, verso, giro: 0, colpito: false, veicolo: traffico.investi(strada, vito.x, verso, cam.x, L) };
+    ev('atterra', { x: vito.x, y: vito.y, forza: 1 });
+    return;
+  }
   const corpo = { x0: vito.x - 3, x1: vito.x + 3, y0: vito.y - vito.h, y1: vito.y };
   // canne: passandoci si accendono, diventano il punto di ripresa e ridanno la vita; poi fumano
   for (const c of canne) {
@@ -286,6 +323,7 @@ function disegna() {
   disegnaSfondo(ctx, sfondo, v, meteo, tempo);
   pioggia.disegnaDietro(ctx, v);
   ctx.drawImage(fondoLivello, -v.x, -v.y);
+  traffico.disegna(ctx, v, tempo);
   // canne (spente brillano ogni tanto, per farsi notare) e GoGoldBar (quelle già prese: il fantasma)
   for (const c of canne) {
     ctx.drawImage(c.accesa ? CANNA.accesa : CANNA.spenta, Math.round(c.x - 4 - v.x), Math.round(c.y - 4 - v.y));
@@ -332,7 +370,11 @@ function disegna() {
   }
   ctx.globalAlpha = 1;
   const lampeggia = vito.feritoT > 0 && Math.floor(vito.feritoT * 14) % 2 === 0;
-  if (!lampeggia) {                                            // la luce del sole, e sopra quella del cielo coperto quanto è scuro il cielo
+  if (investito && investito.colpito) {                       // investito: vola via girando su sé stesso
+    const img = SPRITE_VITO[`${capelli}-sole-1`].caduta[0];
+    ctx.save(); ctx.translate(Math.round(vito.x - v.x), Math.round(vito.y - v.y - 10)); ctx.rotate(investito.giro);
+    ctx.drawImage(img, -FRAME.ox, -FRAME.piedi + 10); ctx.restore();
+  } else if (!lampeggia) {                                     // la luce del sole, e sopra quella del cielo coperto quanto è scuro il cielo
     const dir = vito.azione ? vito.azione.dir : vito.dir, verso = dir >= 0 ? 1 : -1;
     disegnaSpriteScalato(SPRITE_VITO[`${capelli}-sole-${verso}`][vito.anim][vito.frame], FRAME.ox, FRAME.piedi, vito.x, vito.y, dir, v, scala);
     if (meteo.scure > 0.01) {
@@ -432,5 +474,6 @@ addEventListener('keydown', (e) => { if (e.code === 'F3') { DEBUG.attivo = !DEBU
 // i comandi spariscono alla prima mossa
 
 // per i test automatici e per tarare dalla console
-window.__vitossea = { vito, input, mondo, manichini, cam, PARAMETRI, DEBUG, meteo, arepas, raccogli, canne, lingotti, loquitos, STANZE,
+window.__vitossea = { vito, input, mondo, manichini, cam, PARAMETRI, DEBUG, meteo, arepas, raccogli, canne, lingotti, loquitos, STANZE, traffico,
+  get investito() { return investito; },
   get stanza() { return stanza; }, get finito() { return finito; }, get passaggio() { return passaggio; }, finti, LIVELLO };

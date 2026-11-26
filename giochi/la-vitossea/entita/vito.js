@@ -138,7 +138,7 @@ export function aggiornaVito(v, input, m, dt, ev) {
   v.x = ent.x; v.y = ent.y; v.vx = ent.vx; v.vy = ent.vy; v.aTerra = ent.aTerra; v.muro = ent.muro;
   if (ent.soffitto) v.tagliato = true;
   if (v.aTerra && !eraATerra) {
-    if (v.tuffo && soloPiattaforma(m, v)) rimbalza(v, ev, input.tenuto('salto'));   // i toldos sono di tela tesa: si rimbalza
+    if (v.tuffo && soloPiattaforma(m, v) && suElastico(m, v)) rimbalza(v, ev, input.tenuto('salto'));   // teloni e chiome: si rimbalza
     else {
       const forza = v.tuffo ? 1 : Math.min(1, vyPrima / P.cadutaMax);
       ev('atterra', { x: v.x, y: v.y, forza });
@@ -160,6 +160,13 @@ export function aggiornaVito(v, input, m, dt, ev) {
   scegliAnimazione(v, dt);
 }
 
+/* sotto i piedi c'è qualcosa di morbido (un telone, una chioma)? */
+function suElastico(m, v) {
+  const cy = Math.floor((v.y + 0.5) / T);
+  const x0 = Math.floor((v.x - v.w / 2 + 0.01) / T), x1 = Math.floor((v.x + v.w / 2 - 0.01) / T);
+  for (let cx = x0; cx <= x1; cx++) if (m.tipo(cx, cy) === 2 && m.elastico && m.elastico(cx, cy)) return true;
+  return false;
+}
 function soloPiattaforma(m, v) {
   const cy = Math.floor((v.y + 0.5) / T);
   const x0 = Math.floor((v.x - v.w / 2 + 0.01) / T), x1 = Math.floor((v.x + v.w / 2 - 0.01) / T);

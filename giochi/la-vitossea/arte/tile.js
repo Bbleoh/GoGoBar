@@ -70,6 +70,90 @@ function telone(ctx, ox, oy, cx, cy, m) {
   }
 }
 
+/* trova l'inizio e la fine della fila di tile uguali (c) che contiene cx sulla riga cy */
+function fila(m, cx, cy, c) {
+  let a = cx, b = cx;
+  while (m.righe[cy] && m.righe[cy][a - 1] === c) a--;
+  while (m.righe[cy] && m.righe[cy][b + 1] === c) b++;
+  return [a, b];
+}
+const pieno = (m, x, y) => m.tipo(Math.floor(x / T), Math.floor(y / T)) === 1;
+
+/* Chioma di guayacán: foglie a ciuffi illuminate dall'alto a sinistra, i fiori gialli, e il tronco che
+   scende dal centro della chioma fino a terra (o fino a un'altra chioma). Si disegna una volta per fila. */
+const FOGLIE = ['#1f3d2c', '#2e5a36', '#467a3c', '#6a9a46', '#94bc58'], FIORI = ['#e8b020', '#ffd84a', '#fff0a0'];
+function chioma(ctx, ox, oy, cx, cy, m) {
+  const [a, b] = fila(m, cx, cy, 'k');
+  if (cx !== a) return;
+  const x0 = a * T, x1 = (b + 1) * T, rnd = casuale(a * 131 + cy * 17);
+  // il tronco (e un ramo) dal centro della chioma in giù
+  const xt = Math.round((x0 + x1) / 2) - 1;
+  let piede = oy + 4;
+  for (let y = oy + 4; y < m.altezza; y++) {
+    const ty = Math.floor(y / T), tx = Math.floor(xt / T);
+    if (ty > cy && (pieno(m, xt, y) || (m.righe[ty] || '')[tx] === 'k')) break;   // fino a terra o a un'altra chioma
+    const largo = y > piede + 2 ? 4 : 3;                           // il fusto si allarga un filo verso il basso
+    px(ctx, xt - 1, y, '#3e281c'); px(ctx, xt, y, '#7a5236'); px(ctx, xt + 1, y, '#5a3a26'); if (largo > 3) px(ctx, xt + 2, y, '#3e281c');
+    piede = y;
+  }
+  // due rami dal fusto verso i lati della chioma
+  for (const [verso, alto] of [[-1, 0.35], [1, 0.55]]) {
+    const ya = Math.round(oy + 6 + (piede - oy - 6) * alto * 0.4);
+    for (let k = 0; k < (x1 - x0) / 3; k++) px(ctx, xt + verso * k, ya - Math.floor(k * 0.7), k % 3 ? '#5a3a26' : '#7a5236');
+  }
+  // la chioma: ciuffi sovrapposti, tondi, più chiari in alto a sinistra (più alta di una frittella: sotto e sopra la riga)
+  const ciuffi = [];
+  for (let x = x0 - 3; x < x1 + 3; x += 4) ciuffi.push([x + rnd() * 3, oy + 3 + rnd() * 4, 4 + rnd() * 2]);
+  for (let k = 0; k < (x1 - x0) / 5; k++) ciuffi.push([x0 + 2 + rnd() * (x1 - x0 - 4), oy - 1 + rnd() * 2, 3 + rnd() * 1.5]);
+  for (const [qx, qy, r] of ciuffi) for (let y = Math.floor(qy - r); y <= qy + r; y++) for (let x = Math.floor(qx - r); x <= qx + r; x++) {
+    const dx = x - qx, dy = y - qy, d = Math.hypot(dx, dy) / r;
+    if (d > 1) continue;
+    const luce = 0.55 - (dx + dy) / (2.4 * r) - (y - oy) * 0.03;
+    px(ctx, x, y, FOGLIE[Math.max(0, Math.min(4, Math.round(luce * 4)))]);
+  }
+  for (let k = 0; k < (x1 - x0) / 2.5; k++) {                       // i fiori gialli del guayacán
+    const fx = Math.round(x0 - 1 + rnd() * (x1 - x0 + 2)), fy = Math.round(oy - 1 + rnd() * 6);
+    px(ctx, fx, fy, FIORI[Math.floor(rnd() * 3)]);
+  }
+}
+
+/* Balcone con la reja: la lastra di cemento (vista un po' dall'alto), le mensole sotto, e la grata di ferro
+   dietro (Vito ci cammina davanti: la ringhiera sta contro il muro). */
+function balcone(ctx, ox, oy, cx, cy, m) {
+  const [a, b] = fila(m, cx, cy, 'r');
+  for (let x = 0; x < T; x++) {
+    const gx = cx * T + x;
+    if (gx % 2 === 0) for (let y = oy - 7; y < oy; y++) px(ctx, ox + x, y, '#2a2e38');      // le sbarre
+    if (gx % 6 === 3) { px(ctx, ox + x - 1, oy - 4, '#2a2e38'); px(ctx, ox + x + 1, oy - 4, '#2a2e38'); }   // i riccioli
+    px(ctx, ox + x, oy - 8, '#3e4452'); px(ctx, ox + x, oy - 7, '#2a2e38');                 // il corrimano
+    px(ctx, ox + x, oy, '#d3d2c8'); px(ctx, ox + x, oy + 1, '#a9aaa8'); px(ctx, ox + x, oy + 2, '#80838a');
+    px(ctx, ox + x, oy + 3, '#585a66'); px(ctx, ox + x, oy + 4, 'rgba(10,8,14,0.3)');
+  }
+  for (const capo of [a, b]) if (capo === cx) {                      // le mensole ai capi
+    const xm = capo === a ? ox + 2 : ox + T - 3;
+    for (let y = 0; y < 4; y++) px(ctx, xm + (capo === a ? -Math.floor(y / 2) : Math.floor(y / 2)), oy + 3 + y, '#585a66');
+  }
+}
+
+/* Taquilla del Metro: il tetto verde in lamiera grecata e, sotto, la cabina col vetro e il bancone fino a terra */
+function taquilla(ctx, ox, oy, cx, cy, m) {
+  const [a, b] = fila(m, cx, cy, 'h');
+  if (cx !== a) return;
+  const x0 = a * T, x1 = (b + 1) * T;
+  let fondo = oy + T; while (fondo < m.altezza && !pieno(m, x0 + 2, fondo)) fondo++;
+  // la cabina
+  px(ctx, x0 + 1, oy + 4, '#8a8c94', x1 - x0 - 2, fondo - oy - 4);                       // i muri
+  px(ctx, x0 + 3, oy + 6, '#9fd2e0', x1 - x0 - 6, Math.max(2, fondo - oy - 14));          // il vetro
+  px(ctx, x0 + 3, oy + 6, '#c8ecf4', 2, Math.max(2, fondo - oy - 14));                      // riflesso
+  px(ctx, x0 + 1, fondo - 8, '#585a66', x1 - x0 - 2, 2);                                    // il bancone
+  scrivi(ctx, 'TAQUILLA', Math.round((x0 + x1) / 2 - 16), oy + 4 + Math.max(2, fondo - oy - 14) + 3, '#1f5fa8');
+  // il tetto verde
+  for (let x = x0 - 1; x <= x1; x++) {
+    const g = (x % 3 === 0) ? '#2f7050' : '#3e8e6a';
+    px(ctx, x, oy, '#5aac84'); px(ctx, x, oy + 1, g); px(ctx, x, oy + 2, g); px(ctx, x, oy + 3, '#245a40');
+  }
+}
+
 /* Cartello del Metro: pannello blu con le scritte bianche, appeso a due fili. Le frecce e i tasti
    ([Z], [Q]...) sono disegnati apposta; il resto col micro font. c = { x, y, righe: ['[←][→] CAMINAR', ...], tinta }
    tinta 'moda': lo striscione magenta del Centro de la Moda (l'arrivo del livello 1). */
@@ -100,12 +184,18 @@ function larghezzaPezzo(p) {
   if (p.tasto) return [...p.tasto].reduce((s, ch) => s + larghezzaGlifo(ch), 0) + 3 + 2;
   return [...p.testo].reduce((s, ch) => s + larghezzaGlifo(ch), 0);
 }
-function cartello(ctx, c) {
+function cartello(ctx, c, m = null) {
   const righe = c.righe.map(pezziRiga);
   const w = Math.max(...righe.map((r) => r.reduce((s, p) => s + larghezzaPezzo(p), 0))) + 7, h = righe.length * 10 + 4;
   const x0 = Math.round(c.x - w / 2), y0 = c.y, tt = TINTE[c.tinta || 'metro'];
-  // fili che lo appendono
-  px(ctx, x0 + 3, y0 - 8, '#2a2e38', 1, 8); px(ctx, x0 + w - 4, y0 - 8, '#2a2e38', 1, 8);
+  // appeso a qualcosa: se sopra (entro 6 tile) c'è un soffitto, i fili salgono fin lì; se no sta su un palo fino a terra
+  let su = y0 - 1; while (su > y0 - 48 && su > 0 && !(m && pieno(m, x0 + 3, su))) su--;
+  if (m && pieno(m, x0 + 3, su)) { px(ctx, x0 + 3, su + 1, '#2a2e38', 1, y0 - su - 1); px(ctx, x0 + w - 4, su + 1, '#2a2e38', 1, y0 - su - 1); }
+  else if (m) {
+    const xp = Math.round(c.x) - 1; let giu = y0 + h; while (giu < m.altezza && !pieno(m, xp, giu) && m.tipo(Math.floor(xp / T), Math.floor(giu / T)) !== 2) giu++;
+    px(ctx, xp, y0 + h, '#3e4452', 2, giu - y0 - h); px(ctx, xp, y0 + h, '#5a6070', 1, giu - y0 - h);   // il palo
+    px(ctx, xp - 2, giu - 1, '#2a2e38', 6, 1);                                                          // la base
+  }
   px(ctx, x0 - 1, y0 - 1, tt.bordo, w + 2, h + 2);                   // contorno scuro
   px(ctx, x0, y0, tt.pannello, w, h);
   px(ctx, x0, y0, tt.luce, w, 1); px(ctx, x0, y0, tt.luce, 1, h);     // luce in alto a sinistra
@@ -158,7 +248,7 @@ export function disegnaLivello(m, { seme = 7, graffiti = [], cartelli = [] } = {
   const decora = dipingiMuri(ctx, m, { seme, graffiti });
   for (let cy = 0; cy < m.a; cy++) for (let cx = 0; cx < m.l; cx++) {
     const t = m.tipo(cx, cy), ox = cx * T, oy = cy * T;
-    if (t === 2) (m.righe[cy][cx] === 't' ? telone : piattaforma)(ctx, ox, oy, cx, cy, m);
+    if (t === 2) ({ t: telone, k: chioma, r: balcone, h: taquilla }[m.righe[cy][cx]] || piattaforma)(ctx, ox, oy, cx, cy, m);
     else if (t === 3) spine(ctx, ox, oy, cx, rnd);
   }
   // contorno scuro di 1 px attorno alle masse piene (come i personaggi)
@@ -170,7 +260,7 @@ export function disegnaLivello(m, { seme = 7, graffiti = [], cartelli = [] } = {
   ctx.fillStyle = C.contorno;
   for (let i = 0; i < bordo.length; i += 2) ctx.fillRect(bordo[i], bordo[i + 1], 1, 1);
   decora(ctx);                                          // erbacce e foglie che spuntano nell'aria, senza contorno
-  for (const c of cartelli) cartello(ctx, c);
+  for (const c of cartelli) cartello(ctx, c, m);
   const finti = estraiFinti(ctx, m);
   return { tela, finti };
 }

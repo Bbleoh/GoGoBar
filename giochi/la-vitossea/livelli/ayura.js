@@ -5,7 +5,8 @@
    Il mondo ha due fasce: in alto (righe 0-22) la passerella e la rampa dello svincolo, in basso
    (righe 23-45) la stazione e le strade. Il pavimento delle stanze basse è la riga 18 della stanza.
 
-   Legenda:  #  pieno   =  grata   t  telone (ci si rimbalza col tuffo)   %  muro finto   ^  spine
+   Legenda:  #  pieno   t  telone (ci si rimbalza col tuffo)   k  chioma di guayacán (anche)   r  balcone con la reja
+             h  tetto della taquilla   %  muro finto   ^  spine
              V  partenza   c  canna (punto di ripresa)   G  GoGoldBar dentro un muro finto   F  arrivo
              L  loquito    a  arepa   f  telefono   b  buñuelo   z  mazamorra
 ════════════════════════════════════════════════════════════════ */
@@ -30,12 +31,14 @@ const STANZE = [
     r(8, 38, 12, 40, '#'); r(13, 35, 17, 40, '#');    // scalini
     r(18, 32, 38, 40, '#');                      // il mezzanino (biglietteria)
     r(22, 30, 22, 31, '#'); r(26, 30, 26, 31, '#');   // tornelli
-    // le scale verso il ponte, a zig-zag nella parte aperta della sala (mai sotto il piano del ponte)
-    r(31, 29, 36, 29, '='); r(24, 26, 29, 26, '='); r(18, 23, 23, 23, '='); r(24, 20, 28, 20, '=');
+    // verso il ponte, a zig-zag nella parte aperta della sala: il tetto della taquilla, due guayacanes
+    // nelle aiuole della stazione, il balconcino con la reja appeso al pianerottolo
+    r(31, 29, 36, 29, 'h'); r(24, 26, 29, 26, 'k'); r(18, 23, 23, 23, 'k'); r(24, 20, 29, 20, 'r');
     r(30, 18, 39, 19, '#');                      // il pianerottolo del ponte: si esce a destra
   }),
 
-  /* 3 · Pasarela: la passerella sopra l'Autopista Sur, coi giunti aperti per i lavori. Canna 1 alla fine. */
+  /* 3 · Pasarela: la passerella sopra l'Autopista Sur, coi giunti aperti per i lavori. Canna 1 alla fine.
+     Sotto passa il traffico: chi cade nei giunti finisce sull'asfalto e lo prende un veicolo. */
   stanza('pasarela', 80, 0, 80, 23, (r, p) => {
     r(0, 18, 79, 19, '#');                       // l'impalcato
     r(16, 18, 18, 19, '.'); r(33, 18, 36, 19, '.'); r(51, 18, 54, 19, '.');   // giunti aperti: 3, 4, 4
@@ -117,6 +120,8 @@ export const LIVELLO = {
   stanze: STANZE,
   quotaMuri: px(2),                            // ci si aggrappa quasi fino in cima (i bordi del mondo da soli non si scalano)
   poteri: { dash: false },                      // il dash si sblocca nel livello 2
+  // le strade col traffico: y = l'asfalto della corsia vicina (px); cadendoci, un veicolo investe Vito
+  strade: [{ stanza: 'pasarela', y: px(23) }],     // in fondo alla stanza: dove prima finiva il livello
   // dentro la stazione: i cartelli blu del Metro (niente graffiti: Cultura Metro)
   cartelli: [
     { x: px(5), y: px(23 + 10), righe: ['[←][→] CAMINAR'] },
