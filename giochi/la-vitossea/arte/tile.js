@@ -240,11 +240,14 @@ function estraiFinti(ctx, m) {
   return { tela, zone };
 }
 
-export function disegnaLivello(m, { seme = 7, graffiti = [], cartelli = [] } = {}) {
+/* fondali: [{ x0, y0, x1, y1, disegna(ctx, rettangolo, m) }] in px: le stanze dipinte a mano (il vagone, la banchina),
+   disegnate prima di tutto; i loro pieni '&' li dipingono loro (i muri di mattoni no) */
+export function disegnaLivello(m, { seme = 7, graffiti = [], cartelli = [], fondali = [] } = {}) {
   const tela = document.createElement('canvas');
   tela.width = m.larghezza; tela.height = m.altezza;
   const ctx = tela.getContext('2d');
   const rnd = casuale(seme);
+  for (const f of fondali) { ctx.save(); ctx.beginPath(); ctx.rect(f.x0, f.y0, f.x1 - f.x0, f.y1 - f.y0); ctx.clip(); f.disegna(ctx, f, m); ctx.restore(); }
   const decora = dipingiMuri(ctx, m, { seme, graffiti });
   for (let cy = 0; cy < m.a; cy++) for (let cx = 0; cx < m.l; cx++) {
     const t = m.tipo(cx, cy), ox = cx * T, oy = cy * T;

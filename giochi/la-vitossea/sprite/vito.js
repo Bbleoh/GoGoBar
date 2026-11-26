@@ -316,8 +316,14 @@ export function frame(nome, i, _luce, opz = {}) {
   const pg = opz.personaggio || {};
   const anim = (pg.animazioni && pg.animazioni[nome]) || ANIMAZIONI[nome];
   const tt = anim.frames === 1 ? 0 : anim.loop ? i / anim.frames : i / (anim.frames - 1);
+  return framePosa(anim.posa(tt), { ...opz, ombra: anim.ombra });
+}
+/* un frame da una posa qualsiasi (opz come frame(); opz.ombra = la sagoma viola del dash) */
+export function framePosa(posa, opz = {}) {
+  const pg = opz.personaggio || {};
+  const anim = { ombra: opz.ombra };
   const t = nuovaTela();
-  disegnaVito(t, anim.posa(tt), pg.testa);
+  disegnaVito(t, { ...POSA_BASE, ...posa }, pg.testa);
   // contorno scuro tutto intorno alla sagoma (come i personaggi di Celeste)
   const pieno = (x, y) => x >= 0 && y >= 0 && x < FRAME.w && y < FRAME.h && t.c[y * FRAME.w + x] && t.c[y * FRAME.w + x] !== 'contorno';
   const bordi = [];

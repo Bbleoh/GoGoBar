@@ -7,6 +7,7 @@
      h  tetto della taquilla del Metro (la biglietteria): piattaforma rigida, la cabina sotto fino a terra
      %  muro finto: sembra pieno ma ci si passa dentro (i segreti, come in Hollow Knight)
      G  una GoGoldBar dentro un muro finto (il muro resta chiuso intorno: non si vede da fuori)
+     &  pieno, ma disegnato dal fondale della sua stanza (il pavimento del vagone, la banchina): niente mattoni
      ^  spine          .  vuoto
    Le entità hanno x al centro, y ai piedi, larghezza w e altezza h. */
 export const T = 8;
@@ -17,7 +18,7 @@ export function creaMondo(righe, oggettiLegenda = {}, opz = {}) {
   const tipi = new Uint8Array(l * a);           // 0 vuoto, 1 pieno, 2 piattaforma, 3 spine
   const finto = new Uint8Array(l * a);          // 1 dove c'è un muro finto (per il gioco è vuoto)
   const oggetti = [];
-  const CODICI = { '#': 1, '=': 2, 't': 2, 'k': 2, 'r': 2, 'h': 2, '^': 3 };
+  const CODICI = { '#': 1, '&': 1, '=': 2, 't': 2, 'k': 2, 'r': 2, 'h': 2, '^': 3 };
   righe.forEach((r, y) => {
     for (let x = 0; x < l; x++) {
       const c = r[x] || '.';
@@ -32,7 +33,8 @@ export function creaMondo(righe, oggettiLegenda = {}, opz = {}) {
   const eFinto = (cx, cy) => cx >= 0 && cy >= 0 && cx < l && cy < a && finto[cy * l + cx] === 1;
   // le piattaforme morbide (teloni, chiome): il tuffo ci rimbalza; quelle rigide (balconi, tetti, grate) no
   const elastico = (cx, cy) => cy >= 0 && cy < a && (righe[cy][cx] === 't' || righe[cy][cx] === 'k');
-  return { l, a, larghezza: l * T, altezza: a * T, tipi, tipo, eFinto, elastico, oggetti, righe, quotaMuri: opz.quotaMuri ?? -Infinity };
+  const eProprio = (cx, cy) => cy >= 0 && cy < a && righe[cy][cx] === '&';
+  return { l, a, larghezza: l * T, altezza: a * T, tipi, tipo, eFinto, elastico, eProprio, oggetti, righe, quotaMuri: opz.quotaMuri ?? -Infinity };
 }
 
 /* Muove un'entità di (dx, dy) a piccoli passi, fermandola contro i tile.

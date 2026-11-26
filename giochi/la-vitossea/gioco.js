@@ -1,9 +1,10 @@
 /* ════════════════════════════════════════════════════════════════
    LA VITOSSEA · il ciclo del gioco
    Fisica a passo fisso (120 al secondo), disegno a ogni frame del browser.
-   Il livello si sceglie dall'indirizzo: ?livello=ayura (il primo, di default) o ?livello=palestra
-   (la stanza per tarare movimento, tuffo e oggetti). Un livello è fatto di stanze come in Celeste,
-   con le canne (punti di ripresa), le GoGoldBar nascoste, i loquitos e l'arrivo.
+   Il livello si sceglie dall'indirizzo: ?livello=metro (il prologo: si scende dal treno ad Ayurá, di default),
+   ?livello=ayura (il livello 1) o ?livello=palestra (la stanza per tarare movimento, tuffo e oggetti).
+   Un livello è fatto di stanze come in Celeste, con le canne (punti di ripresa), le GoGoldBar nascoste,
+   gli uccelli, le porte (del treno) e l'arrivo; se ha un "prossimo", all'arrivo si passa a quello.
 ════════════════════════════════════════════════════════════════ */
 import { creaSchermo, L, A } from './motore/schermo.js';
 import { creaInput } from './motore/input.js';
@@ -25,12 +26,13 @@ import { disegnaLivello, casuale } from './arte/tile.js';
 import { creaSfondo, disegnaSfondo, disegnaPrimoPiano, piantePrimoPiano } from './arte/sfondo.js';
 import { creaPioggia } from './arte/pioggia.js';
 import { creaTraffico, disegnaStrada } from './arte/traffico.js';
+import { porta as disegnaPorta } from './arte/metro.js';
 import { creaMeteo } from './motore/meteo.js';
 
 /* il livello: dall'indirizzo (?livello=...), di default il primo */
-const LIVELLI = { ayura: './livelli/ayura.js', palestra: './livelli/palestra.js' };
+const LIVELLI = { metro: './livelli/metro.js', ayura: './livelli/ayura.js', palestra: './livelli/palestra.js' };
 const nomeLivello = new URLSearchParams(location.search).get('livello');
-const { LIVELLO } = await import(LIVELLI[nomeLivello] || LIVELLI.ayura);
+const { LIVELLO } = await import(LIVELLI[nomeLivello] || LIVELLI.metro);
 
 const tela = document.getElementById('gioco');
 const { ctx } = creaSchermo(tela);
@@ -60,10 +62,12 @@ const LINGOTTO = { pieno: spriteOggetto('gogoldbar'), fantasma: spriteOggetto('f
 
 /* ── livello ── */
 const LEGENDA = { V: 'vito', M: 'manichino', a: 'arepa', f: 'telefono', b: 'bunuelo', z: 'mazamorra', c: 'canna', g: 'gogoldbar', F: 'arrivo', L: 'loquito',
-  u: 'gallinazo', p: 'paloma', o: 'perico' };
+  u: 'gallinazo', p: 'paloma', o: 'perico', D: 'porta', d: 'uscitaPorta' };
 const { righe, rettangoli: STANZE } = componi(LIVELLO.stanze);
 const mondo = creaMondo(righe, LEGENDA, { quotaMuri: LIVELLO.quotaMuri });
-const disegnato = disegnaLivello(mondo, { graffiti: LIVELLO.graffiti || [], cartelli: LIVELLO.cartelli || [] });
+// i fondali dipinti delle stanze (il vagone, la banchina): stesso rettangolo della stanza
+const fondali = (LIVELLO.fondali || []).map((f) => ({ ...STANZE.find((r) => r.nome === f.stanza), disegna: f.disegna }));
+const disegnato = disegnaLivello(mondo, { graffiti: LIVELLO.graffiti || [], cartelli: LIVELLO.cartelli || [], fondali });
 const fondoLivello = disegnato.tela, finti = disegnato.finti;
 // le strade col traffico (l'Autopista sotto la passerella): l'asfalto dietro a tutto il resto del livello
 const STRADE = (LIVELLO.strade || []).map((s) => { const k = STANZE.findIndex((r) => r.nome === s.stanza); return { ...s, k, x0: STANZE[k].x0, x1: STANZE[k].x1 }; });
@@ -131,6 +135,11 @@ const uccelli = [
   ...mondo.oggetti.filter((o) => ['gallinazo', 'paloma', 'perico'].includes(o.tipo)).map((o) => nuovoUccello(o.tipo, o.x, o.y - 4)),
   ...(LIVELLO.uccelli || []).map(({ tipo, x, y, ...extra }) => nuovoUccello(tipo, x * T + 4, y * T + 4, extra)),
 ];
+// le porte del treno: si aprono dopo un attimo; davanti a una porta aperta, ↑ e si esce dov'è la sua uscita
+const uscite = mondo.oggetti.filter((o) => o.tipo === 'uscitaPorta');
+const porte = mondo.oggetti.filter((o) => o.tipo === 'porta').map((o, k) => ({ ...o, a: uscite[k] || null, apertura: 0, suonata: false }));
+let velo = 0, cambio = null;       // il nero dei passaggi: cambio = { t, fase: 'giu'|'su', poi() }
+const dissolvi = (poi) => { if (!cambio) cambio = { t: 0, fase: 'giu', poi }; };
 let tempoGioco = 0, finito = null, cadute = 0;
 const avvisi = [];             // scritte in basso per qualche secondo: { testo, t }
 const avvisa = (testo, durata = 3) => { avvisi.push({ testo, t: durata }); if (avvisi.length > 2) avvisi.shift(); };
@@ -180,6 +189,7 @@ function ev(nome, d) {
     case 'stridio': audio.suona('vuoto', 0.25, 1.8); break;
     case 'pigeonMangia': audio.suona('mangia', 0.3, 1.4); break;
     case 'arrivo': audio.suona('raccogli', 0.7, 1.2); break;
+    case 'porte': audio.suona('raccogli', 0.5, 0.75); setTimeout(() => audio.suona('raccogli', 0.5, 0.6), 260); break;   // il din-don del Metro
     case 'investito': audio.suona('pesante', 0.8, 1.1); audio.suona('ahi', 0.7); cam.trema(4, 0.3); fermo = 0.06;
       scintille(d.x, d.y, 14, 0, ['#ffffff', '#ffe066', '#f4efe2']); break;
     case 'vuoto': audio.suona('vuoto', 0.3); break;
@@ -204,6 +214,21 @@ function aggiorna(dt) {
   meteo.aggiorna(dt);
   if (meteo.tuono) audio.suona('tuono', meteo.tuonoForza, 0.5 + meteo.tuonoForza * 0.1);   // lontano: più piano
   traffico.aggiorna(dt);
+  // le dissolvenze: si scurisce, si fa il cambio (porta, livello dopo), si torna a vedere
+  if (cambio) {
+    cambio.t += dt;
+    if (cambio.fase === 'giu') { velo = Math.min(1, cambio.t / 0.35); if (velo >= 1) { cambio.poi(); cambio = cambio.resta ? cambio : { t: 0, fase: 'su' }; } }
+    else { velo = Math.max(0, 1 - cambio.t / 0.35); if (velo <= 0) cambio = null; }
+    aggiornaParticelle(dt);
+    if (velo > 0.5) return;
+  }
+  // le porte del treno
+  for (const p of porte) {
+    if (tempoGioco > ((LIVELLO.porte && LIVELLO.porte.apre) || 0)) {
+      if (!p.suonata) { p.suonata = true; ev('porte', p); }
+      p.apertura = Math.min(1, p.apertura + dt * 1.6);
+    }
+  }
   if (fermo > 0) { fermo -= dt; return; }
   if (investito) {                                            // caduto sull'Autopista: il veicolo arriva, lo prende, lui vola
     const iv = investito; iv.t += dt; if (cam.scossaT > 0) cam.scossaT -= dt;
@@ -269,8 +294,22 @@ function aggiorna(dt) {
       () => { g.fantasma = false; avvisa('NON SALVATA: RIPROVA'); });     // errore vero (offline...): la si può riprendere
     else { segnaOspite(g.id); avvisa(`+${VALORE_LINGOTTO} GOGOLDBAR`, 2); avvisa('ACCEDI A GOGOBAR PER INCASSARLE', 4); }
   }
+  // davanti a una porta aperta: ↑ e si esce dalla porta
+  for (const p of porte) {
+    p.davanti = p.a && p.apertura > 0.8 && Math.abs(vito.x - p.x) < 10 && Math.abs(vito.y - p.y) < 4 && vito.aTerra;
+    if (p.davanti && input.appena('su')) {
+      dissolvi(() => { Object.assign(vito, { x: p.a.x, y: p.a.y, vx: 0, vy: 0 }); vito.sicuro = { x: p.a.x, y: p.a.y }; rimettiCamera(); });
+      audio.suona('passo', 0.4);
+    }
+  }
+  // un livello col "prossimo" (il prologo): all'arrivo si passa al livello dopo, senza riepilogo
+  if (LIVELLO.prossimo && !LIVELLO.riepilogo) {
+    for (const a of arrivi) if (sovrapposti(corpo, { x0: a.x - 8, x1: a.x + 8, y0: a.y - 40, y1: a.y })) {
+      dissolvi(() => { location.search = '?livello=' + LIVELLO.prossimo; }); if (cambio) cambio.resta = true;
+    }
+  }
   // arrivo
-  for (const a of arrivi) if (!finito && sovrapposti(corpo, { x0: a.x - 8, x1: a.x + 8, y0: a.y - 40, y1: a.y })) {
+  for (const a of arrivi) if (!finito && !(LIVELLO.prossimo && !LIVELLO.riepilogo) && sovrapposti(corpo, { x0: a.x - 8, x1: a.x + 8, y0: a.y - 40, y1: a.y })) {
     finito = { t: 0, tempo: tempoGioco, lingotti: lingotti.filter((g) => g.fantasma).length, totale: lingotti.length,
                canne: canne.filter((c) => c.accesa).length, totaleCanne: canne.length, cadute };
     ev('arrivo', a);
@@ -361,6 +400,10 @@ function disegna() {
   disegnaSfondo(ctx, sfondo, v, meteo, tempo);
   pioggia.disegnaDietro(ctx, v);
   ctx.drawImage(fondoLivello, -v.x, -v.y);
+  for (const p of porte) {                                     // le porte del treno, che si aprono sulla banchina
+    const fuori = (c, x, y, w, h) => { c.fillStyle = '#bfe0f8'; c.fillRect(x, y, w, h); c.fillStyle = '#3e8e6a'; c.fillRect(x, y, w, 6); c.fillStyle = '#c8c8c0'; c.fillRect(x, y + h - 10, w, 10); c.fillStyle = '#f0c020'; c.fillRect(x, y + h - 10, w, 1); };
+    disegnaPorta(ctx, Math.round(p.x - 17 - v.x), Math.round(p.y - 92 - v.y), p.apertura, fuori);
+  }
   traffico.disegna(ctx, v, tempo);
   // canne (spente brillano ogni tanto, per farsi notare) e GoGoldBar (quelle già prese: il fantasma)
   for (const c of canne) {
@@ -475,7 +518,14 @@ function disegna() {
     scrivi(ctx, a.testo, x + 4, y + 3, a.testo.startsWith('+') ? '#ffe066' : '#f4efe2');
     ctx.globalAlpha = 1;
   });
+  // davanti a una porta aperta: la freccia ↑
+  for (const p of porte) if (p.davanti && Math.floor(tempo * 3) % 2 === 0) {
+    const fx = Math.round(vito.x - v.x), fy = Math.round(vito.y - v.y - 30);
+    for (const [dx, dy] of [[0, 0], [-1, 1], [1, 1], [-2, 2], [2, 2], [0, 1], [0, 2], [0, 3], [0, 4]]) { ctx.fillStyle = '#1b1426'; ctx.fillRect(fx + dx + 1, fy + dy + 1, 1, 1); }
+    for (const [dx, dy] of [[0, 0], [-1, 1], [1, 1], [-2, 2], [2, 2], [0, 1], [0, 2], [0, 3], [0, 4]]) { ctx.fillStyle = '#ffffff'; ctx.fillRect(fx + dx, fy + dy, 1, 1); }
+  }
   if (finito) disegnaFine();
+  if (velo > 0) { ctx.fillStyle = `rgba(6,4,12,${velo})`; ctx.fillRect(0, 0, L, A); }
   if (DEBUG.attivo) {
     const a = areaTuffo(vito);
     ctx.strokeStyle = '#0f0'; ctx.strokeRect(Math.round(vito.x - vito.w / 2 - v.x) + 0.5, Math.round(vito.y - vito.h - v.y) + 0.5, vito.w, vito.h);
@@ -520,6 +570,6 @@ addEventListener('keydown', (e) => { if (e.code === 'F3') { DEBUG.attivo = !DEBU
 // i comandi spariscono alla prima mossa
 
 // per i test automatici e per tarare dalla console
-window.__vitossea = { vito, input, mondo, manichini, cam, PARAMETRI, DEBUG, meteo, arepas, raccogli, canne, lingotti, loquitos, uccelli, STANZE, traffico,
+window.__vitossea = { vito, input, mondo, manichini, cam, PARAMETRI, DEBUG, meteo, arepas, raccogli, canne, lingotti, loquitos, uccelli, STANZE, traffico, porte,
   get investito() { return investito; },
   get stanza() { return stanza; }, get finito() { return finito; }, get passaggio() { return passaggio; }, finti, LIVELLO };

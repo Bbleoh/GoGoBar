@@ -15,32 +15,12 @@ import { stanza } from '../motore/stanze.js';
 import { T } from '../motore/mondo.js';
 
 const STANZE = [
-  /* 1 · Andén: la banchina di Ayurá. Si impara a correre e a saltare (cartelli blu del Metro). */
-  stanza('anden', 0, 23, 40, 23, (r, p) => {
-    r(0, 18, 39, 22, '#');                       // banchina
-    p(4, 17, 'V');
-    r(12, 17, 14, 17, '#');                      // panchina
-    r(22, 15, 23, 17, '#');                      // valigie
-    r(29, 16, 30, 17, '#'); r(31, 14, 33, 17, '#');   // scatoloni: un gradino e poi su
-  }),
-
-  /* 2 · Mezzanino: dal livello dei binari al ponte, con i tornelli da saltare. */
-  stanza('mezzanino', 40, 0, 40, 46, (r) => {
-    r(0, 41, 39, 45, '#');                       // pavimento in basso, quello della banchina
-    r(0, 0, 0, 35, '#');                         // muro dell'edificio sopra l'ingresso
-    r(39, 20, 39, 45, '#');                      // muro sotto l'uscita in alto
-    r(8, 38, 12, 40, '#'); r(13, 35, 17, 40, '#');    // scalini
-    r(18, 32, 38, 40, '#');                      // il mezzanino (biglietteria)
-    r(22, 30, 22, 31, '#'); r(26, 30, 26, 31, '#');   // tornelli
-    // verso il ponte, a zig-zag nella parte aperta della sala: il tetto della taquilla, due guayacanes
-    // nelle aiuole della stazione, il balconcino con la reja appeso al pianerottolo
-    r(31, 29, 36, 29, 'h'); r(24, 26, 29, 26, 'k'); r(18, 23, 23, 23, 'k'); r(24, 20, 29, 20, 'r');
-    r(30, 18, 39, 19, '#');                      // il pianerottolo del ponte: si esce a destra
-  }),
-
-  /* 3 · Pasarela: la passerella sopra l'Autopista Sur, coi giunti aperti per i lavori. Canna 1 alla fine. */
+  /* 3 · Pasarela: si esce dalla stazione (il prologo) sulla passerella sopra l'Autopista Sur, coi giunti aperti
+     per i lavori. Canna 1 alla fine. */
   stanza('pasarela', 80, 0, 80, 23, (r, p) => {
     r(0, 18, 79, 19, '#');                       // l'impalcato
+    r(0, 4, 1, 17, '#');                         // la facciata dell'edificio della stazione, da cui si esce
+    p(4, 17, 'V');
     r(16, 18, 18, 19, '.'); r(33, 18, 36, 19, '.'); r(51, 18, 54, 19, '.');   // giunti aperti: 3, 4, 4
     r(42, 16, 43, 17, '#');                      // la transenna dei lavori
     p(66, 17, 'c');
@@ -115,7 +95,7 @@ const STANZE = [
 const px = (tile) => tile * T;
 
 export const LIVELLO = {
-  id: 'ayura', nome: 'Ayurá', arrivo: 'Centro de la Moda',
+  id: 'ayura', nome: 'Ayurá', arrivo: 'Centro de la Moda', riepilogo: true,
   stanze: STANZE,
   quotaMuri: px(2),                            // ci si aggrappa quasi fino in cima (i bordi del mondo da soli non si scalano)
   poteri: { dash: false },                      // il dash si sblocca nel livello 2
@@ -123,9 +103,6 @@ export const LIVELLO = {
   strade: [{ stanza: 'rampa', y: px(46) }],        // in fondo alla rampa: dove prima finiva il livello (il vuoto)
   // dentro la stazione: i cartelli blu del Metro (niente graffiti: Cultura Metro)
   cartelli: [
-    { x: px(5), y: px(23 + 10), righe: ['[←][→] CAMINAR'] },
-    { x: px(13), y: px(23 + 10), righe: ['[ESPACIO] SALTAR'] },
-    { x: px(40 + 30), y: px(12), righe: ['SALIDA →'] },
     { x: px(440 + 34) + 4, y: px(23 + 7), righe: ['CENTRO DE LA MODA'], tinta: 'moda' },
   ],
   // fuori: le istruzioni sono graffiti, sotto il punto dove servono
@@ -139,7 +116,7 @@ export const LIVELLO = {
   // gli uccelli (tile del mondo): dalla stanza 3 in poi, tanti e cattivi. Le stanze 1-2 restano tranquille (si impara).
   uccelli: [
     // passerella: gallinazos che girano sopra l'Autopista
-    { tipo: 'gallinazo', x: 100, y: 8, r: 44 }, { tipo: 'gallinazo', x: 138, y: 6, r: 50 },
+    { tipo: 'gallinazo', x: 115, y: 8, r: 44 }, { tipo: 'gallinazo', x: 140, y: 6, r: 50 },
     // intercambio: palomas dentro il pozzo (un otto stretto e alto: si sale tra i muri e tra le ali), un perico al pilone
     { tipo: 'paloma', x: 190, y: 30, ax: 9, ay: 44, vel: 2.2 }, { tipo: 'paloma', x: 190, y: 24, ax: 9, ay: 30, vel: 2.7 },
     { tipo: 'perico', x: 173, y: 23, raggio: 30 },
@@ -158,7 +135,6 @@ export const LIVELLO = {
   ],
   // le piante davanti, vicinissime alla camera
   primoPiano: [
-    { pianta: 'heliconia', x: px(36), y: px(46) + 14, ancora: 'basso', scala: 0.6 },
     { pianta: 'banano', x: px(175), y: px(20), ancora: 'alto', scala: 0.6, gradi: 176 },
     { pianta: 'banano2', x: px(290), y: px(46) + 16, ancora: 'basso', scala: 0.5 },
     { pianta: 'buganvilla', x: px(300), y: px(24), ancora: 'alto', scala: 0.8 },

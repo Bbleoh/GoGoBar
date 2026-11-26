@@ -18,7 +18,7 @@ export function creaUccello(tipo, x, y, limiti = null) {
   const u = { tipo, x, y, cx: x, cy: y, casa: { x, y }, ang: caso() * 6.28, t: 0, st: 1 + caso() * 2.5, stato: 'vola', dir: 1, frame: 0, animT: caso() * 3,
               limiti, da: null, a: null, ctrl: null, durata: 0, meta: null, pausa: 0 };
   if (tipo === 'paloma') { u.ax = 44 + caso() * 16; u.ay = 16 + caso() * 10; u.vel = 1.9 + caso() * 0.6; }
-  if (tipo === 'gallinazo') { u.r = 40 + caso() * 10; u.vel = 1.2 + caso() * 0.3; }
+  if (tipo === 'gallinazo') { u.r = 40 + caso() * 10; u.vel = 1.2 + caso() * 0.3; u.st = 2.5 + caso() * 2; }   // mai una picchiata appena si arriva
   return u;
 }
 
