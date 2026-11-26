@@ -25,7 +25,8 @@ export function stordisci(q) { q.stato = 'stordito'; q.t = P.stordito; q.vx = 0;
 /* davanti c'è un muro, finisce il pavimento o finisce la sua stanza? */
 function bloccato(q, m) {
   const xa = q.x + q.dir * (q.w / 2 + 2);
-  if (q.limiti && (xa < q.limiti.x0 + 2 || xa > q.limiti.x1 - 2)) return true;
+  // il bordo della stanza blocca solo andando verso fuori (se è già fuori, può rientrare)
+  if (q.limiti && ((q.dir < 0 && xa < q.limiti.x0 + 2) || (q.dir > 0 && xa > q.limiti.x1 - 2))) return true;
   const cx = Math.floor(xa / T);
   const muro = m.tipo(cx, Math.floor((q.y - 4) / T)) === 1;
   const sotto = m.tipo(cx, Math.floor((q.y + 2) / T));
@@ -40,7 +41,7 @@ export function aggiornaLoquito(q, m, vito, arepas, dt, ev) {
   q.t -= dt;
   // un'arepa per terra lì vicino, sullo stesso piano: ci va
   if (q.stato !== 'stordito' && q.stato !== 'mangia' && q.stato !== 'va') {
-    const a = arepas.find((p) => p.ferma && !p.presa && Math.abs(p.x - q.x) < 100 && Math.abs(p.y - q.y) < 20);
+    const a = arepas.find((p) => p.ferma && !p.presa && p !== q.ignora && Math.abs(p.x - q.x) < 100 && Math.abs(p.y - q.y) < 20);
     if (a) { q.stato = 'va'; q.meta = a; }
   }
   switch (q.stato) {
@@ -56,7 +57,7 @@ export function aggiornaLoquito(q, m, vito, arepas, dt, ev) {
       const a = q.meta;
       if (!a || a.vita <= 0 || a.presa) { q.stato = 'cammina'; q.meta = null; break; }
       q.dir = Math.sign(a.x - q.x) || q.dir;
-      if (bloccato(q, m)) { q.stato = 'cammina'; q.meta = null; break; }
+      if (bloccato(q, m)) { q.stato = 'cammina'; q.vx = 0; q.ignora = a; q.meta = null; break; }   // non ci arriva: la lascia stare
       q.vx = q.dir * P.va;
       if (Math.abs(a.x - q.x) < 4) { q.stato = 'mangia'; q.t = P.mangia; a.presa = true; a.vita = 0; q.meta = null; ev('loquitoMangia', { x: q.x, y: q.y }); }
       break;

@@ -1,0 +1,141 @@
+/* ════════════════════════════════════════════════════════════════
+   UCCELLI da evitare, ognuno col suo volo strano e cattivo (livello 1: al posto dei loquitos).
+     gallinazo  caccia: il suo giro largo segue Vito; ogni 2,5-4 s stride (il segnale, breve) e scende
+                in picchiata mirando a dove Vito STA ANDANDO, passa attraverso e risale dall'altra parte
+     paloma     vola a otto, veloce e largo; se Vito le passa sotto si butta giù a beccarlo; ogni tanto si posa;
+                un'arepa per terra lì vicino: ci va e la mangia (distratta)
+     perico     a scatti rapidissimi, quasi sempre verso Vito (ma legato al suo posto), con pause corte
+   Toccarli toglie 1 di vita. Il flash li spaventa: volano via in alto e tornano dopo un po'.
+   Una paloma posata, se Vito ci arriva addosso, vola via e basta.
+════════════════════════════════════════════════════════════════ */
+import { T } from '../motore/mondo.js';
+
+const caso = () => Math.random();
+const ease = (k) => k * k * (3 - 2 * k);
+const stringi = (v, a, b) => Math.max(a, Math.min(b, v));
+
+export function creaUccello(tipo, x, y, limiti = null) {
+  const u = { tipo, x, y, cx: x, cy: y, casa: { x, y }, ang: caso() * 6.28, t: 0, st: 1 + caso() * 2.5, stato: 'vola', dir: 1, frame: 0, animT: caso() * 3,
+              limiti, da: null, a: null, ctrl: null, durata: 0, meta: null, pausa: 0 };
+  if (tipo === 'paloma') { u.ax = 44 + caso() * 16; u.ay = 16 + caso() * 10; u.vel = 1.9 + caso() * 0.6; }
+  if (tipo === 'gallinazo') { u.r = 40 + caso() * 10; u.vel = 1.2 + caso() * 0.3; }
+  return u;
+}
+
+/* le scatole per toccare Vito (grandi quanto il disegno) */
+export function corpoUccello(u) {
+  const w = u.tipo === 'gallinazo' ? 7 : u.tipo === 'paloma' ? 5 : 4;
+  return { x0: u.x - w, x1: u.x + w, y0: u.y - 3, y1: u.y + 3 };
+}
+export const innocuo = (u) => u.stato === 'spaventato' || u.stato === 'torna' || u.stato === 'becca' || u.stato === 'mangia' || u.stato === 'scende';
+export function spaventa(u, daX) { u.stato = 'spaventato'; u.st = 2.4; u.dir = Math.sign(u.x - daX) || 1; }
+
+/* il primo pieno sotto (x, y) entro "fino" px: per posarsi */
+function terraSotto(m, x, y, fino) {
+  for (let yy = Math.ceil(y); yy < y + fino; yy++) { const t = m.tipo(Math.floor(x / T), Math.floor(yy / T)); if (t === 1 || t === 2) return Math.floor(yy / T) * T; }
+  return null;
+}
+/* picchiata: una curva che passa per il bersaglio e risale dall'altra parte (Bézier quadratica) */
+function picchiata(u, tx, ty, durata) {
+  const ex = tx + (tx - u.x) * 0.9, ey = u.y;                       // l'uscita, simmetrica all'entrata
+  u.da = { x: u.x, y: u.y }; u.a = { x: ex, y: ey };
+  u.ctrl = { x: 2 * tx - (u.x + ex) / 2, y: 2 * ty - (u.y + ey) / 2 };  // così la curva passa da (tx, ty) a metà
+  u.stato = 'picchia'; u.st = durata; u.durata = durata;
+}
+function suCurva(u) {
+  const k = 1 - Math.max(0, u.st) / u.durata, a = u.da, c = u.ctrl, b = u.a;
+  u.x = (1 - k) * (1 - k) * a.x + 2 * (1 - k) * k * c.x + k * k * b.x;
+  u.y = (1 - k) * (1 - k) * a.y + 2 * (1 - k) * k * c.y + k * k * b.y;
+}
+function verso(u, gx, gy, vel, dt) {                                 // volare verso un punto; true quando ci è arrivato
+  const dx = gx - u.x, dy = gy - u.y, d = Math.hypot(dx, dy);
+  if (d < 3) return true;
+  u.x += dx / d * Math.min(d, vel * dt); u.y += dy / d * Math.min(d, vel * dt);
+  return false;
+}
+
+export function aggiornaUccello(u, dt, m, vito, arepas, ev) {
+  u.t += dt; u.st -= dt;
+  const xPrima = u.x;
+  const vicino = Math.abs(vito.x - u.casa.x) < 220 && Math.abs(vito.y - u.casa.y) < 160;   // Vito è dalle sue parti
+  // stati comuni: spaventato (vola via in alto) e il ritorno al suo giro
+  if (u.stato === 'spaventato') {
+    u.y -= 100 * dt; u.x += u.dir * 60 * dt;
+    if (u.st <= 0) u.stato = 'torna';
+  } else if (u.stato === 'torna') {
+    if (verso(u, u.cx, u.cy, 90, dt)) { u.stato = 'vola'; u.st = 1 + caso() * 1.5; }
+  } else if (u.stato === 'picchia') {                                // le picchiate (gallinazo e paloma)
+    suCurva(u);
+    if (u.st <= 0) { u.stato = 'risale'; }
+  } else if (u.stato === 'risale') {
+    const gx = u.tipo === 'gallinazo' ? u.cx + Math.cos(u.ang) * u.r : u.cx + Math.sin(u.ang) * u.ax;
+    const gy = u.tipo === 'gallinazo' ? u.cy + Math.sin(u.ang) * u.r * 0.35 : u.cy + Math.sin(u.ang * 2) * u.ay;
+    if (verso(u, gx, gy, u.tipo === 'gallinazo' ? 150 : 170, dt)) { u.stato = 'vola'; u.st = u.tipo === 'gallinazo' ? 2.5 + caso() * 1.5 : 1.2 + caso(); }
+  } else if (u.tipo === 'gallinazo') {
+    // a caccia: il centro del giro scivola verso Vito (dentro la stanza)
+    if (vicino) u.cx += (stringi(vito.x, u.casa.x - 150, u.casa.x + 150) - u.cx) * Math.min(1, 0.6 * dt);
+    if (u.stato === 'vola') {
+      u.ang += u.vel * dt;
+      u.x = u.cx + Math.cos(u.ang) * u.r; u.y = u.cy + Math.sin(u.ang) * u.r * 0.35;
+      if (u.st <= 0 && vicino) { u.stato = 'avvisa'; u.st = 0.35; ev('stridio', { x: u.x, y: u.y }); }
+    } else if (u.stato === 'avvisa') {                               // il segnale: si ferma e trema (poco tempo)
+      u.x += Math.sin(u.t * 60) * 0.6;
+      if (u.st <= 0) {
+        // mira a dove Vito sta andando, non a dove sta
+        const tx = stringi(vito.x + vito.vx * 0.45, u.cx - 110, u.cx + 110), ty = Math.max(u.y + 12, vito.y - 9);
+        picchiata(u, tx, ty, 0.75);
+      }
+    }
+  } else if (u.tipo === 'paloma') {
+    // un'arepa per terra lì vicino: ci va (e smette di dare fastidio)
+    if (u.stato === 'vola' || u.stato === 'becca') {
+      const a = arepas.find((p) => p.ferma && !p.presa && Math.abs(p.x - u.cx) < 120 && Math.abs(p.y - u.cy) < 120);
+      if (a) { u.stato = 'va'; u.meta = a; }
+    }
+    if (u.stato === 'vola') {
+      u.ang += u.vel * dt;
+      u.x = u.cx + Math.sin(u.ang) * u.ax; u.y = u.cy + Math.sin(u.ang * 2) * u.ay;
+      const dx = vito.x - u.x, dy = vito.y - 10 - u.y;
+      if (u.st <= 0 && Math.abs(dx) < 46 && dy > 6 && dy < 80) {    // Vito sotto: si butta giù a beccarlo
+        picchiata(u, vito.x + vito.vx * 0.25, vito.y - 9, 0.5);
+      } else if (u.st <= -6) {                                      // ogni tanto si posa a beccare per terra
+        const g = terraSotto(m, u.x, u.y + 4, 80);
+        if (g !== null) { u.stato = 'scende'; u.da = { x: u.x, y: u.y }; u.a = { x: u.x + 12 * (Math.cos(u.ang) > 0 ? 1 : -1), y: g - 4 }; u.st = 0.5; u.durata = 0.5; }
+        else u.st = 0;
+      }
+    } else if (u.stato === 'scende' || u.stato === 'sale') {
+      const k = ease(1 - Math.max(0, u.st) / u.durata);
+      u.x = u.da.x + (u.a.x - u.da.x) * k; u.y = u.da.y + (u.a.y - u.da.y) * k;
+      if (u.st <= 0) {
+        if (u.stato === 'scende') { u.stato = u.meta ? 'mangia' : 'becca'; u.st = u.meta ? 5 : 1.4; if (u.meta) { u.meta.presa = true; u.meta.vita = 0; ev('pigeonMangia', u); } }
+        else { u.stato = 'vola'; u.st = 1 + caso(); }
+      }
+    } else if (u.stato === 'becca' || u.stato === 'mangia') {
+      if (u.st <= 0) { u.stato = 'sale'; u.st = 0.5; u.durata = 0.5; u.da = { x: u.x, y: u.y }; u.a = { x: u.cx + Math.sin(u.ang) * u.ax, y: u.cy + Math.sin(u.ang * 2) * u.ay }; u.meta = null; }
+    } else if (u.stato === 'va') {
+      const a = u.meta;
+      if (!a || a.vita <= 0 || a.presa) { u.stato = 'vola'; u.meta = null; }
+      else { u.stato = 'scende'; u.st = 0.6; u.durata = 0.6; u.da = { x: u.x, y: u.y }; u.a = { x: a.x, y: a.y - 3 }; }
+    }
+  } else if (u.tipo === 'perico') {
+    if (u.st <= 0) {                                                 // uno scatto nuovo: quasi sempre verso Vito
+      let gx, gy;
+      if (vicino && caso() < 0.7) { gx = vito.x + (caso() - 0.5) * 30; gy = vito.y - 10 + (caso() - 0.6) * 24; }
+      else { gx = u.casa.x + (caso() * 2 - 1) * 50; gy = u.casa.y + (caso() * 2 - 1) * 26; }
+      const rg = u.raggio ?? 80;                                     // il guinzaglio: non va oltre questo dal suo posto
+      u.da = { x: u.x, y: u.y }; u.a = { x: stringi(gx, u.casa.x - rg, u.casa.x + rg), y: stringi(gy, u.casa.y - rg * 0.6, u.casa.y + rg * 0.75) };
+      u.st = 0.42 + caso() * 0.25; u.scatto = 0;
+    }
+    u.scatto = (u.scatto || 0) + dt;
+    if (u.da) {
+      const k = ease(Math.min(1, u.scatto / 0.18));                  // lo scatto (0,18 s), poi fermo a sbattere le ali
+      u.x = u.da.x + (u.a.x - u.da.x) * k; u.y = u.da.y + (u.a.y - u.da.y) * k + (k >= 1 ? Math.sin(u.t * 22) * 0.8 : 0);
+    }
+  }
+  // dentro la sua stanza
+  if (u.limiti) u.x = stringi(u.x, u.limiti.x0 + 6, u.limiti.x1 - 6);
+  if (Math.abs(u.x - xPrima) > 0.01) u.dir = Math.sign(u.x - xPrima);
+  // ali: veloci negli scatti e nelle picchiate; il gallinazo plana quasi sempre
+  const fps = u.tipo === 'gallinazo' ? (u.stato === 'vola' ? 3 : 10) : u.tipo === 'perico' ? 16 : 12;
+  u.animT += dt * fps; u.frame = Math.floor(u.animT) % 3;
+}

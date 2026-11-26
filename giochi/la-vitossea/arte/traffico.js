@@ -112,7 +112,9 @@ export function creaTraffico(strade, seme = 5) {
     investi(strada, x, verso, camX, larghezza) {
       const c = corsie.find((q) => q.s === strada && q.verso === verso) || corsie[0];
       const da = verso > 0 ? Math.min(x - 70, camX - 30) : Math.max(x + 70, camX + larghezza + 30);
-      return nuovo(c, da, 330);
+      const v = nuovo(c, da, 330);
+      v.y = strada.y;                                   // nella corsia davanti, dove sta Vito, da qualunque parte arrivi
+      return v;
     },
     /* i veicoli stanno solo nella stanza della loro strada: fuori non si vedono (né dalle stanze accanto) */
     disegna(ctx, cam, t) {

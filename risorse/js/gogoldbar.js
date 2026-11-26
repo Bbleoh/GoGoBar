@@ -236,9 +236,11 @@
     var extra = {}; extra['tesori/' + tid] = ORA;
     // un solo aggiornamento: il tesoro e il saldo insieme (se il tesoro c'è già, il database rifiuta tutto)
     return aggiungi(valore, extra).then(function () { return true; }, function (e) {
-      // rifiutato (magari era già preso da un'altra scheda): si ricarica il portafogli, così trovato() dice il vero
-      delete d.tesori[tid]; memorizza(); avvisa();
-      return carica().then(function () { throw e; }, function () { throw e; });
+      // rifiutato: si ricarica il portafogli. Se ora risulta presa (da un'altra scheda o un altro dispositivo)
+      // è "già trovata"; se no era un errore vero (offline...) e si rilancia
+      if (d && d.tesori) delete d.tesori[tid];
+      memorizza(); avvisa();
+      return carica().then(function () { if (trovato(tid)) return false; throw e; }, function () { throw e; });
     });
   }
 

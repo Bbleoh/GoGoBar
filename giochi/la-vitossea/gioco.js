@@ -14,6 +14,8 @@ import { creaAudio } from './motore/audio.js';
 import { creaVito, aggiornaVito, areaTuffo, rimbalza, ferisci, PARAMETRI, TICK } from './entita/vito.js';
 import { creaLoquito, aggiornaLoquito, corpoLoquito, testaLoquito, innocuo, stordisci } from './entita/loquito.js';
 import { LOQUITO } from './sprite/loquito.js';
+import { creaUccello, aggiornaUccello, corpoUccello, innocuo as uccelloInnocuo, spaventa } from './entita/uccelli.js';
+import { SPRITE_UCCELLI } from './sprite/uccelli.js';
 import { creaManichino, aggiornaManichino, corpoManichino, testaManichino, spingiManichino } from './entita/manichino.js';
 import { spriteOggetto } from './sprite/oggetti.js';
 import { scrivi } from './arte/scena.js';
@@ -57,7 +59,8 @@ const CANNA = { spenta: spriteOggetto('canna'), accesa: spriteOggetto('cannaAcce
 const LINGOTTO = { pieno: spriteOggetto('gogoldbar'), fantasma: spriteOggetto('fantasma') };
 
 /* ── livello ── */
-const LEGENDA = { V: 'vito', M: 'manichino', a: 'arepa', f: 'telefono', b: 'bunuelo', z: 'mazamorra', c: 'canna', g: 'gogoldbar', F: 'arrivo', L: 'loquito' };
+const LEGENDA = { V: 'vito', M: 'manichino', a: 'arepa', f: 'telefono', b: 'bunuelo', z: 'mazamorra', c: 'canna', g: 'gogoldbar', F: 'arrivo', L: 'loquito',
+  u: 'gallinazo', p: 'paloma', o: 'perico' };
 const { righe, rettangoli: STANZE } = componi(LIVELLO.stanze);
 const mondo = creaMondo(righe, LEGENDA, { quotaMuri: LIVELLO.quotaMuri });
 const disegnato = disegnaLivello(mondo, { graffiti: LIVELLO.graffiti || [], cartelli: LIVELLO.cartelli || [] });
@@ -96,14 +99,38 @@ const leggiOspite = () => { try { return JSON.parse(localStorage.getItem(OSPITE)
 const segnaOspite = (id) => { try { const o = leggiOspite(); o[id] = Date.now(); localStorage.setItem(OSPITE, JSON.stringify(o)); } catch (e) {} };
 const GGB = window.GoGoldBar || null;
 const conAccount = () => !!(GGB && GGB.saldo() !== null);
+const togliOspite = (id) => { try { const o = leggiOspite(); delete o[id]; localStorage.setItem(OSPITE, JSON.stringify(o)); } catch (e) {} };
+let incassando = false;
 function aggiornaFantasmi() {
-  const ospite = leggiOspite();
-  for (const g of lingotti) if ((GGB && GGB.trovato && GGB.trovato(g.id)) || ospite[g.id]) g.fantasma = true;
+  const ospite = leggiOspite(), account = conAccount();
+  for (const g of lingotti) {
+    if (GGB && GGB.trovato && GGB.trovato(g.id)) g.fantasma = true;
+    else if (ospite[g.id] && !account) g.fantasma = true;            // senza account: ricordate su questo browser
+  }
+  // entrati con l'account: quelle trovate da ospite si incassano adesso (una volta sola)
+  if (account && GGB.tesoro && !incassando) {
+    const daIncassare = Object.keys(ospite).filter((id) => id.startsWith('vitossea_') && !GGB.trovato(id));
+    if (!daIncassare.length) return;
+    incassando = true;
+    daIncassare.reduce((p, id) => p.then(() => GGB.tesoro(id, VALORE_LINGOTTO).then((nuovo) => {
+      togliOspite(id); if (nuovo) avvisa(`+${VALORE_LINGOTTO} GOGOLDBAR INCASSATE`);
+    }, () => {})), Promise.resolve()).then(() => { incassando = false; aggiornaFantasmi(); });
+  }
 }
 aggiornaFantasmi();
 if (GGB) { GGB.pronto.then(aggiornaFantasmi); GGB.suCambio(aggiornaFantasmi); }
 const arrivi = mondo.oggetti.filter((o) => o.tipo === 'arrivo');
 const loquitos = mondo.oggetti.filter((o) => o.tipo === 'loquito').map((o) => { const r = STANZE[stanzaDi(STANZE, o.x, o.y - 4)]; return creaLoquito(o.x, o.y, r ? { x0: r.x0, x1: r.x1 } : null); });
+// gli uccelli da evitare: ognuno nella sua stanza. Dalla mappa (u, p, o) o dalla lista del livello, coi loro parametri
+// (tile del mondo; ax/ay/vel per la paloma, r/vel per il gallinazo, raggio per il perico)
+const nuovoUccello = (tipo, x, y, extra = {}) => {
+  const r = STANZE[stanzaDi(STANZE, x, y)];
+  return Object.assign(creaUccello(tipo, x, y, r ? { x0: r.x0, x1: r.x1 } : null), extra);
+};
+const uccelli = [
+  ...mondo.oggetti.filter((o) => ['gallinazo', 'paloma', 'perico'].includes(o.tipo)).map((o) => nuovoUccello(o.tipo, o.x, o.y - 4)),
+  ...(LIVELLO.uccelli || []).map(({ tipo, x, y, ...extra }) => nuovoUccello(tipo, x * T + 4, y * T + 4, extra)),
+];
 let tempoGioco = 0, finito = null, cadute = 0;
 const avvisi = [];             // scritte in basso per qualche secondo: { testo, t }
 const avvisa = (testo, durata = 3) => { avvisi.push({ testo, t: durata }); if (avvisi.length > 2) avvisi.shift(); };
@@ -143,12 +170,15 @@ function ev(nome, d) {
       audio.suona('flash', 0.7); lampoFlash = 0.18;
       for (const m of manichini) { const dx = (m.x - d.x) * d.dir; if (dx > -4 && dx < 50 && Math.abs(m.y - vito.y) < 24) { m.storditoT = 2; spingiManichino(m, 0.4, d.dir); } }
       for (const q of loquitos) { const dx = (q.x - d.x) * d.dir; if (dx > -4 && dx < 50 && Math.abs(q.y - vito.y) < 24) stordisci(q); }
+      for (const u of uccelli) { const dx = (u.x - d.x) * d.dir; if (dx > -6 && dx < 64 && Math.abs(u.y - (vito.y - 12)) < 34) spaventa(u, d.x); }
       break;
     case 'morto': cadute++; break;
     case 'canna': audio.suona('flash', 0.5, 0.7); audio.suona('raccogli', 0.4, 0.8); scintille(d.x + 3, d.y - 3, 10, 0, ['#ffd27a', '#ff8a3d', '#fff1c0']); break;
     case 'lingotto': audio.suona('raccogli', 0.7, 1.5); scintille(d.x, d.y - 4, 18, 0, ['#fff1a0', '#e8b830', '#ffffff']); cam.trema(1, 0.15); break;
     case 'loquitoGrida': audio.suona('sforzo', 0.45, 0.8); break;
     case 'loquitoMangia': audio.suona('mangia', 0.4, 0.9); break;
+    case 'stridio': audio.suona('vuoto', 0.25, 1.8); break;
+    case 'pigeonMangia': audio.suona('mangia', 0.3, 1.4); break;
     case 'arrivo': audio.suona('raccogli', 0.7, 1.2); break;
     case 'investito': audio.suona('pesante', 0.8, 1.1); audio.suona('ahi', 0.7); cam.trema(4, 0.3); fermo = 0.06;
       scintille(d.x, d.y, 14, 0, ['#ffffff', '#ffe066', '#f4efe2']); break;
@@ -176,7 +206,7 @@ function aggiorna(dt) {
   traffico.aggiorna(dt);
   if (fermo > 0) { fermo -= dt; return; }
   if (investito) {                                            // caduto sull'Autopista: il veicolo arriva, lo prende, lui vola
-    const iv = investito; iv.t += dt;
+    const iv = investito; iv.t += dt; if (cam.scossaT > 0) cam.scossaT -= dt;
     if (!iv.colpito) {
       vito.vx = 0; vito.vy = 0; vito.y = iv.y; vito.dir = -iv.verso;          // guarda chi arriva
       const muso = iv.veicolo.x + (iv.veicolo.w / 2 - 3) * iv.verso;
@@ -235,7 +265,8 @@ function aggiorna(dt) {
   for (const g of lingotti) {
     if (g.fantasma || !sovrapposti(corpo, { x0: g.x - 5, x1: g.x + 5, y0: g.y - 9, y1: g.y })) continue;
     g.fantasma = true; ev('lingotto', g);
-    if (conAccount() && GGB.tesoro) GGB.tesoro(g.id, VALORE_LINGOTTO).then((nuovo) => avvisa(nuovo ? `+${VALORE_LINGOTTO} GOGOLDBAR` : 'GIA TROVATA'), () => avvisa('NON SALVATA: RIPROVA PIU TARDI'));
+    if (conAccount() && GGB.tesoro) GGB.tesoro(g.id, VALORE_LINGOTTO).then((nuovo) => avvisa(nuovo ? `+${VALORE_LINGOTTO} GOGOLDBAR` : 'GIA TROVATA'),
+      () => { g.fantasma = false; avvisa('NON SALVATA: RIPROVA'); });     // errore vero (offline...): la si può riprendere
     else { segnaOspite(g.id); avvisa(`+${VALORE_LINGOTTO} GOGOLDBAR`, 2); avvisa('ACCEDI A GOGOBAR PER INCASSARLE', 4); }
   }
   // arrivo
@@ -248,6 +279,13 @@ function aggiorna(dt) {
   if (finti.tela) for (const z of finti.zone) {
     const dentro = vito.x + 3 > z.x0 && vito.x - 3 < z.x1 && vito.y > z.y0 && vito.y - vito.h < z.y1;
     z.alfa += ((dentro ? 0.2 : 1) - z.alfa) * Math.min(1, dt * 10);
+  }
+  // uccelli: volano coi loro giri; toccarli fa male (le palomas posate invece volano via)
+  for (const u of uccelli) {
+    aggiornaUccello(u, dt, mondo, vito, arepas, ev);
+    if (!sovrapposti(corpo, corpoUccello(u))) continue;
+    if (u.stato === 'becca' || u.stato === 'mangia') { spaventa(u, vito.x); audio.suona('lancio', 0.3, 1.3); }
+    else if (!uccelloInnocuo(u)) ferisci(vito, 1, ev, false, u.x);
   }
   // loquitos: si muovono, fanno male a toccarli (se non mangiano o non sono storditi)
   for (const q of loquitos) {
@@ -334,6 +372,14 @@ function disegna() {
     if (g.fantasma) { ctx.globalAlpha = 0.45; ctx.drawImage(LINGOTTO.fantasma, x, y); ctx.globalAlpha = 1; continue; }
     ctx.drawImage(LINGOTTO.pieno, x, y);
     if ((tempo * 1.3 + g.x) % 2 < 0.15) { ctx.fillStyle = '#ffffff'; ctx.fillRect(x + 3, y + 1, 1, 1); ctx.fillRect(x + 2, y + 2, 3, 1); ctx.fillRect(x + 3, y + 3, 1, 1); }
+  }
+  // uccelli: in volo la sagoma a M che batte le ali, la paloma posata di profilo
+  for (const u of uccelli) {
+    const sp = SPRITE_UCCELLI[u.tipo];
+    const posata = (u.stato === 'becca' || u.stato === 'mangia') && sp.posata;
+    const img = posata ? sp.posata[u.dir >= 0 ? 1 : -1][Math.floor(tempo * 4 + u.cx) % 2] : sp.volo[u.frame];
+    if (u.stato === 'avvisa' && Math.floor(tempo * 16) % 2) continue;      // il gallinazo lampeggia prima della picchiata
+    ctx.drawImage(img, Math.round(u.x - img.width / 2 - v.x), Math.round(u.y - img.height / 2 - v.y));
   }
   // loquitos, con la luce del momento come Vito
   for (const q of loquitos) {
@@ -474,6 +520,6 @@ addEventListener('keydown', (e) => { if (e.code === 'F3') { DEBUG.attivo = !DEBU
 // i comandi spariscono alla prima mossa
 
 // per i test automatici e per tarare dalla console
-window.__vitossea = { vito, input, mondo, manichini, cam, PARAMETRI, DEBUG, meteo, arepas, raccogli, canne, lingotti, loquitos, STANZE, traffico,
+window.__vitossea = { vito, input, mondo, manichini, cam, PARAMETRI, DEBUG, meteo, arepas, raccogli, canne, lingotti, loquitos, uccelli, STANZE, traffico,
   get investito() { return investito; },
   get stanza() { return stanza; }, get finito() { return finito; }, get passaggio() { return passaggio; }, finti, LIVELLO };

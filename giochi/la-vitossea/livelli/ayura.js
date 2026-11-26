@@ -8,7 +8,8 @@
    Legenda:  #  pieno   t  telone (ci si rimbalza col tuffo)   k  chioma di guayacán (anche)   r  balcone con la reja
              h  tetto della taquilla   %  muro finto   ^  spine
              V  partenza   c  canna (punto di ripresa)   G  GoGoldBar dentro un muro finto   F  arrivo
-             L  loquito    a  arepa   f  telefono   b  buñuelo   z  mazamorra
+             u  gallinazo (gira e scende in picchiata)   p  paloma (vola a otto, si posa)   o  perico (a scatti)
+             L  loquito (per dopo)   a  arepa   f  telefono   b  buñuelo   z  mazamorra
 ════════════════════════════════════════════════════════════════ */
 import { stanza } from '../motore/stanze.js';
 import { T } from '../motore/mondo.js';
@@ -37,8 +38,7 @@ const STANZE = [
     r(30, 18, 39, 19, '#');                      // il pianerottolo del ponte: si esce a destra
   }),
 
-  /* 3 · Pasarela: la passerella sopra l'Autopista Sur, coi giunti aperti per i lavori. Canna 1 alla fine.
-     Sotto passa il traffico: chi cade nei giunti finisce sull'asfalto e lo prende un veicolo. */
+  /* 3 · Pasarela: la passerella sopra l'Autopista Sur, coi giunti aperti per i lavori. Canna 1 alla fine. */
   stanza('pasarela', 80, 0, 80, 23, (r, p) => {
     r(0, 18, 79, 19, '#');                       // l'impalcato
     r(16, 18, 18, 19, '.'); r(33, 18, 36, 19, '.'); r(51, 18, 54, 19, '.');   // giunti aperti: 3, 4, 4
@@ -58,8 +58,9 @@ const STANZE = [
     r(22, 27, 27, 29, '%'); p(23, 29, 'G');      // la nicchia nascosta, chiusa da un muro finto
   }),
 
-  /* 5 · Rampa: lo svincolo sopra la quebrada. Salti e muri insieme: dal tratto basso si risale in un pozzo
-     tra il pilone che pende dalla carreggiata di sopra e il muro della rampa alta; poi giù a salti fino alla sponda. */
+  /* 5 · Rampa: lo svincolo sopra l'Autopista. Salti e muri insieme: dal tratto basso si risale in un pozzo
+     tra il pilone che pende dalla carreggiata di sopra e il muro della rampa alta; poi giù a salti fino alla sponda.
+     In fondo passa il traffico: chi cade dalla rampa finisce sull'asfalto e lo prende un veicolo. */
   stanza('rampa', 200, 0, 60, 46, (r) => {
     r(0, 18, 12, 19, '#');                       // tratto 1 (dall'intercambio)
     r(17, 22, 25, 23, '#');                      // tratto 2, più in basso
@@ -67,10 +68,11 @@ const STANZE = [
     r(26, 6, 27, 23, '#');                       // muro destro del pozzo: chiude il tratto 2
     r(26, 6, 37, 7, '#');                        // tratto 3, in alto: ci si arriva salendo nel pozzo
     r(41, 12, 47, 13, '#'); r(51, 20, 55, 21, '#');   // tratti 4 e 5, in discesa
-    r(54, 41, 59, 45, '#');                      // la sponda: si esce a destra
+    r(54, 41, 59, 42, '#');                      // la sponda: si esce a destra (sotto passa l'Autopista)
   }),
 
   /* 6 · Mayorista: il mercato all'ingrosso. Si impara il tuffo sui teloni; le arepas dal carretto.
+     Le palomas volano a otto sopra i teloni (un'arepa per terra le distrae).
      Canna 2. GoGoldBar 2: su in cima, nel blocco del tetto (si entra dal lato sinistro). */
   stanza('mayorista', 260, 23, 80, 23, (r, p) => {
     r(0, 18, 79, 22, '#');
@@ -83,25 +85,22 @@ const STANZE = [
     r(66, 1, 74, 5, '#'); r(66, 2, 72, 4, '%'); p(70, 4, 'G');        // il blocco del tetto e il segreto
   }),
 
-  /* 7 · Bodegas: capannoni. Il primo loquito (saltarlo o distrarlo con un'arepa); il telefono e il flash. */
+  /* 7 · Bodegas: capannoni. I pericos a scatti sopra la strada; il telefono e il flash (li spaventa). */
   stanza('bodegas', 340, 23, 40, 23, (r, p) => {
     r(0, 18, 39, 22, '#');
-    r(4, 17, 4, 17, '#'); r(22, 16, 23, 17, '#');     // muretti: il loquito ci si gira
-    p(14, 17, 'L');
+    r(4, 17, 4, 17, '#'); r(22, 16, 23, 17, '#');     // muretti
     r(28, 14, 30, 17, '#'); p(29, 13, 'f');           // casse col telefono sopra
-    p(34, 17, 'L');
   }),
 
-  /* 8 · Calle 85: le strade di Itagüí, tutto insieme. Canna 3 all'inizio.
+  /* 8 · Calle 85: le strade di Itagüí, tutto insieme: il gallinazo che gira sopra la strada. Canna 3 all'inizio.
      GoGoldBar 3: sul tetto della prima casa, nel comignolo finto. */
   stanza('calle85', 380, 23, 60, 23, (r, p) => {
     r(0, 18, 59, 22, '#');
     p(3, 17, 'c');
     r(8, 14, 10, 14, 't'); r(12, 11, 19, 17, '#');    // telone e il camion parcheggiato
-    p(27, 17, 'L'); r(34, 16, 34, 17, '#');
+    r(34, 16, 34, 17, '#');
     r(38, 5, 41, 14, '#'); r(46, 8, 51, 17, '#');     // due case (la prima sporge sul portico: ci si passa sotto); in mezzo si sale tra i muri
     r(38, 1, 39, 1, '#'); r(38, 2, 39, 4, '%'); p(38, 4, 'G');   // il comignolo finto
-    p(55, 17, 'L');
   }),
 
   /* 9 · Centro de la Moda: mattoni, pilastri-ciminiera, la torre a traliccio. L'arrivo sotto il portico. */
@@ -121,7 +120,7 @@ export const LIVELLO = {
   quotaMuri: px(2),                            // ci si aggrappa quasi fino in cima (i bordi del mondo da soli non si scalano)
   poteri: { dash: false },                      // il dash si sblocca nel livello 2
   // le strade col traffico: y = l'asfalto della corsia vicina (px); cadendoci, un veicolo investe Vito
-  strade: [{ stanza: 'pasarela', y: px(23) }],     // in fondo alla stanza: dove prima finiva il livello
+  strade: [{ stanza: 'rampa', y: px(46) }],        // in fondo alla rampa: dove prima finiva il livello (il vuoto)
   // dentro la stazione: i cartelli blu del Metro (niente graffiti: Cultura Metro)
   cartelli: [
     { x: px(5), y: px(23 + 10), righe: ['[←][→] CAMINAR'] },
@@ -136,6 +135,26 @@ export const LIVELLO = {
     { x: px(260 + 24), y: px(42) + 3, testo: 'Q AREPA', colori: ['#ffd23f', '#e8a23c', '#ff4fa3'], scala: 2 },
     { x: px(340 + 24), y: px(42) + 3, testo: 'E FLASH', colori: ['#ffffff', '#c9d6ff', '#ff3d6e'], scala: 2 },
     { x: px(380 + 22), y: px(42) + 3, testo: 'MEDALLO', colori: ['#b6ff4a', '#2bb673', '#ff4fa3'], scala: 2 },
+  ],
+  // gli uccelli (tile del mondo): dalla stanza 3 in poi, tanti e cattivi. Le stanze 1-2 restano tranquille (si impara).
+  uccelli: [
+    // passerella: gallinazos che girano sopra l'Autopista
+    { tipo: 'gallinazo', x: 100, y: 8, r: 44 }, { tipo: 'gallinazo', x: 138, y: 6, r: 50 },
+    // intercambio: palomas dentro il pozzo (un otto stretto e alto: si sale tra i muri e tra le ali), un perico al pilone
+    { tipo: 'paloma', x: 190, y: 30, ax: 9, ay: 44, vel: 2.2 }, { tipo: 'paloma', x: 190, y: 24, ax: 9, ay: 30, vel: 2.7 },
+    { tipo: 'perico', x: 173, y: 23, raggio: 30 },
+    // rampa: gallinazos sopra il vuoto, un perico in cima al pozzo
+    { tipo: 'gallinazo', x: 225, y: 3, r: 40 }, { tipo: 'perico', x: 224, y: 10, raggio: 22 }, { tipo: 'gallinazo', x: 248, y: 15, r: 44 },
+    // mercato: uno stormo di palomas sopra i teloni, un gallinazo
+    { tipo: 'paloma', x: 290, y: 31 }, { tipo: 'paloma', x: 296, y: 29 }, { tipo: 'paloma', x: 302, y: 32 },
+    { tipo: 'paloma', x: 316, y: 30 }, { tipo: 'paloma', x: 322, y: 34 }, { tipo: 'gallinazo', x: 330, y: 27, r: 40 },
+    // bodegas: uno sciame di pericos (il telefono e il flash servono qui)
+    { tipo: 'perico', x: 350, y: 34 }, { tipo: 'perico', x: 356, y: 36 }, { tipo: 'perico', x: 366, y: 33 }, { tipo: 'perico', x: 372, y: 35 },
+    // calle 85: gallinazos sulla strada e pericos tra le case
+    { tipo: 'gallinazo', x: 398, y: 30, r: 46 }, { tipo: 'gallinazo', x: 426, y: 25, r: 40 },
+    { tipo: 'perico', x: 405, y: 36 }, { tipo: 'perico', x: 430, y: 33, raggio: 40 }, { tipo: 'perico', x: 436, y: 37 },
+    // centro de la moda: le palomas della piazza
+    { tipo: 'paloma', x: 450, y: 34 }, { tipo: 'paloma', x: 458, y: 32 }, { tipo: 'paloma', x: 466, y: 35 }, { tipo: 'paloma', x: 472, y: 33 },
   ],
   // le piante davanti, vicinissime alla camera
   primoPiano: [
