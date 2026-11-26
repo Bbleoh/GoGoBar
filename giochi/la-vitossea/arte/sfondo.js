@@ -360,7 +360,8 @@ export function disegnaSfondo(ctx, s, cam, meteo, t) {
     const base = yStrato(cam, f, A + 6) - img.height;
     const inizio = Math.floor((cam.x * f) / passo) - 1;
     ctx.fillStyle = 'rgba(22,26,38,0.7)';
-    for (let k = inizio; k < inizio + 3; k++) {
+    const fine = Math.floor((cam.x * f + L) / passo);                       // fino all'ultimo palo che entra dal bordo destro
+    for (let k = inizio; k <= fine; k++) {
       const x = Math.round(k * passo - cam.x * f);
       for (const [dy, cala] of [[cima, 7], [cima + 4, 9]]) {                // due cavi fino al palo dopo, che pendono
         for (let i = 0; i < passo; i++) {

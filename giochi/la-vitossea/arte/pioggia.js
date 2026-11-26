@@ -20,7 +20,8 @@ export function creaPioggia() {
     };
   }
 
-  const fuori = (g, cam) => g.y > cam.y + A + 10 || g.x < cam.x - 80 || g.x > cam.x + L + 80 + Math.abs(vento) * 1.3;
+  // fuori: margine largo da tutte e due le parti, così le gocce nate sopravvento (anche col vento verso destra) non spariscono subito
+  const fuori = (g, cam) => { const m = 80 + Math.abs(vento) * 1.3; return g.y > cam.y + A + 10 || g.x < cam.x - m || g.x > cam.x + L + m; };
   function aggiorna(dt, meteo, cam, mondo) {
     vento = meteo.vento || 0;
     const nV = Math.round(meteo.pioggia * 110), nL = Math.round(meteo.pioggia * 90);
