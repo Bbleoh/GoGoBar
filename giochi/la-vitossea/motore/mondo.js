@@ -1,0 +1,97 @@
+/* Il mondo a tile da 16 px, scritto come righe di caratteri.
+   Legenda di base (ogni livello può aggiungere i suoi oggetti):
+     #  pieno          =  piattaforma (ci si sale da sotto, si scende con giù+salto)
+     ^  spine          .  vuoto
+   Le entità hanno x al centro, y ai piedi, larghezza w e altezza h. */
+export const T = 16;
+
+export function creaMondo(righe, oggettiLegenda = {}) {
+  const a = righe.length, l = Math.max(...righe.map((r) => r.length));
+  const tipi = new Uint8Array(l * a);           // 0 vuoto, 1 pieno, 2 piattaforma, 3 spine
+  const oggetti = [];
+  const CODICI = { '#': 1, '=': 2, '^': 3 };
+  righe.forEach((r, y) => {
+    for (let x = 0; x < l; x++) {
+      const c = r[x] || '.';
+      if (CODICI[c]) tipi[y * l + x] = CODICI[c];
+      else if (oggettiLegenda[c]) oggetti.push({ tipo: oggettiLegenda[c], x: x * T + T / 2, y: (y + 1) * T });
+    }
+  });
+  // fuori dalla mappa: muri ai lati, vuoto sopra e sotto (sotto si cade)
+  const tipo = (cx, cy) => (cx < 0 || cx >= l ? 1 : cy < 0 || cy >= a ? 0 : tipi[cy * l + cx]);
+  return { l, a, larghezza: l * T, altezza: a * T, tipi, tipo, oggetti, righe };
+}
+
+/* Muove un'entità di (dx, dy) a piccoli passi, fermandola contro i tile.
+   Imposta e.aTerra, e.muro (-1/0/1) e e.soffitto. */
+export function muovi(m, e, dx, dy) {
+  e.muro = 0; e.soffitto = false;
+  const passi = Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 4) || 1;
+  const sx = dx / passi, sy = dy / passi;
+  let aTerra = false;
+  for (let i = 0; i < passi; i++) {
+    // orizzontale
+    if (sx) {
+      const nx = e.x + sx, bordo = sx > 0 ? nx + e.w / 2 : nx - e.w / 2;
+      const cx = Math.floor(bordo / T);
+      const y0 = Math.floor((e.y - e.h) / T), y1 = Math.floor((e.y - 0.01) / T);
+      let colpito = false;
+      for (let cy = y0; cy <= y1; cy++) if (m.tipo(cx, cy) === 1) { colpito = true; break; }
+      if (colpito) {
+        e.x = sx > 0 ? cx * T - e.w / 2 - 0.001 : (cx + 1) * T + e.w / 2 + 0.001;
+        e.vx = 0; e.muro = Math.sign(sx);
+      } else e.x = nx;
+    }
+    // verticale
+    if (sy) {
+      const ny = e.y + sy;
+      const x0 = Math.floor((e.x - e.w / 2 + 0.01) / T), x1 = Math.floor((e.x + e.w / 2 - 0.01) / T);
+      if (sy > 0) {
+        const cy = Math.floor(ny / T);
+        let colpito = false;
+        for (let cx = x0; cx <= x1; cx++) {
+          const t = m.tipo(cx, cy);
+          if (t === 1 || (t === 2 && !e.attraversa && e.y <= cy * T + 0.01)) { colpito = true; break; }
+        }
+        if (colpito) { e.y = cy * T; e.vy = 0; aTerra = true; } else e.y = ny;
+      } else {
+        const cy = Math.floor((ny - e.h) / T);
+        let colpito = false;
+        for (let cx = x0; cx <= x1; cx++) if (m.tipo(cx, cy) === 1) { colpito = true; break; }
+        if (colpito) { e.y = (cy + 1) * T + e.h + 0.001; e.vy = 0; e.soffitto = true; } else e.y = ny;
+      }
+    }
+  }
+  e.aTerra = aTerra || (dy === 0 && suTerra(m, e));
+  return e;
+}
+
+/* C'è qualcosa sotto i piedi? (pieno o piattaforma) */
+export function suTerra(m, e) {
+  const cy = Math.floor((e.y + 0.5) / T);
+  if (Math.abs(e.y - cy * T) > 0.6) return false;
+  const x0 = Math.floor((e.x - e.w / 2 + 0.01) / T), x1 = Math.floor((e.x + e.w / 2 - 0.01) / T);
+  for (let cx = x0; cx <= x1; cx++) {
+    const t = m.tipo(cx, cy);
+    if (t === 1 || (t === 2 && !e.attraversa)) return true;
+  }
+  return false;
+}
+
+/* Un muro pieno subito accanto, dal lato dir, all'altezza del busto? */
+export function muroAccanto(m, e, dir) {
+  const cx = Math.floor((e.x + dir * (e.w / 2 + 1)) / T);
+  const y0 = Math.floor((e.y - e.h * 0.85) / T), y1 = Math.floor((e.y - e.h * 0.3) / T);
+  for (let cy = y0; cy <= y1; cy++) if (m.tipo(cx, cy) !== 1) return false;
+  return true;
+}
+
+/* Tocca delle spine? Restituisce true se un tile di spine si sovrappone al rettangolo. */
+export function toccaTipo(m, x0, y0, x1, y1, tipo) {
+  for (let cy = Math.floor(y0 / T); cy <= Math.floor((y1 - 0.01) / T); cy++)
+    for (let cx = Math.floor(x0 / T); cx <= Math.floor((x1 - 0.01) / T); cx++)
+      if (m.tipo(cx, cy) === tipo) return true;
+  return false;
+}
+
+export const sovrapposti = (a, b) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;

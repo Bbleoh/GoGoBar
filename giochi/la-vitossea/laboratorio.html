@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Laboratorio sprite · La Vitossea</title>
+<link rel="icon" href="../../favicon.ico">
+<!-- Pagina per chi sviluppa: guarda le animazioni dei personaggi così come le cuoce il gioco. -->
+<style>
+  body { margin: 0; background: #16131c; color: #e9e2d0; font: 14px/1.4 system-ui, sans-serif; padding: 16px; }
+  h1 { font-size: 18px; margin: 0 0 4px; } p { margin: 0 0 14px; color: #a89f8c; }
+  .barra { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  .barra button { background: #2a2433; color: inherit; border: 1px solid #3d3549; border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+  .barra button.on { background: #e4b33c; color: #1a1408; }
+  .griglia { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+  .anim { background: #1e1a25; border: 1px solid #2e2838; border-radius: 10px; padding: 10px; }
+  .anim h2 { font-size: 13px; margin: 0 0 6px; font-family: ui-monospace, monospace; color: #f6d77a; }
+  canvas { image-rendering: pixelated; display: block; }
+  .striscia { display: flex; gap: 2px; margin-top: 8px; overflow-x: auto; }
+</style>
+</head>
+<body>
+<h1>La Vitossea · laboratorio sprite</h1>
+<p>Vito com'è nel gioco: ogni frame è cotto dal rig (sprite/rig.js, sprite/vito.js). Ingrandito ×4, pixel veri.</p>
+<div class="barra" id="sfondi"></div>
+<div class="griglia" id="griglia"></div>
+<script type="module">
+import { ANIMAZIONI, FRAME, frame } from './sprite/vito.js';
+import { LUCE_BASE, norm } from './sprite/rig.js';
+
+// sfondi e luci di prova, uno per atmosfera di livello
+const SFONDI = {
+  'Metro (giorno)':   { bg: '#9ec7d6', luce: { ...LUCE_BASE, rim: '#fff3c4' } },
+  'Guayabal (sole)':  { bg: '#d8b98a', luce: { ...LUCE_BASE, rim: '#ffe7a8' } },
+  'Tramonto (bus)':   { bg: '#5b2e4a', luce: { ...LUCE_BASE, dir: norm([0.8, -0.35, 0.45]), rim: '#ff9a4d' } },
+  'Notte':            { bg: '#141a2e', luce: { ...LUCE_BASE, dir: norm([0.2, -0.6, 0.75]), rim: '#7fd6ff' } },
+};
+let scelto = Object.keys(SFONDI)[0];
+const Z = 4;
+const griglia = document.getElementById('griglia');
+const barra = document.getElementById('sfondi');
+let celle = [];
+
+function cuoci() {
+  const { luce, bg } = SFONDI[scelto];
+  griglia.innerHTML = ''; celle = [];
+  for (const [nome, a] of Object.entries(ANIMAZIONI)) {
+    const box = document.createElement('div'); box.className = 'anim';
+    box.innerHTML = `<h2>${nome} · ${a.frames} frame · ${a.fps} fps</h2>`;
+    const cv = document.createElement('canvas'); cv.width = FRAME.w * Z; cv.height = FRAME.h * Z; cv.style.background = bg;
+    const fr = [];
+    const str = document.createElement('div'); str.className = 'striscia';
+    for (let i = 0; i < a.frames; i++) {
+      const img = frame(nome, i, luce);
+      const c = document.createElement('canvas'); c.width = FRAME.w; c.height = FRAME.h; c.getContext('2d').putImageData(img, 0, 0);
+      fr.push(c);
+      const m = document.createElement('canvas'); m.width = FRAME.w * 1.5; m.height = FRAME.h * 1.5; m.style.background = bg;
+      const mx = m.getContext('2d'); mx.imageSmoothingEnabled = false; mx.drawImage(c, 0, 0, m.width, m.height);
+      str.append(m);
+    }
+    box.append(cv, str); griglia.append(box);
+    celle.push({ a, fr, cv });
+  }
+}
+Object.keys(SFONDI).forEach((n) => {
+  const b = document.createElement('button'); b.textContent = n;
+  b.onclick = () => { scelto = n; [...barra.children].forEach((x) => x.classList.toggle('on', x === b)); cuoci(); };
+  if (n === scelto) b.classList.add('on');
+  barra.append(b);
+});
+cuoci();
+let t0 = performance.now();
+(function ciclo(ora) {
+  for (const { a, fr, cv } of celle) {
+    const n = Math.max(0, Math.floor(((ora - t0) / 1000) * a.fps));
+    const i = a.loop || a.frames === 1 ? n % a.frames : Math.min(n % (a.frames + 6), a.frames - 1);   // le azioni si ripetono con una pausa
+    const x = cv.getContext('2d'); x.imageSmoothingEnabled = false;
+    x.clearRect(0, 0, cv.width, cv.height);
+    x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(0, (FRAME.piedi + 1) * Z, cv.width, Z);   // il pavimento
+    x.drawImage(fr[i], 0, 0, cv.width, cv.height);
+  }
+  requestAnimationFrame(ciclo);
+})(t0);
+</script>
+</body>
+</html>

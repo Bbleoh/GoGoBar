@@ -1,0 +1,243 @@
+/* ════════════════════════════════════════════════════════════════
+   VITO: il controllo. Movimento alla Hornet (veloce, salto alto e preciso),
+   dash-ombra e pogo alla Hollow Knight, combo di machete alla Dead Cells.
+   Tutti i numeri da tarare stanno in PARAMETRI (px, secondi).
+════════════════════════════════════════════════════════════════ */
+import { muovi, muroAccanto, suTerra, toccaTipo, T } from '../motore/mondo.js';
+import { ANIMAZIONI } from '../sprite/vito.js';
+
+export const PARAMETRI = {
+  corsa: 200,            // velocità massima di corsa
+  accTerra: 2600, frenaTerra: 3400, accAria: 2100, frenaAria: 1500,
+  salto: 690,            // spinta del salto: ~110 px di altezza
+  gravita: 2150, gravitaCaduta: 3440, cadutaMax: 520,
+  taglio: 0.45,          // lasciando il salto la velocità in salita si moltiplica per questo
+  apiceSoglia: 70, apiceGravita: 0.6,   // in cima al salto si galleggia un attimo (tenendo premuto)
+  coyote: 0.09, bufferSalto: 0.12,
+  dashDurata: 0.18, dashVel: 660, dashAttesa: 0.42, dashSaltoVel: 330,
+  muroScivola: 140, muroSaltoX: 250, muroSaltoY: 640, muroBlocco: 0.14, muroCoyote: 0.08,
+  pogo: 560,             // rimbalzo del colpo in giù
+  comboFinestra: 0.35,   // tempo per attaccare il colpo successivo
+  rinculo: 90,           // spinta all'indietro quando il machete colpisce qualcosa di lato
+  affondo: 110,          // passo in avanti del primo e del terzo colpo
+  invulnColpito: 1.0,
+};
+const P = PARAMETRI;
+export const TICK = 1 / 120;
+const tick = (s) => Math.round(s / TICK);
+
+const durata = (nome) => ANIMAZIONI[nome].frames / ANIMAZIONI[nome].fps;
+
+export function creaVito(x, y) {
+  return {
+    x, y, w: 12, h: 40, vx: 0, vy: 0, dir: 1, aTerra: false, muro: 0, soffitto: false,
+    coyote: 0, muroCoyote: 0, muroDir: 0, sulMuro: false, bloccoX: 0, tagliato: true, attraversa: 0,
+    dashT: 0, dashAttesa: 0, dashAria: true, invuln: 0,
+    attacco: null, combo: 0, comboT: 0,
+    vita: 5, vitaMax: 5,
+    anim: 'fermo', animT: 0, frame: 0,
+    scie: [], scieT: 0,
+    sicuro: { x, y },
+  };
+}
+
+/* Un tick di gioco. ev(nome, dati) avvisa il gioco: suoni, polvere, scossa... */
+export function aggiornaVito(v, input, m, dt, ev) {
+  const asse = input.asse();
+  const eraATerra = v.aTerra, vyPrima = v.vy;
+
+  // ── tempi
+  v.coyote -= dt; v.muroCoyote -= dt; v.bloccoX -= dt; v.dashAttesa -= dt; v.invuln -= dt;
+  v.comboT -= dt; v.attraversa -= dt;
+  if (v.aTerra) { v.coyote = P.coyote; v.dashAria = true; }
+
+  // ── dash-ombra
+  if (input.inBuffer('dash', tick(0.1)) && v.dashAttesa <= 0 && v.dashT <= 0 && (v.aTerra || v.dashAria)) {
+    input.consuma('dash');
+    if (v.sulMuro) v.dir = -v.muroDir; else if (asse) v.dir = asse;
+    v.dashT = P.dashDurata; v.dashAttesa = P.dashDurata + P.dashAttesa;
+    if (!v.aTerra) v.dashAria = false;
+    v.invuln = Math.max(v.invuln, P.dashDurata + 0.04);
+    v.attacco = null; v.sulMuro = false;
+    ev('dash', { x: v.x, y: v.y, dir: v.dir });
+  }
+  if (v.dashT > 0) {
+    v.dashT -= dt;
+    v.vx = v.dir * P.dashVel; v.vy = 0;
+    v.scieT -= dt;
+    if (v.scieT <= 0) { v.scieT = 0.022; v.scie.push({ x: v.x, y: v.y, dir: v.dir, vita: 0.22, frame: v.frame }); }
+    // dash interrotto da un salto da terra: salto lungo (stile Ori)
+    if ((v.aTerra || v.coyote > 0) && input.inBuffer('salto', tick(P.bufferSalto))) {
+      input.consuma('salto'); v.dashT = 0;
+      v.vx = v.dir * P.dashSaltoVel; v.vy = -P.salto; v.coyote = 0; v.tagliato = false;
+      ev('salto', { x: v.x, y: v.y });
+    }
+    if (v.dashT <= 0 && v.vy === 0) v.vx = v.dir * P.corsa;
+  } else {
+    // ── corsa
+    let voluto = asse * P.corsa;
+    const pesante = v.attacco && v.attacco.nome === 'colpo3' && v.aTerra;
+    if (pesante) voluto *= 0.25;
+    let acc;
+    if (v.aTerra) acc = asse && Math.sign(asse) !== -Math.sign(v.vx) ? P.accTerra : P.frenaTerra;
+    else acc = asse ? P.accAria : P.frenaAria;
+    if (v.bloccoX > 0) acc *= 0.25;                                   // dopo il salto dal muro si governa poco
+    if (Math.abs(v.vx) > P.corsa && Math.sign(voluto) === Math.sign(v.vx) && !v.aTerra) acc = P.frenaAria * 0.5;  // slancio del dash-salto
+    const d = voluto - v.vx;
+    v.vx += Math.sign(d) * Math.min(Math.abs(d), acc * dt);
+    if (asse && !v.attacco && !v.sulMuro && v.bloccoX <= 0) v.dir = asse;
+
+    // ── muro: scivolare e saltare via
+    v.sulMuro = false;
+    if (!v.aTerra && v.vy > 0 && asse && muroAccanto(m, v, asse)) {
+      v.sulMuro = true; v.muroDir = asse; v.muroCoyote = P.muroCoyote; v.dir = -asse; v.dashAria = true;
+    }
+
+    // ── salto
+    if (input.inBuffer('salto', tick(P.bufferSalto))) {
+      const suPiattaforma = v.aTerra && input.tenuto('giu') && soloPiattaforma(m, v);
+      if (suPiattaforma) {
+        input.consuma('salto'); v.attraversa = 0.25; v.aTerra = false; v.y += 1;
+      } else if (v.coyote > 0) {
+        input.consuma('salto');
+        v.vy = -P.salto; v.coyote = 0; v.tagliato = false; v.aTerra = false;
+        ev('salto', { x: v.x, y: v.y });
+      } else if (v.sulMuro || v.muroCoyote > 0) {
+        input.consuma('salto');
+        v.vx = -v.muroDir * P.muroSaltoX; v.vy = -P.muroSaltoY; v.dir = -v.muroDir;
+        v.bloccoX = P.muroBlocco; v.muroCoyote = 0; v.sulMuro = false; v.tagliato = false;
+        ev('saltoMuro', { x: v.x + v.muroDir * 6, y: v.y - 20, dir: v.muroDir });
+      }
+    }
+    if (v.vy < 0 && !v.tagliato && !input.tenuto('salto')) { v.vy *= P.taglio; v.tagliato = true; }
+
+    // ── gravità
+    let g = v.vy < 0 ? P.gravita : P.gravitaCaduta;
+    if (Math.abs(v.vy) < P.apiceSoglia && input.tenuto('salto') && !v.tagliato) g *= P.apiceGravita;
+    v.vy += g * dt;
+    v.vy = Math.min(v.vy, v.sulMuro ? P.muroScivola : P.cadutaMax);
+  }
+
+  // ── machete
+  aggiornaAttacco(v, input, dt, ev);
+
+  // ── movimento e collisioni
+  v.attraversa > 0 ? (v.attraversaOra = true) : (v.attraversaOra = false);
+  const ent = { ...v, attraversa: v.attraversaOra };
+  muovi(m, ent, v.vx * dt, v.vy * dt);
+  v.x = ent.x; v.y = ent.y; v.vx = ent.vx; v.vy = ent.vy; v.aTerra = ent.aTerra; v.muro = ent.muro;
+  if (ent.soffitto) v.tagliato = true;
+  if (v.aTerra && !eraATerra) {
+    ev('atterra', { x: v.x, y: v.y, forza: Math.min(1, vyPrima / P.cadutaMax) });
+    v.dashAria = true;
+  }
+
+  // ── pericoli: spine e vuoto riportano all'ultimo punto sicuro (come Hollow Knight)
+  if (v.aTerra && !toccaTipo(m, v.x - 24, v.y - 4, v.x + 24, v.y + 4, 3) && !vicinoAlBordo(m, v)) v.sicuro = { x: v.x, y: v.y };
+  const corpo = { x0: v.x - v.w / 2 + 2, y0: v.y - v.h + 6, x1: v.x + v.w / 2 - 2, y1: v.y };
+  if (v.invuln <= 0 && toccaTipo(m, corpo.x0, corpo.y0, corpo.x1, corpo.y1, 3)) ferisci(v, 1, ev, true);
+  if (v.y > m.altezza + 120) ferisci(v, 1, ev, true);
+
+  // ── scie del dash
+  for (const s of v.scie) s.vita -= dt;
+  v.scie = v.scie.filter((s) => s.vita > 0);
+
+  scegliAnimazione(v, dt);
+}
+
+function soloPiattaforma(m, v) {
+  const cy = Math.floor((v.y + 0.5) / T);
+  const x0 = Math.floor((v.x - v.w / 2 + 0.01) / T), x1 = Math.floor((v.x + v.w / 2 - 0.01) / T);
+  let piatt = false;
+  for (let cx = x0; cx <= x1; cx++) { const t = m.tipo(cx, cy); if (t === 1) return false; if (t === 2) piatt = true; }
+  return piatt;
+}
+function vicinoAlBordo(m, v) {
+  const cy = Math.floor((v.y + 0.5) / T);
+  return m.tipo(Math.floor((v.x - 10) / T), cy) === 0 || m.tipo(Math.floor((v.x + 10) / T), cy) === 0;
+}
+
+/* ── ATTACCO ─────────────────────────────────────────────────────── */
+function aggiornaAttacco(v, input, dt, ev) {
+  const a = v.attacco;
+  if (a) {
+    a.t += dt;
+    const f = a.t / a.durata;
+    if (!a.suonato && f >= a.finestra[0]) { a.suonato = true; ev('fendente', { pesante: a.nome === 'colpo3' }); }
+    if (a.nome !== 'pogo' && v.aTerra && !a.spinto && f >= a.finestra[0] && (a.nome === 'colpo1' || a.nome === 'colpo3')) {
+      a.spinto = true; v.vx += v.dir * P.affondo;
+    }
+    if (f >= 1) { v.combo = a.passo; v.comboT = P.comboFinestra; v.attacco = null; }
+  }
+  // un nuovo colpo parte se non si sta già colpendo, o se il colpo è nella sua coda (si concatena)
+  const libero = !v.attacco || v.attacco.t / v.attacco.durata > v.attacco.finestra[1] + 0.05;
+  if (v.dashT > 0 || !libero || !input.inBuffer('colpo', tick(0.15))) return;
+  input.consuma('colpo');
+  let nome, tipo, passo = 0;
+  if (input.tenuto('giu') && !v.aTerra) { nome = 'pogo'; tipo = 'giu'; }
+  else if (input.tenuto('su')) { nome = 'colpo2'; tipo = 'su'; }
+  else {
+    const prec = v.attacco ? v.attacco.passo : (v.comboT > 0 ? v.combo : 0);
+    passo = prec % 3 + 1; nome = 'colpo' + passo; tipo = 'avanti';
+  }
+  const anim = ANIMAZIONI[nome];
+  v.attacco = { nome, tipo, passo, t: 0, durata: durata(nome), finestra: anim.colpo, colpiti: new Set(),
+                danno: passo === 3 ? 2 : 1, suonato: false, spinto: false };
+}
+
+/* Il rettangolo che il machete colpisce adesso (null se non sta colpendo) */
+export function areaColpo(v) {
+  const a = v.attacco;
+  if (!a) return null;
+  const f = a.t / a.durata;
+  if (f < a.finestra[0] - 0.05 || f > a.finestra[1] + 0.08) return null;
+  let r;
+  if (a.tipo === 'giu') r = { x0: v.x - 17, x1: v.x + 17, y0: v.y - 10, y1: v.y + 28 };
+  else if (a.tipo === 'su') r = { x0: v.x - 20 + v.dir * 6, x1: v.x + 20 + v.dir * 6, y0: v.y - 86, y1: v.y - 30 };
+  else {
+    const lungo = a.passo === 3 ? 52 : 46;
+    const xa = v.x + v.dir * 2, xb = v.x + v.dir * lungo;
+    r = { x0: Math.min(xa, xb), x1: Math.max(xa, xb), y0: v.y - 50, y1: v.y - 4 };
+  }
+  return { ...r, danno: a.danno, tipo: a.tipo, attacco: a };
+}
+
+/* Il machete ha preso qualcosa: rinculo o rimbalzo del pogo */
+export function haColpito(v, cosa, ev) {
+  const a = v.attacco;
+  if (!a) return;
+  if (a.tipo === 'giu') {
+    if (a.rimbalzato) return;
+    a.rimbalzato = true;
+    v.vy = -P.pogo; v.tagliato = true; v.dashAria = true; v.coyote = 0;
+    ev('rimbalzo', { x: v.x, y: v.y + 10 });
+  } else if (a.tipo === 'avanti' && cosa !== 'spine') {
+    v.vx -= v.dir * P.rinculo;
+  }
+}
+
+export function ferisci(v, danno, ev, pericolo = false) {
+  if (v.invuln > 0 && !pericolo) return;
+  v.vita -= danno; v.invuln = P.invulnColpito;
+  v.attacco = null; v.dashT = 0;
+  ev('ferito', { x: v.x, y: v.y - 20, pericolo });
+  if (pericolo) { v.x = v.sicuro.x; v.y = v.sicuro.y; v.vx = 0; v.vy = 0; }
+  else { v.vx = -v.dir * 160; v.vy = -280; }
+}
+
+/* ── ANIMAZIONE ──────────────────────────────────────────────────── */
+function scegliAnimazione(v, dt) {
+  let nome;
+  if (v.dashT > 0) nome = 'dash';
+  else if (v.attacco) nome = v.attacco.nome;
+  else if (!v.aTerra) nome = v.vy < -110 ? 'salita' : v.vy < 130 ? 'apice' : 'caduta';
+  else nome = Math.abs(v.vx) > 25 ? 'corsa' : 'fermo';
+  if (nome !== v.anim) { v.anim = nome; v.animT = 0; }
+  const a = ANIMAZIONI[nome];
+  if (v.attacco) v.frame = Math.min(a.frames - 1, Math.floor((v.attacco.t / v.attacco.durata) * a.frames));
+  else {
+    const vel = nome === 'corsa' ? Math.max(0.6, Math.abs(v.vx) / P.corsa) : 1;
+    v.animT += dt * a.fps * vel;
+    v.frame = Math.floor(v.animT) % a.frames;
+  }
+}
