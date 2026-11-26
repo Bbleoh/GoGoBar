@@ -161,9 +161,17 @@ export function disegnaVito(tela, posa, ombra = false) {
 const B = POSA_BASE;
 const k = (t, posa, curva) => ({ t, posa: { ...B, ...posa }, curva });
 
-const GUARDIA = { lean: 2, y: 1, anca: 16, ginocchio: 22, piede: -6, anca2: -14, ginocchio2: 14, piede2: 4, spalla: 22, gomito: 55, spalla2: 5, gomito2: 70, lamaAss: 115, orlo: 0, chioma: 0 };
+/* in piedi: piedi vicini sotto il corpo e piatti a terra, il peso che passa piano da una gamba all'altra,
+   il respiro nel petto e nelle spalle, il machete che pende basso e si muove appena col respiro.
+   piede = -(anca - ginocchio) tiene la suola parallela al suolo. */
+const piatto = (p) => ({ ...p, piede: -(p.anca - p.ginocchio), piede2: -(p.anca2 - p.ginocchio2) });
+const GUARDIA = piatto({ lean: 1, y: 1, anca: 6, ginocchio: 4, anca2: -3, ginocchio2: 10, spalla: 8, gomito: 28, spalla2: -6, gomito2: 18, lamaAss: 45, orlo: 0, chioma: 0 });
 const IDLE = [
-  k(0, GUARDIA), k(0.5, { ...GUARDIA, y: 1.8, lean: 3, spalla: 25, gomito: 58, lamaAss: 110, orlo: -4, chioma: 0.4 }), k(1, GUARDIA),
+  k(0, GUARDIA),
+  k(0.25, piatto({ ...GUARDIA, y: 0, lean: 2, spalla: 10, gomito: 30, lamaAss: 48, spalla2: -5, gomito2: 21 })),
+  k(0.5, piatto({ ...GUARDIA, y: 1.3, lean: 3, anca: 3, ginocchio: 11, anca2: -1, ginocchio2: 4, spalla: 12, gomito: 27, lamaAss: 53, spalla2: -2, gomito2: 16, orlo: -3 })),
+  k(0.75, piatto({ ...GUARDIA, y: 0.4, lean: 2, anca: 4, ginocchio: 8, anca2: -2, ginocchio2: 6, spalla: 10, lamaAss: 49, spalla2: -4, gomito2: 19, orlo: -1 })),
+  k(1, GUARDIA),
 ];
 
 function corsa(t) {
@@ -226,7 +234,7 @@ const POGO = [
 ];
 
 export const ANIMAZIONI = {
-  fermo:   { frames: 8, fps: 8,  loop: true, posa: (t) => campiona(IDLE, t) },
+  fermo:   { frames: 12, fps: 8, loop: true, posa: (t) => campiona(IDLE, t) },
   corsa:   { frames: 8, fps: 16, loop: true, posa: corsa },
   salita:  { frames: 1, fps: 1,  posa: () => ({ ...B, ...SALITA }) },
   apice:   { frames: 1, fps: 1,  posa: () => ({ ...B, ...APICE }) },
