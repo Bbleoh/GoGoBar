@@ -8,7 +8,6 @@ const W = 80, H = 30;
 /* graffiti di prova per lo stile (x, y in px: dove sta la cima delle lettere) */
 export const GRAFFITI = [
   { x: 20, y: 216, testo: 'GOGO', colori: ['#ff4fa3', '#ffd23f', '#2ec4ff'], scala: 3 },
-  { x: 232, y: 216, testo: 'VITO', colori: ['#43e8d8', '#2f7bff', '#ffd23f'], scala: 3 },
   { x: 262, y: 193, testo: 'PAZ', colori: ['#ffffff', '#c9d6ff', '#ff3d6e'], scala: 2 },
   { x: 420, y: 216, testo: 'MEDALLO', colori: ['#b6ff4a', '#2bb673', '#ff4fa3'], scala: 3 },
   { x: 596, y: 180, testo: 'MDE', colori: ['#ff8a3d', '#ffe066', '#2b1d3a'], scala: 2 },
