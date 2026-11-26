@@ -185,10 +185,14 @@ const SALITA = { lean: 3, y: -1, anca: 35, ginocchio: 70, anca2: -15, ginocchio2
 const APICE = { lean: 5, anca: 50, ginocchio: 95, anca2: 22, ginocchio2: 85, piede: 10, piede2: 10, spalla: 25, gomito: 70, spalla2: -25, gomito2: 60, lamaAss: 115, orlo: -10, chioma: 0.5 };
 const CADUTA = { lean: 2, anca: 15, ginocchio: 25, anca2: -20, ginocchio2: 35, piede: -10, spalla: 65, gomito: 20, spalla2: -55, gomito2: 10, lamaAss: 150, orlo: -40, chioma: 2 };
 const DASH = { lean: 48, y: 3, anca: -40, ginocchio: 30, anca2: -72, ginocchio2: 15, piede: 30, piede2: 30, spalla: -100, gomito: 10, spalla2: -115, gomito2: 5, lamaAss: -100, orlo: -50, chioma: 2.5 };
-/* atterraggio pesante: si piega sulle ginocchia e si rialza (il peso, senza deformare i pixel) */
+/* atterraggio pesante: piedi piatti a terra, uno avanti e uno dietro, il bacino scende sulle ginocchia,
+   il braccio libero va indietro per l'equilibrio e il machete scende in guardia bassa; poi si rialza.
+   piede = -(anca - ginocchio) tiene la suola parallela al suolo. */
+const IMPATTO = { lean: 10, y: 9, anca: 55, ginocchio: 100, piede: 45, anca2: -10, ginocchio2: 60, piede2: 55,
+                  spalla: 40, gomito: 45, spalla2: -65, gomito2: 35, lamaAss: 62, orlo: 22 };
 const ATTERRA = [
-  k(0, { lean: 8, y: 6, anca: 52, ginocchio: 98, anca2: 10, ginocchio2: 80, piede: -40, piede2: -20, spalla: 45, gomito: 30, spalla2: -30, gomito2: 40, lamaAss: 70, orlo: 15, chioma: -1 }),
-  k(0.45, { lean: 6, y: 4, anca: 40, ginocchio: 75, anca2: 0, ginocchio2: 55, piede: -30, piede2: -12, spalla: 35, gomito: 45, spalla2: -10, gomito2: 55, lamaAss: 95, orlo: 5 }),
+  k(0, IMPATTO),
+  k(0.35, { ...IMPATTO, y: 8, lean: 8, ginocchio: 95, piede: 40, spalla2: -55, lamaAss: 70, orlo: 8 }, 'scatto'),
   k(1, GUARDIA, 'morbida'),
 ];
 
@@ -227,7 +231,7 @@ export const ANIMAZIONI = {
   salita:  { frames: 1, fps: 1,  posa: () => ({ ...B, ...SALITA }) },
   apice:   { frames: 1, fps: 1,  posa: () => ({ ...B, ...APICE }) },
   caduta:  { frames: 1, fps: 1,  posa: () => ({ ...B, ...CADUTA }) },
-  atterra: { frames: 4, fps: 22, posa: (t) => campiona(ATTERRA, t) },
+  atterra: { frames: 6, fps: 22, posa: (t) => campiona(ATTERRA, t) },
   dash:    { frames: 4, fps: 20, loop: true, ombra: true, posa: (t) => ({ ...B, ...DASH, lean: DASH.lean + 4 * Math.sin(t * Math.PI * 2), chioma: 2.5 + Math.sin(t * Math.PI * 4) }) },
   colpo1:  { frames: 7, fps: 24, posa: (t) => campiona(COLPO1, t), colpo: [0.3, 0.68] },
   colpo2:  { frames: 7, fps: 24, posa: (t) => campiona(COLPO2, t), colpo: [0.25, 0.68] },
