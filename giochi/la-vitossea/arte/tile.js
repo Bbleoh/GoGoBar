@@ -268,8 +268,9 @@ export function disegnaLivello(m, { seme = 7, graffiti = [], cartelli = [], fond
   decora(ctx);                                          // erbacce e foglie che spuntano nell'aria, senza contorno
   // i fili sottili dei fondali (la catenaria, il pantografo): senza contorno e dietro a quel che c'è già (i pilastri)
   for (const f of fondali) if (f.sopra) {
-    ctx.save(); ctx.beginPath(); ctx.rect(f.x0, f.y0, f.x1 - f.x0, f.y1 - f.y0); ctx.clip();
-    ctx.globalCompositeOperation = 'destination-over'; f.sopra(ctx, f, m); ctx.restore();
+    const w = f.x1 - f.x0, h = f.y1 - f.y0, t = document.createElement('canvas'); t.width = w; t.height = h;
+    const tx = t.getContext('2d'); tx.translate(-f.x0, -f.y0); f.sopra(tx, f, m);        // nell'ordine giusto, su una tela a parte
+    ctx.save(); ctx.globalCompositeOperation = 'destination-over'; ctx.drawImage(t, f.x0, f.y0); ctx.restore();
   }
   for (const c of cartelli) cartello(ctx, c, m);
   const finti = estraiFinti(ctx, m);

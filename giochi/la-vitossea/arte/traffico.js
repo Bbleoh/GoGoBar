@@ -104,7 +104,8 @@ export function creaTraffico(strade, seme = 5) {
     let n = rnd() * SPECIE.reduce((a, q) => a + q[1], 0), sp = SPECIE[0];
     for (const q of SPECIE) { if ((n -= q[1]) < 0) { sp = q; break; } }
     const col = COLORI[Math.floor(rnd() * COLORI.length)], img = sprite(sp[0], col, corsia.verso);
-    const v = new Entita({ x, y: corsia.y, verso: corsia.verso, v: velocita ?? sp[2] + rnd() * (sp[3] - sp[2]), img, w: img.width, h: img.height, fase: rnd() * 6, corsia, specie: sp[0], col });
+    const v = new Entita({ sagome() { const s = this.corsia.s; return this.x + this.w / 2 < s.x0 || this.x - this.w / 2 > s.x1 ? [] : Entita.prototype.sagome.call(this); },
+      x, y: corsia.y, verso: corsia.verso, v: velocita ?? sp[2] + rnd() * (sp[3] - sp[2]), img, w: img.width, h: img.height, fase: rnd() * 6, corsia, specie: sp[0], col });
     veicoli.push(v);
     return v;
   }

@@ -252,8 +252,8 @@ export function piantePrimoPiano(pezzi, m, stanze = null) {
     const camYsu = Math.min(...qui.map((q) => q.y0));
     const camYmin = Math.max(camYsu, Math.min(camYmax, pianoPiuAlto(p.x - raggio, p.x + raggio) - 50 - 16 - A * 0.55));
     // l'attacco sullo schermo è (y - (camY + A/2)) * VICINO + A/2: lo si tiene sopra lo 0 (alto) o sotto A (basso)
-    const y = ancora === 'alto' ? Math.min(p.y, camYmin + A / 2 - (A / 2 + 3) / VICINO)
-                                : Math.max(p.y, camYmax + A / 2 + (A / 2 + 3) / VICINO);
+    const y = ancora === 'alto' ? Math.min(p.y, camYmin + A / 2 - (A / 2 + 8) / VICINO)      // 8 px di margine: anche con la scossa
+                                : Math.max(p.y, camYmax + A / 2 + (A / 2 + 8) / VICINO);
     return { tela: c, x: p.x, y, ax, ay, ancora, rigido: p.pianta === 'lampione', fase: k * 1.7, scatola: b, alfa: 1 };
   });
 }

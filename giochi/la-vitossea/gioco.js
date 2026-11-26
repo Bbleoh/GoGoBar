@@ -39,6 +39,8 @@ const { LIVELLO } = await import(LIVELLI[nomeLivello] || LIVELLI.metro);
 
 const tela = document.getElementById('gioco');
 const { ctx } = creaSchermo(tela);
+// la scena iniziale (il Metro nella valle all'alba) prima del prologo; ?nointro la salta (per i test)
+const intro = LIVELLO.intro === 'metro' && !/[?&]nointro\b/.test(location.search) ? await (await import('./scena/intro.js')).creaIntro() : null;
 const input = creaInput();
 const audio = creaAudio();
 const cam = creaCamera();
@@ -301,7 +303,7 @@ function aggiorna(dt) {
   aggiornaVito(vito, regalo ? FERMO : input, mondo, dt, ev);
   // il mazamorrero: Vito gli passa davanti (a terra) e lui gli porge un bicchiere: +1 alla vita massima, piena
   if (venditore && !venditore.dato && !regalo && vito.aTerra && Math.abs(vito.x - venditore.x) < 14 && Math.abs(vito.y - venditore.y) < 6) {
-    regalo = { t: 0, bevuto: false }; venditore.dato = true; vito.vx = 0; vito.dir = Math.sign(venditore.x - vito.x) || 1; vito.invuln = 2.2;
+    regalo = { t: 0, bevuto: false }; venditore.dato = true; Object.assign(vito, { vx: 0, rotolaT: 0, h: 17, azione: null, tuffo: false }); vito.dir = Math.sign(venditore.x - vito.x) || 1; vito.invuln = 2.2;
     audio.suona('raccogli', 0.5, 0.9);
   }
   if (regalo) {
@@ -314,6 +316,7 @@ function aggiorna(dt) {
     if (regalo.t > 1.5) regalo = null;
   }
   if (vitaNuova > 0) vitaNuova -= dt;
+  for (const k in pronto) if (pronto[k] > 0) pronto[k] -= dt;      // il lampo della casella dell'oggetto appena ricaricato
   // le stanze: passare in un'altra, cadere sotto (si torna all'ultimo punto sicuro), essere rimessi altrove
   const s = stanzaDi(STANZE, vito.x, vito.y - 8);
   if (Math.hypot(vito.x - xPrima, vito.y - yPrima) > 40) rimettiCamera();
@@ -331,7 +334,7 @@ function aggiorna(dt) {
   // caduto nel fiume (tra le sponde): splash, e la corrente se lo porta
   const fiume = FIUMI.find((q) => q.k === stanza);
   if (fiume && vito.y >= fiume.y + 2 && vito.x > fiume.sponde[0] && vito.x < fiume.sponde[1]) {
-    Object.assign(vito, { tuffo: false, azione: null, dashT: 0, rotolaT: 0, h: 17, anim: 'caduta', frame: 0 });
+    Object.assign(vito, { tuffo: false, azione: null, dashT: 0, rotolaT: 0, h: 17, anim: 'caduta', frame: 0, feritoT: 0 });
     nelFiume = { t: 0, f: fiume, x: vito.x, cerchio: 0.25 };
     ev('acqua', { x: vito.x, y: fiume.y });
     return;
@@ -640,7 +643,6 @@ function disegna() {
     const img = ogg === 'arepa' ? OGGETTO.arepa : OGGETTO.telefono, att = Math.max(0, vito.attesa[ogg]);
     const tot = ogg === 'arepa' ? PARAMETRI.attesaArepa : PARAMETRI.attesaFlash;
     const ix = hx + 6 - Math.floor(img.width / 2), iy = 19 - Math.floor(img.height / 2);
-    if (pronto[ogg] > 0) pronto[ogg] -= 1 / 60;
     ctx.fillStyle = '#1b1426'; ctx.fillRect(hx, 13, 12, 12);
     ctx.fillStyle = pronto[ogg] > 0 && Math.floor(pronto[ogg] * 15) % 2 ? '#f4efe2' : '#2e2840'; ctx.fillRect(hx + 1, 14, 10, 10);
     if (att > 0) {
@@ -708,6 +710,13 @@ function disegnaFine() {
 let ultimo = performance.now(), resto = 0;
 function ciclo(ora) {
   resto += Math.min(0.25, (ora - ultimo) / 1000); ultimo = ora;
+  if (intro && !intro.finita) {                               // prima la scena iniziale; finita, il gioco si accende dal nero
+    while (resto >= TICK && !intro.finita) { intro.aggiorna(TICK); resto -= TICK; }
+    intro.disegna(ctx);
+    if (intro.finita) { velo = 1; cambio = { t: 0, fase: 'su' }; input.consuma('salto'); }
+    requestAnimationFrame(ciclo);
+    return;
+  }
   while (resto >= TICK) { aggiorna(TICK); resto -= TICK; }
   disegna();
   requestAnimationFrame(ciclo);
@@ -719,6 +728,6 @@ addEventListener('keydown', (e) => { if (e.code === 'F3') { DEBUG.attivo = !DEBU
 // i comandi spariscono alla prima mossa
 
 // per i test automatici e per tarare dalla console
-window.__vitossea = { vito, input, mondo, manichini, cam, PARAMETRI, DEBUG, meteo, arepas, raccogli, canne, lingotti, loquitos, uccelli, STANZE, traffico, porte,
+window.__vitossea = { intro, vito, input, mondo, manichini, cam, PARAMETRI, DEBUG, meteo, arepas, raccogli, canne, lingotti, loquitos, uccelli, STANZE, traffico, porte,
   get investito() { return investito; }, get nelFiume() { return nelFiume; }, get regalo() { return regalo; }, venditore,
   get stanza() { return stanza; }, get finito() { return finito; }, get passaggio() { return passaggio; }, finti, LIVELLO };

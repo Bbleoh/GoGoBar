@@ -23,7 +23,7 @@ const stringi = (v, a, b) => Math.max(a, Math.min(b, v));
 class Uccello extends Entita {
   sagome() {
     const s = [{ x0: this.x - 10, x1: this.x + 10, y0: this.y - 8, y1: this.y + 8 }];
-    if (this.bersaglio) s.push({ x0: this.bersaglio.x - 10, x1: this.bersaglio.x + 10, y0: this.bersaglio.terra - 6, y1: this.bersaglio.terra + 4 });
+    if (this.bersaglio && (this.stato === 'avvisa' || this.stato === 'mira' || this.stato === 'picchia')) s.push({ x0: this.bersaglio.x - 10, x1: this.bersaglio.x + 10, y0: this.bersaglio.terra - 6, y1: this.bersaglio.terra + 4 });
     if (this.tipo === 'perico' && this.carica > 0 && this.a) s.push({ x0: Math.min(this.x, this.a.x), x1: Math.max(this.x, this.a.x), y0: Math.min(this.y, this.a.y), y1: Math.max(this.y, this.a.y) });
     return s;
   }

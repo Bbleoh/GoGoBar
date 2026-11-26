@@ -13,7 +13,7 @@
 ════════════════════════════════════════════════════════════════ */
 import { stanza } from '../motore/stanze.js';
 import { T } from '../motore/mondo.js';
-import { fondaleFiume } from '../arte/fiume.js';
+import { fondaleFiume, filiFiume } from '../arte/fiume.js';
 
 const STANZE = [
   /* 3 · Pasarela: si esce dalla stazione (il prologo) sulla passerella sopra il río Medellín, coi giunti aperti
@@ -110,7 +110,7 @@ export const LIVELLO = {
   // in fondo alla rampa (dove prima c'era il vuoto) l'Autopista: tre corsie; si atterra in quella di mezzo
   fiumi: [FIUME],
   mazamorrero: { x: px(440 + 15), y: px(23 + 18) },     // in piazza, prima del portico
-  fondali: [{ stanza: 'pasarela', disegna: (ctx) => fondaleFiume(ctx, FIUME) }],
+  fondali: [{ stanza: 'pasarela', disegna: (ctx) => fondaleFiume(ctx, FIUME), sopra: (ctx) => filiFiume(ctx, FIUME) }],
   strade: [{ stanza: 'rampa', y: px(46), corsie: [{ y: px(46) - 14, verso: 1 }, { y: px(46), verso: -1 }, { y: px(46) + 15, verso: 1 }] }],
   // dentro la stazione: i cartelli blu del Metro (niente graffiti: Cultura Metro)
   cartelli: [

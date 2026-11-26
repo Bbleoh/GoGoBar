@@ -89,7 +89,7 @@ const TRENO_BANCHINA = { x: -150, n: 3, L: 184 };
 function filiBanchina(ctx, r) {
   const tetto = r.y0 + 144 - 44;
   catenaria(ctx, r.x0, r.x1 - r.x0, tetto - FILO, 32);
-  pantografo(ctx, centroPantografo(r.x0 + TRENO_BANCHINA.x, TRENO_BANCHINA.L) - 40, tetto);   // un po' a sinistra: al centro starebbe dietro un pilastro
+  pantografo(ctx, centroPantografo(r.x0 + TRENO_BANCHINA.x, TRENO_BANCHINA.L) + 19, tetto);   // un po' a destra: al centro starebbe dietro un pilastro, a sinistra sopra il condizionatore
 }
 function fondaleBanchina(ctx, r, m) {
   const x = r.x0, y = r.y0, w = r.x1 - r.x0;

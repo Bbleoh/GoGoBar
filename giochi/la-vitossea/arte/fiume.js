@@ -31,14 +31,6 @@ export function fondaleFiume(ctx, f) {
     // un tubo di scarico che esce dal muro, con la macchia sotto
     const tx = lato < 0 ? s0 - 10 : s1 + 6, ty = f.y - 18;
     R(ctx, tx, ty, 5, 4, '#3a3a36'); R(ctx, tx + 1, ty + 1, 3, 2, '#1e1e1c'); R(ctx, tx + 1, ty + 4, 3, 9, 'rgba(60,62,40,0.35)');
-    // in cima alla sponda, a livello della strada: la ringhiera verde del lungofiume e l'erba
-    const rx0 = lato < 0 ? s0 - 40 : s1, rx1 = rx0 + 40;
-    R(ctx, rx0, cima - 7, 40, 1, '#2e6a44'); R(ctx, rx0, cima - 4, 40, 1, '#2e6a44');
-    for (let px = rx0 + 2; px < rx1; px += 6) R(ctx, px, cima - 7, 1, 7, '#24543a');
-    for (let i = 0; i < 34; i++) {
-      const gx = rx0 + 3 + Math.floor(h2(i, lato + 7) * 34), gh = 1 + Math.floor(h2(i, 3) * 4);
-      R(ctx, gx, cima - gh + 1, 1, gh, h2(i, 5) < 0.5 ? '#3f7a32' : '#5a9a3c');
-    }
   }
   // i piloni del ponte: cemento, la luce da sinistra, il capitello sotto l'impalcato, la macchia scura in basso
   for (const px of f.piloni) {
@@ -49,6 +41,21 @@ export function fondaleFiume(ctx, f) {
     R(ctx, x, f.y - 7, PILONE, 7, CEMENTO[1]); R(ctx, x, f.y - 7, 3, 7, CEMENTO[2]);
     R(ctx, x + 3, su + 4, PILONE - 6, 2, CEMENTO[0]);                               // l'ombra del capitello
     for (let k = 0; k < 4; k++) R(ctx, x + 4 + k * 3, f.y - 12 - (k % 2) * 5, 1, 3, 'rgba(70,90,50,0.6)');   // muschio
+  }
+}
+
+/* i fili sottili, da disegnare senza il contorno (il "sopra" dei fondali): in cima alle sponde, a livello della strada,
+   la ringhiera verde del lungofiume e l'erba */
+export function filiFiume(ctx, f) {
+  const [s0, s1] = f.sponde, cima = f.argine ?? f.impalcato;
+  for (const lato of [-1, 1]) {
+    const rx0 = lato < 0 ? s0 - 40 : s1, rx1 = rx0 + 40;
+    R(ctx, rx0, cima - 7, 40, 1, '#2e6a44'); R(ctx, rx0, cima - 4, 40, 1, '#2e6a44');
+    for (let px = rx0 + 2; px < rx1; px += 6) R(ctx, px, cima - 7, 1, 7, '#24543a');
+    for (let i = 0; i < 34; i++) {
+      const gx = rx0 + 3 + Math.floor(h2(i, lato + 7) * 34), gh = 1 + Math.floor(h2(i, 3) * 4);
+      R(ctx, gx, cima - gh + 1, 1, gh, h2(i, 5) < 0.5 ? '#3f7a32' : '#5a9a3c');
+    }
   }
 }
 
