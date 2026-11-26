@@ -17,7 +17,8 @@ import { fondaleFiume, filiFiume } from '../arte/fiume.js';
 
 const STANZE = [
   /* 3 · Pasarela: si esce dalla stazione (il prologo) sulla passerella sopra il río Medellín, coi giunti aperti
-     per i lavori: chi ci cade finisce nel fiume (la corrente lo porta un attimo, poi si riprende). Canna 1 alla fine.
+     per i lavori: chi ci cade finisce nel fiume (la corrente lo porta un attimo, poi si riprende).
+     Nella facciata della stazione la porta del Metro: con ↑ si torna dentro (al prologo).
      La stanza è alta 46 righe come l'intercambio: dall'impalcato (righe 18-19) si cade tra i piloni fino al fiume,
      che scorre a livello della strada (il pelo dell'acqua alla riga 41, come la terra dell'intercambio). */
   stanza('pasarela', 80, 0, 80, 46, (r, p) => {
@@ -26,16 +27,20 @@ const STANZE = [
     p(4, 17, 'V');
     r(16, 18, 18, 19, '.'); r(33, 18, 36, 19, '.'); r(51, 18, 54, 19, '.');   // giunti aperti: 3, 4, 4
     r(42, 16, 43, 17, '#');                      // la transenna dei lavori
-    p(66, 17, 'c');
+    // sotto il ponte, a destra: la banchina sul fiume, alla quota della strada dell'intercambio (ci si arriva da lì,
+    // camminando a sinistra invece di andare al pozzo). Ci suona la papayera di dicembre; per terra, un telefono
+    r(72, 41, 79, 45, '&');
+    p(76, 40, 'c'); p(73, 40, 'f');
   }),
 
   /* 4 · Intercambio: sotto lo svincolo, tra i piloni. Si impara a saltare tra i muri (pozzo a destra).
      GoGoldBar 1: nel muro di sinistra del pozzo c'è un tratto finto (non ci si aggrappa: è l'indizio). */
   stanza('intercambio', 160, 0, 40, 46, (r, p) => {
-    r(0, 18, 7, 19, '#');                        // l'arrivo dalla passerella
+    r(0, 18, 9, 19, '#');                        // l'arrivo dalla passerella (lungo fino a 2 tile dal pilone: dal pilone ci si torna)
     r(0, 41, 39, 45, '#');                       // terra
-    r(0, 20, 0, 40, '#');                        // il muro sotto l'arrivo (a sinistra c'è il vuoto sotto la passerella)
-    r(12, 26, 15, 40, '#');                      // pilone
+    r(0, 20, 0, 36, '#');                        // il muro sotto l'arrivo; in basso il passaggio verso la banchina sotto il ponte
+    r(6, 20, 7, 36, '#');                        // un pilastro che pende dall'arrivo: col pilone fa un pozzo (si risale dalla banchina)
+    r(12, 23, 15, 40, '#');                      // pilone (la cima a 5 sotto l'arrivo: dal pilone si torna alla passerella)
     r(20, 21, 27, 40, '#');                      // muro A del pozzo
     r(32, 18, 39, 40, '#');                      // muro B: la cima è l'uscita
     r(22, 27, 27, 29, '%'); p(23, 29, 'G');      // la nicchia nascosta, chiusa da un muro finto
@@ -50,40 +55,45 @@ const STANZE = [
     r(8, 6, 21, 7, '#'); r(20, 8, 21, 18, '#');  // la carreggiata di sopra e il suo pilone che pende: muro sinistro del pozzo
     r(26, 6, 27, 23, '#');                       // muro destro del pozzo: chiude il tratto 2
     r(26, 6, 37, 7, '#');                        // tratto 3, in alto: ci si arriva salendo nel pozzo
-    r(41, 12, 47, 13, '#'); r(51, 20, 55, 21, '#');   // tratti 4 e 5, in discesa
-    r(54, 41, 59, 42, '#');                      // la sponda: si esce a destra (sotto passa l'Autopista)
+    r(41, 10, 49, 11, '#'); r(53, 14, 57, 15, '#');   // tratti 4 e 5, in discesa a gradini di 4 (si risalgono)
+    r(47, 12, 48, 49, '#'); r(53, 16, 54, 36, '#');   // i loro piloni: tra i due un pozzo, per risalire dalla sponda
+    r(49, 41, 59, 42, '#');                      // la sponda: si esce a destra (sotto passa l'Autopista)
   }),
 
   /* 6 · Mayorista: il mercato all'ingrosso. Si impara il tuffo sui teloni; le arepas dal carretto.
      Le palomas volano a otto sopra i teloni (un'arepa per terra le distrae).
-     Canna 2. GoGoldBar 2: su in cima, nel blocco del tetto (si entra dal lato sinistro). */
+     A destra il capannone del mercato: dentro si passa; sul tetto (su dai teloni) suona il trio de cuerdas
+     e ci sono le arepas. GoGoldBar 2: in fondo al tetto un tratto finto (ci si cade dentro). */
   stanza('mayorista', 260, 23, 80, 23, (r, p) => {
     r(0, 18, 79, 22, '#');
     r(8, 14, 12, 14, 't'); r(14, 9, 17, 17, '#');     // il primo telone e la pila di casse
-    for (const x of [22, 24, 26]) p(x, 17, 'a');      // le arepas del carretto
+    r(19, 14, 23, 14, 't');                      // un telone anche dall'altra parte: la pila si scavalca nei due versi
     r(32, 18, 45, 22, '.');                      // il fosso
     r(34, 14, 36, 14, 't'); r(40, 12, 42, 12, 't');   // teloni in fila sopra il fosso
-    p(52, 17, 'c');
-    r(53, 15, 54, 17, '#'); r(56, 12, 59, 12, 't'); r(61, 7, 63, 7, 't');   // verso il tetto
-    r(66, 1, 74, 5, '#'); r(66, 2, 72, 4, '%'); p(70, 4, 'G');        // il blocco del tetto e il segreto
+    r(46, 16, 47, 17, '#');                      // due casse sul bordo del fosso: tornando indietro, da qui si salta sul telone
+    r(53, 15, 54, 17, '#'); r(56, 12, 59, 12, 't'); r(60, 9, 62, 9, 't');   // verso il tetto del capannone
+    r(64, 6, 79, 7, '#');                        // il tetto del capannone (sotto, dentro, si passa)
+    r(77, 6, 79, 7, '%'); p(78, 7, 'G');         // in fondo al tetto un tratto finto, col segreto
+    p(70, 5, 'c'); p(65, 5, 'a');                // sul tetto: il trio de cuerdas, e le arepas
   }),
 
-  /* 7 · Bodegas: capannoni. I pericos a scatti sopra la strada; il telefono e il flash (li spaventa). */
+  /* 7 · Bodegas: capannoni. I pericos a scatti sopra la strada: qui il flash (se si è trovato il telefono) li spaventa. */
   stanza('bodegas', 340, 23, 40, 23, (r, p) => {
     r(0, 18, 39, 22, '#');
     r(4, 17, 4, 17, '#'); r(22, 16, 23, 17, '#');     // muretti
-    r(28, 14, 30, 17, '#'); p(29, 13, 'f');           // casse col telefono sopra
+    r(28, 14, 30, 17, '#');                           // casse
   }),
 
-  /* 8 · Calle 85: le strade di Itagüí, tutto insieme: il gallinazo che gira sopra la strada. Canna 3 all'inizio.
-     GoGoldBar 3: sul tetto della prima casa, nel comignolo finto. */
+  /* 8 · Calle 85: le strade di Itagüí, tutto insieme: il gallinazo che gira sopra la strada.
+     Sul tetto della prima casa (dal tetto della seconda, un salto a sinistra) suona la parranda.
+     GoGoldBar 3: in fondo a quel tetto, nel comignolo finto. */
   stanza('calle85', 380, 23, 60, 23, (r, p) => {
     r(0, 18, 59, 22, '#');
-    p(3, 17, 'c');
     r(8, 14, 10, 14, 't'); r(12, 11, 19, 17, '#');    // telone e il camion parcheggiato
-    r(34, 16, 34, 17, '#');
-    r(38, 5, 41, 14, '#'); r(46, 8, 51, 17, '#');     // due case (la prima sporge sul portico: ci si passa sotto); in mezzo si sale tra i muri
-    r(38, 1, 39, 1, '#'); r(38, 2, 39, 4, '%'); p(38, 4, 'G');   // il comignolo finto
+    r(27, 16, 27, 17, '#');                      // un paracarro (fuori dal portico: sotto la casa non ci sarebbe spazio per saltarlo)
+    r(31, 5, 41, 14, '#'); r(46, 8, 51, 17, '#');     // due case (la prima sporge sul portico: ci si passa sotto); in mezzo si sale tra i muri
+    p(37, 4, 'c');                                    // sul tetto della prima casa: la parranda
+    r(31, 1, 32, 1, '#'); r(31, 2, 32, 4, '%'); p(31, 4, 'G');   // il comignolo finto
   }),
 
   /* 9 · Centro de la Moda: mattoni, pilastri-ciminiera, la torre a traliccio. L'arrivo sotto il portico. */
@@ -98,8 +108,28 @@ const STANZE = [
 /* x, y in px nel mondo */
 const px = (tile) => tile * T;
 // il río Medellín sotto la passerella: il pelo dell'acqua, le sponde (dove comincia e finisce l'acqua), i piloni del ponte
-const FIUME = { stanza: 'pasarela', y: px(41) + 4, y1: px(46), impalcato: px(20), argine: px(37), sponde: [px(80 + 5), px(80 + 76)],
-                piloni: [px(80 + 26), px(80 + 44), px(80 + 63)], verso: 1 };
+// (a destra la sponda è la banchina, più bassa: ci si cammina, alla quota della strada dell'intercambio)
+const FIUME = { stanza: 'pasarela', y: px(41) + 4, y1: px(46), impalcato: px(20), argine: [px(37), px(41)], sponde: [px(80 + 5), px(80 + 72)],
+                x0: px(80), x1: px(160), piloni: [px(80 + 26), px(80 + 44), px(80 + 63)], verso: 1 };
+// dentro il capannone del Mayorista (dietro a tutto, senza contorno): il muro di fondo, i banchi con la frutta,
+// le lampadine appese, le colonne che reggono il tetto
+function capannone(ctx, r) {
+  const x0 = r.x0 + px(64), x1 = r.x1, y0 = r.y0 + px(8), y1 = r.y0 + px(18);
+  ctx.fillStyle = '#b8966c'; ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+  ctx.fillStyle = '#a8865e'; for (let y = y0 + 5; y < y1; y += 7) ctx.fillRect(x0, y, x1 - x0, 1);
+  ctx.fillStyle = '#6a5040'; ctx.fillRect(x0, y0, x1 - x0, 3);                          // la trave sotto il tetto
+  const frutta = ['#f0c020', '#e0502a', '#7ac040', '#f08a30', '#c02a4a'];
+  for (let k = 0; k < 3; k++) {
+    const bx = x0 + 10 + k * 40;
+    ctx.fillStyle = k % 2 ? '#2a8a5a' : '#c8402a'; ctx.fillRect(bx - 2, y1 - 30, 30, 3);         // il tendone del banco
+    ctx.fillStyle = '#f4ecd8'; for (let i = 0; i < 30; i += 6) ctx.fillRect(bx - 2 + i, y1 - 30, 3, 3);
+    ctx.fillStyle = '#7a4a2a'; ctx.fillRect(bx, y1 - 10, 26, 10); ctx.fillStyle = '#9a6238'; ctx.fillRect(bx, y1 - 10, 26, 1);   // il bancone
+    for (let i = 0; i < 12; i++) { ctx.fillStyle = frutta[(i + k) % frutta.length]; ctx.fillRect(bx + 1 + (i % 6) * 4, y1 - 13 + Math.floor(i / 6) * 2 - (i % 2), 3, 2); }
+    ctx.fillStyle = '#3a3040'; ctx.fillRect(bx + 12, y0 + 3, 1, 8); ctx.fillStyle = '#ffe08a'; ctx.fillRect(bx + 11, y0 + 11, 3, 2);   // la lampadina
+  }
+  ctx.fillStyle = '#7a6a5e'; ctx.fillRect(x0 + 1, y0, 5, y1 - y0); ctx.fillRect(x1 - 6, y0, 5, y1 - y0);   // le colonne
+  ctx.fillStyle = '#9a8a7a'; ctx.fillRect(x0 + 1, y0, 1, y1 - y0); ctx.fillRect(x1 - 6, y0, 1, y1 - y0);
+}
 
 export const LIVELLO = {
   id: 'ayura', nome: 'Ayurá', arrivo: 'Centro de la Moda', riepilogo: true,
@@ -110,8 +140,13 @@ export const LIVELLO = {
   // in fondo alla rampa (dove prima c'era il vuoto) l'Autopista: tre corsie; si atterra in quella di mezzo
   fiumi: [FIUME],
   mazamorrero: { x: px(440 + 15), y: px(23 + 18) },     // in piazza, prima del portico
+  musica: 'reggaeton',                          // per strada, lontano dai musicanti, si sente il reggaeton
+  musicanti: ['decembrina', 'pasillo', 'parranda'],   // i punti di ripresa (c), in ordine: la papayera di dicembre, il trio di cuerdas, la parranda
   battuta: { testo: 'JUEPUTA UN GALLINAZO', dopo: 0.8, dura: 3.2 },   // appena fuori dalla stazione, i gallinazos sopra la passerella
-  fondali: [{ stanza: 'pasarela', disegna: (ctx) => fondaleFiume(ctx, FIUME), sopra: (ctx) => filiFiume(ctx, FIUME) }],
+  fondali: [{ stanza: 'pasarela', disegna: (ctx) => fondaleFiume(ctx, FIUME), sopra: (ctx) => filiFiume(ctx, FIUME) },
+            { stanza: 'mayorista', disegna: () => {}, sopra: capannone }],
+  // la porta della stazione, nella facciata all'inizio della passerella: con ↑ si torna nel Metro (al prologo)
+  uscite: [{ x: px(80) + 16, y: px(18), livello: 'metro', porta: 'stazione' }],
   strade: [{ stanza: 'rampa', y: px(46), corsie: [{ y: px(46) - 14, verso: 1 }, { y: px(46), verso: -1 }, { y: px(46) + 15, verso: 1 }] }],
   // dentro la stazione: i cartelli blu del Metro (niente graffiti: Cultura Metro)
   cartelli: [
@@ -132,7 +167,7 @@ export const LIVELLO = {
     { tipo: 'gallinazo', x: 115, y: 8, r: 44 }, { tipo: 'gallinazo', x: 140, y: 6, r: 50 },
     // intercambio: palomas dentro il pozzo (un otto stretto e alto: si sale tra i muri e tra le ali), un perico al pilone
     { tipo: 'paloma', x: 190, y: 30, ax: 9, ay: 44, vel: 2.2 }, { tipo: 'paloma', x: 190, y: 24, ax: 9, ay: 30, vel: 2.7 },
-    { tipo: 'perico', x: 173, y: 23, raggio: 30 },
+    { tipo: 'perico', x: 176, y: 30, raggio: 30 },
     // rampa: gallinazos sopra il vuoto, un perico in cima al pozzo
     { tipo: 'gallinazo', x: 225, y: 3, r: 40 }, { tipo: 'perico', x: 224, y: 10, raggio: 22 }, { tipo: 'gallinazo', x: 248, y: 15, r: 44 },
     // mercato: uno stormo di palomas sopra i teloni, un gallinazo
@@ -143,8 +178,7 @@ export const LIVELLO = {
     // calle 85: gallinazos sulla strada e pericos tra le case
     { tipo: 'gallinazo', x: 398, y: 30, r: 46 }, { tipo: 'gallinazo', x: 426, y: 25, r: 40 },
     { tipo: 'perico', x: 405, y: 36 }, { tipo: 'perico', x: 430, y: 33, raggio: 40 }, { tipo: 'perico', x: 436, y: 37 },
-    // centro de la moda: le palomas della piazza
-    { tipo: 'paloma', x: 450, y: 34 }, { tipo: 'paloma', x: 458, y: 32 }, { tipo: 'paloma', x: 466, y: 35 }, { tipo: 'paloma', x: 472, y: 33 },
+    // centro de la moda: niente uccelli (la piazza del mazamorrero è tranquilla)
   ],
   // le piante davanti, vicinissime alla camera
   // (si fanno trasparenti quando dietro c'è Vito o un nemico: entita/entita.js)

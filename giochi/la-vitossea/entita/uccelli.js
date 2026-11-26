@@ -77,7 +77,8 @@ export function aggiornaUccello(u, dt, m, vito, arepas, ev) {
   const xPrima = u.x;
   const nellaStanza = !u.limiti || (vito.x >= u.limiti.x0 && vito.x < u.limiti.x1 && (u.limiti.y0 === undefined || (vito.y > u.limiti.y0 && vito.y <= u.limiti.y1)));
   u.dentroT = nellaStanza ? u.dentroT + dt : 0;
-  const vicino = nellaStanza && u.dentroT > GRAZIA && Math.abs(vito.x - u.casa.x) < 220 && Math.abs(vito.y - u.casa.y) < 160;   // Vito è qui da un po'
+  // Vito è qui da un po' (e non è vicino ai musicanti: lì gli uccelli lo lasciano stare)
+  const vicino = nellaStanza && !vito.alRiparo && u.dentroT > GRAZIA && Math.abs(vito.x - u.casa.x) < 220 && Math.abs(vito.y - u.casa.y) < 160;
   // stati comuni: spaventato (vola via in alto) e il ritorno al suo giro
   if (u.stato === 'spaventato') {
     u.y -= 100 * dt; u.x += u.dir * 60 * dt;
@@ -105,6 +106,7 @@ export function aggiornaUccello(u, dt, m, vito, arepas, ev) {
       }
     } else if (u.stato === 'avvisa') {
       u.x += Math.sin(u.t * 60) * 0.6;
+      if (vito.alRiparo) { u.stato = 'vola'; u.st = 0.8; u.bersaglio = null; }       // Vito è corso dai musicanti: lascia perdere
       if (u.st <= 0) { picchiata(u, u.bersaglio.x, u.bersaglio.y, 0.75); u.prossima = RITMO - AVVISO; }
     }
     if (u.stato === 'picchia' || u.stato === 'risale') u.prossima -= dt;
@@ -120,7 +122,7 @@ export function aggiornaUccello(u, dt, m, vito, arepas, ev) {
       u.ang += u.vel * dt;
       u.x = u.cx + Math.sin(u.ang) * u.ax; u.y = u.cy + Math.sin(u.ang * 2) * u.ay;
       const dx = vito.x - u.x, dy = vito.y - 10 - u.y;
-      if (u.st <= 0 && u.dentroT > GRAZIA && Math.abs(dx) < 46 && dy > 6 && dy < 80) {    // Vito sotto (e qui da un po'): prende la mira
+      if (u.st <= 0 && u.dentroT > GRAZIA && !vito.alRiparo && Math.abs(dx) < 46 && dy > 6 && dy < 80) {    // Vito sotto (e qui da un po'): prende la mira
         u.stato = 'mira'; u.st = 0.35; u.bersaglio = { x: vito.x, y: vito.y - 9, terra: vito.y }; ev('pigeonMira', u);
       } else if (u.st <= -6) {                                      // ogni tanto si posa a beccare per terra
         const g = terraSotto(m, u.x, u.y + 4, 80);
@@ -129,6 +131,7 @@ export function aggiornaUccello(u, dt, m, vito, arepas, ev) {
       }
     } else if (u.stato === 'mira') {                                 // ferma a mezz'aria, lampeggia: poi giù
       u.y += Math.sin(u.t * 30) * 0.4;
+      if (vito.alRiparo) { u.stato = 'vola'; u.st = 1; u.bersaglio = null; }
       if (u.st <= 0) picchiata(u, u.bersaglio.x, u.bersaglio.y, 0.45);
     } else if (u.stato === 'scende' || u.stato === 'sale') {
       const k = ease(1 - Math.max(0, u.st) / u.durata);

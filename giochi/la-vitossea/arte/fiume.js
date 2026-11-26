@@ -6,8 +6,9 @@
                      con la corrente (più veloci in superficie), il riflesso del cielo sul pelo dell'acqua,
                      la schiuma contro i piloni e la scia dietro; e intorno a Vito, se ci è caduto, l'anello di schiuma
    f = { y (il pelo dell'acqua), y1 (il fondo della stanza), sponde: [x0, x1], piloni: [x...], impalcato (y sotto il ponte),
-         argine (y della cima delle sponde, a livello della strada), verso }
+         argine (y della cima delle sponde, a livello della strada; o [sinistra, destra]), verso }
 ════════════════════════════════════════════════════════════════ */
+const argine = (f, lato) => (Array.isArray(f.argine) ? f.argine[lato < 0 ? 0 : 1] : f.argine ?? f.impalcato);
 const R = (ctx, x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
 const ACQUA = ['#38463a', '#425140', '#4f5f49', '#5e6f54', '#7a8a68', '#a9b79c'];   // torbida, verde oliva
 const CEMENTO = ['#5e5b52', '#77746a', '#8f8c80', '#a8a597', '#c2bfb0'];
@@ -17,20 +18,22 @@ export const PILONE = 16;
 const h2 = (a, b) => { let n = (a * 374761393 + b * 668265263) | 0; n = (n ^ (n >>> 13)) * 1274126177; return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
 
 export function fondaleFiume(ctx, f) {
-  const [s0, s1] = f.sponde, giu = f.y1, su = f.impalcato, cima = f.argine ?? su;
+  const [s0, s1] = f.sponde, giu = f.y1, su = f.impalcato;
   // le sponde: muri di cemento un po' inclinati verso l'acqua (più stretti in basso), dalla strada in giù
   for (const [lato, xs] of [[-1, s0], [1, s1]]) {
+    const cima = argine(f, lato);
     for (let y = cima; y < giu; y++) {
       const k = (y - cima) / (giu - cima), dx = Math.round(k * 6) * -lato;          // la scarpata
-      const bordo = xs + dx, x0 = lato < 0 ? bordo - 40 : bordo, w = 40;
-      const tono = y < f.y - 7 ? 3 : y < f.y ? 1 : 0;                              // la riga scura dove arriva l'acqua alta
+      const bordo = xs + dx, x0 = lato < 0 ? (f.x0 ?? bordo - 40) : bordo, w = lato < 0 ? bordo - x0 : (f.x1 ?? bordo + 40) - bordo;   // fino al bordo della stanza
+      let tono = y < f.y - 7 ? 3 : y < f.y ? 1 : 0;                                // la riga scura dove arriva l'acqua alta
+      if (y - cima < 2) tono = 4;                                                  // il cordolo in cima, preso dalla luce
       R(ctx, x0, y, w, 1, CEMENTO[tono]);
       R(ctx, lato < 0 ? bordo - 2 : bordo, y, 2, 1, CEMENTO[tono + 1] || CEMENTO[4]);   // lo spigolo, preso dalla luce
       if ((y - cima) % 9 === 0) R(ctx, x0, y, w, 1, CEMENTO[Math.max(0, tono - 1)]); // i giunti delle lastre
     }
     // un tubo di scarico che esce dal muro, con la macchia sotto
     const tx = lato < 0 ? s0 - 10 : s1 + 6, ty = f.y - 18;
-    R(ctx, tx, ty, 5, 4, '#3a3a36'); R(ctx, tx + 1, ty + 1, 3, 2, '#1e1e1c'); R(ctx, tx + 1, ty + 4, 3, 9, 'rgba(60,62,40,0.35)');
+    if (ty > cima + 3) { R(ctx, tx, ty, 5, 4, '#3a3a36'); R(ctx, tx + 1, ty + 1, 3, 2, '#1e1e1c'); R(ctx, tx + 1, ty + 4, 3, 9, 'rgba(60,62,40,0.35)'); }
   }
   // i piloni del ponte: cemento, la luce da sinistra, il capitello sotto l'impalcato, la macchia scura in basso
   for (const px of f.piloni) {
@@ -47,9 +50,9 @@ export function fondaleFiume(ctx, f) {
 /* i fili sottili, da disegnare senza il contorno (il "sopra" dei fondali): in cima alle sponde, a livello della strada,
    la ringhiera verde del lungofiume e l'erba */
 export function filiFiume(ctx, f) {
-  const [s0, s1] = f.sponde, cima = f.argine ?? f.impalcato;
+  const [s0, s1] = f.sponde;
   for (const lato of [-1, 1]) {
-    const rx0 = lato < 0 ? s0 - 40 : s1, rx1 = rx0 + 40;
+    const cima = argine(f, lato), rx0 = lato < 0 ? s0 - 40 : s1, rx1 = rx0 + 40;
     R(ctx, rx0, cima - 7, 40, 1, '#2e6a44'); R(ctx, rx0, cima - 4, 40, 1, '#2e6a44');
     for (let px = rx0 + 2; px < rx1; px += 6) R(ctx, px, cima - 7, 1, 7, '#24543a');
     for (let i = 0; i < 34; i++) {
@@ -65,9 +68,9 @@ export function disegnaAcqua(ctx, f, v, t, galleggia = null) {
   if (x1 <= x0 || f.y - v.y > 190 || f.y1 - v.y < -4) return;
   const corrente = 34 * f.verso;
   // il corpo dell'acqua a bande (più scuro in fondo), dentro la scarpata delle sponde
-  const giu = f.y1, cima = f.argine ?? f.impalcato;
+  const giu = f.y1, c0 = argine(f, -1), c1 = argine(f, 1);
   for (let y = f.y; y < giu; y++) {
-    const k = (y - cima) / (giu - cima), a = s0 + Math.round(k * 6) - 1, b = s1 - Math.round(k * 6) + 1;
+    const a = s0 + Math.round((y - c0) / (giu - c0) * 6) - 1, b = s1 - Math.round((y - c1) / (giu - c1) * 6) + 1;
     const d = y - f.y, tono = d < 2 ? 3 : d < 6 ? 2 : d < 12 ? 1 : 0;
     R(ctx, Math.max(a, x0) - v.x, y - v.y, Math.min(b, x1) - Math.max(a, x0), 1, ACQUA[tono]);
   }

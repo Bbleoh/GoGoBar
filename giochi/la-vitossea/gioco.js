@@ -3,7 +3,7 @@
    Fisica a passo fisso (120 al secondo), disegno a ogni frame del browser.
    Il livello si sceglie dall'indirizzo: ?livello=metro (il prologo: si scende dal treno ad Ayurá, di default),
    ?livello=ayura (il livello 1) o ?livello=palestra (la stanza per tarare movimento, tuffo e oggetti).
-   Un livello è fatto di stanze come in Celeste, con le canne (punti di ripresa), le GoGoldBar nascoste,
+   Un livello è fatto di stanze come in Celeste, coi musicanti (punti di ripresa), le GoGoldBar nascoste,
    gli uccelli, le porte (del treno) e l'arrivo; se ha un "prossimo", all'arrivo si passa a quello.
 ════════════════════════════════════════════════════════════════ */
 import { creaSchermo, L, A } from './motore/schermo.js';
@@ -29,18 +29,23 @@ import { creaTraffico, disegnaStrada } from './arte/traffico.js';
 import { porta as disegnaPorta, PORTA } from './arte/metro.js';
 import { disegnaAcqua } from './arte/fiume.js';
 import { SPRITE_MAZAMORRERO, CARRETTO, MANO_OFFRE } from './sprite/mazamorrero.js';
+import { BANDE } from './sprite/musicanti.js';
+import { creaMusica } from './motore/musica.js';
+import { creaAmbiente } from './motore/ambiente.js';
 import { creaMeteo } from './motore/meteo.js';
 import { Entita } from './entita/entita.js';
 
 /* il livello: dall'indirizzo (?livello=...), di default il primo */
 const LIVELLI = { metro: './livelli/metro.js', ayura: './livelli/ayura.js', palestra: './livelli/palestra.js' };
 const nomeLivello = new URLSearchParams(location.search).get('livello');
+// da quale livello si arriva (?da=ayura: tornando indietro dal livello 1 si rientra nella stazione, già di giorno)
+const DA = new URLSearchParams(location.search).get('da');
 const { LIVELLO } = await import(LIVELLI[nomeLivello] || LIVELLI.metro);
 
 const tela = document.getElementById('gioco');
 const { ctx } = creaSchermo(tela);
 // la scena iniziale (il Metro nella valle all'alba) prima del prologo; ?nointro la salta (per i test)
-const intro = LIVELLO.intro === 'metro' && !/[?&]nointro\b/.test(location.search)
+const intro = LIVELLO.intro === 'metro' && !DA && !/[?&]nointro\b/.test(location.search)
   ? await import('./scena/intro.js').then((m) => m.creaIntro()).catch((e) => { console.warn('scena iniziale saltata:', e); return null; })   // se non si carica, si gioca e basta
   : null;
 const input = creaInput();
@@ -64,11 +69,10 @@ for (const luce of ['sole', 'coperto']) for (const verso of [1, -1]) SPRITE_LOQU
 const MANICHINO = {};
 for (let a = -40; a <= 40; a += 4) { MANICHINO[a] = inTela(frameManichino(a)); MANICHINO['L' + a] = inTela(frameManichino(a, true)); }
 const OGGETTO = { arepa: spriteOggetto('arepa'), telefono: spriteOggetto('telefono'), bunuelo: spriteOggetto('bunuelo'), mazamorra: spriteOggetto('mazamorra') };
-const CANNA = { spenta: spriteOggetto('canna'), accesa: spriteOggetto('cannaAccesa') };
 const LINGOTTO = { pieno: spriteOggetto('gogoldbar'), fantasma: spriteOggetto('fantasma') };
 
 /* ── livello ── */
-const LEGENDA = { V: 'vito', M: 'manichino', a: 'arepa', f: 'telefono', b: 'bunuelo', z: 'mazamorra', c: 'canna', g: 'gogoldbar', F: 'arrivo', L: 'loquito',
+const LEGENDA = { V: 'vito', M: 'manichino', a: 'arepa', f: 'telefono', b: 'bunuelo', z: 'mazamorra', c: 'musicanti', g: 'gogoldbar', F: 'arrivo', L: 'loquito',
   u: 'gallinazo', p: 'paloma', o: 'perico', D: 'porta', d: 'uscitaPorta' };
 const { righe, rettangoli: STANZE } = componi(LIVELLO.stanze);
 const mondo = creaMondo(righe, LEGENDA, { quotaMuri: LIVELLO.quotaMuri });
@@ -114,13 +118,70 @@ const inizio = mondo.oggetti.find((o) => o.tipo === 'vito');
 // il dash si sblocca dal livello 2 (in palestra c'è già); la vita massima la dà il livello: 3 all'inizio, 4 dal livello 2
 const vito = creaVito(inizio.x, inizio.y, LIVELLO.poteri || {}, LIVELLO.vita || 3);
 Object.assign(vito.trovati, LIVELLO.trovati || {});      // in palestra gli oggetti ci sono già
+// passando da un livello all'altro (avanti o indietro) Vito si porta dietro la vita e gli oggetti trovati,
+// e arriva dove il livello dice per chi viene da lì (LIVELLO.arrivi[da]); tornando nella stazione è già giorno
+const PARTITA = 'vitossea.partita.v1';
+if (DA) {
+  try {
+    const p = JSON.parse(sessionStorage.getItem(PARTITA) || 'null');
+    if (p) { vito.vitaMax = Math.max(vito.vitaMax, p.vitaMax || 0); vito.vita = Math.max(1, Math.min(vito.vitaMax, p.vita || vito.vitaMax)); Object.assign(vito.trovati, p.trovati || {}); }
+  } catch (e) {}
+  const a = LIVELLO.arrivi && LIVELLO.arrivi[DA];
+  if (a) { vito.x = a.x; vito.y = a.y; vito.dir = a.dir || 1; vito.partenza = { x: a.x, y: a.y }; vito.sicuro = { x: a.x, y: a.y }; }
+  alba = albaVista = 0;
+}
+if (venditore && vito.vitaMax > (LIVELLO.vita || 3)) venditore.dato = true;      // la mazamorra l'ha già avuta
+function cambiaLivello(id) {
+  if (cambio) return;
+  try { sessionStorage.setItem(PARTITA, JSON.stringify({ vita: vito.vita, vitaMax: vito.vitaMax, trovati: vito.trovati })); } catch (e) {}
+  dissolvi(() => { location.search = `?livello=${id}&da=${LIVELLO.id}`; }); cambio.resta = true;
+}
+// le uscite verso un altro livello (la porta della stazione, nel livello 1): davanti, ↑
+const usciteLivello = (LIVELLO.uscite || []).map((u) => ({ ...u, davanti: false }));
 const pronto = { arepa: 0, flash: 0 };                   // l'oggetto si è appena ricaricato: la casella lampeggia
 let stanza = Math.max(0, stanzaDi(STANZE, vito.x, vito.y - 8));
 let passaggio = null;          // la camera che scivola da una stanza all'altra (il gioco si ferma un attimo)
 // dopo una ripresa (o un salto lontano): la stanza giusta e la camera subito lì
 const rimettiCamera = () => { stanza = Math.max(0, stanzaDi(STANZE, vito.x, vito.y - 8)); cam.segui(vito, mondo, 0, true, STANZE[stanza]); };
-// le canne: il punto di ripresa (si accendono passandoci, ridanno la vita)
-const canne = mondo.oggetti.filter((o) => o.tipo === 'canna').map((o) => ({ ...o, accesa: false, fumoT: 0 }));
+// i musicanti: i punti di ripresa. Suonano sempre, e la loro musica si sente più forte avvicinandosi (si trovano anche
+// a orecchio); arrivandoci si accendono le loro luci di Natale, diventano la ripresa e ridanno la vita.
+// Vicino a loro gli uccelli non attaccano. Lo stile di ognuno (in ordine) lo dà il livello: LIVELLO.musicanti
+const musica = creaMusica();
+const musicanti = mondo.oggetti.filter((o) => o.tipo === 'musicanti').sort((a, b) => a.x - b.x).map((o, k) => {   // in ordine da sinistra
+  const stile = (LIVELLO.musicanti || [])[k] || 'decembrina';
+  return new Entita({ ...o, stile, accesa: false, w: 46, h: 22, alto: 34, voce: musica.banda(stile), dice: null });
+});
+const RIPARO = { x: 150, y: 110 };                   // quanto vicino ai musicanti gli uccelli lasciano stare Vito
+const ORECCHIO = 700;                                // fin dove si sente la loro musica (px)
+// i rumori del posto: il fiume e l'Autopista, più forti avvicinandosi
+const ambiente = creaAmbiente();
+let prossimoClacson = 4;
+function aggiornaAmbiente() {
+  let fiume = 0;
+  for (const f of FIUMI) {
+    const dx = Math.max(0, f.sponde[0] - vito.x, vito.x - f.sponde[1]), dy = Math.max(0, f.y - vito.y);
+    const k = Math.max(0, 1 - Math.hypot(dx, dy * 0.8) / 300); fiume = Math.max(fiume, k * k);
+  }
+  ambiente.fiume(nelFiume ? 1 : fiume);
+  let strada = 0;
+  for (const s of STRADE) {
+    const dx = Math.max(0, s.x0 - vito.x, vito.x - s.x1), dy = Math.abs(s.y - vito.y);
+    const k = Math.max(0, 1 - Math.hypot(dx, dy) / 320); strada = Math.max(strada, k * k);
+  }
+  ambiente.traffico(strada);
+  for (const q of traffico.veicoli) {                        // un veicolo che passa davanti a Vito: il suo fruscio
+    const lato = Math.sign(q.x - vito.x);
+    if (q.lato !== undefined && lato && lato !== q.lato) {
+      const k = Math.max(0, 1 - Math.abs(q.y - vito.y) / 260);
+      ambiente.passa(k * k, 0, q.verso, ['buseta', 'camion', 'metroplus'].includes(q.specie));
+    }
+    q.lato = lato;
+  }
+  if (strada > 0.08 && tempo > prossimoClacson) { ambiente.clacson(strada, (Math.random() - 0.5) * 1.4); prossimoClacson = tempo + 4 + Math.random() * 8; }
+  ambiente.aggiorna();
+}
+// la musica di fondo del livello (fuori dalla stazione: il reggaeton), che si abbassa vicino ai musicanti
+const radio = LIVELLO.musica ? musica.banda(LIVELLO.musica) : null;
 // le GoGoldBar nascoste: una per stanza al massimo, l'id viene dal nome della stanza (resta lo stesso se si sposta)
 const lingotti = mondo.oggetti.filter((o) => o.tipo === 'gogoldbar').map((o) => {
   const s = stanzaDi(STANZE, o.x, o.y - 4);
@@ -213,7 +274,7 @@ function ev(nome, d) {
       for (const u of uccelli) { const dx = (u.x - d.x) * d.dir; if (dx > -6 && dx < 64 && Math.abs(u.y - (vito.y - 12)) < 34) spaventa(u, d.x); }
       break;
     case 'morto': cadute++; break;
-    case 'canna': audio.suona('flash', 0.5, 0.7); audio.suona('raccogli', 0.4, 0.8); scintille(d.x + 3, d.y - 3, 10, 0, ['#ffd27a', '#ff8a3d', '#fff1c0']); break;
+    case 'banda': audio.suona('raccogli', 0.5, 0.8); scintille(d.x, d.y - 30, 16, 0, ['#ff4a4a', '#5ad25a', '#ffd84a', '#5aa8ff', '#ffffff']); avvisa('PUNTO DI RIPRESA', 2.5); break;
     case 'lingotto': audio.suona('raccogli', 0.7, 1.5); scintille(d.x, d.y - 4, 18, 0, ['#fff1a0', '#e8b830', '#ffffff']); cam.trema(1, 0.15); break;
     case 'loquitoGrida': audio.suona('sforzo', 0.45, 0.8); break;
     case 'loquitoMangia': audio.suona('mangia', 0.4, 0.9); break;
@@ -330,7 +391,11 @@ function aggiorna(dt) {
     if (regalo.t > 1.5) regalo = null;
   }
   if (vitaNuova > 0) vitaNuova -= dt;
-  if (battuta && (battuta.t += dt) > battuta.dopo + battuta.dura) battuta = null;
+  if (battuta) {                                              // finisce col tempo, se Vito si allontana, o se parla qualcun altro
+    battuta.t += dt; if (battuta.x0 === undefined && battuta.t > battuta.dopo) battuta.x0 = vito.x;
+    const altri = musicanti.some((c) => c.dice) || (venditore && Math.abs(vito.x - venditore.x) < 90 && Math.abs(vito.y - venditore.y) < 40);
+    if (battuta.t > battuta.dopo + battuta.dura || altri || (battuta.x0 !== undefined && Math.abs(vito.x - battuta.x0) > 80)) battuta = null;
+  }
   for (const k in pronto) if (pronto[k] > 0) pronto[k] -= dt;      // il lampo della casella dell'oggetto appena ricaricato
   // le stanze: passare in un'altra, cadere sotto (si torna all'ultimo punto sicuro), essere rimessi altrove
   const s = stanzaDi(STANZE, vito.x, vito.y - 8);
@@ -355,16 +420,16 @@ function aggiorna(dt) {
     return;
   }
   const corpo = { x0: vito.x - 3, x1: vito.x + 3, y0: vito.y - vito.h, y1: vito.y };
-  // canne: passandoci si accendono, diventano il punto di ripresa e ridanno la vita; poi fumano
-  for (const c of canne) {
-    if (!c.accesa && sovrapposti(corpo, { x0: c.x - 6, x1: c.x + 6, y0: c.y - 14, y1: c.y + 1 })) {
-      c.accesa = true; vito.partenza = { x: c.x, y: c.y }; vito.sicuro = { x: c.x, y: c.y }; vito.vita = vito.vitaMax; ev('canna', c);
+  // i musicanti: arrivandoci si accendono le luci, diventano la ripresa e ridanno la vita (ogni volta che ci si ripassa)
+  vito.alRiparo = false;
+  for (const c of musicanti) {
+    if (sovrapposti(corpo, { x0: c.x - 24, x1: c.x + 24, y0: c.y - 26, y1: c.y + 1 })) {
+      if (!c.accesa) { c.accesa = true; c.dice = { testo: ['EPA!', 'QUE MAS PUES!', 'BIENVENIDO!'][musicanti.indexOf(c) % 3], t: 2.2 }; ev('banda', c); }
+      vito.partenza = { x: c.x, y: c.y }; vito.sicuro = { x: c.x, y: c.y };
+      if (vito.vita < vito.vitaMax) { vito.vita = vito.vitaMax; audio.suona('mangia', 0.3, 1.2); }
     }
-    if (c.accesa && (c.fumoT -= dt) <= 0) {
-      c.fumoT = 0.16;
-      particelle.push({ x: c.x + 3 + (rnd() - 0.5), y: c.y - 3, vx: (rnd() - 0.5) * 5, vy: -10 - rnd() * 6, g: -3, vita: 1.4 + rnd() * 0.6,
-                        col: rnd() < 0.5 ? 'rgba(232,228,240,0.5)' : 'rgba(200,196,214,0.4)', d: rnd() < 0.3 ? 2 : 1 });
-    }
+    if (Math.abs(vito.x - c.x) < RIPARO.x && Math.abs(vito.y - c.y) < RIPARO.y) vito.alRiparo = true;
+    if (c.dice && (c.dice.t -= dt) <= 0) c.dice = null;
   }
   // GoGoldBar nascoste: 1000 l'una, una volta sola per account; poi resta il fantasma
   for (const g of lingotti) {
@@ -382,16 +447,21 @@ function aggiorna(dt) {
       audio.suona('passo', 0.4);
     }
   }
+  // le uscite verso il livello di prima: davanti, a terra, ↑
+  for (const u of usciteLivello) {
+    u.davanti = vito.aTerra && Math.abs(vito.x - u.x) < 8 && Math.abs(vito.y - u.y) < 4;
+    if (u.davanti && input.appena('su')) { audio.suona('passo', 0.4); cambiaLivello(u.livello); }
+  }
   // un livello col "prossimo" (il prologo): all'arrivo si passa al livello dopo, senza riepilogo
   if (LIVELLO.prossimo && !LIVELLO.riepilogo) {
     for (const a of arrivi) if (sovrapposti(corpo, { x0: a.x - 8, x1: a.x + 8, y0: a.y - 40, y1: a.y })) {
-      dissolvi(() => { location.search = '?livello=' + LIVELLO.prossimo; }); if (cambio) cambio.resta = true;
+      cambiaLivello(LIVELLO.prossimo);
     }
   }
   // arrivo
   for (const a of arrivi) if (!finito && !(LIVELLO.prossimo && !LIVELLO.riepilogo) && sovrapposti(corpo, { x0: a.x - 8, x1: a.x + 8, y0: a.y - 40, y1: a.y })) {
     finito = { t: 0, tempo: tempoGioco, lingotti: lingotti.filter((g) => g.fantasma).length, totale: lingotti.length,
-               canne: canne.filter((c) => c.accesa).length, totaleCanne: canne.length, cadute };
+               canne: musicanti.filter((c) => c.accesa).length, totaleCanne: musicanti.length, cadute };
     ev('arrivo', a);
   }
   // muri finti: diventano trasparenti quando Vito ci entra
@@ -402,7 +472,7 @@ function aggiorna(dt) {
   // uccelli: volano coi loro giri; toccarli fa male (le palomas posate invece volano via)
   for (const u of uccelli) {
     aggiornaUccello(u, dt, mondo, vito, arepas, ev);
-    if (!sovrapposti(corpo, corpoUccello(u))) continue;
+    if (vito.alRiparo || !sovrapposti(corpo, corpoUccello(u))) continue;     // vicino ai musicanti non fanno male
     if (u.stato === 'becca' || u.stato === 'mangia') { spaventa(u, vito.x); audio.suona('lancio', 0.3, 1.3); }
     else if (!uccelloInnocuo(u)) ferisci(vito, 1, ev, false, u.x);
   }
@@ -469,6 +539,29 @@ function disegnaSprite(img, ox, piedi, x, y, dir, v) {
   else { ctx.save(); ctx.translate(sx, 0); ctx.scale(-1, 1); ctx.drawImage(img, -ox, sy); ctx.restore(); }
 }
 
+/* i musicanti: le luci di Natale appese tra due pali sopra di loro (spente finché Vito non arriva, poi lampeggiano
+   a tempo), e i tre che suonano muovendosi sul battito della loro musica */
+const LUCINE = ['#ff4a4a', '#5ad25a', '#ffd84a', '#5aa8ff', '#ff8ad8'];
+function disegnaMusicanti(c, v) {
+  const x = Math.round(c.x - v.x), y = Math.round(c.y - v.y);
+  if (x < -60 || x > L + 60 || y < -20 || y > A + 60) return;
+  const battito = musica.battito(c.voce), passo = Math.floor(battito);
+  ctx.fillStyle = '#3a3040'; ctx.fillRect(x - 27, y - 38, 1, 38); ctx.fillRect(x + 26, y - 38, 1, 38);   // i pali
+  for (let i = -26; i <= 26; i++) {                                         // il filo che pende, con le lampadine ogni 4 px
+    const yy = y - 37 + Math.round(Math.sin((i + 26) / 52 * Math.PI) * 4);
+    ctx.fillStyle = '#2a2430'; ctx.fillRect(x + i, yy, 1, 1);
+    if ((i + 26) % 4 === 2) {
+      const k = Math.floor((i + 26) / 4), col = LUCINE[k % LUCINE.length], acceso = c.accesa && (k + passo) % 3 !== 0;
+      ctx.fillStyle = acceso ? col : '#4a4450'; ctx.fillRect(x + i, yy + 1, 1, 2);
+      if (acceso) { ctx.fillStyle = col + '55'; ctx.fillRect(x + i - 1, yy, 3, 4); }
+    }
+  }
+  for (const m of BANDE[c.stile]) {
+    const img = m.frame[(passo + (m.dx > 0 ? 1 : 0)) % 2];
+    ctx.drawImage(img, x + m.dx - 16, y - 30);
+  }
+  if (c.dice) nuvoletta(c.dice.testo, x - 15, y - 40);
+}
 /* una nuvoletta di fumetto con la punta in basso verso chi parla (cx, piede = la punta, in coordinate di schermo);
    lato = dove sta la nuvoletta rispetto alla punta: 0 centrata, -1 tutta a sinistra (per non coprire quel che c'è a destra) */
 function nuvoletta(testo, cx, piede, lato = 0) {
@@ -488,6 +581,17 @@ function disegnaSpriteScalato(img, ox, piedi, x, y, dir, v, sc) {
 }
 
 function disegna() {
+  // la musica dei musicanti: più forte avvicinandosi, a destra o a sinistra secondo dove sono
+  let vicinoBanda = 0;
+  for (const c of musicanti) {
+    const dx = c.x - vito.x, dy = (c.y - 12) - (vito.y - 10), d = Math.hypot(dx, dy * 1.4);
+    const k = Math.max(0, 1 - d / ORECCHIO);
+    c.voce.vol = k * k * (c.accesa ? 1 : 0.9) * (finito ? 0.4 : 1); c.voce.pan = Math.max(-1, Math.min(1, dx / 220)) * 0.85;
+    vicinoBanda = Math.max(vicinoBanda, k * k);
+  }
+  if (radio) radio.vol = 0.42 * Math.max(0, 1 - vicinoBanda * 2.2) * (finito ? 0.5 : 1);
+  musica.aggiorna();
+  aggiornaAmbiente();
   const capelli = !vito.poteri.dash || vito.aTerra || vito.dashAria ? 'pronto' : 'senza';
   scala.x += (1 - scala.x) * 0.2; scala.y += (1 - scala.y) * 0.2;
   const v = cam.vista();
@@ -500,10 +604,16 @@ function disegna() {
     disegnaPorta(ctx, Math.round(p.x - PORTA.w / 2 - v.x), Math.round(p.y - PORTA.h - v.y), p.apertura, fuori);
   }
   traffico.disegna(ctx, v, tempo);
-  // canne (spente brillano ogni tanto, per farsi notare) e GoGoldBar (quelle già prese: il fantasma)
-  for (const c of canne) {
-    ctx.drawImage(c.accesa ? CANNA.accesa : CANNA.spenta, Math.round(c.x - 4 - v.x), Math.round(c.y - 4 - v.y));
-    if (!c.accesa && (tempo + c.x * 0.01) % 1.6 < 0.12) { ctx.fillStyle = '#ffffff'; ctx.fillRect(Math.round(c.x - 2 - v.x), Math.round(c.y - 5 - v.y), 1, 1); }
+  // i musicanti e le GoGoldBar (quelle già prese: il fantasma)
+  for (const c of musicanti) disegnaMusicanti(c, v);
+  // la porta a vetri della stazione del Metro, nella facciata (da qui si torna dentro)
+  for (const u of usciteLivello) if (u.porta === 'stazione') {
+    const x = Math.round(u.x - 15 - v.x), y = Math.round(u.y - v.y);
+    ctx.fillStyle = '#1e3a2a'; ctx.fillRect(x, y - 24, 14, 24);
+    ctx.fillStyle = '#8ab8c8'; ctx.fillRect(x + 2, y - 22, 4, 22); ctx.fillRect(x + 8, y - 22, 4, 22);
+    ctx.fillStyle = '#c8e4ee'; ctx.fillRect(x + 2, y - 22, 1, 22); ctx.fillRect(x + 8, y - 22, 1, 22);
+    ctx.fillStyle = '#3e8e6a'; ctx.fillRect(x - 3, y - 32, 21, 7); scrivi(ctx, 'METRO', x - 1, y - 31, '#ffffff');
+    ctx.fillStyle = '#6dbe45'; ctx.fillRect(x - 3, y - 32, 21, 1);
   }
   for (const g of lingotti) {
     const dy = Math.round(Math.sin(tempo * 2.5 + g.x) * 1.2), x = Math.round(g.x - 5 - v.x), y = Math.round(g.y - 9 - v.y + dy);
@@ -693,8 +803,8 @@ function disegna() {
     scrivi(ctx, a.testo, x + 4, y + 3, a.testo.startsWith('+') ? '#ffe066' : '#f4efe2');
     ctx.globalAlpha = 1;
   });
-  // davanti a una porta aperta: la freccia ↑
-  for (const p of porte) if (p.davanti && Math.floor(tempo * 3) % 2 === 0) {
+  // davanti a una porta aperta (o a un'uscita verso l'altro livello): la freccia ↑
+  for (const p of [...porte, ...usciteLivello]) if (p.davanti && Math.floor(tempo * 3) % 2 === 0) {
     const fx = Math.round(vito.x - v.x), fy = Math.round(vito.y - v.y - 30);
     for (const [dx, dy] of [[0, 0], [-1, 1], [1, 1], [-2, 2], [2, 2], [0, 1], [0, 2], [0, 3], [0, 4]]) { ctx.fillStyle = '#1b1426'; ctx.fillRect(fx + dx + 1, fy + dy + 1, 1, 1); }
     for (const [dx, dy] of [[0, 0], [-1, 1], [1, 1], [-2, 2], [2, 2], [0, 1], [0, 2], [0, 3], [0, 4]]) { ctx.fillStyle = '#ffffff'; ctx.fillRect(fx + dx, fy + dy, 1, 1); }
@@ -710,7 +820,7 @@ function disegna() {
   }
 }
 
-/* la schermata d'arrivo: il posto raggiunto, il tempo, le GoGoldBar e le canne; col salto si ricomincia */
+/* la schermata d'arrivo: il posto raggiunto, il tempo, le GoGoldBar e i musicanti trovati; col salto si ricomincia */
 function testoGrande(t, x, y, col, k = 2) {
   const c = document.createElement('canvas'); c.width = t.length * 4; c.height = 5;
   scrivi(c.getContext('2d'), t, 0, 0, col);
@@ -725,7 +835,7 @@ function disegnaFine() {
   const min = Math.floor(f.tempo / 60), sec = Math.floor(f.tempo % 60);
   testoGrande(`TEMPO ${min}:${String(sec).padStart(2, '0')}`, L / 2, 82, '#f4efe2');
   if (f.totale) testoGrande(`GOGOLDBAR ${f.lingotti}/${f.totale}`, L / 2, 96, '#f4efe2');
-  if (f.totaleCanne) testoGrande(`CANNE ${f.canne}/${f.totaleCanne}`, L / 2, 110, '#f4efe2');
+  if (f.totaleCanne) testoGrande(`MUSICANTI ${f.canne}/${f.totaleCanne}`, L / 2, 110, '#f4efe2');
   if (f.t > 1.2 && Math.floor(f.t * 2) % 2 === 0) testoGrande(input.padUsato ? 'A PER RICOMINCIARE' : 'SPAZIO PER RICOMINCIARE', L / 2, 124, '#b9b2cc', 1);
   ctx.globalAlpha = 1;
 }
@@ -752,6 +862,6 @@ addEventListener('keydown', (e) => { if (e.code === 'F3') { DEBUG.attivo = !DEBU
 // i comandi spariscono alla prima mossa
 
 // per i test automatici e per tarare dalla console
-window.__vitossea = { intro, vito, input, mondo, manichini, cam, PARAMETRI, DEBUG, meteo, arepas, raccogli, canne, lingotti, loquitos, uccelli, STANZE, traffico, porte,
-  get investito() { return investito; }, get alba() { return albaVista; }, forzaAlba(k) { alba = albaVista = k; }, get nelFiume() { return nelFiume; }, get regalo() { return regalo; }, get battuta() { return battuta; }, venditore,
+window.__vitossea = { intro, vito, input, mondo, manichini, cam, PARAMETRI, DEBUG, meteo, arepas, raccogli, canne: musicanti, musicanti, musica, radio, ambiente, lingotti, loquitos, uccelli, STANZE, traffico, porte,
+  get investito() { return investito; }, get alba() { return albaVista; }, forzaAlba(k) { alba = albaVista = k; }, get nelFiume() { return nelFiume; }, get regalo() { return regalo; }, get battuta() { return battuta; }, venditore, usciteLivello,
   get stanza() { return stanza; }, get finito() { return finito; }, get passaggio() { return passaggio; }, finti, LIVELLO };

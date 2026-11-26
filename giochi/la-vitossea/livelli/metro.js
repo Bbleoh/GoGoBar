@@ -115,7 +115,9 @@ export const LIVELLO = {
   fondali: [{ stanza: 'vagon', disegna: fondaleVagone, sopra: filiVagone }, { stanza: 'anden', disegna: fondaleBanchina, sopra: filiBanchina }],
   porte: { apre: 1.2 },
   // si scende dal treno all'alba (com'è finita la scena iniziale) e si esce col giorno: all'uscita, o dopo 90 s, è giorno pieno
-  alba: { fine: px(80 + 37), durata: 90 },                         // le porte del treno si aprono dopo un attimo
+  alba: { fine: px(80 + 37), durata: 90 },
+  // tornando indietro dal livello 1 (dalla porta della stazione) si rientra in cima al mezzanino, verso sinistra
+  arrivi: { ayura: { x: px(80 + 33) + 4, y: px(18), dir: -1 } },                         // le porte del treno si aprono dopo un attimo
   cartelli: [
     { x: 40, y: px(23 + 13) + 2, righe: ['[←][→] CAMINAR'] },        // appesi al soffitto della carrozza
     { x: 168, y: px(23 + 13) + 2, righe: ['[ESPACIO] SALTAR'] },

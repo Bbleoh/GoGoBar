@@ -23,7 +23,7 @@ export const PARAMETRI = {
   muroScivola: 60, muroSaltoX: 106, muroSaltoY: 271, muroBlocco: 0.07, muroCoyote: 0.08,   // dopo il salto dal muro: un attimo solo di controllo ridotto
   tuffoVel: 232,         // velocità del tuffo a piedi in giù
   rotola: 0.36, rotolaVel: 165, rotolaAttesa: 0.22, rotolaH: 10,   // la capriola: veloce, bassa, intoccabile (non attraversa niente)
-  attesaArepa: 4, attesaFlash: 8,     // gli oggetti non finiscono: dopo ogni uso c'è il conto alla rovescia (secondi)
+  attesaArepa: 3, attesaFlash: 4,     // gli oggetti non finiscono: dopo ogni uso c'è il conto alla rovescia (secondi)
   tuffoDopo: 0.18,       // il tuffo (salto premuto in aria) solo un attimo dopo essersi staccati: niente tuffi per un doppio tocco o un salto in ritardo da un bordo
   pogo: 239,             // rimbalzo del tuffo sulle cose elastiche (toldos, tetti, teste)
   invulnColpito: 1.0,
