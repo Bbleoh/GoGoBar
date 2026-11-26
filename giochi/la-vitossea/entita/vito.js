@@ -18,7 +18,7 @@ export const PARAMETRI = {
   apiceSoglia: 29, apiceGravita: 0.6,   // in cima al salto si galleggia un attimo (tenendo premuto)
   coyote: 0.09, bufferSalto: 0.12,
   dashDurata: 0.18, dashVel: 268, dashAttesa: 0.42, dashSaltoVel: 139,
-  muroScivola: 60, muroSaltoX: 106, muroSaltoY: 271, muroBlocco: 0.14, muroCoyote: 0.08,
+  muroScivola: 60, muroSaltoX: 106, muroSaltoY: 271, muroBlocco: 0.07, muroCoyote: 0.08,   // dopo il salto dal muro: un attimo solo di controllo ridotto
   tuffoVel: 232,         // velocità del tuffo a piedi in giù
   tuffoDopo: 0.18,       // il tuffo (salto premuto in aria) solo un attimo dopo essersi staccati: niente tuffi per un doppio tocco o un salto in ritardo da un bordo
   pogo: 239,             // rimbalzo del tuffo sulle cose elastiche (toldos, tetti, teste)
@@ -85,7 +85,7 @@ export function aggiornaVito(v, input, m, dt, ev) {
     let acc;
     if (v.aTerra) acc = asse && Math.sign(asse) !== -Math.sign(v.vx) ? P.accTerra : P.frenaTerra;
     else acc = asse ? P.accAria : P.frenaAria;
-    if (v.bloccoX > 0) acc *= 0.25;                                   // dopo il salto dal muro si governa poco
+    if (v.bloccoX > 0) acc *= 0.5;                                    // subito dopo il salto dal muro si governa un po' meno (poco: si torna presto verso il muro)
     if (v.tuffo) acc *= 0.5;                                          // nel tuffo si governa meno
     if (Math.abs(v.vx) > P.corsa && Math.sign(voluto) === Math.sign(v.vx) && !v.aTerra) acc = P.frenaAria * 0.5;  // slancio del dash-salto
     const d = voluto - v.vx;

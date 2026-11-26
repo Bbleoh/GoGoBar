@@ -10,7 +10,7 @@
 import { stanza } from '../motore/stanze.js';
 import { T } from '../motore/mondo.js';
 import { interno, banchina, P } from '../arte/metro.js';
-import { framePosa } from '../sprite/vito.js';
+import { SIGNORA, STUDENTE, NONNO, SEDUTO, IN_PIEDI, passeggero } from '../sprite/passeggeri.js';
 
 const STANZE = [
   /* 1 · dentro il vagone: si cammina, si salta la valigia, alla porta ↑ */
@@ -55,26 +55,6 @@ function fuoriBanchina(ctx, x, y, w, h) {
   ctx.fillStyle = '#bdbdb5'; for (let k = -((x * 3) % 48); k < w; k += 48) ctx.fillRect(x + k, y + 6, 4, h - 14);           // i pilastri
   ctx.fillStyle = '#c8c8c0'; ctx.fillRect(x, y + h - 9, w, 9); ctx.fillStyle = '#f0c020'; ctx.fillRect(x, y + h - 9, w, 1);  // la banchina
 }
-// i passeggeri: lo stesso rig di Vito, altri colori (seduti e in piedi)
-const SEDUTO = { lean: 4, y: 8, anca: 80, ginocchio: 80, piede: 0, anca2: 76, ginocchio2: 76, piede2: 0, spalla: 20, gomito: 60, spalla2: 10, gomito2: 50 };
-const IN_PIEDI = { lean: 1, y: 1, anca: 4, ginocchio: 6, anca2: -3, ginocchio2: 8, piede: 2, piede2: 5, spalla: 150, gomito: 10, spalla2: -6, gomito2: 18 };
-const SIGNORA = { colori: { capelli: '#2a1a14', capelliLuce: '#4a3024', pelle: '#c99070', pelleOmbra: '#a8664c', barba: '#c99070', maglia: '#c8327a', magliaOmbra: '#8e2458', pantalone: '#3a3e5a', pantaloneLuce: '#4a4e6a', pantaloneOmbra: '#2a2e44' },
-  rampe: { capelli: ['#140c0a', '#1e1410', '#2a1a14', '#4a3024'], barba: ['#7a4638', '#a8664c', '#c99070', '#e8b08a'], maglia: ['#5a1430', '#8e2458', '#c8327a', '#e85aa0'], pantalone: ['#1a1e30', '#2a2e44', '#3a3e5a', '#4a4e6a'] },
-  testa: ['.hhhh..', 'hhhhhh.', 'hhhssss', 'hhhsses', 'hhhssss', 'hhhssss', '.h.ss..'] };
-const STUDENTE = { colori: { capelli: '#141418', capelliLuce: '#2a2a32', pelle: '#e8b896', pelleOmbra: '#c88a6c', barba: '#e8b896', maglia: '#3a8a5a', magliaOmbra: '#2a6a44', pantalone: '#4a5a8a', pantaloneLuce: '#5a6a9a', pantaloneOmbra: '#3a4a7a' },
-  rampe: { capelli: ['#08080c', '#101014', '#141418', '#2a2a32'], barba: ['#a8664c', '#c88a6c', '#e8b896', '#f8d0b0'], maglia: ['#1a4a30', '#2a6a44', '#3a8a5a', '#5aae78'], pantalone: ['#2a3a6a', '#3a4a7a', '#4a5a8a', '#5a6a9a'] },
-  testa: ['.hhhh..', 'hhhhhhh', 'hhhhsss', 'hhhsses', 'hhhssss', 'hhhssss', '..sss..'] };
-const NONNO = { colori: { capelli: '#c8c8c8', capelliLuce: '#e8e8e8', pelle: '#d8a080', pelleOmbra: '#b07a60', barba: '#d0d0d0', maglia: '#e8e0c8', magliaOmbra: '#b8b098', pantalone: '#6a5a4a', pantaloneLuce: '#7a6a5a', pantaloneOmbra: '#5a4a3a' },
-  rampe: { capelli: ['#8a8a8a', '#a8a8a8', '#c8c8c8', '#e8e8e8'], pelle: ['#8a5040', '#b07a60', '#d8a080', '#f0c0a0'], barba: ['#909090', '#b0b0b0', '#d0d0d0', '#eeeeee'], maglia: ['#887e68', '#b8b098', '#e8e0c8', '#ffffff'], pantalone: ['#3a2a1a', '#5a4a3a', '#6a5a4a', '#7a6a5a'] },
-  testa: ['.hhhh..', 'h....h.', 'hhhssss', 'hhhsses', 'hhhssss', 'hhbbbbs', '.hbbbb.'] };
-function passeggero(pg, posa, specchio = false) {
-  const img = framePosa(posa, { personaggio: pg, luce: 'sole', specchio });
-  const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; c.getContext('2d').putImageData(img, 0, 0);
-  if (!specchio) return c;
-  const s = document.createElement('canvas'); s.width = c.width; s.height = c.height;
-  const x = s.getContext('2d'); x.translate(c.width, 0); x.scale(-1, 1); x.drawImage(c, 0, 0); return s;
-}
-
 function fondaleVagone(ctx, r) {
   const x = r.x0, y = r.y0, w = r.x1 - r.x0;
   // i passeggeri: la signora e lo studente seduti, il nonno in piedi al palo
