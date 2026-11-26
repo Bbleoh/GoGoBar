@@ -13,6 +13,7 @@ const SUONI = {
   rimbalzo:['thump-1', 'thump-2'],
   ahi:     ['ahi-1', 'ahi-2', 'ahi-3'],
   sforzo:  ['sforzo-1', 'sforzo-2'],
+  tuono:   ['boato'],
 };
 
 export function creaAudio() {

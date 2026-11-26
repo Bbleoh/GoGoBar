@@ -13,7 +13,9 @@ import { creaManichino, aggiornaManichino, corpoManichino, colpisciManichino } f
 import { ANIMAZIONI, FRAME, frame as frameVito } from './sprite/vito.js';
 import { FRAME_M, frameManichino } from './sprite/manichino.js';
 import { disegnaLivello, casuale } from './arte/tile.js';
-import { creaSfondo, disegnaSfondo } from './arte/sfondo.js';
+import { creaSfondo, disegnaSfondo, disegnaPrimoPiano } from './arte/sfondo.js';
+import { creaPioggia } from './arte/pioggia.js';
+import { creaMeteo } from './motore/meteo.js';
 import { palestra } from './livelli/palestra.js';
 
 const tela = document.getElementById('gioco');
@@ -34,6 +36,9 @@ for (let a = -40; a <= 40; a += 4) { MANICHINO[a] = inTela(frameManichino(a)); M
 const mondo = creaMondo(palestra(), { V: 'vito', M: 'manichino' });
 const fondoLivello = disegnaLivello(mondo);
 const sfondo = creaSfondo();
+const meteo = creaMeteo();
+const pioggia = creaPioggia();
+let tempo = 0;
 const inizio = mondo.oggetti.find((o) => o.tipo === 'vito');
 const vito = creaVito(inizio.x, inizio.y);
 const manichini = mondo.oggetti.filter((o) => o.tipo === 'manichino').map((o) => creaManichino(o.x, o.y));
@@ -72,6 +77,9 @@ let passoPrima = -1;
 function aggiorna(dt) {
   input.aggiorna();
   if (input.appena('pausa') && false) {}
+  tempo += dt;
+  meteo.aggiorna(dt);
+  if (meteo.tuono) audio.suona('tuono', 0.5, 0.55);
   if (fermo > 0) { fermo -= dt; return; }
   aggiornaVito(vito, input, mondo, dt, ev);
   for (const m of manichini) aggiornaManichino(m, dt);
@@ -105,6 +113,7 @@ function aggiorna(dt) {
   for (const p of particelle) { p.vx *= 0.98; p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vita -= dt; }
   for (let i = particelle.length - 1; i >= 0; i--) if (particelle[i].vita <= 0) particelle.splice(i, 1);
   cam.segui(vito, mondo, dt);
+  pioggia.aggiorna(dt, meteo, cam, mondo);
 }
 
 /* ── disegno ── */
@@ -116,7 +125,8 @@ function disegnaSprite(img, ox, piedi, x, y, dir, v) {
 
 function disegna() {
   const v = cam.vista();
-  disegnaSfondo(ctx, sfondo, v);
+  disegnaSfondo(ctx, sfondo, v, meteo, tempo);
+  pioggia.disegnaDietro(ctx, v);
   ctx.drawImage(fondoLivello, -v.x, -v.y);
 
   for (const m of manichini) {
@@ -134,6 +144,10 @@ function disegna() {
   if (!lampeggia) disegnaSprite(SPRITE[vito.anim][vito.frame], FRAME.ox, FRAME.piedi, vito.x, vito.y, vito.dir, v);
 
   for (const p of particelle) { ctx.fillStyle = p.col; ctx.fillRect(Math.round(p.x - v.x), Math.round(p.y - v.y), p.d, p.d); }
+  disegnaPrimoPiano(ctx, sfondo, v);
+  if (meteo.buio > 0) { ctx.fillStyle = `rgba(14,20,38,${meteo.buio * 0.45})`; ctx.fillRect(0, 0, L, A); }   // il temporale scurisce anche il primo piano
+  pioggia.disegnaDavanti(ctx, v);
+  if (meteo.lampo > 0) { ctx.fillStyle = `rgba(235,240,255,${meteo.lampo * 0.55})`; ctx.fillRect(0, 0, L, A); }
 
   // vita: piccoli rombi in alto a sinistra
   for (let i = 0; i < vito.vitaMax; i++) {
@@ -168,4 +182,4 @@ const aiuto = document.getElementById('aiuto');
 addEventListener('keydown', () => aiuto && aiuto.classList.add('via'), { once: true });
 
 // per i test automatici e per tarare dalla console
-window.__vitossea = { vito, input, mondo, manichini, cam, PARAMETRI, DEBUG };
+window.__vitossea = { vito, input, mondo, manichini, cam, PARAMETRI, DEBUG, meteo };

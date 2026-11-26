@@ -1,6 +1,6 @@
 /* ════════════════════════════════════════════════════════════════
    LA VITOSSEA · VITO
-   Capelli lunghi tirati indietro e legati, barba piena, maglietta grigia,
+   Bianco di carnagione chiara, capelli sciolti di media lunghezza fino alla nuca (niente coda), barba piena, maglietta grigia,
    pantaloncini beige, scarpe scure coi calzini bianchi. In mano un machete.
    Lo scheletro è in pixel del frame (96×72): i piedi stanno a y = 66, l'anca a x = 36.
 ════════════════════════════════════════════════════════════════ */
@@ -10,7 +10,7 @@ export const FRAME = { w: 96, h: 72, ox: 36, piedi: 66 };
 
 /* 4 toni per materiale, dal più scuro al più chiaro (o un colore fisso) */
 export const PALETTE = {
-  pelle:   ['#4a2418', '#8c4a30', '#c27a52', '#e8a878'],
+  pelle:   ['#8a5440', '#c98d70', '#eab89a', '#fbdcc6'],   // carnagione chiara
   capelli: ['#140c08', '#2a1a10', '#45291a', '#5f3c26'],
   barba:   ['#1a100a', '#33200f', '#4f3320', '#6a4a30'],
   maglia:  ['#22242a', '#3c3f47', '#5d616b', '#878c96'],
@@ -30,23 +30,23 @@ PALETTE_OMBRA.bianco = '#b6f3ff'; PALETTE_OMBRA.pupilla = '#b6f3ff'; PALETTE_OMB
 export const LUCE_OMBRA = { ...LUCE_BASE, rim: '#8a6bff', contorno: '#05040a' };
 
 /* Testa di profilo (verso destra), 12×13. h capelli, k sopracciglio, s pelle, n naso,
-   b barba, w bianco dell'occhio, o pupilla, m bocca, t elastico dei capelli */
+   b barba, w bianco dell'occhio, o pupilla, m bocca */
 const TESTA = [
   '...hhhhhh...',
   '..hhhhhhhhh.',
   '.hhhhhhhhhhh',
-  'hhhhhhhhssss',
-  'hhhhhhsskkss',
-  'thhhhsssswos',
-  'hhhhssssssssn',
+  'hhhhhhhhskks',
+  'hhhhhhssssss',
+  'hhhhhsssswos',
+  'hhhhsssswossn',
   'hhhhbssssssn',
-  '.hhhbbsbbbbs',
-  '..hhbbbbmmb.',
-  '...bbbbbbbb.',
+  'hhhhbbsbbbbs',
+  '.hhhbbbbbmb.',
+  '..hhbbbbbbb.',
   '....bbbbbb..',
   '.....bbbb...',
 ];
-const LEG_TESTA = { h: 'capelli', k: 'capelli', s: 'pelle', n: 'pelle', b: 'barba', w: 'bianco', o: 'pupilla', m: 'bocca', t: 'elastico' };
+const LEG_TESTA = { h: 'capelli', k: 'capelli', s: 'pelle', n: 'pelle', b: 'barba', w: 'bianco', o: 'pupilla', m: 'bocca' };
 
 export const POSA_BASE = {
   x: 0, y: 0, lean: 3,
@@ -107,12 +107,6 @@ export function disegnaVito(tela, posa) {
   };
   braccio(k.b2, true);
   gamba(k.g2, true);
-  // coda di cavallo dietro la testa
-  const base = [H[0] - 5.5, H[1] + 0.5];
-  const c1 = piu(base, per(giu(posa.coda), 4));
-  const c2 = piu(c1, per(giu(posa.coda * 0.75 + (posa.coda < 0 ? -10 : 10)), 3.5));
-  tela.capsula(...base, ...c1, 1.7, 1.3, 'capelli');
-  tela.capsula(...c1, ...c2, 1.3, 0.8, 'capelli');
   gamba(k.g1, false);
   tela.capsula(P[0] - 2.5, P[1] + 0.5, P[0] + 2.5, P[1] + 0.5, 4, 4, 'calzon');
   tela.capsula(...piu(P, per(su, 1)), ...piu(S, per(su, -0.5)), 4.8, 5.6, (t) => t < 0.1 ? 'calzon' : 'maglia');
