@@ -41,7 +41,7 @@ const STANZE = [
   /* 5 · Rampa: lo svincolo sopra l'Autopista. Salti e muri insieme: dal tratto basso si risale in un pozzo
      tra il pilone che pende dalla carreggiata di sopra e il muro della rampa alta; poi giù a salti fino alla sponda.
      In fondo passa il traffico: chi cade dalla rampa finisce sull'asfalto e lo prende un veicolo. */
-  stanza('rampa', 200, 0, 60, 46, (r) => {
+  stanza('rampa', 200, 0, 60, 50, (r) => {
     r(0, 18, 12, 19, '#');                       // tratto 1 (dall'intercambio)
     r(17, 22, 25, 23, '#');                      // tratto 2, più in basso
     r(8, 6, 21, 7, '#'); r(20, 8, 21, 18, '#');  // la carreggiata di sopra e il suo pilone che pende: muro sinistro del pozzo
@@ -100,7 +100,8 @@ export const LIVELLO = {
   quotaMuri: px(2),                            // ci si aggrappa quasi fino in cima (i bordi del mondo da soli non si scalano)
   poteri: { dash: false },                      // il dash si sblocca nel livello 2
   // le strade col traffico: y = l'asfalto della corsia vicina (px); cadendoci, un veicolo investe Vito
-  strade: [{ stanza: 'rampa', y: px(46) }],        // in fondo alla rampa: dove prima finiva il livello (il vuoto)
+  // in fondo alla rampa (dove prima c'era il vuoto) l'Autopista: tre corsie; si atterra in quella di mezzo
+  strade: [{ stanza: 'rampa', y: px(46), corsie: [{ y: px(46) - 14, verso: 1 }, { y: px(46), verso: -1 }, { y: px(46) + 15, verso: 1 }] }],
   // dentro la stazione: i cartelli blu del Metro (niente graffiti: Cultura Metro)
   cartelli: [
     { x: px(440 + 34) + 4, y: px(23 + 7), righe: ['CENTRO DE LA MODA'], tinta: 'moda' },

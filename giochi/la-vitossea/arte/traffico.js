@@ -9,9 +9,13 @@ import { casuale } from './tile.js';
 const CONTORNO = '#1b1426';
 function tela(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; }
 const px = (x, a, b, col, w = 1, h = 1) => { x.fillStyle = col; x.fillRect(a, b, w, h); };
-function ruota(x, cx, cy) {                                 // ruota con la gomma scura e il cerchio grigio
-  px(x, cx - 1, cy - 2, '#15161c', 3, 1); px(x, cx - 2, cy - 1, '#15161c', 5, 3); px(x, cx - 1, cy + 2, '#15161c', 3, 1);
-  px(x, cx, cy, '#9a9ca6'); px(x, cx - 1, cy - 1, '#5a5c66');
+function ruota(x, cx, cy, r = 4) {                        // ruota: gomma scura, cerchio grigio, il mozzo
+  for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (dx * dx + dy * dy <= r * r + r * 0.5) px(x, cx + dx, cy + dy, '#15161c');
+  for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (dx * dx + dy * dy <= 4) px(x, cx + dx, cy + dy, '#8a8c96');
+  px(x, cx, cy, '#c8cad2'); px(x, cx - 1, cy - 1, '#5a5c66');
+}
+function arco(x, cx, cy, r, col) {                          // il passaruota: un mezzo cerchio scuro nella carrozzeria
+  for (let dy = -r; dy <= 0; dy++) for (let dx = -r; dx <= r; dx++) if (dx * dx + dy * dy <= r * r) px(x, cx + dx, cy + dy, col);
 }
 function contorno(c) {                                      // 1 px scuro attorno alla sagoma
   const x = c.getContext('2d'), w = c.width, h = c.height, d = x.getImageData(0, 0, w, h).data;
@@ -22,53 +26,60 @@ function contorno(c) {                                      // 1 px scuro attorn
   return c;
 }
 
-/* i veicoli, guardano a destra; margine di 1 px per il contorno */
+/* i veicoli, guardano a destra, a grandezza vera rispetto a Vito (~20 px = 1,75 m); 1 px di margine per il contorno */
+const scuro = (h, k) => { const n = parseInt(h.slice(1), 16), f = (v) => Math.max(0, Math.min(255, Math.round(v * k))); return `rgb(${f(n >> 16 & 255)},${f(n >> 8 & 255)},${f(n & 255)})`; };
 const VEICOLI = {
-  buseta(col) {
-    const [c, x] = tela(32, 15);
-    px(x, 2, 2, col, 28, 9); px(x, 2, 2, '#ffffff', 28, 1);                    // cassa e luce sul tetto
-    px(x, 24, 0, '#f4efe2', 5, 2);                                             // il cartello della ruta
-    for (let i = 3; i < 23; i += 5) px(x, i, 3, '#9fd2e0', 4, 3);              // finestrini
-    px(x, 25, 3, '#b8e4ee', 4, 4);                                             // parabrezza
-    px(x, 2, 8, '#f4efe2', 28, 1); px(x, 2, 9, '#2a2e38', 28, 2);              // la fascia bianca e il sottoscocca
-    px(x, 29, 8, '#ffe066');                                                    // faro
-    ruota(x, 7, 11); ruota(x, 24, 11);
+  buseta(col) {                                             // la buseta: colorata, coi finestrini in fila e il cartello della ruta
+    const [c, x] = tela(62, 27);
+    px(x, 2, 2, col, 57, 17); px(x, 2, 2, scuro(col, 1.25), 57, 2); px(x, 2, 17, scuro(col, 0.7), 57, 2);
+    px(x, 48, 0, '#f4efe2', 9, 3); px(x, 49, 1, scuro(col, 0.6), 7, 1);                      // il cartello della ruta
+    for (let i = 5; i < 44; i += 8) { px(x, i, 5, '#2a3448', 7, 6); px(x, i, 5, '#6a8cb0', 7, 2); px(x, i + 1, 7, '#9fc0dc', 2, 1); }
+    px(x, 47, 4, '#2a3448', 10, 9); px(x, 48, 5, '#9fd2e0', 8, 4); px(x, 49, 5, '#d8f0f8', 2, 2);   // il parabrezza
+    px(x, 2, 13, '#f4efe2', 57, 2); px(x, 2, 14, '#ffd23f', 57, 1);                          // le fasce
+    px(x, 57, 15, '#ffe066', 2, 2); px(x, 2, 15, '#e8473c', 2, 2);                           // fari
+    px(x, 1, 19, '#2a2e38', 59, 2);                                                           // paraurti
+    arco(x, 12, 19, 5, '#1b1426'); arco(x, 48, 19, 5, '#1b1426'); ruota(x, 12, 20); ruota(x, 48, 20);
     return contorno(c);
   },
-  taxi() {
-    const [c, x] = tela(22, 11);
-    px(x, 7, 1, '#f0c020', 8, 3); px(x, 8, 2, '#9fd2e0', 3, 2); px(x, 12, 2, '#9fd2e0', 2, 2);   // abitacolo
-    px(x, 10, 0, '#2a2e38', 2, 1);                                             // l'insegna TAXI
-    px(x, 2, 4, '#f0c020', 18, 4); px(x, 2, 4, '#ffe066', 18, 1); px(x, 2, 7, '#c89810', 18, 1);
-    px(x, 19, 5, '#ffffff'); ruota(x, 6, 8); ruota(x, 16, 8);
+  taxi() {                                                  // il taxi giallo di Medellín
+    const [c, x] = tela(46, 19);
+    px(x, 13, 2, '#f0c020', 20, 7); px(x, 14, 3, '#2a3448', 8, 5); px(x, 23, 3, '#2a3448', 8, 5);
+    px(x, 15, 3, '#9fc0dc', 3, 2); px(x, 24, 3, '#9fc0dc', 3, 2);                                // i vetri col riflesso
+    px(x, 20, 0, '#2a2e38', 6, 2); px(x, 21, 0, '#f4efe2', 4, 1);                             // l'insegna TAXI
+    px(x, 2, 8, '#f0c020', 42, 6); px(x, 2, 8, '#ffe066', 42, 1); px(x, 2, 13, '#b88a10', 42, 1);
+    px(x, 42, 10, '#ffffff', 2, 2); px(x, 2, 10, '#e8473c', 2, 2); px(x, 1, 14, '#2a2e38', 44, 1);
+    for (let i = 4; i < 42; i += 3) px(x, i, 11, (i >> 1) % 2 ? '#2a2e38' : '#f4efe2');      // la fascia a scacchi
+    arco(x, 10, 14, 4, '#1b1426'); arco(x, 35, 14, 4, '#1b1426'); ruota(x, 10, 14, 3); ruota(x, 35, 14, 3);
     return contorno(c);
   },
   camion(col) {
-    const [c, x] = tela(38, 16);
-    px(x, 1, 1, '#d6d6cf', 26, 10); px(x, 1, 1, '#f0f0ea', 26, 1); px(x, 1, 10, '#9e9e96', 26, 1);   // il cassone
-    px(x, 4, 4, col, 20, 2);                                                   // una fascia di colore
-    px(x, 28, 3, col, 8, 9); px(x, 30, 4, '#9fd2e0', 5, 3); px(x, 35, 9, '#ffe066');   // la cabina
-    px(x, 1, 11, '#2a2e38', 35, 1);
-    ruota(x, 6, 12); ruota(x, 11, 12); ruota(x, 31, 12);
+    const [c, x] = tela(78, 31);
+    px(x, 1, 1, '#d6d6cf', 55, 21); px(x, 1, 1, '#f0f0ea', 55, 2); px(x, 1, 20, '#9e9e96', 55, 2);
+    for (let i = 8; i < 54; i += 12) px(x, i, 3, '#c0c0b8', 1, 17);                          // le nervature del cassone
+    px(x, 6, 8, col, 44, 5); px(x, 6, 8, scuro(col, 1.2), 44, 1);                            // la fascia
+    px(x, 58, 5, col, 17, 18); px(x, 58, 5, scuro(col, 1.2), 17, 2); px(x, 61, 7, '#2a3448', 11, 7); px(x, 62, 8, '#9fd2e0', 9, 4);
+    px(x, 73, 18, '#ffe066', 2, 2); px(x, 1, 22, '#2a2e38', 74, 2);
+    for (const cx of [12, 22, 66]) { arco(x, cx, 23, 5, '#1b1426'); ruota(x, cx, 24); }
     return contorno(c);
   },
   moto(col) {
-    const [c, x] = tela(14, 13);
-    px(x, 6, 0, col, 3, 3); px(x, 8, 1, '#9fd2e0');                            // il casco
-    px(x, 5, 3, '#2e3a5a', 4, 4); px(x, 8, 4, '#c98a68', 2, 1);                // il motociclista
-    px(x, 3, 7, '#3e4452', 8, 2); px(x, 10, 6, '#5a6070', 2, 1);               // la moto
-    ruota(x, 3, 9); ruota(x, 10, 9);
+    const [c, x] = tela(24, 22);
+    px(x, 10, 0, col, 5, 5); px(x, 13, 2, '#9fd2e0', 2, 2);                                   // il casco
+    px(x, 9, 5, '#2e3a5a', 6, 7); px(x, 14, 7, '#c98a68', 3, 2);                              // giubbotto e mani
+    px(x, 8, 11, '#3a3e5a', 4, 5);                                                            // le gambe
+    px(x, 4, 13, '#3e4452', 16, 3); px(x, 15, 11, '#5a6070', 4, 2); px(x, 19, 12, '#ffe066', 2, 2);
+    ruota(x, 5, 17); ruota(x, 18, 17);
     return contorno(c);
   },
-  metroplus() {
-    const [c, x] = tela(48, 16);
-    for (const [a, b] of [[1, 22], [25, 21]]) {
-      px(x, a, 2, '#3aa85a', b, 9); px(x, a, 2, '#6cce88', b, 1); px(x, a, 8, '#f4efe2', b, 1);
-      for (let i = a + 2; i < a + b - 3; i += 5) px(x, i, 3, '#9fd2e0', 4, 3);
+  metroplus() {                                             // il Metroplús: verde, snodato
+    const [c, x] = tela(106, 28);
+    for (const [a, b] of [[1, 49], [54, 48]]) {
+      px(x, a, 2, '#3aa85a', b, 17); px(x, a, 2, '#6cce88', b, 2); px(x, a, 14, '#f4efe2', b, 2); px(x, a, 17, '#2a7040', b, 2);
+      for (let i = a + 3; i < a + b - 6; i += 9) { px(x, i, 5, '#2a3448', 7, 7); px(x, i, 5, '#6a8cb0', 7, 2); }
     }
-    px(x, 23, 3, '#2a2e38', 2, 8);                                             // il soffietto
-    px(x, 42, 3, '#b8e4ee', 3, 4); px(x, 45, 8, '#ffe066'); px(x, 1, 10, '#2a2e38', 45, 1);
-    ruota(x, 6, 12); ruota(x, 18, 12); ruota(x, 40, 12);
+    px(x, 50, 3, '#2a2e38', 4, 15); for (let k = 4; k < 18; k += 2) px(x, 50, k, '#3e4452', 4, 1);   // il soffietto
+    px(x, 94, 4, '#2a3448', 8, 9); px(x, 95, 5, '#9fd2e0', 6, 5); px(x, 100, 16, '#ffe066', 2, 2); px(x, 1, 19, '#2a2e38', 102, 2);
+    for (const cx of [12, 40, 90]) { arco(x, cx, 19, 5, '#1b1426'); ruota(x, cx, 20); }
     return contorno(c);
   },
 };
@@ -86,12 +97,13 @@ export function creaTraffico(strade, seme = 5) {
     if (!cache[k]) { const c = VEICOLI[specie](col); cache[k] = verso > 0 ? c : specchia(c); }
     return cache[k];
   };
-  for (const s of strade) { corsie.push({ s, verso: 1, y: s.y - 7, t: rnd() * 2 }); corsie.push({ s, verso: -1, y: s.y, t: rnd() * 2 }); }
+  // le corsie: s.corsie = [{ y, verso }] (dal fondo al davanti); di default due, quella vicina è dove sta Vito (s.y)
+  for (const s of strade) for (const q of s.corsie || [{ y: s.y - 7, verso: 1 }, { y: s.y, verso: -1 }]) corsie.push({ s, verso: q.verso, y: q.y, t: rnd() * 2 });
   function nuovo(corsia, x, velocita = null) {
     let n = rnd() * SPECIE.reduce((a, q) => a + q[1], 0), sp = SPECIE[0];
     for (const q of SPECIE) { if ((n -= q[1]) < 0) { sp = q; break; } }
     const col = COLORI[Math.floor(rnd() * COLORI.length)], img = sprite(sp[0], col, corsia.verso);
-    const v = { x, y: corsia.y, verso: corsia.verso, v: velocita ?? sp[2] + rnd() * (sp[3] - sp[2]), img, w: img.width, h: img.height, fase: rnd() * 6, corsia };
+    const v = { x, y: corsia.y, verso: corsia.verso, v: velocita ?? sp[2] + rnd() * (sp[3] - sp[2]), img, w: img.width, h: img.height, fase: rnd() * 6, corsia, specie: sp[0], col };
     veicoli.push(v);
     return v;
   }
@@ -110,21 +122,25 @@ export function creaTraffico(strade, seme = 5) {
     },
     /* un veicolo nella corsia vicina che arriva da fuori dello schermo verso x: se lo prende */
     investi(strada, x, verso, camX, larghezza) {
-      const c = corsie.find((q) => q.s === strada && q.verso === verso) || corsie[0];
+      const c = corsie.find((q) => q.s === strada && Math.abs(q.y - strada.y) < 1) || corsie.find((q) => q.s === strada) || corsie[0];
       const da = verso > 0 ? Math.min(x - 70, camX - 30) : Math.max(x + 70, camX + larghezza + 30);
       const v = nuovo(c, da, 330);
-      v.y = strada.y;                                   // nella corsia davanti, dove sta Vito, da qualunque parte arrivi
+      v.y = strada.y; v.verso = verso;                  // nella corsia di Vito, dalla parte scelta
+      if ((v.verso > 0) !== (c.verso > 0)) v.img = sprite(v.specie, v.col, verso);
       return v;
     },
     /* i veicoli stanno solo nella stanza della loro strada: fuori non si vedono (né dalle stanze accanto) */
     disegna(ctx, cam, t) {
       for (const s of strade) {
-        ctx.save(); ctx.beginPath(); ctx.rect(s.x0 - cam.x, s.y - 40 - cam.y, s.x1 - s.x0, 44); ctx.clip();
-        for (const lontana of [true, false]) for (const v of veicoli) {
-          if (v.corsia.s !== s || (v.verso > 0) !== lontana) continue;
+        ctx.save(); ctx.beginPath(); ctx.rect(s.x0 - cam.x, s.y - 80 - cam.y, (s.x1o ?? s.x1) - s.x0, 120); ctx.clip();
+        for (const v of [...veicoli].filter((q) => q.corsia.s === s).sort((a, b) => a.y - b.y)) {
           const sx = Math.round(v.x - v.w / 2 - cam.x), sy = Math.round(v.y - v.h - cam.y + (Math.sin(t * 18 + v.fase) > 0.6 ? -1 : 0));
           if (sx > 330 || sx + v.w < -10) continue;
           ctx.drawImage(v.img, sx, sy);
+          // la luce dei fari davanti, sull'asfalto
+          ctx.fillStyle = 'rgba(255,240,190,0.18)';
+          const fx = v.verso > 0 ? sx + v.w : sx - 10;
+          ctx.fillRect(fx, sy + v.h - 4, 10, 3);
         }
         ctx.restore();
       }
@@ -134,18 +150,14 @@ export function creaTraffico(strade, seme = 5) {
 
 /* l'Autopista nella tela del livello: l'asfalto, le strisce, il marciapiede in fondo e i piloni della passerella */
 export function disegnaStrada(ctx, s, m, T) {
-  const { x0, x1, y } = s;
-  ctx.fillStyle = '#3a3c46'; ctx.fillRect(x0, y - 15, x1 - x0, 15);
-  ctx.fillStyle = '#44464f'; for (let x = x0; x < x1; x += 7) ctx.fillRect(x + ((x * 13) % 5), y - 12 + ((x * 7) % 9), 2, 1);   // grana
-  ctx.fillStyle = '#e8c040'; ctx.fillRect(x0, y - 15, x1 - x0, 1);                    // la riga gialla del bordo
-  ctx.fillStyle = '#e8e4d8'; for (let x = x0; x < x1; x += 16) ctx.fillRect(x, y - 7, 8, 1);   // la riga tratteggiata tra le corsie
-  // i piloni: sotto i tratti pieni della passerella, ogni ~120 px
-  for (let x = x0 + 40; x < x1 - 20; x += 120) {
-    let su = y - 15; while (su > 0 && m.tipo(Math.floor((x + 3) / T), Math.floor((su - 1) / T)) !== 1) su--;
-    if (su <= 0 || y - 15 - su > 80) continue;
-    ctx.fillStyle = '#9e9e96'; ctx.fillRect(x, su, 8, y - 15 - su);
-    ctx.fillStyle = '#bdbdb5'; ctx.fillRect(x, su, 2, y - 15 - su);
-    ctx.fillStyle = '#6e7078'; ctx.fillRect(x + 6, su, 2, y - 15 - su);
-    ctx.fillStyle = '#80838a'; ctx.fillRect(x - 2, y - 17, 12, 2);                    // il basamento
-  }
+  const { x0, y } = s, x1 = s.x1o ?? s.x1;
+  const corsie = s.corsie || [{ y: y - 7 }, { y }];
+  const su = Math.min(...corsie.map((q) => q.y)) - 14, giu = Math.min(m.altezza, Math.max(...corsie.map((q) => q.y)) + 10);
+  ctx.fillStyle = '#3a3c46'; ctx.fillRect(x0, su, x1 - x0, giu - su);
+  ctx.fillStyle = '#44464f'; for (let x = x0; x < x1; x += 7) for (let yy = su + 3; yy < giu; yy += 9) ctx.fillRect(x + ((x * 13 + yy) % 5), yy + ((x * 7) % 5), 2, 1);   // grana
+  ctx.fillStyle = '#8a8c94'; ctx.fillRect(x0, su - 3, x1 - x0, 3); ctx.fillStyle = '#b8bac0'; ctx.fillRect(x0, su - 3, x1 - x0, 1);    // il guard-rail in fondo
+  ctx.fillStyle = '#e8c040'; ctx.fillRect(x0, su + 1, x1 - x0, 1);                    // la riga gialla del bordo
+  ctx.fillStyle = '#e8e4d8';
+  for (let i = 0; i < corsie.length - 1; i++) { const ly = Math.round((corsie[i].y + corsie[i + 1].y) / 2) - 4; for (let x = x0; x < x1; x += 18) ctx.fillRect(x, ly, 9, 1); }
+  ctx.fillRect(x0, giu - 3, x1 - x0, 1);                                               // la riga bianca davanti
 }

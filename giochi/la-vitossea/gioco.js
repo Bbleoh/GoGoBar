@@ -129,7 +129,7 @@ const loquitos = mondo.oggetti.filter((o) => o.tipo === 'loquito').map((o) => { 
 // (tile del mondo; ax/ay/vel per la paloma, r/vel per il gallinazo, raggio per il perico)
 const nuovoUccello = (tipo, x, y, extra = {}) => {
   const r = STANZE[stanzaDi(STANZE, x, y)];
-  return Object.assign(creaUccello(tipo, x, y, r ? { x0: r.x0, x1: r.x1 } : null), extra);
+  return Object.assign(creaUccello(tipo, x, y, r ? { x0: r.x0, x1: r.x1, y0: r.y0, y1: r.y1 } : null), extra);
 };
 const uccelli = [
   ...mondo.oggetti.filter((o) => ['gallinazo', 'paloma', 'perico'].includes(o.tipo)).map((o) => nuovoUccello(o.tipo, o.x, o.y - 4)),
@@ -415,6 +415,13 @@ function disegna() {
     if (g.fantasma) { ctx.globalAlpha = 0.45; ctx.drawImage(LINGOTTO.fantasma, x, y); ctx.globalAlpha = 1; continue; }
     ctx.drawImage(LINGOTTO.pieno, x, y);
     if ((tempo * 1.3 + g.x) % 2 < 0.15) { ctx.fillStyle = '#ffffff'; ctx.fillRect(x + 3, y + 1, 1, 1); ctx.fillRect(x + 2, y + 2, 3, 1); ctx.fillRect(x + 3, y + 3, 1, 1); }
+  }
+  // il segno a terra dove scenderà il gallinazo (un anello che si stringe, rosso e bianco)
+  for (const u of uccelli) if (u.bersaglio && u.stato === 'avvisa') {
+    const k = Math.max(0, u.st / 0.6), r = 3 + Math.round(k * 5), bx = Math.round(u.bersaglio.x - v.x), by = Math.round(u.bersaglio.terra - v.y);
+    ctx.fillStyle = Math.floor(tempo * 12) % 2 ? '#ff3d3d' : '#ffffff';
+    for (let a = 0; a < 16; a++) { const an = a / 16 * Math.PI * 2; ctx.fillRect(bx + Math.round(Math.cos(an) * r), by + Math.round(Math.sin(an) * r * 0.35), 1, 1); }
+    ctx.fillRect(bx, by, 1, 1);
   }
   // uccelli: in volo la sagoma a M che batte le ali, la paloma posata di profilo
   for (const u of uccelli) {
