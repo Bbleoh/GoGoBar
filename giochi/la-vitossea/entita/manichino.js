@@ -1,8 +1,9 @@
 /* Manichino da vetrina del Centro de la Moda: il bersaglio per provare le mosse.
    Non si rompe e non si fa male: oscilla quando ci rimbalzi sopra o lo colpisce un'arepa,
    resta stordito dal flash del telefono. */
+import { Entita } from './entita.js';
 export function creaManichino(x, y) {
-  return { tipo: 'manichino', x, y, w: 7, h: 20, inclina: 0, velInclina: 0, lampo: 0, storditoT: 0 };
+  return new Entita({ tipo: 'manichino', x, y, w: 7, h: 20, alto: 24, inclina: 0, velInclina: 0, lampo: 0, storditoT: 0 });
 }
 
 export function aggiornaManichino(m, dt) {

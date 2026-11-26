@@ -27,7 +27,10 @@ import { creaSfondo, disegnaSfondo, disegnaPrimoPiano, piantePrimoPiano } from '
 import { creaPioggia } from './arte/pioggia.js';
 import { creaTraffico, disegnaStrada } from './arte/traffico.js';
 import { porta as disegnaPorta, PORTA } from './arte/metro.js';
+import { disegnaAcqua } from './arte/fiume.js';
+import { SPRITE_MAZAMORRERO, CARRETTO, MANO_OFFRE } from './sprite/mazamorrero.js';
 import { creaMeteo } from './motore/meteo.js';
+import { Entita } from './entita/entita.js';
 
 /* il livello: dall'indirizzo (?livello=...), di default il primo */
 const LIVELLI = { metro: './livelli/metro.js', ayura: './livelli/ayura.js', palestra: './livelli/palestra.js' };
@@ -79,13 +82,24 @@ if (STRADE.length) {                                         // la strada su una
 }
 const traffico = creaTraffico(STRADE);
 let investito = null;          // Vito caduto sull'asfalto: arriva un veicolo e lo fa volare via
+// i fiumi (il río Medellín sotto la passerella): cadendoci, la corrente porta Vito un attimo, su e giù, poi si riprende
+const FIUMI = (LIVELLO.fiumi || []).map((f) => ({ ...f, k: STANZE.findIndex((r) => r.nome === f.stanza) }));
+let nelFiume = null;
+// il venditore di mazamorra alla fine del livello 1: passandogli davanti regala una mazamorra e la vita massima sale di 1
+const venditore = LIVELLO.mazamorrero ? new Entita({ tipo: 'mazamorrero', x: LIVELLO.mazamorrero.x, y: LIVELLO.mazamorrero.y, w: 8, h: 20, alto: 30, dato: false }) : null;
+let regalo = null;             // { t } mentre il venditore porge la mazamorra (Vito si ferma)
+let vitaNuova = 0;             // il rombo nuovo che si accende nell'HUD
+const FERMO = { asse: () => 0, tenuto: () => false, inBuffer: () => false, consuma: () => {}, eta: () => Infinity };   // Vito senza comandi
 const sfondo = creaSfondo();
-sfondo.primoPiano = piantePrimoPiano(LIVELLO.primoPiano || [], mondo);
+sfondo.primoPiano = piantePrimoPiano(LIVELLO.primoPiano || [], mondo, STANZE);
 const meteo = creaMeteo();
 const pioggia = creaPioggia();
 let tempo = 0;
 const inizio = mondo.oggetti.find((o) => o.tipo === 'vito');
-const vito = creaVito(inizio.x, inizio.y, LIVELLO.poteri || {});   // il dash si sblocca dal livello 2 (in palestra c'è già)
+// il dash si sblocca dal livello 2 (in palestra c'è già); la vita massima la dà il livello: 3 all'inizio, 4 dal livello 2
+const vito = creaVito(inizio.x, inizio.y, LIVELLO.poteri || {}, LIVELLO.vita || 3);
+Object.assign(vito.trovati, LIVELLO.trovati || {});      // in palestra gli oggetti ci sono già
+const pronto = { arepa: 0, flash: 0 };                   // l'oggetto si è appena ricaricato: la casella lampeggia
 let stanza = Math.max(0, stanzaDi(STANZE, vito.x, vito.y - 8));
 let passaggio = null;          // la camera che scivola da una stanza all'altra (il gioco si ferma un attimo)
 // dopo una ripresa (o un salto lontano): la stanza giusta e la camera subito lì
@@ -195,13 +209,21 @@ function ev(nome, d) {
     case 'investito': audio.suona('pesante', 0.8, 1.1); audio.suona('ahi', 0.7); cam.trema(4, 0.3); fermo = 0.06;
       scintille(d.x, d.y, 14, 0, ['#ffffff', '#ffe066', '#f4efe2']); break;
     case 'vuoto': audio.suona('vuoto', 0.3); break;
+    case 'pronto': pronto[d.ogg] = 0.4; audio.suona('raccogli', 0.25, 1.6); break;   // l'oggetto si è ricaricato
+    case 'acqua': audio.schizzo(0.8); cam.trema(2, 0.15);                    // lo splash: gocce in alto, che ricadono nell'acqua
+      for (let i = 0; i < 18; i++) {
+        const a = -Math.PI / 2 + (rnd() - 0.5) * 1.7, s = 60 + rnd() * 100;
+        particelle.push({ x: d.x + (rnd() - 0.5) * 8, y: d.y - 1, vx: Math.cos(a) * s, vy: Math.sin(a) * s, g: 420, vita: 0.9,
+                          col: rnd() < 0.5 ? '#eef2ea' : '#a9b8a6', d: rnd() < 0.3 ? 2 : 1, fondo: d.y });
+      }
+      break;
     case 'rimbalzo': audio.suona('rimbalzo', 0.6); polvere(d.x, d.y, 8, 1.2); scala.x = 0.7; scala.y = 1.35; break;
     case 'ferito': audio.suona('ahi', 0.7); cam.trema(4, 0.25); fermo = 0.12; break;
   }
 }
 
 function aggiornaParticelle(dt) {
-  for (const p of particelle) { p.vx *= 0.98; p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vita -= dt; }
+  for (const p of particelle) { p.vx *= 0.98; p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vita -= dt; if (p.fondo !== undefined && p.vy > 0 && p.y > p.fondo) p.vita = 0; }
   for (let i = particelle.length - 1; i >= 0; i--) if (particelle[i].vita <= 0) particelle.splice(i, 1);
   for (const a of avvisi) a.t -= dt;
   while (avvisi.length && avvisi[0].t <= 0) avvisi.shift();
@@ -245,6 +267,21 @@ function aggiorna(dt) {
     aggiornaParticelle(dt); pioggia.aggiorna(dt, meteo, cam, mondo);
     return;
   }
+  if (nelFiume) {                                             // nel río Medellín: la corrente lo porta, lui va su e giù, poi si riprende
+    const n = nelFiume, f = n.f; n.t += dt;
+    const affonda = n.t < 0.35 ? Math.sin(n.t / 0.35 * Math.PI) * 6 : 0;           // l'impeto lo manda sotto, poi torna su
+    const galla = n.t < 0.35 ? 0 : Math.sin((n.t - 0.35) * 7.5) * 1.6;            // e galleggia
+    vito.x = Math.max(f.sponde[0] + 6, Math.min(f.sponde[1] - 6, vito.x + f.verso * 42 * Math.min(1, n.t / 0.3) * dt));
+    vito.y = f.y + 10 + affonda + galla; vito.vx = 0; vito.vy = 0; vito.dir = f.verso; n.x = vito.x;
+    if ((n.cerchio -= dt) <= 0) {                                // le goccioline che schizza agitandosi
+      n.cerchio = 0.18;
+      for (const s of [-1, 1]) particelle.push({ x: vito.x + s * 5, y: f.y - 1, vx: s * (14 + rnd() * 10) + f.verso * 20, vy: -30 - rnd() * 25, g: 300, vita: 0.4, col: '#e2e8dc', d: 1, fondo: f.y });
+    }
+    cam.segui(vito, mondo, dt, false, STANZE[stanza]);
+    aggiornaParticelle(dt); pioggia.aggiorna(dt, meteo, cam, mondo);
+    if (n.t > 1.3) { nelFiume = null; ferisci(vito, 1, ev, true); rimettiCamera(); }
+    return;
+  }
   if (finito) {                                               // arrivati: si aspetta il salto per ricominciare
     if (passaggio) { cam.x = passaggio.a.x; cam.y = passaggio.a.y; passaggio = null; }   // la camera finisce il suo passaggio
     finito.t += dt; aggiornaParticelle(dt); pioggia.aggiorna(dt, meteo, cam, mondo);
@@ -261,7 +298,22 @@ function aggiorna(dt) {
   }
   tempoGioco += dt;
   const xPrima = vito.x, yPrima = vito.y;
-  aggiornaVito(vito, input, mondo, dt, ev);
+  aggiornaVito(vito, regalo ? FERMO : input, mondo, dt, ev);
+  // il mazamorrero: Vito gli passa davanti (a terra) e lui gli porge un bicchiere: +1 alla vita massima, piena
+  if (venditore && !venditore.dato && !regalo && vito.aTerra && Math.abs(vito.x - venditore.x) < 14 && Math.abs(vito.y - venditore.y) < 6) {
+    regalo = { t: 0, bevuto: false }; venditore.dato = true; vito.vx = 0; vito.dir = Math.sign(venditore.x - vito.x) || 1; vito.invuln = 2.2;
+    audio.suona('raccogli', 0.5, 0.9);
+  }
+  if (regalo) {
+    regalo.t += dt; vito.vx = 0; vito.invuln = Math.max(vito.invuln, 0.3);
+    if (!regalo.bevuto && regalo.t > 0.75) {
+      regalo.bevuto = true; vito.vitaMax += 1; vito.vita = vito.vitaMax; vitaNuova = 1.6;
+      audio.suona('mangia', 0.6); avvisa('MAZAMORRA: +1 VITA', 3);
+      scintille(vito.x, vito.y - 14, 12, 0, ['#fff7e0', '#ffe066', '#ffffff']);
+    }
+    if (regalo.t > 1.5) regalo = null;
+  }
+  if (vitaNuova > 0) vitaNuova -= dt;
   // le stanze: passare in un'altra, cadere sotto (si torna all'ultimo punto sicuro), essere rimessi altrove
   const s = stanzaDi(STANZE, vito.x, vito.y - 8);
   if (Math.hypot(vito.x - xPrima, vito.y - yPrima) > 40) rimettiCamera();
@@ -274,6 +326,14 @@ function aggiorna(dt) {
     vito.y = strada.y; vito.vx = 0; vito.vy = 0; vito.tuffo = false; vito.azione = null;
     investito = { t: 0, y: strada.y, verso, giro: 0, colpito: false, veicolo: traffico.investi(strada, vito.x, verso, cam.x, L) };
     ev('atterra', { x: vito.x, y: vito.y, forza: 1 });
+    return;
+  }
+  // caduto nel fiume (tra le sponde): splash, e la corrente se lo porta
+  const fiume = FIUMI.find((q) => q.k === stanza);
+  if (fiume && vito.y >= fiume.y + 2 && vito.x > fiume.sponde[0] && vito.x < fiume.sponde[1]) {
+    Object.assign(vito, { tuffo: false, azione: null, dashT: 0, rotolaT: 0, h: 17, anim: 'caduta', frame: 0 });
+    nelFiume = { t: 0, f: fiume, x: vito.x, cerchio: 0.25 };
+    ev('acqua', { x: vito.x, y: fiume.y });
     return;
   }
   const corpo = { x0: vito.x - 3, x1: vito.x + 3, y0: vito.y - vito.h, y1: vito.y };
@@ -364,10 +424,14 @@ function aggiorna(dt) {
   for (const o of raccogli) {
     if (o.presoT > 0) { o.presoT -= dt; continue; }
     if (!sovrapposti(corpoVito, { x0: o.x - 3, x1: o.x + 3, y0: o.y - 7, y1: o.y })) continue;
-    if (o.tipo === 'arepa') vito.oggetti.arepa++;
-    else if (o.tipo === 'telefono') vito.oggetti.flash += 2;
-    else { if (vito.vita >= vito.vitaMax) continue; vito.vita = Math.min(vito.vitaMax, vito.vita + (o.tipo === 'mazamorra' ? 2 : 1)); audio.suona('mangia', 0.5); }
-    o.presoT = 8; audio.suona('raccogli', 0.5, 1.2); scintille(o.x, o.y - 4, 8, 0, ['#fff7e0', '#ffe066', '#ffffff']);
+    if (o.tipo === 'arepa' || o.tipo === 'telefono') {          // trovato: da ora si usa, con la ricarica; ritrovarlo lo ricarica subito
+      const ogg = o.tipo === 'arepa' ? 'arepa' : 'flash';
+      if (!vito.trovati[ogg]) avvisa(ogg === 'arepa' ? `AREPAS: ${input.padUsato ? 'X' : 'Q'} PER LANCIARLE` : `TELEFONO: ${input.padUsato ? 'Y' : 'E'} PER IL FLASH`, 4);
+      vito.trovati[ogg] = true; vito.attesa[ogg] = 0; pronto[ogg] = 0.4;
+      if (o.tipo === 'telefono') o.presoT = Infinity;            // il telefono è uno solo
+    } else { if (vito.vita >= vito.vitaMax) continue; vito.vita = Math.min(vito.vitaMax, vito.vita + (o.tipo === 'mazamorra' ? 2 : 1)); audio.suona('mangia', 0.5); }
+    if (o.presoT !== Infinity) o.presoT = 8;
+    audio.suona('raccogli', 0.5, 1.2); scintille(o.x, o.y - 4, 8, 0, ['#fff7e0', '#ffe066', '#ffffff']);
   }
   // passi
   if (vito.anim === 'corsa' && vito.aTerra) {
@@ -387,6 +451,16 @@ function disegnaSprite(img, ox, piedi, x, y, dir, v) {
   else { ctx.save(); ctx.translate(sx, 0); ctx.scale(-1, 1); ctx.drawImage(img, -ox, sy); ctx.restore(); }
 }
 
+/* una nuvoletta di fumetto con la punta in basso verso chi parla (cx, piede = la punta, in coordinate di schermo);
+   lato = dove sta la nuvoletta rispetto alla punta: 0 centrata, -1 tutta a sinistra (per non coprire quel che c'è a destra) */
+function nuvoletta(testo, cx, piede, lato = 0) {
+  const w = testo.length * 4 + 5, x = Math.round(lato < 0 ? cx - w + 6 : cx - w / 2), y = Math.round(piede - 10);
+  ctx.fillStyle = '#1b1426'; ctx.fillRect(x - 1, y, w + 2, 9); ctx.fillRect(x, y - 1, w, 11);
+  ctx.fillStyle = '#fbf6e8'; ctx.fillRect(x, y, w, 9);
+  ctx.fillStyle = '#1b1426'; ctx.fillRect(Math.round(cx) - 1, y + 10, 3, 1); ctx.fillRect(Math.round(cx), y + 11, 1, 1);
+  ctx.fillStyle = '#fbf6e8'; ctx.fillRect(Math.round(cx) - 1, y + 9, 3, 1); ctx.fillRect(Math.round(cx), y + 10, 1, 1);
+  scrivi(ctx, testo, x + 3, y + 2, '#1b1426');
+}
 /* come disegnaSprite, ma allungato/schiacciato attorno ai piedi (squash & stretch) */
 function disegnaSpriteScalato(img, ox, piedi, x, y, dir, v, sc) {
   const sx = Math.round(x - v.x), sy = Math.round(y - v.y);
@@ -485,6 +559,20 @@ function disegna() {
     ctx.drawImage(img, Math.round(o.x - v.x - img.width / 2), Math.round(o.y - v.y - 8 + dy));
   }
   for (const p of arepas) ctx.drawImage(OGGETTO.arepa, Math.round(p.x - v.x - 3), Math.round(p.y - v.y - 2));
+  // il mazamorrero col suo carretto (dietro a lui, a destra); rimesta, e quando regala porge il bicchiere
+  if (venditore) {
+    ctx.drawImage(CARRETTO, Math.round(venditore.x + 4 - v.x), Math.round(venditore.y - CARRETTO.height + 1 - v.y));
+    const img = regalo && regalo.t < 1.1 ? SPRITE_MAZAMORRERO.offre : SPRITE_MAZAMORRERO.mescola[Math.floor(tempo * 2.5) % 2];
+    ctx.drawImage(img, Math.round(venditore.x - 16 - v.x), Math.round(venditore.y - 30 - v.y));
+    if (regalo && regalo.t < 0.75) {                          // il bicchiere va dalla mano del venditore a Vito
+      const u = Math.min(1, regalo.t / 0.5), e = u * u * (3 - 2 * u);
+      const ax = venditore.x + MANO_OFFRE.dx, ay = venditore.y + MANO_OFFRE.dy, bx = vito.x + vito.dir * 3, by = vito.y - 11;
+      ctx.drawImage(OGGETTO.mazamorra, Math.round(ax + (bx - ax) * e - 2 - v.x), Math.round(ay + (by - ay) * e - Math.sin(e * Math.PI) * 4 - 3 - v.y));
+    }
+    // la nuvoletta: chiama i clienti quando Vito si avvicina; dopo, gli augura buon viaggio
+    const vicino = Math.abs(vito.x - venditore.x) < 90 && Math.abs(vito.y - venditore.y) < 40;
+    if (vicino || (regalo && regalo.t > 0.9)) nuvoletta(venditore.dato ? 'BUEN VIAJE MIJO!' : 'MAZAMORRA PUES!', venditore.x - 2 - v.x, venditore.y - 31 - v.y, -1);   // a sinistra: a destra c'è l'ombrellone
+  }
   // scie del dash: ombre viola che svaniscono
   for (const s of vito.scie) {
     ctx.globalAlpha = Math.max(0, s.vita / 0.22) * 0.55;
@@ -511,6 +599,8 @@ function disegna() {
       ctx.globalAlpha = 1;
     }
   }
+  // l'acqua dei fiumi, davanti a Vito (se ci è caduto, se ne vedono solo la testa e le spalle)
+  for (const f of FIUMI) disegnaAcqua(ctx, f, v, tempo, nelFiume && nelFiume.f === f ? nelFiume : null);
   if (lampoFlash > 0) {                                        // il flash: un cono di luce bianca davanti a Vito
     const fx = Math.round(vito.x - v.x + vito.dir * 5), fy = Math.round(vito.y - v.y - 15);
     ctx.globalAlpha = Math.min(1, lampoFlash / 0.18) * 0.85; ctx.fillStyle = '#ffffff';
@@ -526,7 +616,9 @@ function disegna() {
     ctx.globalAlpha = 1;
   }
   for (const p of particelle) { ctx.fillStyle = p.col; ctx.fillRect(Math.round(p.x - v.x), Math.round(p.y - v.y), p.d, p.d); }
-  disegnaPrimoPiano(ctx, sfondo, v, tempo, meteo);
+  // le piante davanti: si fanno trasparenti se dietro c'è un'Entita (Vito, i nemici, i veicoli, i personaggi: entita/entita.js)
+  const importanti = Entita.daNonCoprire().map((q) => ({ x0: q.x0 - v.x, x1: q.x1 - v.x, y0: q.y0 - v.y, y1: q.y1 - v.y }));
+  disegnaPrimoPiano(ctx, sfondo, v, tempo, meteo, importanti);
   if (meteo.buio > 0) { ctx.fillStyle = `rgba(14,20,38,${meteo.buio * 0.45 * (1 - meteo.lampo * 0.6)})`; ctx.fillRect(0, 0, L, A); }   // il temporale scurisce anche il primo piano (il lampo lo schiarisce)
   pioggia.disegnaDavanti(ctx, v);
   if (meteo.lampo > 0) { ctx.fillStyle = `rgba(225,232,255,${meteo.lampo * 0.16})`; ctx.fillRect(0, 0, L, A); }   // un filo di lampo anche sul primo piano
@@ -534,20 +626,38 @@ function disegna() {
   // vita: piccoli rombi in alto a sinistra
   for (let i = 0; i < vito.vitaMax; i++) {
     const x = 6 + i * 7, y = 6, pieno = i < vito.vita;
-    ctx.fillStyle = '#1b1426'; ctx.fillRect(x - 1, y - 1, 7, 7);
-    ctx.fillStyle = pieno ? '#e4b33c' : '#3a3446'; ctx.fillRect(x, y, 5, 5);
-    if (pieno) { ctx.fillStyle = '#f6d77a'; ctx.fillRect(x, y, 5, 1); }
+    const nuovo = vitaNuova > 0 && i === vito.vitaMax - 1, pop = nuovo ? Math.round(Math.max(0, Math.sin(Math.min(1, (1.6 - vitaNuova) / 0.5) * Math.PI)) * 2) : 0;
+    ctx.fillStyle = '#1b1426'; ctx.fillRect(x - 1 - pop, y - 1 - pop, 7 + pop * 2, 7 + pop * 2);
+    ctx.fillStyle = nuovo && Math.floor(vitaNuova * 10) % 2 ? '#ffffff' : pieno ? '#e4b33c' : '#3a3446'; ctx.fillRect(x - pop, y - pop, 5 + pop * 2, 5 + pop * 2);
+    if (pieno && !nuovo) { ctx.fillStyle = '#f6d77a'; ctx.fillRect(x, y, 5, 1); }
   }
-  // in tasca: arepas e cariche del flash
-  ctx.drawImage(OGGETTO.arepa, 5, 15); scrivi(ctx, String(vito.oggetti.arepa), 13, 16, '#f4efe2');
-  ctx.drawImage(OGGETTO.telefono, 20, 14); scrivi(ctx, String(vito.oggetti.flash), 26, 16, '#f4efe2');
-  const [tArepa, tFlash] = input.padUsato ? ['X', 'Y'] : ['Q', 'E'];          // con che tasto si usano
-  for (const [t, x] of [[tArepa, 6], [tFlash, 21]]) { scrivi(ctx, t, x + 1, 24, '#1b1426'); scrivi(ctx, t, x, 23, '#b9b2cc'); }
+  // in tasca: gli oggetti trovati nel livello, una casella ciascuno col tasto sotto; dopo ogni uso la casella
+  // si riempie dal basso e conta i secondi che mancano; quando è di nuovo pronto lampeggia
+  const tasti = input.padUsato ? { arepa: 'X', flash: 'Y' } : { arepa: 'Q', flash: 'E' };
+  let hx = 5;
+  for (const ogg of ['arepa', 'flash']) {
+    if (!vito.trovati[ogg]) continue;
+    const img = ogg === 'arepa' ? OGGETTO.arepa : OGGETTO.telefono, att = Math.max(0, vito.attesa[ogg]);
+    const tot = ogg === 'arepa' ? PARAMETRI.attesaArepa : PARAMETRI.attesaFlash;
+    const ix = hx + 6 - Math.floor(img.width / 2), iy = 19 - Math.floor(img.height / 2);
+    if (pronto[ogg] > 0) pronto[ogg] -= 1 / 60;
+    ctx.fillStyle = '#1b1426'; ctx.fillRect(hx, 13, 12, 12);
+    ctx.fillStyle = pronto[ogg] > 0 && Math.floor(pronto[ogg] * 15) % 2 ? '#f4efe2' : '#2e2840'; ctx.fillRect(hx + 1, 14, 10, 10);
+    if (att > 0) {
+      const h = Math.round(10 * (1 - att / tot));
+      ctx.fillStyle = '#4a4262'; ctx.fillRect(hx + 1, 24 - h, 10, h);
+      ctx.globalAlpha = 0.35; ctx.drawImage(img, ix, iy); ctx.globalAlpha = 1;
+      const n = String(Math.ceil(att)), nx = hx + 7 - n.length * 2;
+      scrivi(ctx, n, nx + 1, 18, '#1b1426'); scrivi(ctx, n, nx, 17, '#ffe066');
+    } else ctx.drawImage(img, ix, iy);
+    scrivi(ctx, tasti[ogg], hx + 5, 27, '#1b1426'); scrivi(ctx, tasti[ogg], hx + 4, 26, att > 0 ? '#6a6280' : '#b9b2cc');
+    hx += 15;
+  }
   // GoGoldBar trovate in questo livello
   if (lingotti.length) {
-    ctx.drawImage(LINGOTTO.pieno, 35, 15);
+    ctx.drawImage(LINGOTTO.pieno, hx, 15);
     const t = `${lingotti.filter((g) => g.fantasma).length}/${lingotti.length}`;
-    scrivi(ctx, t, 47, 17, '#1b1426'); scrivi(ctx, t, 46, 16, '#f4efe2');
+    scrivi(ctx, t, hx + 12, 17, '#1b1426'); scrivi(ctx, t, hx + 11, 16, '#f4efe2');
   }
   // avvisi in basso al centro
   avvisi.forEach((a, k) => {
@@ -610,5 +720,5 @@ addEventListener('keydown', (e) => { if (e.code === 'F3') { DEBUG.attivo = !DEBU
 
 // per i test automatici e per tarare dalla console
 window.__vitossea = { vito, input, mondo, manichini, cam, PARAMETRI, DEBUG, meteo, arepas, raccogli, canne, lingotti, loquitos, uccelli, STANZE, traffico, porte,
-  get investito() { return investito; },
+  get investito() { return investito; }, get nelFiume() { return nelFiume; }, get regalo() { return regalo; }, venditore,
   get stanza() { return stanza; }, get finito() { return finito; }, get passaggio() { return passaggio; }, finti, LIVELLO };

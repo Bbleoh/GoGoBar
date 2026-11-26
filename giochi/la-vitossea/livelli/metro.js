@@ -122,7 +122,5 @@ export const LIVELLO = {
     { x: px(40 + 10), y: px(23 + 9), righe: ['[SHIFT] RODAR'] },          // la capriola: per schivare (gli uccelli, fuori)
     { x: px(80 + 30), y: px(12), righe: ['SALIDA →'] },
   ],
-  primoPiano: [
-    { pianta: 'heliconia', x: px(76), y: px(46) + 14, ancora: 'basso', scala: 0.6 },
-  ],
+  // niente piante davanti: siamo dentro il Metro (le piante davanti ci sono fuori, dal livello 1)
 };

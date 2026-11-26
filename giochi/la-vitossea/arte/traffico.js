@@ -4,6 +4,7 @@
    A pixel come Celeste, col contorno scuro; la luce viene dall'alto.
    Se Vito cade sulla strada, investi() manda un veicolo apposta a prenderlo (e lo fa volare via).
 ════════════════════════════════════════════════════════════════ */
+import { Entita } from '../entita/entita.js';
 import { casuale } from './tile.js';
 
 const CONTORNO = '#1b1426';
@@ -103,7 +104,7 @@ export function creaTraffico(strade, seme = 5) {
     let n = rnd() * SPECIE.reduce((a, q) => a + q[1], 0), sp = SPECIE[0];
     for (const q of SPECIE) { if ((n -= q[1]) < 0) { sp = q; break; } }
     const col = COLORI[Math.floor(rnd() * COLORI.length)], img = sprite(sp[0], col, corsia.verso);
-    const v = { x, y: corsia.y, verso: corsia.verso, v: velocita ?? sp[2] + rnd() * (sp[3] - sp[2]), img, w: img.width, h: img.height, fase: rnd() * 6, corsia, specie: sp[0], col };
+    const v = new Entita({ x, y: corsia.y, verso: corsia.verso, v: velocita ?? sp[2] + rnd() * (sp[3] - sp[2]), img, w: img.width, h: img.height, fase: rnd() * 6, corsia, specie: sp[0], col });
     veicoli.push(v);
     return v;
   }
@@ -118,7 +119,7 @@ export function creaTraffico(strade, seme = 5) {
         nuovo(c, x); c.t = 1.4 + rnd() * 3;
       }
       for (const v of veicoli) v.x += v.verso * v.v * dt;
-      for (let i = veicoli.length - 1; i >= 0; i--) { const v = veicoli[i]; if (v.x < v.corsia.s.x0 - 90 || v.x > v.corsia.s.x1 + 90) veicoli.splice(i, 1); }
+      for (let i = veicoli.length - 1; i >= 0; i--) { const v = veicoli[i]; if (v.x < v.corsia.s.x0 - 90 || v.x > v.corsia.s.x1 + 90) { v.togli(); veicoli.splice(i, 1); } }
     },
     /* un veicolo nella corsia vicina che arriva da fuori dello schermo verso x: se lo prende */
     investi(strada, x, verso, camX, larghezza) {

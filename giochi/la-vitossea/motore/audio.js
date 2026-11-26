@@ -50,5 +50,16 @@ export function creaAudio() {
     src.connect(g).connect(master);
     src.start();
   }
-  return { suona, avvia, set volume(v) { volume = v; if (master) master.gain.value = v; } };
+  /* lo splash nell'acqua: rumore bianco filtrato che scende (sintetizzato, non c'è un campione) */
+  function schizzo(vol = 1) {
+    if (!ctx) return;
+    const t = ctx.currentTime, n = Math.floor(ctx.sampleRate * 0.7), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2);
+    const src = ctx.createBufferSource(); src.buffer = b;
+    const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 0.8;
+    f.frequency.setValueAtTime(2200, t); f.frequency.exponentialRampToValueAtTime(380, t + 0.6);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.9 * vol, t + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t + 0.65);
+    src.connect(f).connect(g).connect(master); src.start(t);
+  }
+  return { suona, avvia, schizzo, set volume(v) { volume = v; if (master) master.gain.value = v; } };
 }

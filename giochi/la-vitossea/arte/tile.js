@@ -159,6 +159,7 @@ function taquilla(ctx, ox, oy, cx, cy, m) {
    tinta 'moda': lo striscione magenta del Centro de la Moda (l'arrivo del livello 1). */
 const TINTE = {
   metro: { pannello: '#1f5fa8', luce: '#3d7fd0', ombra: '#174a86', bordo: '#10213a', tasto: '#1f5fa8', fondoTasto: '#b8c8e0' },
+  via:   { pannello: '#24784a', luce: '#3e9a62', ombra: '#1a5a36', bordo: '#0c2416', tasto: '#24784a', fondoTasto: '#b8dcc4' },
   moda:  { pannello: '#a8327a', luce: '#d0559c', ombra: '#7e2058', bordo: '#2a0c20', tasto: '#a8327a', fondoTasto: '#e8b8d4' },
 };
 const FRECCE = {
@@ -193,6 +194,7 @@ function cartello(ctx, c, m = null) {
   if (m && pieno(m, x0 + 3, su)) { px(ctx, x0 + 3, su + 1, '#2a2e38', 1, y0 - su - 1); px(ctx, x0 + w - 4, su + 1, '#2a2e38', 1, y0 - su - 1); }
   else if (m) {
     const xp = Math.round(c.x) - 1; let giu = y0 + h; while (giu < m.altezza && !pieno(m, xp, giu) && m.tipo(Math.floor(xp / T), Math.floor(giu / T)) !== 2) giu++;
+    if (c.terra) giu = c.terra;                                          // piantato su qualcosa di dipinto (la sponda del fiume)
     px(ctx, xp, y0 + h, '#3e4452', 2, giu - y0 - h); px(ctx, xp, y0 + h, '#5a6070', 1, giu - y0 - h);   // il palo
     px(ctx, xp - 2, giu - 1, '#2a2e38', 6, 1);                                                          // la base
   }

@@ -1,10 +1,12 @@
 /* ════════════════════════════════════════════════════════════════
    VITO: il controllo. Movimento alla Hornet (veloce, salto alto e preciso), dash-ombra e
    pogo alla Hollow Knight (qui un tuffo a piedi in giù). Niente armi: Vito evita i nemici
-   e usa quello che trova per strada (arepas da lanciare, il flash del telefono).
+   e usa quello che trova per strada (arepas da lanciare, il flash del telefono): trovati, non finiscono, ma dopo ogni uso
+   c'è da aspettare che si ricarichino.
    I poteri si sbloccano coi livelli (il dash al livello 2, le cuffie al 4).
    Tutti i numeri da tarare stanno in PARAMETRI (px, secondi).
 ════════════════════════════════════════════════════════════════ */
+import { Entita } from './entita.js';
 import { muovi, muroAccanto, toccaTipo, T } from '../motore/mondo.js';
 import { ANIMAZIONI } from '../sprite/vito.js';
 
@@ -21,6 +23,7 @@ export const PARAMETRI = {
   muroScivola: 60, muroSaltoX: 106, muroSaltoY: 271, muroBlocco: 0.07, muroCoyote: 0.08,   // dopo il salto dal muro: un attimo solo di controllo ridotto
   tuffoVel: 232,         // velocità del tuffo a piedi in giù
   rotola: 0.36, rotolaVel: 165, rotolaAttesa: 0.22, rotolaH: 10,   // la capriola: veloce, bassa, intoccabile (non attraversa niente)
+  attesaArepa: 4, attesaFlash: 8,     // gli oggetti non finiscono: dopo ogni uso c'è il conto alla rovescia (secondi)
   tuffoDopo: 0.18,       // il tuffo (salto premuto in aria) solo un attimo dopo essersi staccati: niente tuffi per un doppio tocco o un salto in ritardo da un bordo
   pogo: 239,             // rimbalzo del tuffo sulle cose elastiche (toldos, tetti, teste)
   invulnColpito: 1.0,
@@ -31,20 +34,22 @@ const tick = (s) => Math.round(s / TICK);
 
 const durata = (nome) => ANIMAZIONI[nome].frames / ANIMAZIONI[nome].fps;
 
-export function creaVito(x, y, poteri = {}) {
-  return {
+export function creaVito(x, y, poteri = {}, vitaMax = 3) {
+  return new Entita({
     x, y, w: 6, h: 17, vx: 0, vy: 0, dir: 1, aTerra: false, muro: 0, soffitto: false,
     coyote: 0, muroCoyote: 0, muroDir: 0, sulMuro: false, bloccoX: 0, tagliato: true, attraversa: -1,
     feritoT: 0, graziaT: 0, atterraT: 0, partenza: { x, y },
     dashT: 0, dashAttesa: 0, dashAria: true, invuln: 0,
     azione: null, tuffo: false, inAriaT: 0, rotolaT: 0, rotolaAttesa: 0,
-    oggetti: { arepa: 0, flash: 0 },                    // oggetti trovati per strada (usi limitati)
+    trovati: { arepa: false, flash: false },            // gli oggetti si trovano nel livello (le arepas, il telefono)
+    attesa: { arepa: 0, flash: 0 },                     // e dopo ogni uso si ricaricano: quanto manca
     poteri: { dash: false, cuffie: false, ...poteri },  // si sbloccano coi livelli
-    vita: 5, vitaMax: 5,
+    vita: vitaMax, vitaMax,                            // si comincia con 3; il venditore di mazamorra alla fine del livello 1 ne dà una in più
+    alto: 26,                                           // il disegno (coi capelli) è più alto della scatola per i colpi
     anim: 'fermo', animT: 0, frame: 0,
     scie: [], scieT: 0,
     sicuro: { x, y },
-  };
+  });
 }
 
 /* Un tick di gioco. ev(nome, dati) avvisa il gioco: suoni, polvere, oggetti lanciati... */
@@ -55,6 +60,7 @@ export function aggiornaVito(v, input, m, dt, ev) {
   // ── tempi
   v.coyote -= dt; v.muroCoyote -= dt; v.bloccoX -= dt; v.dashAttesa -= dt; v.invuln -= dt;
   v.atterraT -= dt; v.feritoT -= dt; v.graziaT -= dt; v.inAriaT += dt; v.rotolaAttesa -= dt;
+  for (const k of ['arepa', 'flash']) if (v.attesa[k] > 0 && (v.attesa[k] -= dt) <= 0) { v.attesa[k] = 0; ev('pronto', { ogg: k }); }
   if (v.attraversa >= 0 && v.y > (v.attraversa + 1) * T) v.attraversa = -1;      // passato sotto la piattaforma
   if (v.aTerra) { v.coyote = P.coyote; v.dashAria = true; v.inAriaT = 0; }      // il tempo in aria conta da quando ci si stacca, in qualsiasi modo
 
@@ -228,10 +234,11 @@ function aggiornaAzione(v, input, dt, ev, asse) {
   else if (input.inBuffer('flash', finestra)) { input.consuma('flash'); nome = 'flash'; }
   else if (input.inBuffer('colpo', finestra)) {                     // il vecchio tasto unico
     input.consuma('colpo');
-    nome = input.tenuto('su') || v.oggetti.arepa <= 0 ? 'flash' : 'lancia';
+    nome = input.tenuto('su') || !v.trovati.arepa ? 'flash' : 'lancia';
   } else return;
-  if ((nome === 'lancia' ? v.oggetti.arepa : v.oggetti.flash) <= 0) { ev('vuoto', {}); return; }   // niente in tasca
-  if (nome === 'lancia') v.oggetti.arepa--; else v.oggetti.flash--;
+  const ogg = nome === 'lancia' ? 'arepa' : 'flash';
+  if (!v.trovati[ogg] || v.attesa[ogg] > 0) { ev('vuoto', {}); return; }      // non ancora trovato, o non ancora pronto
+  v.attesa[ogg] = ogg === 'arepa' ? P.attesaArepa : P.attesaFlash;
   if (asse && !v.sulMuro) v.dir = asse;
   const anim = ANIMAZIONI[nome];
   v.azione = { nome, t: 0, durata: durata(nome), rilascio: anim.rilascio, fatto: false, dir: v.dir };

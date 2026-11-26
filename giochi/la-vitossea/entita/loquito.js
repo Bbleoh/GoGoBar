@@ -5,6 +5,7 @@
    Toccarlo toglie 1 di vita e spinge via Vito. Un'arepa per terra lì vicino: ci va e la mangia.
    Il flash del telefono, o un tuffo sulla testa, lo stordiscono: barcolla e ci si passa accanto.
 ════════════════════════════════════════════════════════════════ */
+import { Entita } from './entita.js';
 import { muovi, T } from '../motore/mondo.js';
 import { LOQUITO } from '../sprite/loquito.js';
 
@@ -13,8 +14,8 @@ const P = P_LOQUITO;
 
 /* limiti = { x0, x1 } in px: la stanza del loquito (non esce, si gira sul bordo) */
 export function creaLoquito(x, y, limiti = null) {
-  return { tipo: 'loquito', x, y, w: 6, h: 17, vx: 0, vy: 0, dir: -1, aTerra: false, muro: 0, soffitto: false, attraversa: -1, limiti,
-           stato: 'cammina', t: 0, meta: null, anim: 'cammina', animT: 0, frame: 0 };
+  return new Entita({ tipo: 'loquito', alto: 26, x, y, w: 6, h: 17, vx: 0, vy: 0, dir: -1, aTerra: false, muro: 0, soffitto: false, attraversa: -1, limiti,
+           stato: 'cammina', t: 0, meta: null, anim: 'cammina', animT: 0, frame: 0 });
 }
 
 export const corpoLoquito = (q) => ({ x0: q.x - q.w / 2, x1: q.x + q.w / 2, y0: q.y - q.h, y1: q.y });

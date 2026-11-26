@@ -13,14 +13,24 @@
    Una paloma posata, se Vito ci arriva addosso, vola via e basta.
 ════════════════════════════════════════════════════════════════ */
 import { T } from '../motore/mondo.js';
+import { Entita } from './entita.js';
 
 const caso = () => Math.random();
 const ease = (k) => k * k * (3 - 2 * k);
 const stringi = (v, a, b) => Math.max(a, Math.min(b, v));
 
+/* un uccello: oltre al corpo si tengono in vista il segno a terra dove scenderà e la linea dello scatto del perico */
+class Uccello extends Entita {
+  sagome() {
+    const s = [{ x0: this.x - 10, x1: this.x + 10, y0: this.y - 8, y1: this.y + 8 }];
+    if (this.bersaglio) s.push({ x0: this.bersaglio.x - 10, x1: this.bersaglio.x + 10, y0: this.bersaglio.terra - 6, y1: this.bersaglio.terra + 4 });
+    if (this.tipo === 'perico' && this.carica > 0 && this.a) s.push({ x0: Math.min(this.x, this.a.x), x1: Math.max(this.x, this.a.x), y0: Math.min(this.y, this.a.y), y1: Math.max(this.y, this.a.y) });
+    return s;
+  }
+}
 export function creaUccello(tipo, x, y, limiti = null) {
-  const u = { tipo, x, y, cx: x, cy: y, casa: { x, y }, ang: caso() * 6.28, t: 0, st: 1 + caso() * 2.5, stato: 'vola', dir: 1, frame: 0, animT: caso() * 3,
-              limiti, da: null, a: null, ctrl: null, durata: 0, meta: null, pausa: 0 };
+  const u = new Uccello({ tipo, x, y, cx: x, cy: y, casa: { x, y }, ang: caso() * 6.28, t: 0, st: 1 + caso() * 2.5, stato: 'vola', dir: 1, frame: 0, animT: caso() * 3,
+              limiti, da: null, a: null, ctrl: null, durata: 0, meta: null, pausa: 0 });
   if (tipo === 'paloma') { u.ax = 44 + caso() * 16; u.ay = 16 + caso() * 10; u.vel = 1.9 + caso() * 0.6; }
   if (tipo === 'gallinazo') { u.r = 40 + caso() * 10; u.vel = 1.2; u.st = 3.2; }
   u.dentroT = 0;                                                     // da quanto Vito è nella stanza di questo uccello

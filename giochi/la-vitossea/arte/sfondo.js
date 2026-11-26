@@ -222,10 +222,18 @@ function scatola(c) {
    Le immagini delle piante sono tagliate dritte dove attaccano (il gambo, il fusto, il ramo): quel lato non deve
    vedersi mai. Per ogni pianta si calcola quanto può salire e scendere la camera mentre la pianta è sullo schermo
    (dal piano più alto lì vicino, più un salto) e si sposta il punto d'attacco quanto serve a tenerlo fuori.
-   Le piante tagliate anche di lato (guayacán, guadua) non vanno messe nel mondo: il lato tagliato passerebbe davanti. */
+   Le piante tagliate anche di lato (guayacán, guadua) non vanno messe nel mondo: il lato tagliato passerebbe davanti.
+   La camera sta dentro la stanza: quanto sale e scende si calcola sulle stanze da cui la pianta si vede (stanze),
+   non sul livello intero (sennò in un livello alto le piante finirebbero sempre fuori dallo schermo). */
 const VICINO = 1.3;
-export function piantePrimoPiano(pezzi, m) {
-  const camYmax = Math.max(0, m.altezza - A);
+export function piantePrimoPiano(pezzi, m, stanze = null) {
+  const tutte = stanze && stanze.length ? stanze : [{ x0: 0, y0: 0, x1: m.larghezza, y1: m.altezza }];
+  // le stanze da cui la pianta (larga w, attaccata a x) entra nello schermo: il centro della camera sta in [x0 + L/2, x1 - L/2]
+  const daDove = (x, w) => {
+    const r = (L / 2 + w) / VICINO;
+    const qui = tutte.filter((q) => Math.max(q.x0 + L / 2, Math.min(q.x1 - L / 2, x)) > x - r && Math.min(q.x1 - L / 2, Math.max(q.x0 + L / 2, x)) < x + r);
+    return qui.length ? qui : tutte;
+  };
   // il piano più alto (dove Vito può stare in piedi) tra le colonne x0..x1 del livello
   const pianoPiuAlto = (x0, x1) => {
     let alto = m.altezza;
@@ -237,13 +245,16 @@ export function piantePrimoPiano(pezzi, m) {
     const c = SCURO(prepara(FOGLIA[p.pianta], !!p.specchia, p.scala || 1, p.gradi || 0)), b = scatola(c);
     const ax = (b.x0 + b.x1) / 2, ay = p.ancora === 'alto' ? b.y0 : b.y1;
     const ancora = p.ancora || 'basso';
-    // dove può stare Vito mentre la pianta si vede (la camera lo segue con un po' d'anticipo)
-    const raggio = (L / 2 + c.width) / VICINO + 30;
-    const camYmin = Math.max(0, Math.min(camYmax, pianoPiuAlto(p.x - raggio, p.x + raggio) - 50 - 16 - A * 0.55));
+    // quanto sale e scende la camera mentre la pianta si vede: dentro le stanze da cui si vede, e non più su
+    // di quanto serve per Vito sul piano più alto lì vicino (la camera lo segue con un po' d'anticipo)
+    const qui = daDove(p.x, c.width), raggio = (L / 2 + c.width) / VICINO + 30;
+    const camYmax = Math.max(...qui.map((q) => Math.max(q.y0, q.y1 - A)));
+    const camYsu = Math.min(...qui.map((q) => q.y0));
+    const camYmin = Math.max(camYsu, Math.min(camYmax, pianoPiuAlto(p.x - raggio, p.x + raggio) - 50 - 16 - A * 0.55));
     // l'attacco sullo schermo è (y - (camY + A/2)) * VICINO + A/2: lo si tiene sopra lo 0 (alto) o sotto A (basso)
     const y = ancora === 'alto' ? Math.min(p.y, camYmin + A / 2 - (A / 2 + 3) / VICINO)
                                 : Math.max(p.y, camYmax + A / 2 + (A / 2 + 3) / VICINO);
-    return { tela: c, x: p.x, y, ax, ay, ancora, rigido: p.pianta === 'lampione', fase: k * 1.7 };
+    return { tela: c, x: p.x, y, ax, ay, ancora, rigido: p.pianta === 'lampione', fase: k * 1.7, scatola: b, alfa: 1 };
   });
 }
 
@@ -421,13 +432,21 @@ function fulmine(ctx, meteo) {
 }
 
 /* davanti a tutto: le piante del livello, vicinissime alla camera, nel vento */
-export function disegnaPrimoPiano(ctx, s, cam, t = 0, meteo = null) {
+/* importanti = rettangoli sullo schermo di quel che non si deve coprire (Vito, gli uccelli, i loro segnali):
+   se uno sta dietro a una pianta, la pianta si fa quasi trasparente (e torna piano piano quando è passato) */
+export function disegnaPrimoPiano(ctx, s, cam, t = 0, meteo = null, importanti = []) {
   const v = vento(meteo);
   const cx = cam.x + L / 2, cy = cam.y + A / 2;
+  const dt = Math.min(0.1, Math.max(0, t - (s.tPiante ?? t))); s.tPiante = t;
   for (const p of s.primoPiano) {
     const x = Math.round((p.x - cx) * VICINO + L / 2 - p.ax), y = Math.round((p.y - cy) * VICINO + A / 2 - p.ay);
-    if (x > L + 12 || y > A + 12 || x + p.tela.width < -12 || y + p.tela.height < -12) continue;
+    if (x > L + 12 || y > A + 12 || x + p.tela.width < -12 || y + p.tela.height < -12) { p.alfa = 1; continue; }
+    const b = p.scatola, m = 4;
+    const copre = importanti.some((q) => q.x1 > x + b.x0 - m && q.x0 < x + b.x1 + m && q.y1 > y + b.y0 - m && q.y0 < y + b.y1 + m);
+    p.alfa += ((copre ? 0.22 : 1) - p.alfa) * Math.min(1, dt * (copre ? 14 : 3));
+    ctx.globalAlpha = p.alfa;
     if (p.rigido) ctx.drawImage(p.tela, x, y);
     else ondeggia(ctx, p.tela, x, y, p.ancora, v, t, p.fase);
   }
+  ctx.globalAlpha = 1;
 }

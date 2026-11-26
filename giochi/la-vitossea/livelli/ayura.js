@@ -13,11 +13,14 @@
 ════════════════════════════════════════════════════════════════ */
 import { stanza } from '../motore/stanze.js';
 import { T } from '../motore/mondo.js';
+import { fondaleFiume } from '../arte/fiume.js';
 
 const STANZE = [
-  /* 3 · Pasarela: si esce dalla stazione (il prologo) sulla passerella sopra l'Autopista Sur, coi giunti aperti
-     per i lavori. Canna 1 alla fine. */
-  stanza('pasarela', 80, 0, 80, 23, (r, p) => {
+  /* 3 · Pasarela: si esce dalla stazione (il prologo) sulla passerella sopra il río Medellín, coi giunti aperti
+     per i lavori: chi ci cade finisce nel fiume (la corrente lo porta un attimo, poi si riprende). Canna 1 alla fine.
+     La stanza è alta 46 righe come l'intercambio: dall'impalcato (righe 18-19) si cade tra i piloni fino al fiume,
+     che scorre a livello della strada (il pelo dell'acqua alla riga 41, come la terra dell'intercambio). */
+  stanza('pasarela', 80, 0, 80, 46, (r, p) => {
     r(0, 18, 79, 19, '#');                       // l'impalcato
     r(0, 4, 1, 17, '#');                         // la facciata dell'edificio della stazione, da cui si esce
     p(4, 17, 'V');
@@ -84,6 +87,7 @@ const STANZE = [
   }),
 
   /* 9 · Centro de la Moda: mattoni, pilastri-ciminiera, la torre a traliccio. L'arrivo sotto il portico. */
+  /* 9 · Centro de la Moda: in piazza il mazamorrero (regala una mazamorra: la vita massima passa da 3 a 4), poi il portico */
   stanza('moda', 440, 23, 40, 23, (r, p) => {
     r(0, 18, 39, 22, '#');
     r(26, 16, 39, 17, '#');                      // i gradini del portico
@@ -93,6 +97,9 @@ const STANZE = [
 
 /* x, y in px nel mondo */
 const px = (tile) => tile * T;
+// il río Medellín sotto la passerella: il pelo dell'acqua, le sponde (dove comincia e finisce l'acqua), i piloni del ponte
+const FIUME = { stanza: 'pasarela', y: px(41) + 4, y1: px(46), impalcato: px(20), argine: px(37), sponde: [px(80 + 5), px(80 + 76)],
+                piloni: [px(80 + 26), px(80 + 44), px(80 + 63)], verso: 1 };
 
 export const LIVELLO = {
   id: 'ayura', nome: 'Ayurá', arrivo: 'Centro de la Moda', riepilogo: true,
@@ -101,9 +108,13 @@ export const LIVELLO = {
   poteri: { dash: false },                      // il dash si sblocca nel livello 2
   // le strade col traffico: y = l'asfalto della corsia vicina (px); cadendoci, un veicolo investe Vito
   // in fondo alla rampa (dove prima c'era il vuoto) l'Autopista: tre corsie; si atterra in quella di mezzo
+  fiumi: [FIUME],
+  mazamorrero: { x: px(440 + 15), y: px(23 + 18) },     // in piazza, prima del portico
+  fondali: [{ stanza: 'pasarela', disegna: (ctx) => fondaleFiume(ctx, FIUME) }],
   strade: [{ stanza: 'rampa', y: px(46), corsie: [{ y: px(46) - 14, verso: 1 }, { y: px(46), verso: -1 }, { y: px(46) + 15, verso: 1 }] }],
   // dentro la stazione: i cartelli blu del Metro (niente graffiti: Cultura Metro)
   cartelli: [
+    { x: px(80 + 3), y: px(37) - 38, righe: ['RIO', 'MEDELLIN'], tinta: 'via', terra: px(37) },   // il cartello verde sulla sponda, giù al fiume
     { x: px(440 + 34) + 4, y: px(23 + 7), righe: ['CENTRO DE LA MODA'], tinta: 'moda' },
   ],
   // fuori: le istruzioni sono graffiti, sotto il punto dove servono
@@ -135,7 +146,10 @@ export const LIVELLO = {
     { tipo: 'paloma', x: 450, y: 34 }, { tipo: 'paloma', x: 458, y: 32 }, { tipo: 'paloma', x: 466, y: 35 }, { tipo: 'paloma', x: 472, y: 33 },
   ],
   // le piante davanti, vicinissime alla camera
+  // (si fanno trasparenti quando dietro c'è Vito o un nemico: entita/entita.js)
   primoPiano: [
+    { pianta: 'banano', x: px(86), y: px(2), ancora: 'alto', scala: 0.6, gradi: 172 },          // pasarela: un banano che pende dall'alto
+    { pianta: 'felce', x: px(150), y: px(46) + 10, ancora: 'basso', scala: 0.55 },              // e le felci della sponda, davanti al fiume
     { pianta: 'banano', x: px(175), y: px(20), ancora: 'alto', scala: 0.6, gradi: 176 },
     { pianta: 'banano2', x: px(290), y: px(46) + 16, ancora: 'basso', scala: 0.5 },
     { pianta: 'buganvilla', x: px(300), y: px(24), ancora: 'alto', scala: 0.8 },
