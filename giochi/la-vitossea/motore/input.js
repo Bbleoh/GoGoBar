@@ -18,6 +18,7 @@ const ZONA_MORTA = 0.35;
 
 export function creaInput() {
   const giu = new Set();                       // tasti tenuti
+  const latch = new Set();                     // tasti premuti dall'ultimo tick (anche se già lasciati: i tocchi velocissimi contano)
   const stato = {}, prima = {}, quando = {}, usato = {};
   let tick = 0, padUsato = false;
   const azioni = Object.keys(TASTI);
@@ -26,7 +27,7 @@ export function creaInput() {
 
   addEventListener('keydown', (e) => {
     if (!codiceAzione[e.code]) return;
-    e.preventDefault(); giu.add(e.code); padUsato = false;
+    e.preventDefault(); if (!e.repeat) latch.add(e.code); giu.add(e.code); padUsato = false;
   });
   addEventListener('keyup', (e) => { giu.delete(e.code); });
   addEventListener('blur', () => giu.clear());
@@ -41,7 +42,7 @@ export function creaInput() {
       if (x < -ZONA_MORTA) s.sinistra = true;
       if (x > ZONA_MORTA) s.destra = true;
       if (y < -ZONA_MORTA - 0.15) s.su = true;
-      if (y > ZONA_MORTA + 0.15) s.giu = true;
+      if (y > 0.65) s.giu = true;                 // giù più deciso: correndo con la levetta un po' bassa non si fa il pogo per sbaglio
       if (Object.keys(s).length) padUsato = true;
     }
     return s;
@@ -49,14 +50,18 @@ export function creaInput() {
 
   return {
     /* da chiamare una volta per tick, prima di leggere */
-    aggiorna() {
+    aggiorna(congelato = false) {
       tick++;
+      // durante l'hit-stop il tempo dei buffer non scorre: le pressioni già fatte non invecchiano
+      if (congelato) for (const a of azioni) if (quando[a] !== undefined) quando[a]++;
       const pad = leggiPad();
       for (const a of azioni) {
         prima[a] = stato[a];
-        stato[a] = !!pad[a] || TASTI[a].some((c) => giu.has(c));
-        if (stato[a] && !prima[a]) { quando[a] = tick; usato[a] = false; }
+        const premutoOra = TASTI[a].some((c) => latch.has(c));
+        stato[a] = !!pad[a] || TASTI[a].some((c) => giu.has(c)) || premutoOra;
+        if ((stato[a] && !prima[a]) || (premutoOra && prima[a] && !TASTI[a].some((c) => giu.has(c)))) { quando[a] = tick; usato[a] = false; }
       }
+      latch.clear();
     },
     tenuto: (a) => !!stato[a],
     appena: (a) => !!stato[a] && !prima[a],

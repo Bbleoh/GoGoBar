@@ -41,7 +41,7 @@ Comandi: tastiera e pad; touch più avanti.
 | Salto variabile | lasciando il tasto la velocità in salita × 0,45 | salti corti e precisi |
 | Caduta | gravità × 1,6 scendendo, massimo 520 px/s | si sale morbidi, si scende decisi |
 | Coyote time / buffer del salto | 0,09 s / 0,12 s | perdona i salti al bordo |
-| Dash-ombra | 0,18 s, ~120 px, poi 0,45 s di attesa; uno in aria | Vito diventa ombra: passa attraverso nemici, colpi e grate "d'ombra" |
+| Dash-ombra | 0,18 s, ~120 px, poi 0,42 s di attesa; uno in aria | Vito diventa ombra: passa attraverso nemici, colpi e grate "d'ombra" |
 | Muro | scivola (max 140 px/s) e salta via dal muro | serve nei livelli verticali |
 | Pogo | colpo in giù in aria; se tocca qualcosa rimbalza (~560 px/s su) e ricarica il dash | come Hollow Knight: si attraversano buche e spuntoni rimbalzando |
 

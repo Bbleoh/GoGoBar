@@ -15,7 +15,7 @@ export function creaCamera() {
     if (e.aTerra || yVito < alto || yVito > basso) ty = yVito - A * 0.55;
     if (e.vy > 300) ty = Math.max(ty, yVito - A * 0.45);          // cadendo veloce, guarda più sotto
     tx = Math.max(0, Math.min(m.larghezza - L, tx));
-    ty = Math.max(-A, Math.min(m.altezza - A, ty));
+    ty = Math.max(0, Math.min(m.altezza - A, ty));
     const k = subito ? 1 : Math.min(1, dt * 8);
     c.x += (tx - c.x) * k;
     c.y += (ty - c.y) * (subito ? 1 : Math.min(1, dt * (e.aTerra ? 6 : 4)));

@@ -75,7 +75,7 @@ function ev(nome, d) {
 /* ── un tick di gioco ── */
 let passoPrima = -1;
 function aggiorna(dt) {
-  input.aggiorna();
+  input.aggiorna(fermo > 0);
   if (input.appena('pausa') && false) {}
   tempo += dt;
   meteo.aggiorna(dt);
@@ -94,10 +94,10 @@ function aggiorna(dt) {
       const rotto = colpisciManichino(m, area.danno, vito.dir);
       haColpito(vito, m, ev);
       const pesante = area.danno > 1 || rotto;
-      fermo = pesante ? 0.085 : 0.045;
+      fermo = pesante ? 0.08 : 0.04;
       audio.suona(pesante ? 'pesante' : 'colpito', pesante ? 0.8 : 0.6);
       scintille((Math.max(area.x0, c.x0) + Math.min(area.x1, c.x1)) / 2, (Math.max(area.y0, c.y0) + Math.min(area.y1, c.y1)) / 2, pesante ? 14 : 8, area.tipo === 'avanti' ? vito.dir : 0);
-      if (pesante) cam.trema(3, 0.15);
+      if (area.danno > 1) cam.trema(3, 0.15);
       if (rotto) polvere(m.x, m.y - 20, 22, 1.8, ['#f0d6b8', '#d4b08e', '#a9856a', '#8a46a8', '#5f2f78']);
     }
     if (area.tipo === 'giu' && !area.attacco.rimbalzato && toccaTipo(mondo, area.x0, area.y0, area.x1, area.y1, 3)) {
@@ -125,6 +125,7 @@ function disegnaSprite(img, ox, piedi, x, y, dir, v) {
 
 function disegna() {
   const v = cam.vista();
+  v.rif = mondo.altezza - A - 3 * T;                       // la camera "a terra": riferimento verticale dello sfondo
   disegnaSfondo(ctx, sfondo, v, meteo, tempo);
   pioggia.disegnaDietro(ctx, v);
   ctx.drawImage(fondoLivello, -v.x, -v.y);
@@ -140,8 +141,8 @@ function disegna() {
     disegnaSprite(SPRITE.dash[s.frame % SPRITE.dash.length], FRAME.ox, FRAME.piedi, s.x, s.y, s.dir, v);
   }
   ctx.globalAlpha = 1;
-  const lampeggia = vito.invuln > 0 && vito.dashT <= 0 && Math.floor(vito.invuln * 14) % 2 === 0;
-  if (!lampeggia) disegnaSprite(SPRITE[vito.anim][vito.frame], FRAME.ox, FRAME.piedi, vito.x, vito.y, vito.dir, v);
+  const lampeggia = vito.feritoT > 0 && Math.floor(vito.feritoT * 14) % 2 === 0;
+  if (!lampeggia) disegnaSprite(SPRITE[vito.anim][vito.frame], FRAME.ox, FRAME.piedi, vito.x, vito.y, vito.attacco ? vito.attacco.dir : vito.dir, v);
 
   for (const p of particelle) { ctx.fillStyle = p.col; ctx.fillRect(Math.round(p.x - v.x), Math.round(p.y - v.y), p.d, p.d); }
   disegnaPrimoPiano(ctx, sfondo, v);

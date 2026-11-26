@@ -51,7 +51,7 @@ export function muovi(m, e, dx, dy) {
         let colpito = false;
         for (let cx = x0; cx <= x1; cx++) {
           const t = m.tipo(cx, cy);
-          if (t === 1 || (t === 2 && !e.attraversa && e.y <= cy * T + 0.01)) { colpito = true; break; }
+          if (t === 1 || (t === 2 && e.attraversa !== cy && e.y <= cy * T + 0.01)) { colpito = true; break; }
         }
         if (colpito) { e.y = cy * T; e.vy = 0; aTerra = true; } else e.y = ny;
       } else {
@@ -73,7 +73,7 @@ export function suTerra(m, e) {
   const x0 = Math.floor((e.x - e.w / 2 + 0.01) / T), x1 = Math.floor((e.x + e.w / 2 - 0.01) / T);
   for (let cx = x0; cx <= x1; cx++) {
     const t = m.tipo(cx, cy);
-    if (t === 1 || (t === 2 && !e.attraversa)) return true;
+    if (t === 1 || (t === 2 && e.attraversa !== cy)) return true;
   }
   return false;
 }
