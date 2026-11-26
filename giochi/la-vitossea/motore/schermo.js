@@ -1,6 +1,6 @@
-/* Schermo a pixel: il gioco disegna su una tela 480×270 e la si ingrandisce di un fattore intero
+/* Schermo a pixel: il gioco disegna su una tela 320×180 e la si ingrandisce di un fattore intero
    (calcolato sui pixel veri dello schermo), così ogni pixel del gioco è un quadrato netto. */
-export const L = 480, A = 270;   // pixel grandi: a 1080p ogni pixel del gioco è 4×4
+export const L = 320, A = 180;   // come Celeste: a 1080p ogni pixel del gioco è 6×6
 
 export function creaSchermo(tela) {
   const ctx = tela.getContext('2d');

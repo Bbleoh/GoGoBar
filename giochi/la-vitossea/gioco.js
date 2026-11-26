@@ -29,13 +29,11 @@ const DEBUG = { attivo: /[?&]debug\b/.test(location.search) };
 
 /* ── cottura degli sprite: ogni frame di ogni animazione, una volta sola ── */
 function inTela(img) { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; c.getContext('2d').putImageData(img, 0, 0); return c; }
-// Vito cotto con la luce di ogni tempo (sole, nuvole, pioggia): il gioco usa quella del cielo del momento
-const SPRITE_LUCE = {};
-for (const [tempo, luce] of [['sereno', LUCI.sole], ['nuvoloso', LUCI.nuvole], ['pioggia', LUCI.pioggia]]) {
-  SPRITE_LUCE[tempo] = {};
-  for (const nome in ANIMAZIONI) SPRITE_LUCE[tempo][nome] = Array.from({ length: ANIMAZIONI[nome].frames }, (_, i) => inTela(frameVito(nome, i, luce)));
-}
-let SPRITE = SPRITE_LUCE.sereno;
+// Vito cotto due volte: capelli castani (dash pronto) e viola come l'ombra (dash usato), come i capelli di Madeline in Celeste
+const cuoci = (opz) => Object.fromEntries(Object.keys(ANIMAZIONI).map((nome) => [nome, Array.from({ length: ANIMAZIONI[nome].frames }, (_, i) => inTela(frameVito(nome, i, null, opz)))]));
+const SPRITE_PRONTO = cuoci({}), SPRITE_SENZA = cuoci({ senzaDash: true });
+let SPRITE = SPRITE_PRONTO;
+const scala = { x: 1, y: 1 };      // allunga e schiaccia (squash & stretch), come in Celeste
 const MANICHINO = {};
 for (let a = -40; a <= 40; a += 4) { MANICHINO[a] = inTela(frameManichino(a)); MANICHINO['L' + a] = inTela(frameManichino(a, true)); }
 const OGGETTO = { arepa: spriteOggetto('arepa'), telefono: spriteOggetto('telefono'), bunuelo: spriteOggetto('bunuelo'), mazamorra: spriteOggetto('mazamorra') };
@@ -60,13 +58,13 @@ cam.segui(vito, mondo, 1, true);
 const particelle = [];
 const rnd = casuale(99);
 function polvere(x, y, n, forza = 1, colori = ['#d6d6cf', '#bdbdb5', '#9e9e96']) {
-  for (let i = 0; i < n; i++) particelle.push({ x: x + (rnd() - 0.5) * 10, y: y - rnd() * 3, vx: (rnd() - 0.5) * 90 * forza, vy: -rnd() * 60 * forza,
-    g: 200, vita: 0.25 + rnd() * 0.25, col: colori[Math.floor(rnd() * colori.length)], d: 1 + (rnd() < 0.3 ? 1 : 0) });
+  for (let i = 0; i < n; i++) particelle.push({ x: x + (rnd() - 0.5) * 4, y: y - rnd() * 1, vx: (rnd() - 0.5) * 34 * forza, vy: -rnd() * 22 * forza,
+    g: 70, vita: 0.25 + rnd() * 0.25, col: colori[Math.floor(rnd() * colori.length)], d: 1 });
 }
 function scintille(x, y, n, dir = 0, colori = ['#fff7e0', '#ffd678', '#ff9a46']) {
   for (let i = 0; i < n; i++) {
-    const a = (dir ? (dir > 0 ? 0 : Math.PI) : rnd() * Math.PI * 2) + (rnd() - 0.5) * 1.6, v = 80 + rnd() * 220;
-    particelle.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, g: 500, vita: 0.15 + rnd() * 0.2, col: colori[Math.floor(rnd() * colori.length)], d: 1 });
+    const a = (dir ? (dir > 0 ? 0 : Math.PI) : rnd() * Math.PI * 2) + (rnd() - 0.5) * 1.6, v = 26 + rnd() * 70;
+    particelle.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 13, g: 160, vita: 0.15 + rnd() * 0.2, col: colori[Math.floor(rnd() * colori.length)], d: 1 });
   }
 }
 
@@ -74,18 +72,19 @@ function scintille(x, y, n, dir = 0, colori = ['#fff7e0', '#ffd678', '#ff9a46'])
 let fermo = 0;           // hit-stop: il mondo si ferma un attimo quando il colpo arriva
 function ev(nome, d) {
   switch (nome) {
-    case 'salto': audio.suona('salto', 0.5); polvere(d.x, d.y, 6, 0.7); break;
-    case 'saltoMuro': audio.suona('salto', 0.5, 1.1); polvere(d.x, d.y, 6, 0.8); break;
-    case 'atterra': if (d.forza > 0.35) { audio.suona('atterra', 0.25 + d.forza * 0.4); polvere(d.x, d.y, 4 + Math.round(d.forza * 8), d.forza); } break;
-    case 'dash': audio.suona('dash', 0.55); polvere(d.x - d.dir * 6, d.y, 8, 1, ['#33285a', '#221a38', '#8a6bff']); break;
+    case 'salto': audio.suona('salto', 0.5); polvere(d.x, d.y, 6, 0.7); scala.x = 0.72; scala.y = 1.3; break;
+    case 'saltoMuro': audio.suona('salto', 0.5, 1.1); polvere(d.x, d.y, 6, 0.8); scala.x = 0.75; scala.y = 1.25; break;
+    case 'atterra': if (d.forza > 0.35) { audio.suona('atterra', 0.25 + d.forza * 0.4); polvere(d.x, d.y, 4 + Math.round(d.forza * 8), d.forza); }
+      scala.x = 1 + 0.35 * d.forza; scala.y = 1 - 0.3 * d.forza; break;
+    case 'dash': audio.suona('dash', 0.55); polvere(d.x - d.dir * 2, d.y, 8, 1, ['#33285a', '#221a38', '#8a6bff']); scala.x = 1.35; scala.y = 0.75; break;
     case 'tuffo': audio.suona('dash', 0.35, 0.7); break;
-    case 'lancia': audio.suona('lancio', 0.5); arepas.push({ x: d.x, y: d.y, vx: d.dir * 300 + vito.vx * 0.3, vy: -230, ferma: false, vita: 6, giro: 0 }); break;
+    case 'lancia': audio.suona('lancio', 0.5); arepas.push({ x: d.x, y: d.y, vx: d.dir * 97 + vito.vx * 0.3, vy: -74, ferma: false, vita: 6, giro: 0 }); break;
     case 'flash':
       audio.suona('flash', 0.7); lampoFlash = 0.18;
-      for (const m of manichini) { const dx = (m.x - d.x) * d.dir; if (dx > -10 && dx < 150 && Math.abs(m.y - vito.y) < 70) { m.storditoT = 2; spingiManichino(m, 0.4, d.dir); } }
+      for (const m of manichini) { const dx = (m.x - d.x) * d.dir; if (dx > -4 && dx < 50 && Math.abs(m.y - vito.y) < 24) { m.storditoT = 2; spingiManichino(m, 0.4, d.dir); } }
       break;
     case 'vuoto': audio.suona('vuoto', 0.3); break;
-    case 'rimbalzo': audio.suona('rimbalzo', 0.6); polvere(d.x, d.y, 8, 1.2); break;
+    case 'rimbalzo': audio.suona('rimbalzo', 0.6); polvere(d.x, d.y, 8, 1.2); scala.x = 0.7; scala.y = 1.35; break;
     case 'ferito': audio.suona('ahi', 0.7); cam.trema(4, 0.25); fermo = 0.12; break;
   }
 }
@@ -111,30 +110,30 @@ function aggiorna(dt) {
   for (const p of arepas) {
     p.vita -= dt;
     if (p.ferma) continue;
-    p.vy += 1300 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.giro += dt * 14;
-    const t = mondo.tipo(Math.floor(p.x / T), Math.floor((p.y + 3) / T));
-    if ((t === 1 || t === 2) && p.vy > 0) { p.y = Math.floor((p.y + 3) / T) * T - 3; p.ferma = true; audio.suona('mangia', 0.25, 1.3); polvere(p.x, p.y + 3, 3, 0.5, ['#e2bb66', '#c49442']); }
+    p.vy += 420 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.giro += dt * 14;
+    const t = mondo.tipo(Math.floor(p.x / T), Math.floor((p.y + 1) / T));
+    if ((t === 1 || t === 2) && p.vy > 0) { p.y = Math.floor((p.y + 1) / T) * T - 1; p.ferma = true; audio.suona('mangia', 0.25, 1.3); polvere(p.x, p.y + 3, 3, 0.5, ['#e2bb66', '#c49442']); }
     else if (mondo.tipo(Math.floor(p.x / T), Math.floor(p.y / T)) === 1) { p.vx *= -0.3; }
-    for (const m of manichini) if (!p.ferma && p.urtato !== m && sovrapposti({ x0: p.x - 4, x1: p.x + 4, y0: p.y - 3, y1: p.y + 3 }, corpoManichino(m))) {
+    for (const m of manichini) if (!p.ferma && p.urtato !== m && sovrapposti({ x0: p.x - 2, x1: p.x + 2, y0: p.y - 1, y1: p.y + 1 }, corpoManichino(m))) {
       p.urtato = m;                                           // ogni manichino si urta una volta sola, poi l'arepa cade
-      spingiManichino(m, 0.5, Math.sign(p.vx) || 1); p.vx *= -0.2; p.vy = -60; audio.suona('rimbalzo', 0.3, 1.4);
+      spingiManichino(m, 0.5, Math.sign(p.vx) || 1); p.vx *= -0.2; p.vy = -20; audio.suona('rimbalzo', 0.3, 1.4);
     }
   }
   for (let i = arepas.length - 1; i >= 0; i--) if (arepas[i].vita <= 0) arepas.splice(i, 1);
   lampoFlash -= dt;
   // raccogliere: arepas e telefono in tasca, buñuelos e mazamorra ridanno vita
-  const corpoVito = { x0: vito.x - 10, x1: vito.x + 10, y0: vito.y - vito.h, y1: vito.y };
+  const corpoVito = { x0: vito.x - 4, x1: vito.x + 4, y0: vito.y - vito.h, y1: vito.y };
   for (const o of raccogli) {
     if (o.presoT > 0) { o.presoT -= dt; continue; }
-    if (!sovrapposti(corpoVito, { x0: o.x - 8, x1: o.x + 8, y0: o.y - 16, y1: o.y })) continue;
+    if (!sovrapposti(corpoVito, { x0: o.x - 3, x1: o.x + 3, y0: o.y - 7, y1: o.y })) continue;
     if (o.tipo === 'arepa') vito.oggetti.arepa++;
     else if (o.tipo === 'telefono') vito.oggetti.flash += 2;
     else { if (vito.vita >= vito.vitaMax) continue; vito.vita = Math.min(vito.vitaMax, vito.vita + (o.tipo === 'mazamorra' ? 2 : 1)); audio.suona('mangia', 0.5); }
-    o.presoT = 8; audio.suona('raccogli', 0.5, 1.2); scintille(o.x, o.y - 8, 8, 0, ['#fff7e0', '#ffe066', '#ffffff']);
+    o.presoT = 8; audio.suona('raccogli', 0.5, 1.2); scintille(o.x, o.y - 4, 8, 0, ['#fff7e0', '#ffe066', '#ffffff']);
   }
   // passi
   if (vito.anim === 'corsa' && vito.aTerra) {
-    if ((vito.frame === 1 || vito.frame === 5) && vito.frame !== passoPrima) { audio.suona('passo', 0.18); if (rnd() < 0.5) polvere(vito.x - vito.dir * 4, vito.y, 1, 0.4); }
+    if ((vito.frame === 1 || vito.frame === 5) && vito.frame !== passoPrima) { audio.suona('passo', 0.18); if (rnd() < 0.5) polvere(vito.x - vito.dir * 2, vito.y, 1, 0.4); }
     passoPrima = vito.frame;
   } else passoPrima = -1;
 
@@ -151,8 +150,16 @@ function disegnaSprite(img, ox, piedi, x, y, dir, v) {
   else { ctx.save(); ctx.translate(sx, 0); ctx.scale(-1, 1); ctx.drawImage(img, -ox, sy); ctx.restore(); }
 }
 
+/* come disegnaSprite, ma allungato/schiacciato attorno ai piedi (squash & stretch) */
+function disegnaSpriteScalato(img, ox, piedi, x, y, dir, v, sc) {
+  const sx = Math.round(x - v.x), sy = Math.round(y - v.y);
+  ctx.save(); ctx.translate(sx, sy); ctx.scale(dir >= 0 ? sc.x : -sc.x, sc.y);
+  ctx.drawImage(img, -ox, -piedi); ctx.restore();
+}
+
 function disegna() {
-  SPRITE = SPRITE_LUCE[meteo.f > 0.5 ? meteo.a : meteo.da];
+  SPRITE = !vito.poteri.dash || vito.aTerra || vito.dashAria ? SPRITE_PRONTO : SPRITE_SENZA;
+  scala.x += (1 - scala.x) * 0.2; scala.y += (1 - scala.y) * 0.2;
   const v = cam.vista();
   v.rif = mondo.altezza - A - 3 * T;                       // la camera "a terra": riferimento verticale dello sfondo
   disegnaSfondo(ctx, sfondo, v, meteo, tempo);
@@ -163,18 +170,17 @@ function disegna() {
     const a = Math.max(-40, Math.min(40, Math.round(m.inclina / 4) * 4));
     disegnaSprite(MANICHINO[(m.lampo > 0 ? 'L' : '') + a], FRAME_M.ox, FRAME_M.piedi, m.x, m.y, 1, v);
     if (m.storditoT > 0) for (let k = 0; k < 3; k++) {          // stelline sopra la testa di chi è stordito
-      const ang = tempo * 5 + k * 2.1, sx = Math.round(m.x - v.x + Math.cos(ang) * 9), sy = Math.round(m.y - m.h - 10 - v.y + Math.sin(ang) * 3);
-      ctx.fillStyle = '#ffe066'; ctx.fillRect(sx, sy, 1, 1); ctx.fillRect(sx - 1, sy, 3, 1); ctx.fillRect(sx, sy - 1, 1, 3);
+      const ang = tempo * 5 + k * 2.1, sx = Math.round(m.x - v.x + Math.cos(ang) * 5), sy = Math.round(m.y - m.h - 5 - v.y + Math.sin(ang) * 1.5);
+      ctx.fillStyle = '#ffe066'; ctx.fillRect(sx, sy, 1, 1);
     }
   }
   // oggetti da raccogliere (galleggiano un po') e arepas lanciate
   for (const o of raccogli) {
     if (o.presoT > 0) continue;
-    const img = OGGETTO[o.tipo], dy = Math.round(Math.sin(tempo * 3 + o.x) * 1.5);
-    ctx.fillStyle = 'rgba(255,240,180,0.25)'; ctx.fillRect(Math.round(o.x - v.x - img.width / 2 - 1), Math.round(o.y - v.y - 14 + dy - 1), img.width + 2, img.height + 2);
-    ctx.drawImage(img, Math.round(o.x - v.x - img.width / 2), Math.round(o.y - v.y - 14 + dy));
+    const img = OGGETTO[o.tipo], dy = Math.round(Math.sin(tempo * 3 + o.x) * 1);
+    ctx.drawImage(img, Math.round(o.x - v.x - img.width / 2), Math.round(o.y - v.y - 8 + dy));
   }
-  for (const p of arepas) ctx.drawImage(OGGETTO.arepa, Math.round(p.x - v.x - 5), Math.round(p.y - v.y - 3));
+  for (const p of arepas) ctx.drawImage(OGGETTO.arepa, Math.round(p.x - v.x - 3), Math.round(p.y - v.y - 2));
   // scie del dash: ombre viola che svaniscono
   for (const s of vito.scie) {
     ctx.globalAlpha = Math.max(0, s.vita / 0.22) * 0.55;
@@ -182,11 +188,11 @@ function disegna() {
   }
   ctx.globalAlpha = 1;
   const lampeggia = vito.feritoT > 0 && Math.floor(vito.feritoT * 14) % 2 === 0;
-  if (!lampeggia) disegnaSprite(SPRITE[vito.anim][vito.frame], FRAME.ox, FRAME.piedi, vito.x, vito.y, vito.azione ? vito.azione.dir : vito.dir, v);
+  if (!lampeggia) disegnaSpriteScalato(SPRITE[vito.anim][vito.frame], FRAME.ox, FRAME.piedi, vito.x, vito.y, vito.azione ? vito.azione.dir : vito.dir, v, scala);
   if (lampoFlash > 0) {                                        // il flash: un cono di luce bianca davanti a Vito
-    const fx = Math.round(vito.x - v.x + vito.dir * 14), fy = Math.round(vito.y - v.y - 46);
+    const fx = Math.round(vito.x - v.x + vito.dir * 5), fy = Math.round(vito.y - v.y - 15);
     ctx.globalAlpha = Math.min(1, lampoFlash / 0.18) * 0.85; ctx.fillStyle = '#ffffff';
-    for (let k = 0; k < 60; k += 2) { const h = 3 + k * 0.6; ctx.fillRect(fx + vito.dir * k - (vito.dir < 0 ? 2 : 0), fy - h / 2, 2, h); }
+    for (let k = 0; k < 24; k++) { const h = 1 + Math.round(k * 0.45); ctx.fillRect(fx + vito.dir * k, fy - Math.floor(h / 2), 1, h); }
     ctx.globalAlpha = 1;
   }
 
@@ -198,19 +204,19 @@ function disegna() {
 
   // vita: piccoli rombi in alto a sinistra
   for (let i = 0; i < vito.vitaMax; i++) {
-    const x = 12 + i * 12, y = 12, pieno = i < vito.vita;
-    ctx.fillStyle = '#120e16'; ctx.fillRect(x - 1, y - 1, 9, 9);
-    ctx.fillStyle = pieno ? '#e4b33c' : '#3a3446'; ctx.fillRect(x, y, 7, 7);
-    if (pieno) { ctx.fillStyle = '#f6d77a'; ctx.fillRect(x, y, 7, 2); }
+    const x = 6 + i * 7, y = 6, pieno = i < vito.vita;
+    ctx.fillStyle = '#1b1426'; ctx.fillRect(x - 1, y - 1, 7, 7);
+    ctx.fillStyle = pieno ? '#e4b33c' : '#3a3446'; ctx.fillRect(x, y, 5, 5);
+    if (pieno) { ctx.fillStyle = '#f6d77a'; ctx.fillRect(x, y, 5, 1); }
   }
   // in tasca: arepas e cariche del flash
-  ctx.drawImage(OGGETTO.arepa, 12, 26); scrivi(ctx, 'X' + vito.oggetti.arepa, 25, 27, '#f4efe2');
-  ctx.drawImage(OGGETTO.telefono, 46, 25); scrivi(ctx, 'X' + vito.oggetti.flash, 54, 27, '#f4efe2');
+  ctx.drawImage(OGGETTO.arepa, 5, 15); scrivi(ctx, String(vito.oggetti.arepa), 13, 16, '#f4efe2');
+  ctx.drawImage(OGGETTO.telefono, 20, 14); scrivi(ctx, String(vito.oggetti.flash), 26, 16, '#f4efe2');
   if (DEBUG.attivo) {
     const a = areaTuffo(vito);
     ctx.strokeStyle = '#0f0'; ctx.strokeRect(Math.round(vito.x - vito.w / 2 - v.x) + 0.5, Math.round(vito.y - vito.h - v.y) + 0.5, vito.w, vito.h);
     if (a) { ctx.strokeStyle = '#f00'; ctx.strokeRect(Math.round(a.x0 - v.x) + 0.5, Math.round(a.y0 - v.y) + 0.5, a.x1 - a.x0, a.y1 - a.y0); }
-    ctx.fillStyle = '#fff'; ctx.font = '8px monospace';
+    ctx.fillStyle = '#fff'; ctx.font = '6px monospace';
     ctx.fillText(`${vito.anim} f${vito.frame} vx${vito.vx.toFixed(0)} vy${vito.vy.toFixed(0)} ${vito.aTerra ? 'terra' : 'aria'}${vito.sulMuro ? ' muro' : ''} dash${vito.dashAria ? '+' : '-'}`, 4, A - 6);
   }
 }

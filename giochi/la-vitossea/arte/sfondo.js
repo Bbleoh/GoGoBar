@@ -17,7 +17,7 @@ import { casuale } from './tile.js';
 
 const carica = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
 const ANDE = await Promise.all([0, 1, 2, 3].map((b) => carica(new URL(`../dati/ande-${b}.png`, import.meta.url).href)));
-const ANDE_ORIZZONTE = 118;                  // riga dell'orizzonte nelle immagini (strumenti/ande.py)
+const ANDE_ORIZZONTE = 78;                   // riga dell'orizzonte nelle immagini (strumenti/ande.py)
 
 export const MEDELLIN = {
   cielo: {
@@ -136,7 +136,7 @@ function citta(rnd) {
   const W = 1400, [c, x] = tela(W, A), suolo = Math.round(A * 0.9);
   let xx = 0;
   while (xx < W) {
-    const lw = 12 + Math.floor(rnd() * 20), alto = 26 + Math.floor(rnd() * 64), top = suolo - alto;
+    const lw = 7 + Math.floor(rnd() * 12), alto = 16 + Math.floor(rnd() * 40), top = suolo - alto;
     const bianca = rnd() < 0.18, col = bianca ? MEDELLIN.bianco : MEDELLIN.mattone;
     x.fillStyle = col[bianca ? 0 : 1]; x.fillRect(xx, top, lw, A - top);
     x.fillStyle = col[bianca ? 1 : 3]; x.fillRect(xx, top, 1, A - top);
@@ -149,7 +149,7 @@ function citta(rnd) {
     xx += lw + Math.floor(rnd() * 3);
   }
   for (let k = 0; k < 170; k++) {
-    const ax = rnd() * W, ay = suolo - 1 + rnd() * 10, r = 2.5 + rnd() * 4.5;
+    const ax = rnd() * W, ay = suolo - 1 + rnd() * 6, r = 1.5 + rnd() * 3;
     const p = rnd() < 0.3 ? MEDELLIN.guayacan[rnd() < 0.6 ? 0 : 1] : MEDELLIN.alberi;
     cerchio(x, ax, ay, r, p[0]); cerchio(x, ax - 1, ay - 1, r * 0.72, p[1]); cerchio(x, ax - 1.5, ay - 1.8, r * 0.35, p[2]);
   }
@@ -162,7 +162,7 @@ function strada(rnd) {
   let xx = 0;
   const pali = [];
   while (xx < W) {
-    const lw = 56 + Math.floor(rnd() * 44), piani = 2 + Math.floor(rnd() * 2), hp = 32, top = suolo - piani * hp;
+    const lw = 26 + Math.floor(rnd() * 20), piani = 2 + Math.floor(rnd() * 2), hp = 14, top = suolo - piani * hp;
     const mattone = rnd() < 0.5;
     const muro = mattone ? MEDELLIN.mattone[1] : MEDELLIN.facciate[Math.floor(rnd() * MEDELLIN.facciate.length)];
     x.fillStyle = muro; x.fillRect(xx, top, lw, suolo - top);
@@ -175,35 +175,35 @@ function strada(rnd) {
     x.fillStyle = scurisci(muro, 0.5); x.fillRect(xx - 1, top - 2, lw + 2, 2);
     for (let p = 0; p < piani; p++) {
       const py = top + p * hp;
-      const nf = Math.max(1, Math.floor((lw - 10) / 20));
+      const nf = Math.max(1, Math.floor((lw - 6) / 9));
       for (let f = 0; f < nf; f++) {
-        const fx = xx + 8 + f * 20, fy = py + 8;
-        x.fillStyle = MEDELLIN.finestre; x.fillRect(fx, fy, 11, 13);
-        x.fillStyle = rnd() < 0.3 ? '#f0c878' : '#34506c'; x.fillRect(fx + 1, fy + 1, 9, 11);
-        x.fillStyle = '#1a1a1f'; for (let r = 0; r < 5; r++) x.fillRect(fx + 1 + r * 2, fy, 1, 13);
+        const fx = xx + 4 + f * 9, fy = py + 4;
+        x.fillStyle = MEDELLIN.finestre; x.fillRect(fx, fy, 5, 6);
+        x.fillStyle = rnd() < 0.3 ? '#f0c878' : '#34506c'; x.fillRect(fx + 1, fy + 1, 3, 4);
+        x.fillStyle = '#1a1a1f'; for (let r = 0; r < 2; r++) x.fillRect(fx + 1 + r * 2, fy, 1, 6);
         if (p > 0 && rnd() < 0.45) {
-          x.fillStyle = '#1a1a1f'; x.fillRect(fx - 3, fy + 13, 17, 1); x.fillRect(fx - 3, fy + 9, 1, 5); x.fillRect(fx + 13, fy + 9, 1, 5);
-          for (let k = 0; k < 6; k++) { x.fillStyle = rnd() < 0.3 ? '#e8406a' : MEDELLIN.alberi[1 + Math.floor(rnd() * 2)]; x.fillRect(fx - 2 + Math.floor(rnd() * 14), fy + 10 + Math.floor(rnd() * 2), 2, 2); }
+          x.fillStyle = '#1a1a1f'; x.fillRect(fx - 1, fy + 6, 7, 1);
+          for (let k = 0; k < 3; k++) { x.fillStyle = rnd() < 0.3 ? '#e8406a' : MEDELLIN.alberi[1 + Math.floor(rnd() * 2)]; x.fillRect(fx + Math.floor(rnd() * 5), fy + 5, 1, 1); }
         }
       }
       if (p === piani - 1 && rnd() < 0.5) {
-        const ly = top - 8; x.fillStyle = '#1a1a1f'; x.fillRect(xx + 4, ly, lw - 8, 1);
-        for (let k = xx + 6; k < xx + lw - 8; k += 5) { x.fillStyle = MEDELLIN.facciate[Math.floor(rnd() * MEDELLIN.facciate.length)]; x.fillRect(k, ly + 1, 3, 4); }
+        const ly = top - 4; x.fillStyle = '#1a1a1f'; x.fillRect(xx + 2, ly, lw - 4, 1);
+        for (let k = xx + 3; k < xx + lw - 4; k += 3) { x.fillStyle = MEDELLIN.facciate[Math.floor(rnd() * MEDELLIN.facciate.length)]; x.fillRect(k, ly + 1, 2, 2); }
       }
     }
-    x.fillStyle = '#4f5563'; x.fillRect(xx + 5, suolo - 22, 20, 22);
-    for (let k = suolo - 22; k < suolo; k += 2) { x.fillStyle = '#6c7383'; x.fillRect(xx + 5, k, 20, 1); }
-    if (rnd() < 0.75) graffito(x, rnd, xx + 29, suolo - 18, Math.min(lw - 34, 42), 14);
-    if (rnd() < 0.55) { x.fillStyle = '#16181f'; x.fillRect(xx + lw - 12, top - 7, 7, 6); x.fillStyle = '#2c303a'; x.fillRect(xx + lw - 12, top - 7, 7, 1); }
-    else if (rnd() < 0.6) { x.fillStyle = '#5a4a3e'; for (let k = xx + 3; k < xx + lw - 3; k += 4) x.fillRect(k, top - 6, 1, 5); }
+    x.fillStyle = '#4f5563'; x.fillRect(xx + 3, suolo - 10, 9, 10);
+    for (let k = suolo - 10; k < suolo; k += 2) { x.fillStyle = '#6c7383'; x.fillRect(xx + 3, k, 9, 1); }
+    if (rnd() < 0.75) graffito(x, rnd, xx + 14, suolo - 8, Math.min(lw - 16, 18), 6);
+    if (rnd() < 0.55) { x.fillStyle = '#16181f'; x.fillRect(xx + lw - 6, top - 3, 3, 3); }
+    else if (rnd() < 0.6) { x.fillStyle = '#5a4a3e'; for (let k = xx + 2; k < xx + lw - 2; k += 3) x.fillRect(k, top - 3, 1, 2); }
     pali.push(xx + lw + 1);
     xx += lw + 2;
   }
   for (let i = 0; i < pali.length; i += 2) {
     const a = pali[i], b = pali[i + 2] || pali[i] + 120;
-    x.fillStyle = '#20232b'; x.fillRect(a, suolo - 110, 2, 110);
+    x.fillStyle = '#20232b'; x.fillRect(a, suolo - 48, 1, 48);
     for (const dy of [0, 4, 7]) for (let k = a; k <= b; k++) {
-      const t = (k - a) / (b - a); x.fillStyle = MEDELLIN.cavo; x.fillRect(k, Math.round(suolo - 108 + dy + Math.sin(t * Math.PI) * (8 + dy)), 1, 1);
+      const t = (k - a) / (b - a); x.fillStyle = MEDELLIN.cavo; x.fillRect(k, Math.round(suolo - 46 + dy * 0.6 + Math.sin(t * Math.PI) * (4 + dy * 0.5)), 1, 1);
     }
   }
   return sfoca(penombra(c, 0.72, [22, 30, 66], 0.12), 0.15);
@@ -212,13 +212,12 @@ function strada(rnd) {
 function graffito(x, rnd, gx, gy, w, h) {
   if (w < 8) return;
   const c1 = MEDELLIN.graffiti[Math.floor(rnd() * MEDELLIN.graffiti.length)], c2 = MEDELLIN.graffiti[Math.floor(rnd() * MEDELLIN.graffiti.length)];
-  const lettere = Math.max(2, Math.floor(w / 6));
+  const lettere = Math.max(2, Math.floor(w / 4));
   for (let l = 0; l < lettere; l++) {
-    const lx = gx + l * 6, ly = gy + Math.floor(rnd() * 2);
-    x.fillStyle = '#111'; x.fillRect(lx - 1, ly - 1, 7, h + 1);
-    x.fillStyle = c1; x.fillRect(lx, ly, 5, h - 1);
-    x.fillStyle = c2; x.fillRect(lx + 1, ly + Math.floor(h / 2), 3, Math.floor(h / 2) - 1);
-    x.fillStyle = '#111'; x.fillRect(lx + 2, ly + 2 + Math.floor(rnd() * 3), 1, 2 + Math.floor(rnd() * 3));
+    const lx = gx + l * 4, ly = gy + Math.floor(rnd() * 2);
+    x.fillStyle = '#111'; x.fillRect(lx - 1, ly - 1, 5, h + 1);
+    x.fillStyle = c1; x.fillRect(lx, ly, 3, h - 1);
+    x.fillStyle = c2; x.fillRect(lx + 1, ly + Math.floor(h / 2), 1, Math.floor(h / 2) - 1);
   }
 }
 
@@ -228,14 +227,14 @@ function primoPiano(rnd) {
   const scuro = ['#0a1a12', '#0d2318', '#12301f'];
   // cespi di banano: 4-5 foglie larghe con la costola, i bordi strappati
   for (let k = 0; k < 3; k++) {
-    const [c, x] = tela(200, 220);
-    const piede = [100, 220];
+    const [c, x] = tela(120, 132);
+    const piede = [60, 132];
     for (let f = 0; f < 5; f++) {
-      const ang = -2.6 + f * 0.55 + (rnd() - 0.5) * 0.25, lung = 110 + rnd() * 60, larg = 22 + rnd() * 10;
+      const ang = -2.6 + f * 0.55 + (rnd() - 0.5) * 0.25, lung = 66 + rnd() * 36, larg = 13 + rnd() * 6;
       const curva = (rnd() - 0.5) * 0.6;
       for (let s = 0; s < lung; s++) {
         const u = s / lung, a = ang + curva * u;
-        const cx = piede[0] + Math.cos(a) * s, cy = piede[1] - 60 + Math.sin(a) * s * 0.9 - (1 - u) * 30;
+        const cx = piede[0] + Math.cos(a) * s, cy = piede[1] - 36 + Math.sin(a) * s * 0.9 - (1 - u) * 18;
         const meta = Math.sin(Math.min(1, u * 1.3) * Math.PI) * larg * (0.8 + 0.2 * Math.sin(s * 0.9));   // bordo strappato
         for (let w = -meta; w <= meta; w++) {
           if (((s * 13 + Math.round(w) * 7) % 23 === 0) && Math.abs(w) > meta * 0.4) continue;    // strappi
@@ -244,15 +243,15 @@ function primoPiano(rnd) {
         }
       }
     }
-    x.fillStyle = scuro[0]; x.fillRect(94, 150, 12, 70);
-    pezzi.push({ tela: sfoca(c, 1, 6), y: 40 });
+    x.fillStyle = scuro[0]; x.fillRect(56, 90, 7, 42);
+    pezzi.push({ tela: sfoca(c, 1, 4), y: 24 });
   }
   // palo della luce con tre cavi che escono dall'inquadratura
   {
-    const [c, x] = tela(240, A + 40);
-    x.fillStyle = '#07090d'; x.fillRect(110, 0, 12, A + 40); x.fillRect(80, 30, 72, 6);
-    for (const dy of [0, 10, 20]) for (let i = 0; i < 240; i++) x.fillRect(i, Math.round(32 + dy + Math.pow((i - 116) / 116, 2) * -14 + 14), 1, 2);
-    pezzi.push({ tela: sfoca(c, 1, 4), y: -A * 0.45 });
+    const [c, x] = tela(144, A + 24);
+    x.fillStyle = '#07090d'; x.fillRect(66, 0, 7, A + 24); x.fillRect(48, 18, 43, 4);
+    for (const dy of [0, 6, 12]) for (let i = 0; i < 144; i++) x.fillRect(i, Math.round(19 + dy + Math.pow((i - 70) / 70, 2) * -8 + 8), 1, 1);
+    pezzi.push({ tela: sfoca(c, 1, 3), y: -A * 0.45 });
   }
   return pezzi;
 }
@@ -261,10 +260,10 @@ export function creaSfondo(seme = 11) {
   const rnd = casuale(seme);
   const s = { cieli: {}, ande: [], cabine: null };
   for (const k in MEDELLIN.cielo) s.cieli[k] = cielo(MEDELLIN.cielo[k]);
-  s.nuvolePiccole = sfoca(nuvole(rnd, 1300, 130, 8, 30, MEDELLIN.nuvola), 0.35);
-  s.nuvoleGrandi = sfoca(nuvole(rnd, 1600, 200, 6, 85, MEDELLIN.nuvola), 0.35);
-  s.nuvoleScure = sfoca(nuvole(rnd, 1500, 170, 16, 70, MEDELLIN.nuvolaScura), 0.4);
-  s.banchi = banchi(rnd, 1500, 50);
+  s.nuvolePiccole = sfoca(nuvole(rnd, 900, 80, 8, 18, MEDELLIN.nuvola), 0.35);
+  s.nuvoleGrandi = sfoca(nuvole(rnd, 1100, 120, 6, 50, MEDELLIN.nuvola), 0.35);
+  s.nuvoleScure = sfoca(nuvole(rnd, 1000, 100, 16, 42, MEDELLIN.nuvolaScura), 0.4);
+  s.banchi = banchi(rnd, 1000, 32);
   // le Ande dipinte: dalla più lontana (3) alla più vicina (0); più lontana = un filo più sfocata
   const fattori = [0.2, 0.13, 0.08, 0.04], sfocatura = [0.15, 0.22, 0.3, 0.4];
   for (const b of [3, 2, 1, 0]) s.ande.push({ tela: sfoca(daImmagine(ANDE[b]), sfocatura[b]), f: fattori[b], fascia: b });
@@ -272,8 +271,8 @@ export function creaSfondo(seme = 11) {
   const f1 = s.ande.find((a) => a.fascia === 1), W1 = f1.tela.width;
   const alfa = f1.tela.getContext('2d').getImageData(0, 0, W1, f1.tela.height).data;
   const cima = (i) => { for (let y = 0; y < f1.tela.height; y++) if (alfa[(y * W1 + ((i % W1) + W1) % W1) * 4 + 3] > 0) return y; return f1.tela.height; };
-  let best = 200; for (let i = 200; i < W1 - 200; i += 2) if (cima(i) < cima(best)) best = i;
-  s.cabine = { x0: best - 150, y0: ANDE_ORIZZONTE + 18, x1: best - 12, y1: cima(best - 12) + 5, W: W1 };
+  let best = 140; for (let i = 140; i < W1 - 140; i += 2) if (cima(i) < cima(best)) best = i;
+  s.cabine = { x0: best - 100, y0: ANDE_ORIZZONTE + 12, x1: best - 8, y1: cima(best - 8) + 4, W: W1 };
   {
     const x = f1.tela.getContext('2d'), cb = s.cabine;
     x.fillStyle = MEDELLIN.cavo;
@@ -327,7 +326,7 @@ export function disegnaSfondo(ctx, s, cam, meteo, t) {
     }
     if (a.fascia === 2) {                                   // banchi di nuvole basse tra le creste lontane e quelle vicine
       ctx.globalAlpha = 0.45 + meteo.grandi * 0.3 + meteo.pioggia * 0.25;
-      ripeti(ctx, s.banchi, a.f * 1.2, cam.x + vento * 3, y + ANDE_ORIZZONTE - 52);
+      ripeti(ctx, s.banchi, a.f * 1.2, cam.x + vento * 3, y + ANDE_ORIZZONTE - 34);
       ctx.globalAlpha = 1;
     }
     foschia(ctx, meteo, y + ANDE_ORIZZONTE - 4 - a.fascia * 3, 0.45 + a.fascia * 0.12);
@@ -341,11 +340,11 @@ export function disegnaSfondo(ctx, s, cam, meteo, t) {
 
 /* davanti a tutto: pochi pezzi scuri e sfocati che passano più veloci della camera */
 export function disegnaPrimoPiano(ctx, s, cam) {
-  const f = 1.45, passo = 620;
+  const f = 1.45, passo = 420;
   const inizio = Math.floor((cam.x * f) / passo) - 1;
   for (let k = inizio; k < inizio + 3; k++) {
     const pezzo = s.primoPiano[((k % s.primoPiano.length) + s.primoPiano.length) % s.primoPiano.length];
-    const x = Math.round(k * passo + ((k * 7919) % 220) - cam.x * f);
+    const x = Math.round(k * passo + ((k * 7919) % 150) - cam.x * f);
     const y = Math.round(A - pezzo.tela.height * 0.55 + pezzo.y - (cam.y - (cam.rif || 0)) * 0.12);   // spuntano solo dal bordo basso
     ctx.drawImage(pezzo.tela, x, y);
   }

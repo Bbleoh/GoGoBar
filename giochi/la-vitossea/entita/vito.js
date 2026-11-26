@@ -9,18 +9,18 @@ import { muovi, muroAccanto, toccaTipo, T } from '../motore/mondo.js';
 import { ANIMAZIONI } from '../sprite/vito.js';
 
 export const PARAMETRI = {
-  // (Vito è alto ~62 px: tutti i numeri sono scalati con lui, così il feeling resta quello di PROGETTO.md)
-  corsa: 250,            // velocità massima di corsa (~4 Vito al secondo)
-  accTerra: 3500, frenaTerra: 4600, accAria: 2850, frenaAria: 2000,
-  salto: 905,            // spinta del salto: ~150 px di altezza (~2,4 Vito)
-  gravita: 2800, gravitaCaduta: 4480, cadutaMax: 690,
+  // Vito è alto ~20 px (come Celeste): distanze e velocità sono in proporzione, i tempi restano quelli di PROGETTO.md
+  corsa: 82,             // velocità massima di corsa (~4 Vito al secondo)
+  accTerra: 1130, frenaTerra: 1480, accAria: 920, frenaAria: 645,
+  salto: 292,            // spinta del salto: ~48 px di altezza (~2,4 Vito)
+  gravita: 903, gravitaCaduta: 1445, cadutaMax: 223,
   taglio: 0.45,          // lasciando il salto la velocità in salita si moltiplica per questo
-  apiceSoglia: 90, apiceGravita: 0.6,   // in cima al salto si galleggia un attimo (tenendo premuto)
+  apiceSoglia: 29, apiceGravita: 0.6,   // in cima al salto si galleggia un attimo (tenendo premuto)
   coyote: 0.09, bufferSalto: 0.12,
-  dashDurata: 0.18, dashVel: 830, dashAttesa: 0.42, dashSaltoVel: 430,
-  muroScivola: 185, muroSaltoX: 330, muroSaltoY: 840, muroBlocco: 0.14, muroCoyote: 0.08,
-  tuffoVel: 720,         // velocità del tuffo a piedi in giù
-  pogo: 740,             // rimbalzo del tuffo sulle cose elastiche (toldos, tetti, teste)
+  dashDurata: 0.18, dashVel: 268, dashAttesa: 0.42, dashSaltoVel: 139,
+  muroScivola: 60, muroSaltoX: 106, muroSaltoY: 271, muroBlocco: 0.14, muroCoyote: 0.08,
+  tuffoVel: 232,         // velocità del tuffo a piedi in giù
+  pogo: 239,             // rimbalzo del tuffo sulle cose elastiche (toldos, tetti, teste)
   invulnColpito: 1.0,
 };
 const P = PARAMETRI;
@@ -31,7 +31,7 @@ const durata = (nome) => ANIMAZIONI[nome].frames / ANIMAZIONI[nome].fps;
 
 export function creaVito(x, y, poteri = {}) {
   return {
-    x, y, w: 15, h: 54, vx: 0, vy: 0, dir: 1, aTerra: false, muro: 0, soffitto: false,
+    x, y, w: 6, h: 17, vx: 0, vy: 0, dir: 1, aTerra: false, muro: 0, soffitto: false,
     coyote: 0, muroCoyote: 0, muroDir: 0, sulMuro: false, bloccoX: 0, tagliato: true, attraversa: -1,
     feritoT: 0, graziaT: 0, atterraT: 0, partenza: { x, y },
     dashT: 0, dashAttesa: 0, dashAria: true, invuln: 0,
@@ -70,7 +70,7 @@ export function aggiornaVito(v, input, m, dt, ev) {
     v.dashT -= dt;
     v.vx = v.dir * P.dashVel; v.vy = 0;
     v.scieT -= dt;
-    if (v.scieT <= 0) { v.scieT = 0.022; v.scie.push({ x: v.x, y: v.y, dir: v.dir, vita: 0.22, frame: v.frame }); }
+    if (v.scieT <= 0) { v.scieT = 0.03; v.scie.push({ x: v.x, y: v.y, dir: v.dir, vita: 0.22, frame: v.frame }); }
     // dash interrotto da un salto da terra: salto lungo (stile Ori)
     if ((v.aTerra || v.coyote > 0) && input.inBuffer('salto', tick(P.bufferSalto))) {
       input.consuma('salto'); v.dashT = 0;
@@ -142,10 +142,10 @@ export function aggiornaVito(v, input, m, dt, ev) {
   }
 
   // ── pericoli: spine e vuoto riportano all'ultimo punto sicuro (come Hollow Knight)
-  const corpo = { x0: v.x - v.w / 2 + 2, y0: v.y - v.h + 6, x1: v.x + v.w / 2 - 2, y1: v.y };
+  const corpo = { x0: v.x - v.w / 2 + 1, y0: v.y - v.h + 2, x1: v.x + v.w / 2 - 1, y1: v.y };
   if (v.graziaT <= 0 && toccaTipo(m, corpo.x0, corpo.y0, corpo.x1, corpo.y1, 3)) ferisci(v, 1, ev, true);
   else if (v.y > m.altezza + 120) ferisci(v, 1, ev, true);
-  else if (v.aTerra && !toccaTipo(m, v.x - 24, v.y - v.h - 8, v.x + 24, v.y + 4, 3) && !vicinoAlBordo(m, v)) v.sicuro = { x: v.x, y: v.y };
+  else if (v.aTerra && !toccaTipo(m, v.x - 8, v.y - v.h - 3, v.x + 8, v.y + 2, 3) && !vicinoAlBordo(m, v)) v.sicuro = { x: v.x, y: v.y };
 
   // ── scie del dash
   for (const s of v.scie) s.vita -= dt;
@@ -163,7 +163,7 @@ function soloPiattaforma(m, v) {
 }
 function vicinoAlBordo(m, v) {
   const cy = Math.floor((v.y + 0.5) / T);
-  return m.tipo(Math.floor((v.x - 10) / T), cy) === 0 || m.tipo(Math.floor((v.x + 10) / T), cy) === 0;
+  return m.tipo(Math.floor((v.x - 4) / T), cy) === 0 || m.tipo(Math.floor((v.x + 4) / T), cy) === 0;
 }
 
 /* ── AZIONE ──────────────────────────────────────────────────────────
@@ -173,7 +173,7 @@ function aggiornaAzione(v, input, dt, ev, asse) {
   if (a) {
     a.t += dt;
     const f = a.t / a.durata;
-    if (!a.fatto && f >= a.rilascio) { a.fatto = true; ev(a.nome, { x: v.x + a.dir * 10, y: v.y - 46, dir: a.dir }); }
+    if (!a.fatto && f >= a.rilascio) { a.fatto = true; ev(a.nome, { x: v.x + a.dir * 4, y: v.y - 14, dir: a.dir }); }
     if (f >= 1) v.azione = null;
   }
   if (v.dashT > 0 || v.azione || !input.inBuffer('colpo', tick(0.15))) return;
@@ -202,7 +202,7 @@ export function rimbalza(v, ev) {
 
 /* I piedi del tuffo (per rimbalzare sulle teste): null se Vito non si sta tuffando */
 export function areaTuffo(v) {
-  return v.tuffo && v.vy > 0 ? { x0: v.x - 10, x1: v.x + 10, y0: v.y - 6, y1: v.y + 8 } : null;
+  return v.tuffo && v.vy > 0 ? { x0: v.x - 4, x1: v.x + 4, y0: v.y - 2, y1: v.y + 3 } : null;
 }
 
 /* danno: da = x di chi colpisce (per spingere Vito dalla parte giusta); i pericoli riportano al punto sicuro */
@@ -216,7 +216,7 @@ export function ferisci(v, danno, ev, pericolo = false, da = null) {
     ev('morto', {}); return;
   }
   if (pericolo) { v.x = v.sicuro.x; v.y = v.sicuro.y; v.vx = 0; v.vy = 0; v.graziaT = 0.4; }
-  else { const verso = da === null ? -v.dir : Math.sign(v.x - da) || -v.dir; v.vx = verso * 160; v.vy = -280; v.tagliato = true; }
+  else { const verso = da === null ? -v.dir : Math.sign(v.x - da) || -v.dir; v.vx = verso * 52; v.vy = -90; v.tagliato = true; }
 }
 
 /* ── ANIMAZIONE ──────────────────────────────────────────────────── */
@@ -225,9 +225,9 @@ function scegliAnimazione(v, dt) {
   if (v.dashT > 0) nome = 'dash';
   else if (v.azione) nome = v.azione.nome;
   else if (v.tuffo) nome = 'tuffo';
-  else if (!v.aTerra) nome = v.vy < -110 ? 'salita' : v.vy < 130 ? 'apice' : 'caduta';
-  else if (v.atterraT > 0 && Math.abs(v.vx) < 80) nome = 'atterra';
-  else nome = Math.abs(v.vx) > 30 ? 'corsa' : 'fermo';
+  else if (!v.aTerra) nome = v.vy < -36 ? 'salita' : v.vy < 42 ? 'apice' : 'caduta';
+  else if (v.atterraT > 0 && Math.abs(v.vx) < 26) nome = 'atterra';
+  else nome = Math.abs(v.vx) > 10 ? 'corsa' : 'fermo';
   if (nome !== v.anim) { v.anim = nome; v.animT = 0; }
   const a = ANIMAZIONI[nome];
   if (v.azione) v.frame = Math.min(a.frames - 1, Math.round((v.azione.t / v.azione.durata) * (a.frames - 1)));   // il frame i è cotto a t = i/(n-1)

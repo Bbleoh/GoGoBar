@@ -5,19 +5,19 @@ import { T } from '../motore/mondo.js';
 
 export function creaPioggia() {
   const lontane = [], vicine = [], schizzi = [];
-  const VENTO = -80;
+  const VENTO = -28;
 
   function nuova(cam, vicina, sopra = true) {
     return {
-      x: cam.x - 40 + Math.random() * (L + 120),
-      y: sopra ? cam.y - 20 - Math.random() * 60 : cam.y + Math.random() * A,
-      v: vicina ? 430 + Math.random() * 140 : 300 + Math.random() * 80,
-      l: vicina ? 5 + Math.floor(Math.random() * 3) : 3,
+      x: cam.x - 20 + Math.random() * (L + 60),
+      y: sopra ? cam.y - 10 - Math.random() * 30 : cam.y + Math.random() * A,
+      v: vicina ? 170 + Math.random() * 50 : 120 + Math.random() * 30,
+      l: vicina ? 3 + Math.floor(Math.random() * 2) : 2,
     };
   }
 
   function aggiorna(dt, meteo, cam, mondo) {
-    const nV = Math.round(meteo.pioggia * 170), nL = Math.round(meteo.pioggia * 140);
+    const nV = Math.round(meteo.pioggia * 110), nL = Math.round(meteo.pioggia * 90);
     while (vicine.length < nV) vicine.push(nuova(cam, true, vicine.length > nV * 0.5 ? true : false));
     while (lontane.length < nL) lontane.push(nuova(cam, false, false));
     vicine.length = Math.min(vicine.length, nV); lontane.length = Math.min(lontane.length, nL);

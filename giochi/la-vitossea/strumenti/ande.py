@@ -22,10 +22,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from panorama import Quote, PUNTO, OCCHIO, R_TERRA   # stessa lettura dei tile
 
 GIOCO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-W = 1440                         # colonne (0,25° l'una)
-H = 150                          # righe
-ORIZ = 118                       # riga dell'orizzonte
-PX_GRADO = 8                     # pixel per grado in verticale (le Ande un po' esagerate, come nei quadri)
+W = 960                          # colonne (0,375° l'una): scala dello schermo 320×180
+H = 100                          # righe
+ORIZ = 78                        # riga dell'orizzonte
+PX_GRADO = 5.5                   # pixel per grado in verticale (le Ande un po' esagerate, come nei quadri)
+RETINO = 0                       # stile Celeste: niente retino, bande di colore pulite
 FASCE = [(150, 2500), (2500, 6000), (6000, 12000), (12000, 42000)]
 SOLE = (math.radians(250), math.radians(32))         # azimut, altezza: pomeriggio da ovest-sud-ovest
 CITTA = 1640                                         # sotto questa quota, nella valle, c'è città (sui pendii sale un po', col rumore)
@@ -152,15 +153,15 @@ def main():
                     elif isolato > 0.8:
                         base = mescola(rampa(MATTONE, t), (226, 222, 210), 0.7)          # torri chiare
                     else:
-                        base = rampa(MATTONE, t * 0.85 + (isolato - 0.5) * 0.35)
+                        base = rampa(MATTONE, t * 0.85 + (isolato - 0.5) * 0.2)
                         hsh = (c * 92821 + y * 68917) % 100
-                        if hsh < 4:
+                        if hsh < 2:
                             base = mescola(base, COLORATE[hsh % len(COLORATE)], 0.7)
                 elif h > 2500 or rumore(c * 0.08, y * 0.12, 5) > 0.82:
-                    base = rampa(PRATO, t + (u - 0.5) * 0.2)
+                    base = rampa(PRATO, t + (u - 0.5) * 0.1)
                 else:
                     ciuffo = rumore(c * 0.6, y * 0.9, 1)
-                    base = rampa(BOSCO, t + (ciuffo - 0.5) * 0.45)
+                    base = rampa(BOSCO, t + (ciuffo - 0.5) * 0.22)
                 # foschia con la distanza, nebbia nelle valli lontane
                 base = tuple(v * (0.8, 0.9, 1.0, 1.0)[b] for v in base)        # le colline vicine stanno in penombra
                 velo = 1 - math.exp(-d / 22000)
@@ -171,7 +172,7 @@ def main():
                     base = mescola(base, (255, 222, 172), 0.35)
                 col[y][c] = base
         # sfocatura leggerissima, più forte lontano (profondità di campo)
-        forza = [0.12, 0.2, 0.3, 0.4][b]
+        forza = [0.3, 0.4, 0.5, 0.6][b]                     # più morbido: bande pulite come gli sfondi di Celeste
         sf = [[None] * W for _ in range(H)]
         for y in range(H):
             for c in range(W):
@@ -192,7 +193,7 @@ def main():
                 p = sf[y][c]
                 if p is None:
                     continue
-                soglia = (BAYER[y % 4][c % 4] / 16 - 0.5) * 10
+                soglia = (BAYER[y % 4][c % 4] / 16 - 0.5) * RETINO
                 p2 = tuple(max(0, min(255, v + soglia)) for v in p)
                 img[y][c] = piu_vicino(pal, p2) + (255,)
         nome = os.path.join(GIOCO, 'dati', f'ande-{b}.png')

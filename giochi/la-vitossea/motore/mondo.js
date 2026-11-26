@@ -1,9 +1,9 @@
-/* Il mondo a tile da 16 px, scritto come righe di caratteri.
+/* Il mondo a tile da 8 px (come Celeste), scritto come righe di caratteri.
    Legenda di base (ogni livello può aggiungere i suoi oggetti):
      #  pieno          =  piattaforma (ci si sale da sotto, si scende con giù+salto)
      ^  spine          .  vuoto
    Le entità hanno x al centro, y ai piedi, larghezza w e altezza h. */
-export const T = 16;
+export const T = 8;
 
 export function creaMondo(righe, oggettiLegenda = {}) {
   const a = righe.length, l = Math.max(...righe.map((r) => r.length));

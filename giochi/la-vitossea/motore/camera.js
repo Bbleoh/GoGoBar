@@ -6,14 +6,14 @@ import { L, A } from './schermo.js';
 export function creaCamera() {
   const c = { x: 0, y: 0, avanti: 0, scossa: 0, scossaT: 0 };
   c.segui = (e, m, dt, subito = false) => {
-    const voluto = e.dir * Math.min(70, 30 + Math.abs(e.vx) * 0.22);
+    const voluto = e.dir * Math.min(24, 10 + Math.abs(e.vx) * 0.22);
     c.avanti += (voluto - c.avanti) * Math.min(1, dt * 2.5);
     let tx = e.x + c.avanti - L / 2;
     // verticale: Vito sta nel terzo basso; se è a terra la camera lo raggiunge, in aria tollera un margine
     let ty = c.y;
-    const yVito = e.y - 52, alto = c.y + A * 0.35, basso = c.y + A * 0.62;
+    const yVito = e.y - 16, alto = c.y + A * 0.35, basso = c.y + A * 0.62;
     if (e.aTerra || yVito < alto || yVito > basso) ty = yVito - A * 0.55;
-    if (e.vy > 300) ty = Math.max(ty, yVito - A * 0.45);          // cadendo veloce, guarda più sotto
+    if (e.vy > 100) ty = Math.max(ty, yVito - A * 0.45);          // cadendo veloce, guarda più sotto
     tx = Math.max(0, Math.min(m.larghezza - L, tx));
     ty = Math.max(0, Math.min(m.altezza - A, ty));
     const k = subito ? 1 : Math.min(1, dt * 8);
