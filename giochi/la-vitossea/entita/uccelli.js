@@ -75,10 +75,11 @@ function verso(u, gx, gy, vel, dt) {                                 // volare v
 export function aggiornaUccello(u, dt, m, vito, arepas, ev) {
   u.t += dt; u.st -= dt;
   const xPrima = u.x;
+  if (u.paura > 0) u.paura -= dt;                                    // abbagliato dal flash: per un po' non attacca
   const nellaStanza = !u.limiti || (vito.x >= u.limiti.x0 && vito.x < u.limiti.x1 && (u.limiti.y0 === undefined || (vito.y > u.limiti.y0 && vito.y <= u.limiti.y1)));
   u.dentroT = nellaStanza ? u.dentroT + dt : 0;
   // Vito è qui da un po' (e non è vicino ai musicanti: lì gli uccelli lo lasciano stare)
-  const vicino = nellaStanza && !vito.alRiparo && u.dentroT > GRAZIA && Math.abs(vito.x - u.casa.x) < 220 && Math.abs(vito.y - u.casa.y) < 160;
+  const vicino = nellaStanza && !vito.alRiparo && !(u.paura > 0) && u.dentroT > GRAZIA && Math.abs(vito.x - u.casa.x) < 220 && Math.abs(vito.y - u.casa.y) < 160;
   // stati comuni: spaventato (vola via in alto) e il ritorno al suo giro
   if (u.stato === 'spaventato') {
     u.y -= 100 * dt; u.x += u.dir * 60 * dt;
@@ -122,7 +123,7 @@ export function aggiornaUccello(u, dt, m, vito, arepas, ev) {
       u.ang += u.vel * dt;
       u.x = u.cx + Math.sin(u.ang) * u.ax; u.y = u.cy + Math.sin(u.ang * 2) * u.ay;
       const dx = vito.x - u.x, dy = vito.y - 10 - u.y;
-      if (u.st <= 0 && u.dentroT > GRAZIA && !vito.alRiparo && Math.abs(dx) < 46 && dy > 6 && dy < 80) {    // Vito sotto (e qui da un po'): prende la mira
+      if (u.st <= 0 && u.dentroT > GRAZIA && !vito.alRiparo && !(u.paura > 0) && Math.abs(dx) < 46 && dy > 6 && dy < 80) {    // Vito sotto (e qui da un po'): prende la mira
         u.stato = 'mira'; u.st = 0.35; u.bersaglio = { x: vito.x, y: vito.y - 9, terra: vito.y }; ev('pigeonMira', u);
       } else if (u.st <= -6) {                                      // ogni tanto si posa a beccare per terra
         const g = terraSotto(m, u.x, u.y + 4, 80);

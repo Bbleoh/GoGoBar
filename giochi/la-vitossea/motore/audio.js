@@ -61,5 +61,16 @@ export function creaAudio() {
     const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.9 * vol, t + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t + 0.65);
     src.connect(f).connect(g).connect(master); src.start(t);
   }
-  return { suona, avvia, schizzo, set volume(v) { volume = v; if (master) master.gain.value = v; } };
+  /* un abbaio: due colpi di rumore e voce che scendono (come un cane di strada) */
+  function abbaia(vol = 0.6) {
+    if (!ctx) return;
+    for (const dt of [0, 0.19]) {
+      const t = ctx.currentTime + dt, o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(520, t); o.frequency.exponentialRampToValueAtTime(260, t + 0.11);
+      f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = 1.5;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol * 0.5, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.13);
+      o.connect(f).connect(g).connect(master); o.start(t); o.stop(t + 0.16);
+    }
+  }
+  return { suona, avvia, schizzo, abbaia, set volume(v) { volume = v; if (master) master.gain.value = v; } };
 }

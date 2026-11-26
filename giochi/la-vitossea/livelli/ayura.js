@@ -80,24 +80,47 @@ const STANZE = [
   /* 7 · Bodegas: capannoni. I pericos a scatti sopra la strada: qui il flash (se si è trovato il telefono) li spaventa. */
   stanza('bodegas', 340, 23, 40, 23, (r, p) => {
     r(0, 18, 39, 22, '#');
+    r(2, 18, 7, 22, '.'); r(2, 21, 5, 21, 'r');  // all'inizio, le scale che scendono al parquecito (il primo pianerottolo)
     r(4, 17, 4, 17, '#'); r(22, 16, 23, 17, '#');     // muretti
     r(28, 14, 30, 17, '#');                           // casse
   }),
 
+  /* 7b · Il parquecito, giù dalle scale all'inizio delle bodegas (una strada più in basso, come succede a Medellín):
+     alberi, fiori, una panchina; davanti passano le macchine. Niente uccelli: ci si siede (↑) e si guarda.
+     Sulla panchina dorme un cane. Le scale: pianerottoli di grata con la ringhiera, a zig-zag. */
+  stanza('parque', 340, 46, 40, 23, (r) => {
+    r(0, 0, 1, 13, '&'); r(8, 0, 8, 9, '&');     // la tromba delle scale (muri di contenimento)
+    r(2, 2, 5, 2, 'r'); r(4, 5, 7, 5, 'r'); r(2, 8, 5, 8, 'r'); r(4, 11, 7, 11, 'r');   // i pianerottoli
+    r(0, 14, 39, 22, '&');                       // il prato e, davanti, la strada (dipinta: ci passano le macchine)
+    r(39, 0, 39, 13, '&');
+  }),
+
   /* 8 · Calle 85: le strade di Itagüí, tutto insieme: il gallinazo che gira sopra la strada.
      Sul tetto della prima casa (dal tetto della seconda, un salto a sinistra) suona la parranda.
+     In fondo il palazzo alto col portico: dal tetto della seconda casa si sale balcone dopo balcone (fino all'abuela).
      GoGoldBar 3: in fondo a quel tetto, nel comignolo finto. */
   stanza('calle85', 380, 23, 60, 23, (r, p) => {
     r(0, 18, 59, 22, '#');
     r(8, 14, 10, 14, 't'); r(12, 11, 19, 17, '#');    // telone e il camion parcheggiato
     r(27, 16, 27, 17, '#');                      // un paracarro (fuori dal portico: sotto la casa non ci sarebbe spazio per saltarlo)
+    // in fondo il palazzo alto: sotto il portico si passa; sul fianco i balconi salgono fino in cima (l'abuela)
+    r(54, 0, 59, 9, '#'); r(52, 5, 53, 5, 'r'); r(51, 1, 53, 1, 'r');
     r(31, 5, 41, 14, '#'); r(46, 8, 51, 17, '#');     // due case (la prima sporge sul portico: ci si passa sotto); in mezzo si sale tra i muri
     p(37, 4, 'c');                                    // sul tetto della prima casa: la parranda
     r(31, 1, 32, 1, '#'); r(31, 2, 32, 4, '%'); p(31, 4, 'G');   // il comignolo finto
   }),
 
-  /* 9 · Centro de la Moda: mattoni, pilastri-ciminiera, la torre a traliccio. L'arrivo sotto il portico. */
-  /* 9 · Centro de la Moda: in piazza il mazamorrero (regala una mazamorra: la vita massima passa da 3 a 4), poi il portico */
+  /* 8b · In cima al palazzo alto di Calle 85: si sale balcone dopo balcone; sull'ultimo, il più grande, l'abuela
+     coi suoi gerani. Lassù, sopra la strada, tira vento e girano i gallinazos. */
+  stanza('torre', 420, 0, 40, 23, (r) => {
+    r(14, 6, 19, 22, '#');                       // il palazzo
+    r(11, 20, 13, 20, 'r'); r(12, 16, 13, 16, 'r'); r(11, 12, 13, 12, 'r');   // i balconi
+    r(9, 8, 13, 8, 'r');                         // il balcone dell'abuela
+    r(14, 4, 19, 5, '#'); r(16, 2, 18, 3, '#');  // il tetto, col serbatoio dell'acqua
+  }),
+
+  /* 9 · Centro de la Moda: mattoni, pilastri-ciminiera, la torre a traliccio. L'arrivo sotto il portico.
+     In piazza il mazamorrero (regala una mazamorra: la vita massima passa da 3 a 4), poi il portico */
   stanza('moda', 440, 23, 40, 23, (r, p) => {
     r(0, 18, 39, 22, '#');
     r(26, 16, 39, 17, '#');                      // i gradini del portico
@@ -111,6 +134,56 @@ const px = (tile) => tile * T;
 // (a destra la sponda è la banchina, più bassa: ci si cammina, alla quota della strada dell'intercambio)
 const FIUME = { stanza: 'pasarela', y: px(41) + 4, y1: px(46), impalcato: px(20), argine: [px(37), px(41)], sponde: [px(80 + 5), px(80 + 72)],
                 x0: px(80), x1: px(160), piloni: [px(80 + 26), px(80 + 44), px(80 + 63)], verso: 1 };
+// il parquecito: i muri delle scale, due grandi guayacanes fioriti (gialli), le eliconie, il lampione,
+// la panchina, il prato col cordolo; sotto il cordolo la strada (la dipinge disegnaStrada) e il marciapiede davanti
+function parque(ctx, r, m) {
+  const x0 = r.x0, y0 = r.y0, w = r.x1 - r.x0, prato = y0 + px(14);
+  const c0 = Math.floor(x0 / T), r0 = Math.floor(y0 / T);
+  for (let cy = r0; cy < r0 + 14; cy++) for (let cx = c0; cx < c0 + 40; cx++) {       // i muri: cemento con le righe dei casseri
+    if (!m.eProprio(cx, cy)) continue;
+    const x = cx * T, y = cy * T;
+    ctx.fillStyle = (cx + cy) % 2 ? '#a8a49a' : '#b0aca2'; ctx.fillRect(x, y, T, T); ctx.fillStyle = '#8e8a80'; ctx.fillRect(x, y + 7, T, 1);
+    if ((cx * 5 + cy) % 7 === 0) { ctx.fillStyle = '#5a8a3a'; ctx.fillRect(x + 2, y + 3, 2, 3); }
+  }
+  const albero = (tx, alto, chioma, fiori) => {                          // un guayacán: il tronco storto, la chioma tonda a ciuffi
+    const bx = x0 + px(tx);
+    ctx.fillStyle = '#5a3a24'; for (let k = 0; k < alto; k++) ctx.fillRect(bx + Math.round(Math.sin(k * 0.08) * 3), prato - k, 4, 1);
+    ctx.fillStyle = '#7a5434'; for (let k = 0; k < alto; k++) ctx.fillRect(bx + Math.round(Math.sin(k * 0.08) * 3), prato - k, 1, 1);
+    for (let i = 0; i < 26; i++) {
+      const a = i * 2.4, rr = chioma * (0.4 + ((i * 37) % 10) / 16), cx = bx + 2 + Math.cos(a) * rr * 1.3, cy = prato - alto - chioma * 0.3 + Math.sin(a) * rr * 0.7;
+      const rad = 5 + (i % 4);
+      for (let yy = -rad; yy <= rad; yy++) { const ww = Math.round(Math.sqrt(rad * rad - yy * yy) * 1.2); ctx.fillStyle = yy < -rad / 3 ? fiori[2] : yy < rad / 3 ? fiori[1] : fiori[0]; ctx.fillRect(Math.round(cx) - ww, Math.round(cy) + yy, ww * 2, 1); }
+    }
+  };
+  albero(14, 62, 26, ['#c8902a', '#f0b828', '#ffe070']);
+  albero(31, 52, 22, ['#3a7a2a', '#4e9a34', '#7ac04a']);
+  ctx.fillStyle = '#3a3a44'; ctx.fillRect(x0 + px(36), prato - 44, 2, 44); ctx.fillRect(x0 + px(36) - 6, prato - 44, 8, 2);   // il lampione
+  ctx.fillStyle = '#fff2c0'; ctx.fillRect(x0 + px(36) - 6, prato - 42, 4, 2);
+  for (const fx of [px(9), px(19), px(27)]) for (let k = 0; k < 5; k++) {   // le eliconie: foglie verdi, i becchi rossi e gialli
+    ctx.fillStyle = '#2e7a3a'; ctx.fillRect(x0 + fx + k * 3, prato - 8 - (k % 3) * 2, 2, 8 + (k % 3) * 2);
+    ctx.fillStyle = k % 2 ? '#e83a2a' : '#f0c030'; ctx.fillRect(x0 + fx + k * 3, prato - 10 - (k % 3) * 2, 3, 2);
+  }
+  // la panchina: le doghe di legno sullo zoccolo di cemento
+  const bx = x0 + px(22);
+  ctx.fillStyle = '#8a8a86'; ctx.fillRect(bx + 2, prato - 6, 3, 6); ctx.fillRect(bx + 19, prato - 6, 3, 6);
+  ctx.fillStyle = '#9a6a3a'; ctx.fillRect(bx, prato - 7, 24, 2); ctx.fillRect(bx, prato - 14, 24, 2); ctx.fillRect(bx, prato - 11, 24, 2);
+  ctx.fillStyle = '#c08a50'; ctx.fillRect(bx, prato - 7, 24, 1); ctx.fillRect(bx, prato - 14, 24, 1);
+  ctx.fillStyle = '#6a4a2a'; ctx.fillRect(bx + 1, prato - 14, 2, 8); ctx.fillRect(bx + 21, prato - 14, 2, 8);
+  // il prato col cordolo, e davanti (sotto la strada) il marciapiede
+  ctx.fillStyle = '#4e9a34'; ctx.fillRect(x0, prato, w, 5); ctx.fillStyle = '#7ac04a'; ctx.fillRect(x0, prato, w, 1);
+  for (let x = x0; x < x0 + w; x += 3) { ctx.fillStyle = (x * 7) % 5 ? '#3a7a2a' : '#8ad05a'; ctx.fillRect(x, prato - 1 - ((x * 13) % 3), 1, 2); }
+  ctx.fillStyle = '#c8c4ba'; ctx.fillRect(x0, prato + 5, w, 13); ctx.fillStyle = '#e0dcd2'; ctx.fillRect(x0, prato + 5, w, 1);   // il marciapiede fino alla strada
+  ctx.fillStyle = '#b0aca2'; for (let x = x0; x < x0 + w; x += 16) ctx.fillRect(x, prato + 6, 1, 12);
+  ctx.fillStyle = '#b8b4aa'; ctx.fillRect(x0, y0 + px(21) + 4, w, r.y1 - (y0 + px(21) + 4)); ctx.fillStyle = '#d0ccc2'; ctx.fillRect(x0, y0 + px(21) + 4, w, 1);
+}
+// il portico del palazzo alto di Calle 85: due colonne e la trave (dietro: ci si passa davanti), le vetrine in fondo
+function portico(ctx, r) {
+  const x0 = r.x0 + px(54), x1 = r.x0 + px(60), y0 = r.y0 + px(10), y1 = r.y0 + px(18);
+  ctx.fillStyle = '#5a5048'; ctx.fillRect(x0, y0, x1 - x0, y1 - y0);                        // l'ombra sotto il portico
+  ctx.fillStyle = '#8ab8c8'; ctx.fillRect(x0 + 10, y0 + 18, 22, 30); ctx.fillStyle = '#c8e4ee'; ctx.fillRect(x0 + 10, y0 + 18, 22, 2);   // la vetrina
+  ctx.fillStyle = '#3a3a44'; ctx.fillRect(x0 + 10, y0 + 32, 22, 1);
+  for (const cx of [x0, x1 - 6]) { ctx.fillStyle = '#b0aca2'; ctx.fillRect(cx, y0, 6, y1 - y0); ctx.fillStyle = '#d0ccc2'; ctx.fillRect(cx, y0, 2, y1 - y0); ctx.fillStyle = '#8e8a80'; ctx.fillRect(cx + 5, y0, 1, y1 - y0); }
+}
 // dentro il capannone del Mayorista (dietro a tutto, senza contorno): il muro di fondo, i banchi con la frutta,
 // le lampadine appese, le colonne che reggono il tetto
 function capannone(ctx, r) {
@@ -139,15 +212,34 @@ export const LIVELLO = {
   // le strade col traffico: y = l'asfalto della corsia vicina (px); cadendoci, un veicolo investe Vito
   // in fondo alla rampa (dove prima c'era il vuoto) l'Autopista: tre corsie; si atterra in quella di mezzo
   fiumi: [FIUME],
+  terra: px(50),                                 // il livello della strada per lo sfondo (il parquecito più sotto non conta)
+  // la panchina del parquecito: davanti, ↑ per sedersi e guardare; le stanze tranquille: niente reggaeton
+  panchine: [{ x: px(340 + 23) + 4, y: px(46 + 14), dir: 1, nome: 'PARQUE LOS GUAYACANES' }],
+  quiete: ['parque'],
+  // la gente nascosta: il tintero in cima al cavalcavia, l'abuela in cima al palazzo alto, il cane al parquecito
+  personaggi: [
+    { tipo: 'tintero', x: px(200 + 12) + 4, y: px(6) },
+    { tipo: 'abuela', x: px(420 + 11) + 4, y: px(8) },               // sull'ultimo balcone del palazzo alto
+    { tipo: 'perro', x: px(340 + 26) + 4, y: px(46 + 14) },           // dorme accanto alla panchina del parquecito
+  ],
   mazamorrero: { x: px(440 + 15), y: px(23 + 18) },     // in piazza, prima del portico
   musica: 'reggaeton',                          // per strada, lontano dai musicanti, si sente il reggaeton
   musicanti: ['decembrina', 'pasillo', 'parranda'],   // i punti di ripresa (c), in ordine: la papayera di dicembre, il trio di cuerdas, la parranda
-  battuta: { testo: 'JUEPUTA UN GALLINAZO', dopo: 0.8, dura: 3.2 },   // appena fuori dalla stazione, i gallinazos sopra la passerella
+  battuta: { testo: 'JUEPUTA UN GALLINAZO', dopo: 0.8, dura: 3.2 },
+  // i pensieri di Vito in due posti tranquilli (senza uccelli): sulla panchina del parquecito (col cane) e vicino all'abuela.
+  // Si dicono in ordine: il primo posto dove arriva dice la prima, il secondo la seconda
+  pensieri: {
+    testi: ['OH! CELE HA DETTO CHE\nSTA USCENDO CON UNA CHINA', '...CHE CALLARO'],
+    posti: [{ x: px(340 + 23) + 4, y: px(46 + 14), r: 50 }, { x: px(420 + 11) + 4, y: px(8), r: 40 }],
+  },   // appena fuori dalla stazione, i gallinazos sopra la passerella
   fondali: [{ stanza: 'pasarela', disegna: (ctx) => fondaleFiume(ctx, FIUME), sopra: (ctx) => filiFiume(ctx, FIUME) },
-            { stanza: 'mayorista', disegna: () => {}, sopra: capannone }],
+            { stanza: 'mayorista', disegna: () => {}, sopra: capannone },
+            { stanza: 'parque', disegna: parque },
+            { stanza: 'calle85', disegna: () => {}, sopra: portico }],
   // la porta della stazione, nella facciata all'inizio della passerella: con ↑ si torna nel Metro (al prologo)
   uscite: [{ x: px(80) + 16, y: px(18), livello: 'metro', porta: 'stazione' }],
-  strade: [{ stanza: 'rampa', y: px(46), corsie: [{ y: px(46) - 14, verso: 1 }, { y: px(46), verso: -1 }, { y: px(46) + 15, verso: 1 }] }],
+  strade: [{ stanza: 'parque', y: px(46 + 20) + 2, corsie: [{ y: px(46 + 18) + 2, verso: 1 }, { y: px(46 + 20) + 2, verso: -1 }], innocua: true },   // davanti al parquecito
+           { stanza: 'rampa', y: px(46), corsie: [{ y: px(46) - 14, verso: 1 }, { y: px(46), verso: -1 }, { y: px(46) + 15, verso: 1 }] }],
   // dentro la stazione: i cartelli blu del Metro (niente graffiti: Cultura Metro)
   cartelli: [
     { x: px(80 + 3), y: px(37) - 38, righe: ['RIO', 'MEDELLIN'], tinta: 'via', terra: px(37) },   // il cartello verde sulla sponda, giù al fiume

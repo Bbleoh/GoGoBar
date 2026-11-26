@@ -7,7 +7,8 @@
 export function creaAmbiente() {
   let ctx = null, master = null, bianco = null, marrone = null;
   const anelli = {};
-  const voluto = { fiume: 0, traffico: 0 };
+  const voluto = { fiume: 0, traffico: 0, uccellini: 0 };
+  let prossimoCanto = 0;
   function rumore(sec, colore) {
     const b = ctx.createBuffer(1, ctx.sampleRate * sec, ctx.sampleRate), d = b.getChannelData(0);
     let u = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; if (colore) { u = (u + 0.02 * w) / 1.02; d[i] = u * 3.5; } else d[i] = w; }
@@ -36,6 +37,7 @@ export function creaAmbiente() {
     avvia,
     fiume(v) { voluto.fiume = v; },
     traffico(v) { voluto.traffico = v; },
+    uccellini(v) { voluto.uccellini = v; },
     /* un veicolo che passa davanti a Vito: un fruscio che sale e scende, da una parte all'altra */
     passa(vol, pan, verso, grosso = false) {
       if (!ctx || ctx.state !== 'running' || vol < 0.01) return;
@@ -66,6 +68,18 @@ export function creaAmbiente() {
       anelli.fiumeScroscio.g.gain.setTargetAtTime(voluto.fiume * (0.1 + 0.04 * Math.sin(t * 0.7)), t, 0.25);
       anelli.fiumeScroscio.f.frequency.setTargetAtTime(1200 + 300 * Math.sin(t * 0.37), t, 0.5);
       anelli.motori.g.gain.setTargetAtTime(voluto.traffico * 0.45, t, 0.25);
+      // gli uccellini del parco: due o tre fischi che salgono, ogni tanto, da una parte o dall'altra
+      if (voluto.uccellini > 0 && t > prossimoCanto) {
+        const f = 2600 + Math.random() * 2200, n = 2 + Math.floor(Math.random() * 3), pan = Math.random() * 1.6 - 0.8;
+        for (let i = 0; i < n; i++) {
+          const ti = t + i * (0.09 + Math.random() * 0.05), o = ctx.createOscillator(), g = ctx.createGain(), p = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+          o.frequency.setValueAtTime(f * (1 + i * 0.06), ti); o.frequency.exponentialRampToValueAtTime(f * (1.25 + i * 0.08), ti + 0.07);
+          g.gain.setValueAtTime(0.0001, ti); g.gain.exponentialRampToValueAtTime(0.05 * voluto.uccellini, ti + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, ti + 0.08);
+          if (p) { p.pan.value = pan; o.connect(g).connect(p).connect(master); } else o.connect(g).connect(master);
+          o.start(ti); o.stop(ti + 0.1);
+        }
+        prossimoCanto = t + 0.5 + Math.random() * 1.6;
+      }
     },
   };
 }

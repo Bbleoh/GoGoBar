@@ -30,6 +30,9 @@ import { porta as disegnaPorta, PORTA } from './arte/metro.js';
 import { disegnaAcqua } from './arte/fiume.js';
 import { SPRITE_MAZAMORRERO, CARRETTO, MANO_OFFRE } from './sprite/mazamorrero.js';
 import { BANDE } from './sprite/musicanti.js';
+import { SPRITE_PERSONAGGI, SPRITE_PERRO } from './sprite/personaggi.js';
+import { passeggero, SEDUTO } from './sprite/passeggeri.js';
+import { creaPersonaggio, aggiornaPersonaggio } from './entita/personaggi.js';
 import { creaMusica } from './motore/musica.js';
 import { creaAmbiente } from './motore/ambiente.js';
 import { creaMeteo } from './motore/meteo.js';
@@ -97,6 +100,12 @@ let nelFiume = null;
 const venditore = LIVELLO.mazamorrero ? new Entita({ tipo: 'mazamorrero', x: LIVELLO.mazamorrero.x, y: LIVELLO.mazamorrero.y, w: 8, h: 20, alto: 30, dato: false }) : null;
 // la battuta di Vito entrando in un livello (nel livello 1: il primo gallinazo), nella nuvoletta come il mazamorrero
 let battuta = LIVELLO.battuta ? { ...LIVELLO.battuta, t: 0 } : null;
+const pensieri = LIVELLO.pensieri ? { ...LIVELLO.pensieri, detti: 0, usati: new Set() } : null;
+// le panchine (il parquecito): davanti, ↑ per sedersi; seduti si guarda (niente HUD, le bande del cinema, i fiori
+// che cadono, le macchine che passano); ↑ di nuovo, o muoversi, per alzarsi
+const panchine = (LIVELLO.panchine || []).map((b) => ({ ...b, davanti: false }));
+let seduto = null;
+const VITO_SEDUTO = (() => { const c = passeggero({}, SEDUTO); const s = document.createElement('canvas'); s.width = c.width; s.height = c.height; const x = s.getContext('2d'); x.translate(c.width, 0); x.scale(-1, 1); x.drawImage(c, 0, 0); return { 1: c, '-1': s }; })();
 let regalo = null;             // { t } mentre il venditore porge la mazamorra (Vito si ferma)
 let vitaNuova = 0;             // il rombo nuovo che si accende nell'HUD
 const FERMO = { asse: () => 0, tenuto: () => false, inBuffer: () => false, consuma: () => {}, eta: () => Infinity };   // Vito senza comandi
@@ -124,7 +133,9 @@ const PARTITA = 'vitossea.partita.v1';
 if (DA) {
   try {
     const p = JSON.parse(sessionStorage.getItem(PARTITA) || 'null');
-    if (p) { vito.vitaMax = Math.max(vito.vitaMax, p.vitaMax || 0); vito.vita = Math.max(1, Math.min(vito.vitaMax, p.vita || vito.vitaMax)); Object.assign(vito.trovati, p.trovati || {}); }
+    if (p) {
+      vito.vitaMax = Math.max(vito.vitaMax, p.vitaMax || 0); vito.vita = Math.max(1, Math.min(vito.vitaMax, p.vita || vito.vitaMax)); Object.assign(vito.trovati, p.trovati || {});
+    }
   } catch (e) {}
   const a = LIVELLO.arrivi && LIVELLO.arrivi[DA];
   if (a) { vito.x = a.x; vito.y = a.y; vito.dir = a.dir || 1; vito.partenza = { x: a.x, y: a.y }; vito.sicuro = { x: a.x, y: a.y }; }
@@ -149,9 +160,11 @@ const rimettiCamera = () => { stanza = Math.max(0, stanzaDi(STANZE, vito.x, vito
 const musica = creaMusica();
 const musicanti = mondo.oggetti.filter((o) => o.tipo === 'musicanti').sort((a, b) => a.x - b.x).map((o, k) => {   // in ordine da sinistra
   const stile = (LIVELLO.musicanti || [])[k] || 'decembrina';
-  return new Entita({ ...o, stile, accesa: false, w: 46, h: 22, alto: 34, voce: musica.banda(stile), dice: null });
+  return new Entita({ ...o, stile, accesa: false, w: 46, h: 22, alto: 34, voce: musica.banda(stile), dice: null, stanza: stanzaDi(STANZE, o.x, o.y - 4) });
 });
-const RIPARO = { x: 150, y: 110 };                   // quanto vicino ai musicanti gli uccelli lasciano stare Vito
+// i personaggi nascosti (il tintero, l'abuela in cima al palazzo, il cane al parquecito): LIVELLO.personaggi
+const personaggi = (LIVELLO.personaggi || []).map(creaPersonaggio);
+const RIPARO = { x: 120, y: 64 };                    // quanto vicino ai musicanti (e alla loro altezza) gli uccelli lasciano stare Vito
 const ORECCHIO = 700;                                // fin dove si sente la loro musica (px)
 // i rumori del posto: il fiume e l'Autopista, più forti avvicinandosi
 const ambiente = creaAmbiente();
@@ -169,9 +182,10 @@ function aggiornaAmbiente() {
     const k = Math.max(0, 1 - Math.hypot(dx, dy) / 320); strada = Math.max(strada, k * k);
   }
   ambiente.traffico(strada);
-  for (const q of traffico.veicoli) {                        // un veicolo che passa davanti a Vito: il suo fruscio
+  const sullaStrada = STRADE.some((s) => s.k === stanza);
+  for (const q of traffico.veicoli) {                        // un veicolo che passa davanti a Vito (nella stanza della strada): il suo fruscio
     const lato = Math.sign(q.x - vito.x);
-    if (q.lato !== undefined && lato && lato !== q.lato) {
+    if (sullaStrada && q.lato !== undefined && lato && lato !== q.lato) {
       const k = Math.max(0, 1 - Math.abs(q.y - vito.y) / 260);
       ambiente.passa(k * k, 0, q.verso, ['buseta', 'camion', 'metroplus'].includes(q.specie));
     }
@@ -236,7 +250,7 @@ const avvisa = (testo, durata = 3) => { avvisi.push({ testo, t: durata }); if (a
 // oggetti per terra da raccogliere (tornano dopo un po': è una palestra)
 const raccogli = mondo.oggetti.filter((o) => OGGETTO[o.tipo]).map((o) => ({ ...o, presoT: 0 }));
 const arepas = [];          // arepas lanciate
-let lampoFlash = 0;
+let lampoFlash = 0, flashSchermo = 0;
 const manichini = mondo.oggetti.filter((o) => o.tipo === 'manichino').map((o) => creaManichino(o.x, o.y));
 cam.segui(vito, mondo, 1, true, STANZE[stanza]);
 
@@ -267,12 +281,16 @@ function ev(nome, d) {
     case 'rotola': audio.suona('dash', 0.3, 1.3); polvere(d.x - d.dir * 3, d.y, 6, 0.8); scala.x = 1.2; scala.y = 0.85; break;
     case 'pigeonMira': audio.suona('vuoto', 0.18, 2.2); break;
     case 'lancia': audio.suona('lancio', 0.5); arepas.push({ x: d.x, y: d.y, vx: d.dir * 97 + vito.vx * 0.3, vy: -74, ferma: false, vita: 6, giro: 0 }); break;
-    case 'flash':
-      audio.suona('flash', 0.7); lampoFlash = 0.18;
-      for (const m of manichini) { const dx = (m.x - d.x) * d.dir; if (dx > -4 && dx < 50 && Math.abs(m.y - vito.y) < 24) { m.storditoT = 2; spingiManichino(m, 0.4, d.dir); } }
-      for (const q of loquitos) { const dx = (q.x - d.x) * d.dir; if (dx > -4 && dx < 50 && Math.abs(q.y - vito.y) < 24) stordisci(q); }
-      for (const u of uccelli) { const dx = (u.x - d.x) * d.dir; if (dx > -6 && dx < 64 && Math.abs(u.y - (vito.y - 12)) < 34) spaventa(u, d.x); }
+    case 'flash': {
+      // il flash del telefono: abbaglia davanti fino a 120 px, un po' dietro, e in alto fin dove girano i gallinazos
+      // vicini: gli uccelli scappano e per 4 s non attaccano; manichini e loquitos storditi
+      audio.suona('flash', 0.8); lampoFlash = 0.25; flashSchermo = 0.16; cam.trema(1, 0.1);
+      const colpito = (x, y) => { const dx = (x - d.x) * d.dir, dy = y - (vito.y - 12); return dx > -45 && dx < 120 && dy > -100 && dy < 50 && (dx > 0 || Math.hypot(dx, dy) < 50); };
+      for (const m of manichini) if (colpito(m.x, m.y - 10)) { m.storditoT = 3; spingiManichino(m, 0.4, d.dir); }
+      for (const q of loquitos) if (colpito(q.x, q.y - 10)) stordisci(q);
+      for (const u of uccelli) if (colpito(u.x, u.y)) { spaventa(u, d.x); u.paura = 4; }
       break;
+    }
     case 'morto': cadute++; break;
     case 'banda': audio.suona('raccogli', 0.5, 0.8); scintille(d.x, d.y - 30, 16, 0, ['#ff4a4a', '#5ad25a', '#ffd84a', '#5aa8ff', '#ffffff']); avvisa('PUNTO DI RIPRESA', 2.5); break;
     case 'lingotto': audio.suona('raccogli', 0.7, 1.5); scintille(d.x, d.y - 4, 18, 0, ['#fff1a0', '#e8b830', '#ffffff']); cam.trema(1, 0.15); break;
@@ -317,7 +335,7 @@ function aggiorna(dt) {
   // le dissolvenze: si scurisce, si fa il cambio (porta, livello dopo), si torna a vedere
   if (cambio) {
     cambio.t += dt;
-    if (cambio.fase === 'giu') { velo = Math.min(1, cambio.t / 0.35); if (velo >= 1) { cambio.poi(); cambio = cambio.resta ? cambio : { t: 0, fase: 'su' }; } }
+    if (cambio.fase === 'giu') { velo = Math.min(1, cambio.t / 0.35); if (velo >= 1 && !cambio.fatto) { cambio.fatto = !!cambio.resta; cambio.poi(); cambio = cambio.resta ? cambio : { t: 0, fase: 'su' }; } }
     else { velo = Math.max(0, 1 - cambio.t / 0.35); if (velo <= 0) cambio = null; }
     aggiornaParticelle(dt);
     if (velo > 0.5) return;
@@ -361,7 +379,10 @@ function aggiorna(dt) {
   if (finito) {                                               // arrivati: si aspetta il salto per ricominciare
     if (passaggio) { cam.x = passaggio.a.x; cam.y = passaggio.a.y; passaggio = null; }   // la camera finisce il suo passaggio
     finito.t += dt; aggiornaParticelle(dt); pioggia.aggiorna(dt, meteo, cam, mondo);
-    if (finito.t > 1.2 && input.appena('salto')) location.reload();
+    if (finito.t > 1.2 && input.appena('salto')) {                 // si ricomincia il livello da capo: niente di quel che ci si era portati dietro
+      try { sessionStorage.removeItem(PARTITA); } catch (e) {}
+      location.search = `?livello=${LIVELLO.id}`;
+    }
     return;
   }
   if (passaggio) {                                            // la camera scivola nella stanza nuova, il gioco aspetta
@@ -375,7 +396,15 @@ function aggiorna(dt) {
   tempoGioco += dt;
   aggiornaAlba(dt);
   const xPrima = vito.x, yPrima = vito.y;
-  aggiornaVito(vito, regalo ? FERMO : input, mondo, dt, ev);
+  aggiornaVito(vito, regalo || seduto ? FERMO : input, mondo, dt, ev);
+  if (seduto) {                                              // seduto in panchina: si guarda finché non ci si alza
+    seduto.t += dt; Object.assign(vito, { x: seduto.b.x, vx: 0, dir: seduto.b.dir || 1, invuln: Math.max(vito.invuln, 0.2) });
+    if (seduto.t > 0.4 && (input.appena('su') || input.appena('salto') || input.asse() !== 0)) seduto = null;
+    if (seduto && seduto.t > 1 && rnd() < dt * 2.5) particelle.push({ x: cam.x + rnd() * L, y: cam.y - 4, vx: -8 - rnd() * 10, vy: 12 + rnd() * 10, g: 0, vita: 8, col: rnd() < 0.7 ? '#ffd84a' : '#f0a020', d: 1 });   // i fiori del guayacán che cadono
+  } else for (const b of panchine) {
+    b.davanti = vito.aTerra && Math.abs(vito.x - b.x) < 10 && Math.abs(vito.y - b.y) < 4;
+    if (b.davanti && input.appena('su')) { seduto = { b, t: 0 }; b.davanti = false; }
+  }
   // il mazamorrero: Vito gli passa davanti (a terra) e lui gli porge un bicchiere: +1 alla vita massima, piena
   if (venditore && !venditore.dato && !regalo && vito.aTerra && Math.abs(vito.x - venditore.x) < 14 && Math.abs(vito.y - venditore.y) < 6) {
     regalo = { t: 0, bevuto: false }; venditore.dato = true; Object.assign(vito, { vx: 0, rotolaT: 0, h: 17, dashT: 0, tuffo: false });   // un lancio a metà si finisce vito.dir = Math.sign(venditore.x - vito.x) || 1; vito.invuln = 2.2;
@@ -391,10 +420,16 @@ function aggiorna(dt) {
     if (regalo.t > 1.5) regalo = null;
   }
   if (vitaNuova > 0) vitaNuova -= dt;
+  if (pensieri && !battuta && vito.aTerra && pensieri.detti < pensieri.testi.length && !personaggi.some((p) => p.voce)) {   // aspetta che gli altri abbiano finito di parlare
+    pensieri.posti.forEach((q, k) => {
+      if (battuta || pensieri.usati.has(k) || Math.abs(vito.x - q.x) > q.r || Math.abs(vito.y - q.y) > 24) return;
+      pensieri.usati.add(k); battuta = { testo: pensieri.testi[pensieri.detti++], t: 0, dopo: 0.6, dura: 4.5, pensiero: true };
+    });
+  }
   if (battuta) {                                              // finisce col tempo, se Vito si allontana, o se parla qualcun altro
     battuta.t += dt; if (battuta.x0 === undefined && battuta.t > battuta.dopo) battuta.x0 = vito.x;
-    const altri = musicanti.some((c) => c.dice) || (venditore && Math.abs(vito.x - venditore.x) < 90 && Math.abs(vito.y - venditore.y) < 40);
-    if (battuta.t > battuta.dopo + battuta.dura || altri || (battuta.x0 !== undefined && Math.abs(vito.x - battuta.x0) > 80)) battuta = null;
+    const altri = musicanti.some((c) => c.dice) || personaggi.some((p) => p.voce) || (venditore && Math.abs(vito.x - venditore.x) < 90 && Math.abs(vito.y - venditore.y) < 40);
+    if (battuta.t > battuta.dopo + battuta.dura || (altri && !battuta.pensiero) || (battuta.x0 !== undefined && Math.abs(vito.x - battuta.x0) > (battuta.pensiero ? 140 : 80))) battuta = null;
   }
   for (const k in pronto) if (pronto[k] > 0) pronto[k] -= dt;      // il lampo della casella dell'oggetto appena ricaricato
   // le stanze: passare in un'altra, cadere sotto (si torna all'ultimo punto sicuro), essere rimessi altrove
@@ -404,7 +439,7 @@ function aggiorna(dt) {
   else if (s < 0 && vito.y - 8 >= STANZE[stanza].y1) { ferisci(vito, 1, ev, true); rimettiCamera(); }
   // caduto sull'asfalto di una strada: arriva un veicolo (da una parte a caso, fuori dallo schermo)
   const strada = STRADE.find((q) => q.k === stanza);
-  if (strada && vito.y >= strada.y && !investito) {
+  if (strada && !strada.innocua && vito.y >= strada.y && !investito) {
     const verso = Math.random() < 0.5 ? 1 : -1;
     vito.y = strada.y; vito.vx = 0; vito.vy = 0; vito.tuffo = false; vito.azione = null;
     investito = { t: 0, y: strada.y, verso, giro: 0, colpito: false, veicolo: traffico.investi(strada, vito.x, verso, cam.x, L) };
@@ -428,8 +463,16 @@ function aggiorna(dt) {
       vito.partenza = { x: c.x, y: c.y }; vito.sicuro = { x: c.x, y: c.y };
       if (vito.vita < vito.vitaMax) { vito.vita = vito.vitaMax; audio.suona('mangia', 0.3, 1.2); }
     }
-    if (Math.abs(vito.x - c.x) < RIPARO.x && Math.abs(vito.y - c.y) < RIPARO.y) vito.alRiparo = true;
+    // al riparo: nella stessa stanza e alla loro altezza (non nella strada sotto un tetto coi musicanti)
+    if (stanza === c.stanza && Math.abs(vito.x - c.x) < RIPARO.x && vito.y > c.y - RIPARO.y && vito.y <= c.y + 8) vito.alRiparo = true;
     if (c.dice && (c.dice.t -= dt) <= 0) c.dice = null;
+  }
+  // i personaggi nascosti; vicino alla gente gli uccelli lasciano stare Vito
+  const gp = { vito, mondo, uccelli, avvisa, stanzaDi, STANZE, tastoArepa: input.padUsato ? 'X' : 'Q', zitti: !!(battuta && battuta.pensiero),
+               suona: (n) => (n === 'abbaia' ? audio.abbaia(0.6) : audio.suona(n, 0.5)) };
+  for (const p of personaggi) {
+    aggiornaPersonaggio(p, gp, dt);
+    if (p.tipo !== 'perro' && Math.abs(vito.x - p.x) < 70 && Math.abs(vito.y - p.y) < 30) vito.alRiparo = true;
   }
   // GoGoldBar nascoste: 1000 l'una, una volta sola per account; poi resta il fantasma
   for (const g of lingotti) {
@@ -506,7 +549,7 @@ function aggiorna(dt) {
     }
   }
   for (let i = arepas.length - 1; i >= 0; i--) if (arepas[i].vita <= 0) arepas.splice(i, 1);
-  lampoFlash -= dt;
+  lampoFlash -= dt; flashSchermo -= dt;
   // raccogliere: arepas e telefono in tasca, buñuelos e mazamorra ridanno vita
   const corpoVito = { x0: vito.x - 4, x1: vito.x + 4, y0: vito.y - vito.h, y1: vito.y };
   for (const o of raccogli) {
@@ -557,21 +600,44 @@ function disegnaMusicanti(c, v) {
     }
   }
   for (const m of BANDE[c.stile]) {
-    const img = m.frame[(passo + (m.dx > 0 ? 1 : 0)) % 2];
+    const img = m.frame[(((passo + (m.dx > 0 ? 1 : 0)) % 2) + 2) % 2];
     ctx.drawImage(img, x + m.dx - 16, y - 30);
   }
   if (c.dice) nuvoletta(c.dice.testo, x - 15, y - 40);
 }
+/* i personaggi nascosti: il tintero e l'abuela (coi gerani sul balconcino), il cane (dorme, segue, abbaia) */
+function disegnaPersonaggio(p, v) {
+  const x = Math.round(p.x - v.x), y = Math.round(p.y - v.y);
+  if (x < -40 || x > L + 40 || y < -40 || y > A + 40) return;
+  if (p.tipo === 'perro') {
+    const S = SPRITE_PERRO, d = p.dir >= 0 ? 1 : -1;
+    const img = p.stato === 'dorme' ? S.dorme[d] : p.abbaiaT > 0 ? S.abbaia[d] : S.seduto[Math.floor(p.anim) % 2][d];
+    ctx.drawImage(img, x - Math.round(img.width / 2), y - img.height + 1);
+    if (p.stato === 'dorme') { const k = (tempo * 0.7) % 1; scrivi(ctx, 'Z', x + 4 + Math.round(k * 4), y - 10 - Math.round(k * 8), `rgba(220,220,240,${1 - k})`); }
+    if (p.voce) nuvoletta(p.voce.testo, x, y - 12);
+    return;
+  }
+  const S = SPRITE_PERSONAGGI[p.tipo], img = p.fa > 0 ? S.fa : S.fermo[Math.floor(tempo * 1.5) % 2];
+  if (p.tipo === 'abuela') for (const k of [-14, 8, 12]) {                  // i vasi di gerani sulla ringhiera
+    ctx.fillStyle = '#b0522e'; ctx.fillRect(x + k, y - 4, 4, 3); ctx.fillStyle = '#3a8a3a'; ctx.fillRect(x + k, y - 7, 4, 3);
+    ctx.fillStyle = '#e83a4a'; ctx.fillRect(x + k + 1, y - 8, 2, 2);
+  }
+  ctx.drawImage(img, x - 16, y - 30);
+  if (p.voce) nuvoletta(p.voce.testo, x, y - 32);
+}
 /* una nuvoletta di fumetto con la punta in basso verso chi parla (cx, piede = la punta, in coordinate di schermo);
    lato = dove sta la nuvoletta rispetto alla punta: 0 centrata, -1 tutta a sinistra (per non coprire quel che c'è a destra) */
 function nuvoletta(testo, cx, piede, lato = 0) {
-  const w = testo.length * 4 + 5, y = Math.round(piede - 10);
+  const righe = testo.split('\n'), n = righe.length - 1;
+  testo = righe.reduce((a, b) => (b.length > a.length ? b : a), '');
+  const w = testo.length * 4 + 5, y = Math.round(piede - 10 - n * 7);
   const x = Math.max(2, Math.min(L - w - 2, Math.round(lato < 0 ? cx - w + 6 : cx - w / 2)));      // dentro lo schermo (la punta resta su chi parla)
-  ctx.fillStyle = '#1b1426'; ctx.fillRect(x - 1, y, w + 2, 9); ctx.fillRect(x, y - 1, w, 11);
-  ctx.fillStyle = '#fbf6e8'; ctx.fillRect(x, y, w, 9);
-  ctx.fillStyle = '#1b1426'; ctx.fillRect(Math.round(cx) - 1, y + 10, 3, 1); ctx.fillRect(Math.round(cx), y + 11, 1, 1);
-  ctx.fillStyle = '#fbf6e8'; ctx.fillRect(Math.round(cx) - 1, y + 9, 3, 1); ctx.fillRect(Math.round(cx), y + 10, 1, 1);
-  scrivi(ctx, testo, x + 3, y + 2, '#1b1426');
+  const h = 9 + n * 7;
+  ctx.fillStyle = '#1b1426'; ctx.fillRect(x - 1, y, w + 2, h); ctx.fillRect(x, y - 1, w, h + 2);
+  ctx.fillStyle = '#fbf6e8'; ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = '#1b1426'; ctx.fillRect(Math.round(cx) - 1, y + h + 1, 3, 1); ctx.fillRect(Math.round(cx), y + h + 2, 1, 1);
+  ctx.fillStyle = '#fbf6e8'; ctx.fillRect(Math.round(cx) - 1, y + h, 3, 1); ctx.fillRect(Math.round(cx), y + h + 1, 1, 1);
+  righe.forEach((r, k) => scrivi(ctx, r, x + 3, y + 2 + k * 7, '#1b1426'));
 }
 /* come disegnaSprite, ma allungato/schiacciato attorno ai piedi (squash & stretch) */
 function disegnaSpriteScalato(img, ox, piedi, x, y, dir, v, sc) {
@@ -589,13 +655,15 @@ function disegna() {
     c.voce.vol = k * k * (c.accesa ? 1 : 0.9) * (finito ? 0.4 : 1); c.voce.pan = Math.max(-1, Math.min(1, dx / 220)) * 0.85;
     vicinoBanda = Math.max(vicinoBanda, k * k);
   }
-  if (radio) radio.vol = 0.42 * Math.max(0, 1 - vicinoBanda * 2.2) * (finito ? 0.5 : 1);
+  const quieto = (LIVELLO.quiete || []).includes(STANZE[stanza].nome);         // nel parquecito niente reggaeton: gli uccellini
+  if (radio) radio.vol = 0.42 * Math.max(0, 1 - vicinoBanda * 2.2) * (finito ? 0.5 : 1) * (quieto ? 0 : 1);
+  ambiente.uccellini(quieto ? (seduto ? 1 : 0.7) : 0);
   musica.aggiorna();
   aggiornaAmbiente();
   const capelli = !vito.poteri.dash || vito.aTerra || vito.dashAria ? 'pronto' : 'senza';
   scala.x += (1 - scala.x) * 0.2; scala.y += (1 - scala.y) * 0.2;
   const v = cam.vista();
-  v.rif = mondo.altezza - A - 3 * T;                       // la camera "a terra": riferimento verticale dello sfondo
+  v.rif = (LIVELLO.terra ?? mondo.altezza) - A - 3 * T;     // (la fogna sotto il livello non sposta lo sfondo)                       // la camera "a terra": riferimento verticale dello sfondo
   disegnaSfondo(ctx, sfondo, v, meteo, tempo, albaVista);
   pioggia.disegnaDietro(ctx, v);
   ctx.drawImage(fondoLivello, -v.x, -v.y);
@@ -606,6 +674,7 @@ function disegna() {
   traffico.disegna(ctx, v, tempo);
   // i musicanti e le GoGoldBar (quelle già prese: il fantasma)
   for (const c of musicanti) disegnaMusicanti(c, v);
+  for (const p of personaggi) disegnaPersonaggio(p, v);
   // la porta a vetri della stazione del Metro, nella facciata (da qui si torna dentro)
   for (const u of usciteLivello) if (u.porta === 'stazione') {
     const x = Math.round(u.x - 15 - v.x), y = Math.round(u.y - v.y);
@@ -715,6 +784,8 @@ function disegna() {
     const ang = (1 - vito.rotolaT / PARAMETRI.rotola) * Math.PI * 2 * (vito.dir >= 0 ? 1 : -1);
     ctx.save(); ctx.translate(Math.round(vito.x - v.x), Math.round(vito.y - v.y - 7)); ctx.rotate(ang);
     ctx.drawImage(img, -FRAME.ox, -FRAME.piedi + 9); ctx.restore();
+  } else if (seduto) {                                        // seduto sulla panchina
+    ctx.drawImage(VITO_SEDUTO[seduto.b.dir >= 0 ? 1 : -1], Math.round(vito.x - 16 - v.x), Math.round(vito.y - 30 - v.y));
   } else if (investito && investito.colpito) {                 // investito: vola via girando su sé stesso
     const img = SPRITE_VITO[`${capelli}-sole-1`].caduta[0];
     ctx.save(); ctx.translate(Math.round(vito.x - v.x), Math.round(vito.y - v.y - 10)); ctx.rotate(investito.giro);
@@ -731,11 +802,14 @@ function disegna() {
   // l'acqua dei fiumi, davanti a Vito (se ci è caduto, se ne vedono solo la testa e le spalle)
   for (const f of FIUMI) disegnaAcqua(ctx, f, v, tempo, nelFiume && nelFiume.f === f ? nelFiume : null);
   if (battuta && battuta.t > battuta.dopo) nuvoletta(battuta.testo, vito.x - v.x, vito.y - 27 - v.y);
-  if (lampoFlash > 0) {                                        // il flash: un cono di luce bianca davanti a Vito
-    const fx = Math.round(vito.x - v.x + vito.dir * 5), fy = Math.round(vito.y - v.y - 15);
-    ctx.globalAlpha = Math.min(1, lampoFlash / 0.18) * 0.85; ctx.fillStyle = '#ffffff';
-    for (let k = 0; k < 24; k++) { const h = 1 + Math.round(k * 0.45); ctx.fillRect(fx + vito.dir * k, fy - Math.floor(h / 2), 1, h); }
-    ctx.globalAlpha = 1;
+  if (lampoFlash > 0) {                                        // il flash: la luce intorno a Vito e il cono largo davanti
+    const k = Math.min(1, lampoFlash / 0.25), fx = Math.round(vito.x - v.x + vito.dir * 5), fy = Math.round(vito.y - v.y - 15);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    const g = ctx.createRadialGradient(fx, fy, 2, fx, fy, 80);
+    g.addColorStop(0, `rgba(255,255,250,${0.85 * k})`); g.addColorStop(0.35, `rgba(240,245,255,${0.3 * k})`); g.addColorStop(1, 'rgba(240,245,255,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, L, A);
+    ctx.fillStyle = `rgba(255,255,240,${0.3 * k})`; ctx.beginPath(); ctx.moveTo(fx, fy - 2); ctx.lineTo(fx + vito.dir * 125, fy - 60); ctx.lineTo(fx + vito.dir * 125, fy + 35); ctx.lineTo(fx, fy + 2); ctx.fill();
+    ctx.restore();
   }
 
   // i muri finti, davanti a Vito: quando ci entra diventano trasparenti
@@ -752,6 +826,7 @@ function disegna() {
   if (meteo.buio > 0) { ctx.fillStyle = `rgba(14,20,38,${meteo.buio * 0.45 * (1 - meteo.lampo * 0.6)})`; ctx.fillRect(0, 0, L, A); }   // il temporale scurisce anche il primo piano (il lampo lo schiarisce)
   pioggia.disegnaDavanti(ctx, v);
   if (meteo.lampo > 0) { ctx.fillStyle = `rgba(225,232,255,${meteo.lampo * 0.16})`; ctx.fillRect(0, 0, L, A); }   // un filo di lampo anche sul primo piano
+  if (flashSchermo > 0) { ctx.fillStyle = `rgba(255,255,255,${Math.min(1, flashSchermo / 0.16) * 0.35})`; ctx.fillRect(0, 0, L, A); }   // il lampo del flash
   // all'alba tutto è più caldo e rosato (il bianco del Metro, il cemento, Vito), poi d'oro, poi il giorno
   if (albaVista > 0.01) {
     const k = albaVista * albaVista * (3 - 2 * albaVista), oro = 4 * albaVista * (1 - albaVista);
@@ -760,6 +835,14 @@ function disegna() {
     ctx.restore();
   }
 
+  // seduti in panchina: le bande del cinema entrano, il nome del posto, niente HUD
+  if (seduto) {
+    const k = Math.min(1, seduto.t / 0.8), h = Math.round(16 * k * k * (3 - 2 * k));
+    ctx.fillStyle = '#05030a'; ctx.fillRect(0, 0, L, h); ctx.fillRect(0, A - h, L, h);
+    if (seduto.t > 1.2 && seduto.b.nome) { ctx.globalAlpha = Math.min(1, (seduto.t - 1.2) / 1.5); scrivi(ctx, seduto.b.nome, 8, A - 11, '#e8e0d0'); ctx.globalAlpha = 1; }
+    if (seduto.t > 4 && Math.floor(tempo * 1.2) % 2 === 0) { ctx.globalAlpha = 0.6; scrivi(ctx, 'SU PER ALZARSI', L - 64, A - 11, '#a8a0b8'); ctx.globalAlpha = 1; }
+  }
+  if (!seduto) {
   // vita: piccoli rombi in alto a sinistra
   for (let i = 0; i < vito.vitaMax; i++) {
     const x = 6 + i * 7, y = 6, pieno = i < vito.vita;
@@ -795,6 +878,8 @@ function disegna() {
     const t = `${lingotti.filter((g) => g.fantasma).length}/${lingotti.length}`;
     scrivi(ctx, t, hx + 12, 17, '#1b1426'); scrivi(ctx, t, hx + 11, 16, '#f4efe2');
   }
+  }
+
   // avvisi in basso al centro
   avvisi.forEach((a, k) => {
     const w = a.testo.length * 4 + 7, x = Math.round(L / 2 - w / 2), y = A - 16 - (avvisi.length - 1 - k) * 11;
@@ -804,7 +889,7 @@ function disegna() {
     ctx.globalAlpha = 1;
   });
   // davanti a una porta aperta (o a un'uscita verso l'altro livello): la freccia ↑
-  for (const p of [...porte, ...usciteLivello]) if (p.davanti && Math.floor(tempo * 3) % 2 === 0) {
+  for (const p of [...porte, ...usciteLivello, ...panchine]) if (p.davanti && Math.floor(tempo * 3) % 2 === 0) {
     const fx = Math.round(vito.x - v.x), fy = Math.round(vito.y - v.y - 30);
     for (const [dx, dy] of [[0, 0], [-1, 1], [1, 1], [-2, 2], [2, 2], [0, 1], [0, 2], [0, 3], [0, 4]]) { ctx.fillStyle = '#1b1426'; ctx.fillRect(fx + dx + 1, fy + dy + 1, 1, 1); }
     for (const [dx, dy] of [[0, 0], [-1, 1], [1, 1], [-2, 2], [2, 2], [0, 1], [0, 2], [0, 3], [0, 4]]) { ctx.fillStyle = '#ffffff'; ctx.fillRect(fx + dx, fy + dy, 1, 1); }
@@ -863,5 +948,5 @@ addEventListener('keydown', (e) => { if (e.code === 'F3') { DEBUG.attivo = !DEBU
 
 // per i test automatici e per tarare dalla console
 window.__vitossea = { intro, vito, input, mondo, manichini, cam, PARAMETRI, DEBUG, meteo, arepas, raccogli, canne: musicanti, musicanti, musica, radio, ambiente, lingotti, loquitos, uccelli, STANZE, traffico, porte,
-  get investito() { return investito; }, get alba() { return albaVista; }, forzaAlba(k) { alba = albaVista = k; }, get nelFiume() { return nelFiume; }, get regalo() { return regalo; }, get battuta() { return battuta; }, venditore, usciteLivello,
+  get investito() { return investito; }, get alba() { return albaVista; }, forzaAlba(k) { alba = albaVista = k; }, get nelFiume() { return nelFiume; }, get regalo() { return regalo; }, get battuta() { return battuta; }, get seduto() { return seduto; }, venditore, usciteLivello, personaggi,
   get stanza() { return stanza; }, get finito() { return finito; }, get passaggio() { return passaggio; }, finti, LIVELLO };

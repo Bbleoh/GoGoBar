@@ -60,6 +60,7 @@ export function aggiornaVito(v, input, m, dt, ev) {
   // ── tempi
   v.coyote -= dt; v.muroCoyote -= dt; v.bloccoX -= dt; v.dashAttesa -= dt; v.invuln -= dt;
   v.atterraT -= dt; v.feritoT -= dt; v.graziaT -= dt; v.inAriaT += dt; v.rotolaAttesa -= dt;
+  if (v.caffe > 0) v.caffe -= dt;
   for (const k of ['arepa', 'flash']) if (v.attesa[k] > 0 && (v.attesa[k] -= dt) <= 0) { v.attesa[k] = 0; ev('pronto', { ogg: k }); }
   if (v.attraversa >= 0 && v.y > (v.attraversa + 1) * T) v.attraversa = -1;      // passato sotto la piattaforma
   if (v.aTerra) { v.coyote = P.coyote; v.dashAria = true; v.inAriaT = 0; }      // il tempo in aria conta da quando ci si stacca, in qualsiasi modo
@@ -103,7 +104,7 @@ export function aggiornaVito(v, input, m, dt, ev) {
     if (v.dashT <= 0 && v.vy === 0) v.vx = v.dir * P.corsa;
   } else {
     // ── corsa
-    const voluto = asse * P.corsa;
+    const voluto = asse * P.corsa * (v.caffe > 0 ? 1.3 : 1);       // col tinto si corre più veloci
     let acc;
     if (v.aTerra) acc = asse && Math.sign(asse) !== -Math.sign(v.vx) ? P.accTerra : P.frenaTerra;
     else acc = asse ? P.accAria : P.frenaAria;

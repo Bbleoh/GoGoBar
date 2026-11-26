@@ -172,12 +172,12 @@ export function creaMusica() {
         if (b.panner) b.panner.pan.setTargetAtTime(Math.max(-1, Math.min(1, b.pan)), ora, 0.12);
         if (b.prossimo < ora - 1) b.prossimo = ora;                           // dopo una pausa lunga (scheda nascosta) non si recupera tutto
         while (b.prossimo < ora + 0.15) {
-          if (b.vol > 0.003) SUONA[b.stile](s, b.passo, b.prossimo, d, b.gain); // zitta: il pezzo va avanti lo stesso, senza note
+          if (b.vol > 0.003 && b.prossimo > ora - 0.02) SUONA[b.stile](s, b.passo, b.prossimo, d, b.gain); // zitta (o in ritardo dopo un intoppo): il pezzo va avanti, senza note
           b.passo++; b.prossimo += d;
         }
       }
     },
     /* il battito della banda (per far muovere i musicanti a tempo): passi dall'inizio, con la frazione */
-    battito(b) { if (!ctx || !b.gain) return performance.now() / 1000 * STILI[b.stile].bpm / 30; return b.passo - (b.prossimo - ctx.currentTime) / (60 / STILI[b.stile].bpm / 2); },
+    battito(b) { if (!ctx || !b.gain) return performance.now() / 1000 * STILI[b.stile].bpm / 30; return Math.max(0, b.passo - (b.prossimo - ctx.currentTime) / (60 / STILI[b.stile].bpm / 2)); },
   };
 }
