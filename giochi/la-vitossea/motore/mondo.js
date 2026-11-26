@@ -5,7 +5,8 @@
    Le entità hanno x al centro, y ai piedi, larghezza w e altezza h. */
 export const T = 8;
 
-export function creaMondo(righe, oggettiLegenda = {}) {
+/* opz.quotaMuri: y (px) sopra la quale non ci si aggrappa ai muri (i bordi del livello sono pieni fino in cielo) */
+export function creaMondo(righe, oggettiLegenda = {}, opz = {}) {
   const a = righe.length, l = Math.max(...righe.map((r) => r.length));
   const tipi = new Uint8Array(l * a);           // 0 vuoto, 1 pieno, 2 piattaforma, 3 spine
   const oggetti = [];
@@ -19,7 +20,7 @@ export function creaMondo(righe, oggettiLegenda = {}) {
   });
   // fuori dalla mappa: muri ai lati, vuoto sopra e sotto (sotto si cade)
   const tipo = (cx, cy) => (cx < 0 || cx >= l ? 1 : cy < 0 || cy >= a ? 0 : tipi[cy * l + cx]);
-  return { l, a, larghezza: l * T, altezza: a * T, tipi, tipo, oggetti, righe };
+  return { l, a, larghezza: l * T, altezza: a * T, tipi, tipo, oggetti, righe, quotaMuri: opz.quotaMuri ?? -Infinity };
 }
 
 /* Muove un'entità di (dx, dy) a piccoli passi, fermandola contro i tile.

@@ -333,6 +333,7 @@ export function disegnaSfondo(ctx, s, cam, meteo, t) {
   if (meteo.f > 0) { ctx.globalAlpha = meteo.f; ctx.drawImage(s.cieli[meteo.a], 0, 0); ctx.globalAlpha = 1; }
   const vento = t * 6;
   disegnaNuvole(ctx, s.nuvole, cam, meteo, t, cam.rif || 0);
+  if (meteo.fulmine) fulmine(ctx, meteo);                    // dietro alle montagne: le creste restano scure contro il lampo
   for (const a of s.ande) {
     const y = yStrato(cam, a.f, ORIZZONTE - ANDE_ORIZZONTE);
     ripeti(ctx, a.tela, a.f, cam.x, y);
@@ -372,7 +373,53 @@ export function disegnaSfondo(ctx, s, cam, meteo, t) {
       ctx.drawImage(img, x, base);
     }
   }
-  if (meteo.buio > 0) { ctx.fillStyle = `rgba(14,20,38,${meteo.buio * 0.8})`; ctx.fillRect(0, 0, L, A); }
+  if (meteo.buio > 0) { ctx.fillStyle = `rgba(14,20,38,${meteo.buio * 0.8 * (1 - meteo.lampo * 0.75)})`; ctx.fillRect(0, 0, L, A); }
+}
+
+/* ── il fulmine: una saetta frastagliata con qualche ramo, che scende dalle nuvole e cade dietro le montagne.
+   Il cielo e le nuvole si accendono (le montagne, disegnate dopo, restano sagome scure). Si vede solo negli scatti. */
+function saetta(seme, x0) {
+  let r = seme;
+  const rnd = () => ((r = (r * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+  const rami = [], tronco = [[x0, 30 + rnd() * 14]];
+  let [x, y] = tronco[0], deriva = (rnd() - 0.5) * 2;
+  while (y < 150) {
+    y += 3 + rnd() * 5; x += deriva + (rnd() - 0.5) * 8;
+    tronco.push([x, y]);
+    if (y < 100 && rnd() < 0.22) {                                   // un ramo che parte di lato e si spegne presto
+      const ramo = [[x, y]], verso = rnd() < 0.5 ? -1 : 1;
+      let bx = x, by = y;
+      for (let k = 0, n = 3 + Math.floor(rnd() * 5); k < n; k++) { by += 2 + rnd() * 4; bx += verso * (2 + rnd() * 4); ramo.push([bx, by]); }
+      rami.push(ramo);
+    }
+  }
+  return { tronco, rami };
+}
+function linea(ctx, a, b) {
+  const n = Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])) | 0;
+  for (let i = 0; i <= n; i++) { const u = n ? i / n : 0; ctx.fillRect(Math.round(a[0] + (b[0] - a[0]) * u), Math.round(a[1] + (b[1] - a[1]) * u), 1, 1); }
+}
+function fulmine(ctx, meteo) {
+  const f = meteo.fulmine, luce = meteo.lampo;
+  // il cielo si accende, più forte intorno al fulmine (la nuvola illuminata da dentro)
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.fillStyle = `rgba(100,110,155,${luce * 0.3})`; ctx.fillRect(0, 0, L, A);
+  const g = ctx.createRadialGradient(f.x, 40, 4, f.x, 40, 110);
+  g.addColorStop(0, `rgba(200,212,255,${luce * 0.35})`); g.addColorStop(1, 'rgba(200,212,255,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, L, A);
+  ctx.globalCompositeOperation = 'source-over';
+  if (f.t > 0.16 || (f.t > 0.05 && f.t < 0.09)) return;              // la saetta si vede solo nei due scatti
+  if (!f.forma) f.forma = saetta(f.seme, f.x);
+  const vivo = 1 - f.lontano * 0.4;                                  // i fulmini lontani sono più tenui
+  const traccia = (p, forza, grosso) => {
+    const anima = grosso ? [0, 1] : [0];                               // i fulmini vicini hanno l'anima di 2 px
+    ctx.fillStyle = `rgba(150,170,255,${0.5 * forza * vivo})`;        // alone azzurro, un pixel per parte
+    for (let i = 1; i < p.length; i++) for (const d of [-1, anima.length]) linea(ctx, [p[i - 1][0] + d, p[i - 1][1]], [p[i][0] + d, p[i][1]]);
+    ctx.fillStyle = `rgba(255,255,255,${forza * vivo})`;               // anima bianca
+    for (let i = 1; i < p.length; i++) for (const d of anima) linea(ctx, [p[i - 1][0] + d, p[i - 1][1]], [p[i][0] + d, p[i][1]]);
+  };
+  for (const r of f.forma.rami) traccia(r, 0.6, false);
+  traccia(f.forma.tronco, 1, f.lontano < 0.35);
 }
 
 /* davanti a tutto: le piante che passano più veloci della camera (rade), e la cornice agli angoli; tutte nel vento */

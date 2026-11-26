@@ -100,7 +100,7 @@ export function aggiornaVito(v, input, m, dt, ev) {
 
     // ── muro: scivolare e saltare via
     v.sulMuro = false;
-    if (!v.aTerra && !v.tuffo && v.vy > 0 && asse && muroAccanto(m, v, asse)) {
+    if (!v.aTerra && !v.tuffo && v.vy > 0 && asse && v.y > m.quotaMuri && muroAccanto(m, v, asse)) {
       v.sulMuro = true; v.muroDir = asse; v.muroCoyote = P.muroCoyote; if (!v.azione) v.dir = -asse; v.dashAria = true;
     }
 

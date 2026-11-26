@@ -4,9 +4,3 @@ body { display: grid; place-items: center; font: 13px/1.4 ui-monospace, 'DM Mono
 #gioco { display: block; image-rendering: pixelated; image-rendering: crisp-edges; background: #000; }
 .indietro { position: fixed; top: 10px; right: 12px; color: #c9c0a9; text-decoration: none; font-size: 12px; opacity: .7; }
 .indietro:hover { opacity: 1; color: #e4b33c; }
-#aiuto { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; flex-wrap: wrap; gap: 6px 14px;
-  justify-content: center; max-width: min(900px, calc(100vw - 24px)); padding: 8px 14px; border-radius: 10px;
-  background: rgba(11, 9, 16, .82); border: 1px solid #2e2838; transition: opacity .6s; }
-#aiuto.via { opacity: 0; pointer-events: none; }
-#aiuto b { color: #e4b33c; }
-kbd { display: inline-block; padding: 0 5px; margin: 0 1px; border: 1px solid #4a4256; border-bottom-width: 2px; border-radius: 4px; background: #1d1a25; font: inherit; }

@@ -18,7 +18,7 @@ import { disegnaLivello, casuale } from './arte/tile.js';
 import { creaSfondo, disegnaSfondo, disegnaPrimoPiano } from './arte/sfondo.js';
 import { creaPioggia } from './arte/pioggia.js';
 import { creaMeteo } from './motore/meteo.js';
-import { palestra } from './livelli/palestra.js';
+import { palestra, QUOTA_MURI } from './livelli/palestra.js';
 
 const tela = document.getElementById('gioco');
 const { ctx } = creaSchermo(tela);
@@ -41,7 +41,7 @@ for (let a = -40; a <= 40; a += 4) { MANICHINO[a] = inTela(frameManichino(a)); M
 const OGGETTO = { arepa: spriteOggetto('arepa'), telefono: spriteOggetto('telefono'), bunuelo: spriteOggetto('bunuelo'), mazamorra: spriteOggetto('mazamorra') };
 
 /* ── livello ── */
-const mondo = creaMondo(palestra(), { V: 'vito', M: 'manichino', a: 'arepa', f: 'telefono', b: 'bunuelo', z: 'mazamorra' });
+const mondo = creaMondo(palestra(), { V: 'vito', M: 'manichino', a: 'arepa', f: 'telefono', b: 'bunuelo', z: 'mazamorra' }, { quotaMuri: QUOTA_MURI * T });
 const fondoLivello = disegnaLivello(mondo);
 const sfondo = creaSfondo();
 const meteo = creaMeteo();
@@ -98,7 +98,7 @@ function aggiorna(dt) {
   if (input.appena('pausa') && false) {}
   tempo += dt;
   meteo.aggiorna(dt);
-  if (meteo.tuono) audio.suona('tuono', 0.5, 0.55);
+  if (meteo.tuono) audio.suona('tuono', meteo.tuonoForza, 0.5 + meteo.tuonoForza * 0.1);   // lontano: più piano
   if (fermo > 0) { fermo -= dt; return; }
   aggiornaVito(vito, input, mondo, dt, ev);
   for (const m of manichini) aggiornaManichino(m, dt);
@@ -209,9 +209,9 @@ function disegna() {
 
   for (const p of particelle) { ctx.fillStyle = p.col; ctx.fillRect(Math.round(p.x - v.x), Math.round(p.y - v.y), p.d, p.d); }
   disegnaPrimoPiano(ctx, sfondo, v, tempo, meteo);
-  if (meteo.buio > 0) { ctx.fillStyle = `rgba(14,20,38,${meteo.buio * 0.45})`; ctx.fillRect(0, 0, L, A); }   // il temporale scurisce anche il primo piano
+  if (meteo.buio > 0) { ctx.fillStyle = `rgba(14,20,38,${meteo.buio * 0.45 * (1 - meteo.lampo * 0.6)})`; ctx.fillRect(0, 0, L, A); }   // il temporale scurisce anche il primo piano (il lampo lo schiarisce)
   pioggia.disegnaDavanti(ctx, v);
-  if (meteo.lampo > 0) { ctx.fillStyle = `rgba(235,240,255,${meteo.lampo * 0.55})`; ctx.fillRect(0, 0, L, A); }
+  if (meteo.lampo > 0) { ctx.fillStyle = `rgba(225,232,255,${meteo.lampo * 0.16})`; ctx.fillRect(0, 0, L, A); }   // un filo di lampo anche sul primo piano
 
   // vita: piccoli rombi in alto a sinistra
   for (let i = 0; i < vito.vitaMax; i++) {
@@ -247,8 +247,6 @@ requestAnimationFrame(ciclo);
 addEventListener('keydown', (e) => { if (e.code === 'F3') { DEBUG.attivo = !DEBUG.attivo; e.preventDefault(); } });
 
 // i comandi spariscono alla prima mossa
-const aiuto = document.getElementById('aiuto');
-addEventListener('keydown', () => aiuto && aiuto.classList.add('via'), { once: true });
 
 // per i test automatici e per tarare dalla console
 window.__vitossea = { vito, input, mondo, manichini, cam, PARAMETRI, DEBUG, meteo, arepas, raccogli };
