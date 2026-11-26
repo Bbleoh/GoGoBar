@@ -26,7 +26,7 @@ import { disegnaLivello, casuale } from './arte/tile.js';
 import { creaSfondo, disegnaSfondo, disegnaPrimoPiano, piantePrimoPiano } from './arte/sfondo.js';
 import { creaPioggia } from './arte/pioggia.js';
 import { creaTraffico, disegnaStrada } from './arte/traffico.js';
-import { porta as disegnaPorta } from './arte/metro.js';
+import { porta as disegnaPorta, PORTA } from './arte/metro.js';
 import { creaMeteo } from './motore/meteo.js';
 
 /* il livello: dall'indirizzo (?livello=...), di default il primo */
@@ -66,7 +66,7 @@ const LEGENDA = { V: 'vito', M: 'manichino', a: 'arepa', f: 'telefono', b: 'bunu
 const { righe, rettangoli: STANZE } = componi(LIVELLO.stanze);
 const mondo = creaMondo(righe, LEGENDA, { quotaMuri: LIVELLO.quotaMuri });
 // i fondali dipinti delle stanze (il vagone, la banchina): stesso rettangolo della stanza
-const fondali = (LIVELLO.fondali || []).map((f) => ({ ...STANZE.find((r) => r.nome === f.stanza), disegna: f.disegna }));
+const fondali = (LIVELLO.fondali || []).map((f) => ({ ...STANZE.find((r) => r.nome === f.stanza), disegna: f.disegna, sopra: f.sopra }));
 const disegnato = disegnaLivello(mondo, { graffiti: LIVELLO.graffiti || [], cartelli: LIVELLO.cartelli || [], fondali });
 const fondoLivello = disegnato.tela, finti = disegnato.finti;
 // le strade col traffico (l'Autopista sotto la passerella): l'asfalto dietro a tutto il resto del livello
@@ -403,8 +403,8 @@ function disegna() {
   pioggia.disegnaDietro(ctx, v);
   ctx.drawImage(fondoLivello, -v.x, -v.y);
   for (const p of porte) {                                     // le porte del treno, che si aprono sulla banchina
-    const fuori = (c, x, y, w, h) => { c.fillStyle = '#bfe0f8'; c.fillRect(x, y, w, h); c.fillStyle = '#3e8e6a'; c.fillRect(x, y, w, 6); c.fillStyle = '#c8c8c0'; c.fillRect(x, y + h - 10, w, 10); c.fillStyle = '#f0c020'; c.fillRect(x, y + h - 10, w, 1); };
-    disegnaPorta(ctx, Math.round(p.x - 17 - v.x), Math.round(p.y - 92 - v.y), p.apertura, fuori);
+    const fuori = (c, x, y, w, h) => { c.fillStyle = '#bfe0f8'; c.fillRect(x, y, w, h); c.fillStyle = '#3e8e6a'; c.fillRect(x, y, w, 3); c.fillStyle = '#c8c8c0'; c.fillRect(x, y + h - 5, w, 5); c.fillStyle = '#f0c020'; c.fillRect(x, y + h - 5, w, 1); };
+    disegnaPorta(ctx, Math.round(p.x - PORTA.w / 2 - v.x), Math.round(p.y - PORTA.h - v.y), p.apertura, fuori);
   }
   traffico.disegna(ctx, v, tempo);
   // canne (spente brillano ogni tanto, per farsi notare) e GoGoldBar (quelle già prese: il fantasma)

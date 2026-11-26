@@ -240,8 +240,9 @@ function estraiFinti(ctx, m) {
   return { tela, zone };
 }
 
-/* fondali: [{ x0, y0, x1, y1, disegna(ctx, rettangolo, m) }] in px: le stanze dipinte a mano (il vagone, la banchina),
-   disegnate prima di tutto; i loro pieni '&' li dipingono loro (i muri di mattoni no) */
+/* fondali: [{ x0, y0, x1, y1, disegna(ctx, rettangolo, m), sopra? }] in px: le stanze dipinte a mano (il vagone, la banchina),
+   disegnate prima di tutto; i loro pieni '&' li dipingono loro (i muri di mattoni no). sopra() disegna dopo il contorno
+   e solo dove è ancora vuoto: i fili sottili, che col contorno diventerebbero grossi */
 export function disegnaLivello(m, { seme = 7, graffiti = [], cartelli = [], fondali = [] } = {}) {
   const tela = document.createElement('canvas');
   tela.width = m.larghezza; tela.height = m.altezza;
@@ -263,6 +264,11 @@ export function disegnaLivello(m, { seme = 7, graffiti = [], cartelli = [], fond
   ctx.fillStyle = C.contorno;
   for (let i = 0; i < bordo.length; i += 2) ctx.fillRect(bordo[i], bordo[i + 1], 1, 1);
   decora(ctx);                                          // erbacce e foglie che spuntano nell'aria, senza contorno
+  // i fili sottili dei fondali (la catenaria, il pantografo): senza contorno e dietro a quel che c'è già (i pilastri)
+  for (const f of fondali) if (f.sopra) {
+    ctx.save(); ctx.beginPath(); ctx.rect(f.x0, f.y0, f.x1 - f.x0, f.y1 - f.y0); ctx.clip();
+    ctx.globalCompositeOperation = 'destination-over'; f.sopra(ctx, f, m); ctx.restore();
+  }
   for (const c of cartelli) cartello(ctx, c, m);
   const finti = estraiFinti(ctx, m);
   return { tela, finti };
