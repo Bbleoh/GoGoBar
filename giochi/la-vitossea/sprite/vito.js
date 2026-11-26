@@ -65,7 +65,7 @@ const LEG_TESTA = COLORI_TESTA;
 const LEG_TESTA_OMBRA = Object.fromEntries(Object.entries(COLORI_TESTA).map(([k, c]) => [k, (k === 'W' || k === 'I' || k === 'P') ? '#b6f3ff' : OMBRA[Math.min(5, Math.floor(luminanza(c) * 6))]]));
 
 export const POSA_BASE = {
-  x: 0, y: 0, lean: 3,
+  x: 0, y: 0, lean: 1,
   anca: 4, ginocchio: 6, piede: 0,       // gamba vicina
   anca2: -4, ginocchio2: 6, piede2: 0,   // gamba lontana
   spalla: 10, gomito: 30,                // braccio col machete
@@ -119,8 +119,8 @@ export function disegnaVito(tela, posa, ombra = false) {
   const gamba = (g, lontano) => {
     // pantaloni neri larghi: la coscia e lo stinco sono tubi di stoffa più larghi della gamba,
     // con la piega laterale e le grinze che si accumulano sopra la scarpa
-    tela.capsula(...g.A0, ...g.K, (t) => 4.6 - 0.4 * t, 0, (t, s) => Math.abs(s - 0.15) < 0.1 ? 'piega' : 'pantalone', lontano);
-    tela.capsula(...g.K, ...g.C, (t) => 4.1 - 0.3 * t + 0.5 * bozzo(t, 0.88, 0.12), 0,
+    tela.capsula(...g.A0, ...g.K, (t) => 3.6 + 0.1 * t, 0, (t, s) => Math.abs(s - 0.15) < 0.1 ? 'piega' : 'pantalone', lontano);
+    tela.capsula(...g.K, ...g.C, (t) => 3.6 - 0.1 * t + 0.5 * bozzo(t, 0.88, 0.12), 0,
       (t, s) => (t > 0.72 && Math.round(t * 22) % 3 === 0) || Math.abs(s - 0.15) < 0.1 ? 'piega' : 'pantalone', lontano);
     // scarpa: suola chiara sotto, lacci sopra
     tela.capsula(...g.tallone, ...g.punta, (t) => 2.5 - 0.4 * t, 0,
@@ -137,11 +137,11 @@ export function disegnaVito(tela, posa, ombra = false) {
   gamba(k.g2, true);
   gamba(k.g1, false);
   // bacino nei pantaloni
-  tela.capsula(P[0] - 3, P[1] + 0.5, P[0] + 3, P[1] + 0.5, 4.8, 4.8, 'pantalone');
+  tela.capsula(P[0] - 1, P[1] + 0.5, P[0] + 1, P[1] + 0.5, 3.9, 3.9, 'pantalone');
   // maglietta dritta, fuori dai pantaloni: scende un paio di pixel sotto la vita, con l'orlo scuro;
   // quando Vito si muove il fondo va un filo indietro (posa.orlo)
-  const fondo = piu(piu(P, per(su, -2.5)), [Math.min(0, posa.orlo) / 18, 0]);
-  tela.capsula(...fondo, ...piu(S, per(su, -0.5)), (t) => 5.0 + 0.5 * bozzo(t, 0.8, 0.3), 0,
+  const fondo = piu(piu(P, per(su, -1.5)), [Math.min(0, posa.orlo) / 18, 0]);
+  tela.capsula(...fondo, ...piu(S, per(su, -0.5)), (t) => 5.0 + 0.4 * bozzo(t, 0.8, 0.3) - 0.3 * bozzo(t, 0.35, 0.25), 0,
     (t, s) => t < 0.07 ? 'bordo' : (Math.abs(s + 0.35 - 0.25 * Math.sin(t * 9)) < 0.07 && t < 0.6) ? 'bordo' : 'maglia');
   // collo
   tela.capsula(...S, ...piu(S, per(su, M.collo + 1)), 2.2, 2.2, 'pelle');
@@ -161,9 +161,9 @@ export function disegnaVito(tela, posa, ombra = false) {
 const B = POSA_BASE;
 const k = (t, posa, curva) => ({ t, posa: { ...B, ...posa }, curva });
 
-const GUARDIA = { lean: 7, y: 1, anca: 16, ginocchio: 22, piede: -6, anca2: -14, ginocchio2: 14, piede2: 4, spalla: 22, gomito: 55, spalla2: 5, gomito2: 70, lamaAss: 115, orlo: 0, chioma: 0 };
+const GUARDIA = { lean: 2, y: 1, anca: 16, ginocchio: 22, piede: -6, anca2: -14, ginocchio2: 14, piede2: 4, spalla: 22, gomito: 55, spalla2: 5, gomito2: 70, lamaAss: 115, orlo: 0, chioma: 0 };
 const IDLE = [
-  k(0, GUARDIA), k(0.5, { ...GUARDIA, y: 1.8, lean: 8.5, spalla: 25, gomito: 58, lamaAss: 110, orlo: -4, chioma: 0.4 }), k(1, GUARDIA),
+  k(0, GUARDIA), k(0.5, { ...GUARDIA, y: 1.8, lean: 3, spalla: 25, gomito: 58, lamaAss: 110, orlo: -4, chioma: 0.4 }), k(1, GUARDIA),
 ];
 
 function corsa(t) {
@@ -175,20 +175,20 @@ function corsa(t) {
     return [anca, gin, -stinco * 0.8 + (Math.cos(f) > 0 ? 18 : 0)];
   };
   const [a1, g1, p1] = gamba(ph), [a2, g2, p2] = gamba(ph + Math.PI);
-  return { ...B, lean: 18 + 2 * Math.cos(2 * ph), y: -2 - 2 * Math.cos(2 * ph),
+  return { ...B, lean: 9 + 2 * Math.cos(2 * ph), y: -2 - 2 * Math.cos(2 * ph),
     anca: a1, ginocchio: g1, piede: p1, anca2: a2, ginocchio2: g2, piede2: p2,
     spalla: -15 - 55 * Math.sin(ph), gomito: 85, spalla2: -15 + 55 * Math.sin(ph), gomito2: 85,
     lamaAss: -55 - 14 * Math.sin(ph), orlo: -28 - 10 * Math.sin(2 * ph), chioma: 1.5 + Math.sin(2 * ph) };
 }
 
-const SALITA = { lean: 6, y: -1, anca: 35, ginocchio: 70, anca2: -15, ginocchio2: 40, spalla: -30, gomito: 60, spalla2: 30, gomito2: 40, lamaAss: -25, orlo: 20, chioma: -1 };
-const APICE = { lean: 10, anca: 50, ginocchio: 95, anca2: 22, ginocchio2: 85, piede: 10, piede2: 10, spalla: 25, gomito: 70, spalla2: -25, gomito2: 60, lamaAss: 115, orlo: -10, chioma: 0.5 };
-const CADUTA = { lean: 4, anca: 15, ginocchio: 25, anca2: -20, ginocchio2: 35, piede: -10, spalla: 65, gomito: 20, spalla2: -55, gomito2: 10, lamaAss: 150, orlo: -40, chioma: 2 };
+const SALITA = { lean: 3, y: -1, anca: 35, ginocchio: 70, anca2: -15, ginocchio2: 40, spalla: -30, gomito: 60, spalla2: 30, gomito2: 40, lamaAss: -25, orlo: 20, chioma: -1 };
+const APICE = { lean: 5, anca: 50, ginocchio: 95, anca2: 22, ginocchio2: 85, piede: 10, piede2: 10, spalla: 25, gomito: 70, spalla2: -25, gomito2: 60, lamaAss: 115, orlo: -10, chioma: 0.5 };
+const CADUTA = { lean: 2, anca: 15, ginocchio: 25, anca2: -20, ginocchio2: 35, piede: -10, spalla: 65, gomito: 20, spalla2: -55, gomito2: 10, lamaAss: 150, orlo: -40, chioma: 2 };
 const DASH = { lean: 48, y: 3, anca: -40, ginocchio: 30, anca2: -72, ginocchio2: 15, piede: 30, piede2: 30, spalla: -100, gomito: 10, spalla2: -115, gomito2: 5, lamaAss: -100, orlo: -50, chioma: 2.5 };
 /* atterraggio pesante: si piega sulle ginocchia e si rialza (il peso, senza deformare i pixel) */
 const ATTERRA = [
-  k(0, { lean: 14, y: 6, anca: 52, ginocchio: 98, anca2: 10, ginocchio2: 80, piede: -40, piede2: -20, spalla: 45, gomito: 30, spalla2: -30, gomito2: 40, lamaAss: 70, orlo: 15, chioma: -1 }),
-  k(0.45, { lean: 12, y: 4, anca: 40, ginocchio: 75, anca2: 0, ginocchio2: 55, piede: -30, piede2: -12, spalla: 35, gomito: 45, spalla2: -10, gomito2: 55, lamaAss: 95, orlo: 5 }),
+  k(0, { lean: 8, y: 6, anca: 52, ginocchio: 98, anca2: 10, ginocchio2: 80, piede: -40, piede2: -20, spalla: 45, gomito: 30, spalla2: -30, gomito2: 40, lamaAss: 70, orlo: 15, chioma: -1 }),
+  k(0.45, { lean: 6, y: 4, anca: 40, ginocchio: 75, anca2: 0, ginocchio2: 55, piede: -30, piede2: -12, spalla: 35, gomito: 45, spalla2: -10, gomito2: 55, lamaAss: 95, orlo: 5 }),
   k(1, GUARDIA, 'morbida'),
 ];
 
