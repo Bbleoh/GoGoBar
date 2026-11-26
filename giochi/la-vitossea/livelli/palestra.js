@@ -25,7 +25,7 @@ export function palestra() {
 
   // 4 · pozzo per i salti tra i muri: si entra da destra, sotto il muro
   r(52, 2, 53, 21, '#');                // muro sinistro
-  r(60, 10, 61, 18, '#');               // muro destro (sotto si passa: 3 tile)
+  r(60, 10, 61, 17, '#');               // muro destro (sotto si passa: 4 tile)
   // 5 · piano di sopra, raggiungibile dal pozzo o dalla grata
   r(60, 8, W - 1, 9, '#');
   r(78, 8, 81, 9, '.'); r(78, 8, 81, 8, '=');   // grata nel pavimento: ci si sale da sotto

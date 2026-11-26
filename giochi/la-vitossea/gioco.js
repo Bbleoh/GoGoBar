@@ -10,7 +10,7 @@ import { creaCamera } from './motore/camera.js';
 import { creaAudio } from './motore/audio.js';
 import { creaVito, aggiornaVito, areaColpo, haColpito, PARAMETRI, TICK } from './entita/vito.js';
 import { creaManichino, aggiornaManichino, corpoManichino, colpisciManichino } from './entita/manichino.js';
-import { ANIMAZIONI, FRAME, frame as frameVito } from './sprite/vito.js';
+import { ANIMAZIONI, FRAME, frame as frameVito, LUCI } from './sprite/vito.js';
 import { FRAME_M, frameManichino } from './sprite/manichino.js';
 import { disegnaLivello, casuale } from './arte/tile.js';
 import { creaSfondo, disegnaSfondo, disegnaPrimoPiano } from './arte/sfondo.js';
@@ -27,8 +27,13 @@ const DEBUG = { attivo: /[?&]debug\b/.test(location.search) };
 
 /* ── cottura degli sprite: ogni frame di ogni animazione, una volta sola ── */
 function inTela(img) { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; c.getContext('2d').putImageData(img, 0, 0); return c; }
-const SPRITE = {};
-for (const nome in ANIMAZIONI) SPRITE[nome] = Array.from({ length: ANIMAZIONI[nome].frames }, (_, i) => inTela(frameVito(nome, i)));
+// Vito cotto con la luce di ogni tempo (sole, nuvole, pioggia): il gioco usa quella del cielo del momento
+const SPRITE_LUCE = {};
+for (const [tempo, luce] of [['sereno', LUCI.sole], ['nuvoloso', LUCI.nuvole], ['pioggia', LUCI.pioggia]]) {
+  SPRITE_LUCE[tempo] = {};
+  for (const nome in ANIMAZIONI) SPRITE_LUCE[tempo][nome] = Array.from({ length: ANIMAZIONI[nome].frames }, (_, i) => inTela(frameVito(nome, i, luce)));
+}
+let SPRITE = SPRITE_LUCE.sereno;
 const MANICHINO = {};
 for (let a = -40; a <= 40; a += 4) { MANICHINO[a] = inTela(frameManichino(a)); MANICHINO['L' + a] = inTela(frameManichino(a, true)); }
 
@@ -124,6 +129,7 @@ function disegnaSprite(img, ox, piedi, x, y, dir, v) {
 }
 
 function disegna() {
+  SPRITE = SPRITE_LUCE[meteo.f > 0.5 ? meteo.a : meteo.da];
   const v = cam.vista();
   v.rif = mondo.altezza - A - 3 * T;                       // la camera "a terra": riferimento verticale dello sfondo
   disegnaSfondo(ctx, sfondo, v, meteo, tempo);

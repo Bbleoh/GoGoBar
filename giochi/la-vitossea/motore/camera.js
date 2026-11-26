@@ -11,7 +11,7 @@ export function creaCamera() {
     let tx = e.x + c.avanti - L / 2;
     // verticale: Vito sta nel terzo basso; se è a terra la camera lo raggiunge, in aria tollera un margine
     let ty = c.y;
-    const yVito = e.y - 40, alto = c.y + A * 0.35, basso = c.y + A * 0.62;
+    const yVito = e.y - 52, alto = c.y + A * 0.35, basso = c.y + A * 0.62;
     if (e.aTerra || yVito < alto || yVito > basso) ty = yVito - A * 0.55;
     if (e.vy > 300) ty = Math.max(ty, yVito - A * 0.45);          // cadendo veloce, guarda più sotto
     tx = Math.max(0, Math.min(m.larghezza - L, tx));

@@ -26,17 +26,17 @@
 <div class="griglia" id="griglia"></div>
 <script type="module">
 import { ANIMAZIONI, FRAME, frame } from './sprite/vito.js';
-import { LUCE_BASE, norm } from './sprite/rig.js';
+import { LUCI } from './sprite/rig.js';
 
-// sfondi e luci di prova, uno per atmosfera di livello
+// sfondi e luci di prova, una per tempo e momento del giorno (sprite/rig.js, LUCI)
 const SFONDI = {
-  'Metro (giorno)':   { bg: '#9ec7d6', luce: { ...LUCE_BASE, rim: '#fff3c4' } },
-  'Guayabal (sole)':  { bg: '#d8b98a', luce: { ...LUCE_BASE, rim: '#ffe7a8' } },
-  'Tramonto (bus)':   { bg: '#5b2e4a', luce: { ...LUCE_BASE, dir: norm([0.8, -0.35, 0.45]), rim: '#ff9a4d' } },
-  'Notte':            { bg: '#141a2e', luce: { ...LUCE_BASE, dir: norm([0.2, -0.6, 0.75]), rim: '#7fd6ff' } },
+  'Sole':     { bg: '#3e6fc0', luce: LUCI.sole },
+  'Nuvole':   { bg: '#6f88a8', luce: LUCI.nuvole },
+  'Pioggia':  { bg: '#2b3546', luce: LUCI.pioggia },
+  'Tramonto': { bg: '#5b2e4a', luce: LUCI.tramonto },
 };
 let scelto = Object.keys(SFONDI)[0];
-const Z = 4;
+const Z = 3;
 const griglia = document.getElementById('griglia');
 const barra = document.getElementById('sfondi');
 let celle = [];

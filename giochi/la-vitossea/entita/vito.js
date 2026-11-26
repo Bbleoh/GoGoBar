@@ -7,19 +7,20 @@ import { muovi, muroAccanto, suTerra, toccaTipo, T } from '../motore/mondo.js';
 import { ANIMAZIONI } from '../sprite/vito.js';
 
 export const PARAMETRI = {
-  corsa: 200,            // velocità massima di corsa
-  accTerra: 2600, frenaTerra: 3400, accAria: 2100, frenaAria: 1500,
-  salto: 690,            // spinta del salto: ~110 px di altezza
-  gravita: 2150, gravitaCaduta: 3440, cadutaMax: 520,
+  // (Vito è alto ~62 px: tutti i numeri sono scalati con lui, così il feeling resta quello di PROGETTO.md)
+  corsa: 250,            // velocità massima di corsa (~4 Vito al secondo)
+  accTerra: 3500, frenaTerra: 4600, accAria: 2850, frenaAria: 2000,
+  salto: 905,            // spinta del salto: ~150 px di altezza (~2,4 Vito)
+  gravita: 2800, gravitaCaduta: 4480, cadutaMax: 690,
   taglio: 0.45,          // lasciando il salto la velocità in salita si moltiplica per questo
-  apiceSoglia: 70, apiceGravita: 0.6,   // in cima al salto si galleggia un attimo (tenendo premuto)
+  apiceSoglia: 90, apiceGravita: 0.6,   // in cima al salto si galleggia un attimo (tenendo premuto)
   coyote: 0.09, bufferSalto: 0.12,
-  dashDurata: 0.18, dashVel: 660, dashAttesa: 0.42, dashSaltoVel: 330,
-  muroScivola: 140, muroSaltoX: 250, muroSaltoY: 640, muroBlocco: 0.14, muroCoyote: 0.08,
-  pogo: 560,             // rimbalzo del colpo in giù
+  dashDurata: 0.18, dashVel: 830, dashAttesa: 0.42, dashSaltoVel: 430,
+  muroScivola: 185, muroSaltoX: 330, muroSaltoY: 840, muroBlocco: 0.14, muroCoyote: 0.08,
+  pogo: 740,             // rimbalzo del colpo in giù
   comboFinestra: 0.35,   // tempo per attaccare il colpo successivo
-  rinculo: 90,           // spinta all'indietro quando il machete colpisce qualcosa di lato
-  affondo: 110,          // passo in avanti del primo e del terzo colpo
+  rinculo: 120,          // spinta all'indietro quando il machete colpisce qualcosa di lato
+  affondo: 150,          // passo in avanti del primo e del terzo colpo
   invulnColpito: 1.0,
 };
 const P = PARAMETRI;
@@ -30,7 +31,7 @@ const durata = (nome) => ANIMAZIONI[nome].frames / ANIMAZIONI[nome].fps;
 
 export function creaVito(x, y) {
   return {
-    x, y, w: 12, h: 40, vx: 0, vy: 0, dir: 1, aTerra: false, muro: 0, soffitto: false,
+    x, y, w: 15, h: 54, vx: 0, vy: 0, dir: 1, aTerra: false, muro: 0, soffitto: false,
     coyote: 0, muroCoyote: 0, muroDir: 0, sulMuro: false, bloccoX: 0, tagliato: true, attraversa: -1,
     feritoT: 0, graziaT: 0, spintaT: 0, partenza: { x, y },
     dashT: 0, dashAttesa: 0, dashAria: true, invuln: 0,
@@ -49,7 +50,7 @@ export function aggiornaVito(v, input, m, dt, ev) {
 
   // ── tempi
   v.coyote -= dt; v.muroCoyote -= dt; v.bloccoX -= dt; v.dashAttesa -= dt; v.invuln -= dt;
-  v.comboT -= dt; v.feritoT -= dt; v.graziaT -= dt; v.spintaT -= dt;
+  v.comboT -= dt; v.atterraT = (v.atterraT || 0) - dt; v.feritoT -= dt; v.graziaT -= dt; v.spintaT -= dt;
   if (v.attraversa >= 0 && v.y > (v.attraversa + 1) * T) v.attraversa = -1;      // passato sotto la piattaforma
   if (v.aTerra) { v.coyote = P.coyote; v.dashAria = true; }
 
@@ -131,6 +132,7 @@ export function aggiornaVito(v, input, m, dt, ev) {
   if (ent.soffitto) v.tagliato = true;
   if (v.aTerra && !eraATerra) {
     ev('atterra', { x: v.x, y: v.y, forza: Math.min(1, vyPrima / P.cadutaMax) });
+    if (vyPrima > P.cadutaMax * 0.6) v.atterraT = ANIMAZIONI.atterra.frames / ANIMAZIONI.atterra.fps;
     v.dashAria = true;
   }
 
@@ -196,12 +198,12 @@ export function areaColpo(v) {
   if (f < a.finestra[0] || f > a.finestra[1] + 0.08) return null;
   const dir = a.dir;
   let r;
-  if (a.tipo === 'giu') r = { x0: v.x - 17, x1: v.x + 17, y0: v.y - 10, y1: v.y + 28 };
-  else if (a.tipo === 'su') r = { x0: v.x - 20 + dir * 6, x1: v.x + 20 + dir * 6, y0: v.y - 86, y1: v.y - 30 };
+  if (a.tipo === 'giu') r = { x0: v.x - 22, x1: v.x + 22, y0: v.y - 12, y1: v.y + 36 };
+  else if (a.tipo === 'su') r = { x0: v.x - 26 + dir * 8, x1: v.x + 26 + dir * 8, y0: v.y - 114, y1: v.y - 40 };
   else {
-    const lungo = a.passo === 3 ? 52 : 46;
+    const lungo = a.passo === 3 ? 70 : 62;
     const xa = v.x + dir * 2, xb = v.x + dir * lungo;
-    r = { x0: Math.min(xa, xb), x1: Math.max(xa, xb), y0: v.y - 50, y1: v.y - 4 };
+    r = { x0: Math.min(xa, xb), x1: Math.max(xa, xb), y0: v.y - 66, y1: v.y - 5 };
   }
   return { ...r, danno: a.danno, tipo: a.tipo, attacco: a };
 }
@@ -240,10 +242,12 @@ function scegliAnimazione(v, dt) {
   if (v.dashT > 0) nome = 'dash';
   else if (v.attacco) nome = v.attacco.nome;
   else if (!v.aTerra) nome = v.vy < -110 ? 'salita' : v.vy < 130 ? 'apice' : 'caduta';
-  else nome = Math.abs(v.vx) > 25 ? 'corsa' : 'fermo';
+  else if (v.atterraT > 0 && Math.abs(v.vx) < 80) nome = 'atterra';
+  else nome = Math.abs(v.vx) > 30 ? 'corsa' : 'fermo';
   if (nome !== v.anim) { v.anim = nome; v.animT = 0; }
   const a = ANIMAZIONI[nome];
   if (v.attacco) v.frame = Math.min(a.frames - 1, Math.round((v.attacco.t / v.attacco.durata) * (a.frames - 1)));   // il frame i è cotto a t = i/(n-1)
+  else if (nome === 'atterra') v.frame = Math.min(a.frames - 1, Math.floor(v.animT += dt * a.fps));
   else {
     const vel = nome === 'corsa' ? Math.max(0.6, Math.abs(v.vx) / P.corsa) : 1;
     v.animT += dt * a.fps * vel;

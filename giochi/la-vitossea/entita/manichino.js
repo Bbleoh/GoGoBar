@@ -1,6 +1,6 @@
 /* Bersaglio d'allenamento: incassa 3 punti, oscilla, si rompe e dopo un po' ritorna. */
 export function creaManichino(x, y) {
-  return { tipo: 'manichino', x, y, w: 16, h: 44, vita: 3, vitaMax: 3, inclina: 0, velInclina: 0, lampo: 0, rotto: 0 };
+  return { tipo: 'manichino', x, y, w: 20, h: 60, vita: 3, vitaMax: 3, inclina: 0, velInclina: 0, lampo: 0, rotto: 0 };
 }
 
 export function aggiornaManichino(m, dt) {
