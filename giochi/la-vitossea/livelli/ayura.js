@@ -56,8 +56,8 @@ const STANZE = [
     r(26, 6, 27, 23, '#');                       // muro destro del pozzo: chiude il tratto 2
     r(26, 6, 37, 7, '#');                        // tratto 3, in alto: ci si arriva salendo nel pozzo
     r(41, 10, 49, 11, '#'); r(53, 14, 57, 15, '#');   // tratti 4 e 5, in discesa a gradini di 4 (si risalgono)
-    r(47, 12, 48, 49, '#'); r(53, 16, 54, 36, '#');   // i loro piloni: tra i due un pozzo, per risalire dalla sponda
-    r(49, 41, 59, 42, '#');                      // la sponda: si esce a destra (sotto passa l'Autopista)
+    r(47, 12, 48, 41, '#'); r(53, 16, 54, 36, '#');   // i loro piloni (finiscono sul bordo della strada, non ci passano dentro): tra i due un pozzo, per risalire dalla sponda
+    r(49, 41, 59, 41, '#');                      // la sponda: si esce a destra (sotto passa l'Autopista; finisce sul guard-rail)
   }),
 
   /* 6 · Mayorista: il mercato all'ingrosso. Si impara il tuffo sui teloni; le arepas dal carretto.
