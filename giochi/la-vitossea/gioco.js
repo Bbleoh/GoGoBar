@@ -177,9 +177,9 @@ function aggiornaAmbiente() {
   }
   ambiente.fiume(nelFiume ? 1 : fiume);
   let strada = 0;
-  for (const s of STRADE) {
+  for (const s of STRADE) {                                  // la strada della stanza dove si è si sente tutta, le altre poco
     const dx = Math.max(0, s.x0 - vito.x, vito.x - s.x1), dy = Math.abs(s.y - vito.y);
-    const k = Math.max(0, 1 - Math.hypot(dx, dy) / 320); strada = Math.max(strada, k * k);
+    const k = Math.max(0, 1 - Math.hypot(dx, dy) / 320); strada = Math.max(strada, k * k * (s.k === stanza ? 1 : 0.3));
   }
   ambiente.traffico(strada);
   const sullaStrada = STRADE.some((s) => s.k === stanza);
@@ -399,11 +399,11 @@ function aggiorna(dt) {
   aggiornaVito(vito, regalo || seduto ? FERMO : input, mondo, dt, ev);
   if (seduto) {                                              // seduto in panchina: si guarda finché non ci si alza
     seduto.t += dt; Object.assign(vito, { x: seduto.b.x, vx: 0, dir: seduto.b.dir || 1, invuln: Math.max(vito.invuln, 0.2) });
-    if (seduto.t > 0.4 && (input.appena('su') || input.appena('salto') || input.asse() !== 0)) seduto = null;
+    if (seduto.t > 0.4 && (input.appena('su') || input.appena('salto') || input.appena('sinistra') || input.appena('destra'))) { seduto = null; input.consuma('salto'); }
     if (seduto && seduto.t > 1 && rnd() < dt * 2.5) particelle.push({ x: cam.x + rnd() * L, y: cam.y - 4, vx: -8 - rnd() * 10, vy: 12 + rnd() * 10, g: 0, vita: 8, col: rnd() < 0.7 ? '#ffd84a' : '#f0a020', d: 1 });   // i fiori del guayacán che cadono
   } else for (const b of panchine) {
     b.davanti = vito.aTerra && Math.abs(vito.x - b.x) < 10 && Math.abs(vito.y - b.y) < 4;
-    if (b.davanti && input.appena('su')) { seduto = { b, t: 0 }; b.davanti = false; }
+    if (b.davanti && input.appena('su')) { seduto = { b, t: 0 }; b.davanti = false; vito.rotolaT = 0; vito.h = 17; }
   }
   // il mazamorrero: Vito gli passa davanti (a terra) e lui gli porge un bicchiere: +1 alla vita massima, piena
   if (venditore && !venditore.dato && !regalo && vito.aTerra && Math.abs(vito.x - venditore.x) < 14 && Math.abs(vito.y - venditore.y) < 6) {

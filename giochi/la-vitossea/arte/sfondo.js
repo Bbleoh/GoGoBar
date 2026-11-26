@@ -235,6 +235,8 @@ export function piantePrimoPiano(pezzi, m, stanze = null) {
     const qui = tutte.filter((q) => Math.max(q.x0 + L / 2, Math.min(q.x1 - L / 2, x)) > x - r && Math.min(q.x1 - L / 2, Math.max(q.x0 + L / 2, x)) < x + r);
     return qui.length ? qui : tutte;
   };
+  // tra quelle, se ce n'è una che contiene il punto d'attacco, solo quella (una stanza sopra o sotto non sposta la pianta)
+  const dove = (p, w) => { const qui = daDove(p.x, w), dentro = qui.filter((q) => q.y0 <= p.y && p.y < q.y1); return dentro.length ? dentro : qui; };
   // il piano più alto (dove Vito può stare in piedi) tra le colonne x0..x1 del livello
   const pianoPiuAlto = (x0, x1) => {
     let alto = m.altezza;
@@ -248,7 +250,7 @@ export function piantePrimoPiano(pezzi, m, stanze = null) {
     const ancora = p.ancora || 'basso';
     // quanto sale e scende la camera mentre la pianta si vede: dentro le stanze da cui si vede, e non più su
     // di quanto serve per Vito sul piano più alto lì vicino (la camera lo segue con un po' d'anticipo)
-    const qui = daDove(p.x, c.width), raggio = (L / 2 + c.width) / VICINO + 30;
+    const qui = dove(p, c.width), raggio = (L / 2 + c.width) / VICINO + 30;
     const camYmax = Math.max(...qui.map((q) => Math.max(q.y0, q.y1 - A)));
     const camYsu = Math.min(...qui.map((q) => q.y0));
     const camYmin = Math.max(camYsu, Math.min(camYmax, pianoPiuAlto(p.x - raggio, p.x + raggio) - 50 - 16 - A * 0.55));

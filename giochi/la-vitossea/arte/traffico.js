@@ -29,7 +29,7 @@ function contorno(c) {                                      // 1 px scuro attorn
 
 /* i veicoli, guardano a destra, a grandezza vera rispetto a Vito (~20 px = 1,75 m); 1 px di margine per il contorno */
 const scuro = (h, k) => { const n = parseInt(h.slice(1), 16), f = (v) => Math.max(0, Math.min(255, Math.round(v * k))); return `rgb(${f(n >> 16 & 255)},${f(n >> 8 & 255)},${f(n & 255)})`; };
-const VEICOLI = {
+export const VEICOLI = {
   buseta(col) {                                             // la buseta: colorata, coi finestrini in fila e il cartello della ruta
     const [c, x] = tela(62, 27);
     px(x, 2, 2, col, 57, 17); px(x, 2, 2, scuro(col, 1.25), 57, 2); px(x, 2, 17, scuro(col, 0.7), 57, 2);

@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8"/>
+<title>Livello 2 · prove di stile</title>
+<style>
+  body { background: #14101e; color: #e8e0d0; font: 14px monospace; margin: 16px; }
+  canvas { image-rendering: pixelated; display: block; margin: 8px 0 20px; }
+  h2 { font-size: 14px; color: #c8b8e8; margin: 4px 0; }
+</style>
+</head>
+<body>
+<h2>i pezzi (1:1, ingranditi 3×)</h2>
+<canvas id="foglio" width="400" height="230" style="width:1200px"></canvas>
+<h2>la strada col sole (mattina)</h2>
+<canvas id="sole" width="320" height="180" style="width:960px"></canvas>
+<h2>la stessa strada con la pioggia</h2>
+<canvas id="pioggia" width="320" height="180" style="width:960px"></canvas>
+<script type="module">
+import { edificio, torre, palma, semaforo, serranda, vetrina, strada, tavoloTaglio, macchinaCucire, pilaJeans, neon, muroParcheggio } from '../arte/moda.js';
+import { creaSfondo, disegnaSfondo } from '../arte/sfondo.js';
+import { VEICOLI } from '../arte/traffico.js';
+import { frame } from '../sprite/vito.js';
+import { passeggero, SIGNORA, STUDENTE, IN_PIEDI } from '../sprite/passeggeri.js';
+import { scrivi } from '../arte/scena.js';
+
+const inTela = (img) => { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; c.getContext('2d').putImageData(img, 0, 0); return c; };
+
+/* ── il foglio dei pezzi ── */
+{
+  const c = document.getElementById('foglio'), x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+  x.fillStyle = '#8aa4bc'; x.fillRect(0, 0, c.width, c.height);
+  x.fillStyle = '#7a94ac'; for (let i = 0; i < c.width; i += 8) for (let j = (i / 8) % 2 * 8; j < c.height; j += 16) x.fillRect(i, j, 8, 8);
+  const pezzo = (img, px, py, nome) => { x.drawImage(img, px, py); scrivi(x, nome, px, py + img.height + 2, '#1b1426'); };
+  pezzo(edificio(), 4, 4, 'EDIFICIO');
+  pezzo(torre(), 186, 4, 'TORRE');
+  pezzo(palma(), 212, 24, 'PALMA');
+  pezzo(semaforo('rosso'), 262, 4, 'ROSSO'); pezzo(semaforo('giallo'), 312, 4, 'GIALLO'); pezzo(semaforo('verde'), 352, 74, 'VERDE');
+  pezzo(serranda(false), 262, 82, 'SERRANDA'); pezzo(serranda(true), 306, 82, 'MEZZA SU');
+  pezzo(vetrina(), 262, 122, 'VETRINA');
+  pezzo(strada(170, false, 70), 4, 116, 'STRADA'); pezzo(strada(170, true, 70), 4, 158, 'BAGNATA');
+  pezzo(tavoloTaglio(), 186, 154, 'TAGLIO'); pezzo(macchinaCucire(), 236, 154, 'CUCIRE'); pezzo(pilaJeans(), 264, 160, 'JEANS'); pezzo(neon(), 290, 158, 'NEON');
+  pezzo(muroParcheggio(64, 40), 320, 160, 'PARCHEGGIO');
+}
+
+/* ── la scena di prova: col sole o con la pioggia ── */
+const sfondo = creaSfondo();
+function scena(id, piove) {
+  const c = document.getElementById(id), x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+  const meteo = piove
+    ? { da: 'pioggia', a: 'pioggia', f: 0, grandi: 0.7, scure: 1, pioggia: 1, buio: 0.3, lampo: 0, vento: -60, raffica: 1, fulmine: null }
+    : { da: 'sereno', a: 'sereno', f: 0, grandi: 0.15, scure: 0, pioggia: 0, buio: 0, lampo: 0, vento: -10, raffica: 1, fulmine: null };
+  disegnaSfondo(x, sfondo, { x: 380, y: 0, rif: 0 }, meteo, 3);
+  const suolo = 150;
+  // gli edifici, la torre, le palme
+  const A = edificio({ insegne: [['JEANS', '#2f6ad0'], ['MODA', '#e04a6a'], ['TELAS', '#e8a020']] });
+  const B = edificio({ insegne: [['ZAPATOS', '#3aa85a'], ['DENIM', '#2f6ad0'], ['BOLSOS', '#8a4fd6']], negozi: ['vetrina', 'aperto', 'serranda'], banner: false });
+  x.drawImage(A, -44, suolo - A.height); x.drawImage(torre(), 136, suolo - 132); x.drawImage(B, 160, suolo - B.height);
+  const P = palma(); x.drawImage(P, 96, suolo - P.height); x.drawImage(P, 276, suolo - P.height);
+  if (!piove) {                                                  // col sole: le ombre delle palme sul marciapiede
+    x.fillStyle = 'rgba(30,20,40,0.25)'; x.fillRect(112, suolo, 14, 2); x.fillRect(292, suolo, 14, 2);
+  }
+  // la strada: marciapiede a sinistra, poi l'incrocio (si scende sull'asfalto)
+  const S = strada(320, piove, 196); x.drawImage(S, 0, suolo);
+  const sem = semaforo(piove ? 'verde' : 'rosso'); x.drawImage(sem, 192, suolo - 62 + 1);
+  // il taxi: fermo al rosso col sole, passa col verde sotto la pioggia
+  const taxi = VEICOLI.taxi('#e8473c'); x.drawImage(taxi, piove ? 236 : 250, suolo + 4 - taxi.height + 2);
+  // Vito sul marciapiede, una signora con le buste
+  x.drawImage(inTela(frame('fermo', 0, null, { luce: piove ? 'coperto' : 'sole' })), 150 - 15, suolo - 30);
+  const sig = passeggero(SIGNORA, IN_PIEDI, true); x.drawImage(sig, 60 - 16, suolo - 30);
+  x.fillStyle = '#e8c8e0'; x.fillRect(51, suolo - 12, 5, 6); x.fillStyle = '#c8327a'; x.fillRect(51, suolo - 12, 5, 1);   // le buste
+  x.fillStyle = '#f4f0ea'; x.fillRect(57, suolo - 11, 4, 5);
+  if (piove) {
+    // la pioggia: tutto più freddo e scuro, le luci dei negozi più calde, i riflessi sull'asfalto e sul marciapiede bagnati
+    x.save(); x.globalCompositeOperation = 'multiply'; x.fillStyle = '#9aa2bc'; x.fillRect(0, 0, 320, 180); x.restore();
+    x.save(); x.globalCompositeOperation = 'lighter';
+    for (const [lx, lw] of [[-24, 40], [28, 44], [180, 44], [236, 40]]) { x.fillStyle = 'rgba(255,200,120,0.14)'; x.fillRect(lx, suolo - 26, lw, 26); }
+    x.restore();
+    // il riflesso: la scena sopra la strada, capovolta, schiacciata e tremolante, sulle superfici bagnate
+    const rif = document.createElement('canvas'); rif.width = 320; rif.height = 60; const rx = rif.getContext('2d');
+    rx.translate(0, 60); rx.scale(1, -1); rx.drawImage(c, 0, suolo - 60, 320, 60, 0, 0, 320, 60);
+    for (let y = 0; y < 26; y++) {
+      const dx = Math.round(Math.sin(y * 1.7) * (1 + y * 0.08));
+      x.globalAlpha = 0.34 * (1 - y / 30);
+      x.drawImage(rif, 0, y * 2, 320, 1, dx, suolo + 2 + y, 320, 1);
+    }
+    x.globalAlpha = 1;
+    x.fillStyle = 'rgba(80,255,120,0.35)'; for (let y = suolo + 6; y < 178; y += 2) x.fillRect(229 + Math.round(Math.sin(y) * 1), y, 2, 1);   // il verde del semaforo riflesso
+    // le gocce, oblique col vento, e gli schizzi per terra
+    x.fillStyle = 'rgba(200,215,240,0.55)';
+    for (let i = 0; i < 160; i++) { const rx0 = (i * 53) % 330, ry0 = (i * 97) % 175; for (let k = 0; k < 5; k++) x.fillRect(rx0 - k, ry0 + k * 2, 1, 2); }
+    x.fillStyle = 'rgba(220,230,250,0.7)'; for (let i = 0; i < 24; i++) { const sx = (i * 41) % 320; x.fillRect(sx, suolo - 1 + (i % 2) * 5, 1, 1); x.fillRect(sx - 1, suolo - 2 + (i % 2) * 5, 1, 1); x.fillRect(sx + 1, suolo - 2 + (i % 2) * 5, 1, 1); }
+  } else {
+    // il sole del mattino: una luce calda da sinistra
+    x.save(); x.globalCompositeOperation = 'lighter'; const g = x.createLinearGradient(0, 0, 320, 0); g.addColorStop(0, 'rgba(255,210,150,0.10)'); g.addColorStop(1, 'rgba(255,210,150,0)'); x.fillStyle = g; x.fillRect(0, 0, 320, 180); x.restore();
+  }
+}
+scena('sole', false); scena('pioggia', true);
+window.pronto = true;
+</script>
+</body>
+</html>

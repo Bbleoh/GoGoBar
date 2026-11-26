@@ -80,7 +80,7 @@ const STANZE = [
   /* 7 · Bodegas: capannoni. I pericos a scatti sopra la strada: qui il flash (se si è trovato il telefono) li spaventa. */
   stanza('bodegas', 340, 23, 40, 23, (r, p) => {
     r(0, 18, 39, 22, '#');
-    r(2, 18, 7, 22, '.'); r(2, 21, 5, 21, 'r');  // all'inizio, le scale che scendono al parquecito (il primo pianerottolo)
+    r(2, 18, 7, 22, '.'); r(2, 22, 5, 22, 'r');  // all'inizio, le scale che scendono al parquecito (il primo pianerottolo)
     r(4, 17, 4, 17, '#'); r(22, 16, 23, 17, '#');     // muretti
     r(28, 14, 30, 17, '#');                           // casse
   }),
@@ -90,7 +90,7 @@ const STANZE = [
      Sulla panchina dorme un cane. Le scale: pianerottoli di grata con la ringhiera, a zig-zag. */
   stanza('parque', 340, 46, 40, 23, (r) => {
     r(0, 0, 1, 13, '&'); r(8, 0, 8, 9, '&');     // la tromba delle scale (muri di contenimento)
-    r(2, 2, 5, 2, 'r'); r(4, 5, 7, 5, 'r'); r(2, 8, 5, 8, 'r'); r(4, 11, 7, 11, 'r');   // i pianerottoli
+    r(2, 4, 5, 4, 'r'); r(4, 7, 7, 7, 'r'); r(2, 10, 5, 10, 'r');   // i pianerottoli (il primo lontano dal bordo: niente andirivieni di stanza)
     r(0, 14, 39, 22, '&');                       // il prato e, davanti, la strada (dipinta: ci passano le macchine)
     r(39, 0, 39, 13, '&');
   }),
@@ -104,7 +104,8 @@ const STANZE = [
     r(8, 14, 10, 14, 't'); r(12, 11, 19, 17, '#');    // telone e il camion parcheggiato
     r(27, 16, 27, 17, '#');                      // un paracarro (fuori dal portico: sotto la casa non ci sarebbe spazio per saltarlo)
     // in fondo il palazzo alto: sotto il portico si passa; sul fianco i balconi salgono fino in cima (l'abuela)
-    r(54, 0, 59, 9, '#'); r(52, 5, 53, 5, 'r'); r(51, 1, 53, 1, 'r');
+    r(54, 0, 59, 9, '#'); r(52, 3, 53, 3, 'r');   // il primo balcone (il secondo è già nella stanza di sopra)
+    r(52, 13, 53, 13, 't');                      // il tendone di un negozio sul fianco della seconda casa: tornando indietro, da qui si sale sul tetto
     r(31, 5, 41, 14, '#'); r(46, 8, 51, 17, '#');     // due case (la prima sporge sul portico: ci si passa sotto); in mezzo si sale tra i muri
     p(37, 4, 'c');                                    // sul tetto della prima casa: la parranda
     r(31, 1, 32, 1, '#'); r(31, 2, 32, 4, '%'); p(31, 4, 'G');   // il comignolo finto
@@ -114,8 +115,8 @@ const STANZE = [
      coi suoi gerani. Lassù, sopra la strada, tira vento e girano i gallinazos. */
   stanza('torre', 420, 0, 40, 23, (r) => {
     r(14, 6, 19, 22, '#');                       // il palazzo
-    r(11, 20, 13, 20, 'r'); r(12, 16, 13, 16, 'r'); r(11, 12, 13, 12, 'r');   // i balconi
-    r(9, 8, 13, 8, 'r');                         // il balcone dell'abuela
+    r(11, 22, 13, 22, 'r'); r(12, 18, 13, 18, 'r'); r(11, 14, 13, 14, 'r');   // i balconi, ogni 4 righe
+    r(9, 10, 13, 10, 'r');                       // il balcone dell'abuela
     r(14, 4, 19, 5, '#'); r(16, 2, 18, 3, '#');  // il tetto, col serbatoio dell'acqua
   }),
 
@@ -219,7 +220,7 @@ export const LIVELLO = {
   // la gente nascosta: il tintero in cima al cavalcavia, l'abuela in cima al palazzo alto, il cane al parquecito
   personaggi: [
     { tipo: 'tintero', x: px(200 + 12) + 4, y: px(6) },
-    { tipo: 'abuela', x: px(420 + 11) + 4, y: px(8) },               // sull'ultimo balcone del palazzo alto
+    { tipo: 'abuela', x: px(420 + 11) + 4, y: px(10) },               // sull'ultimo balcone del palazzo alto
     { tipo: 'perro', x: px(340 + 26) + 4, y: px(46 + 14) },           // dorme accanto alla panchina del parquecito
   ],
   mazamorrero: { x: px(440 + 15), y: px(23 + 18) },     // in piazza, prima del portico
@@ -230,7 +231,7 @@ export const LIVELLO = {
   // il secondo vicino all'abuela, ma solo se il primo l'ha già detto (sennò lì sta zitto)
   pensieri: {
     testi: ['OH! CELE HA DETTO CHE\nSTA USCENDO CON UNA CHINA', '...CHE CALLARO'],
-    posti: [{ x: px(340 + 23) + 4, y: px(46 + 14), r: 50 }, { x: px(420 + 11) + 4, y: px(8), r: 40 }],
+    posti: [{ x: px(340 + 23) + 4, y: px(46 + 14), r: 50 }, { x: px(420 + 11) + 4, y: px(10), r: 40 }],
   },   // appena fuori dalla stazione, i gallinazos sopra la passerella
   fondali: [{ stanza: 'pasarela', disegna: (ctx) => fondaleFiume(ctx, FIUME), sopra: (ctx) => filiFiume(ctx, FIUME) },
             { stanza: 'mayorista', disegna: () => {}, sopra: capannone },
