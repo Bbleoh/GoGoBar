@@ -157,19 +157,18 @@ export async function creaIntro() {
     { nome: 'arrivo', durata: 7.5 },
   ];
   const it = { scena: -1, t: 0, tempo: 0, finita: false, salta: 0, pronta: false, colpi: 0, ultimoPalo: 0, eventi: {} };
-  // un tasto qualsiasi (o un tocco, o il pad) fa partire la scena; per saltarla ci vuole il salto, due volte
-  const avvia = (salto) => {
+  // un tasto qualsiasi (o un tocco, o il pad) fa partire la scena; poi: Esc la salta subito,
+  // qualsiasi altro tasto la prima volta fa comparire la scritta e la seconda la salta
+  const avvia = (subito = false) => {
     suoni.avvia();                                                     // anche dopo: se l'audio era rimasto bloccato si sblocca
-    if (it.scena < 0) { it.scena = 0; it.t = 0; return; }
-    if (!salto) return;
-    if (it.salta > 0) { it.uscita = it.uscita || 0.01; return; }      // la seconda volta: si salta
-    it.salta = 2.5;
+    if (it.scena < 0 && !subito) { it.scena = 0; it.t = 0; return; }
+    if (subito || it.salta > 0) { it.uscita = it.uscita || 0.01; return; }
+    it.salta = 3;
   };
-  const SALTO = ['Space', 'KeyZ', 'KeyK'];
   const tasto = (e) => {
     if (e.repeat || it.finita) return;
-    if (e.code && /^(F\d+|Tab|Alt|Control|Meta|Shift)/.test(e.code)) return;
-    avvia(e.type === 'keydown' && SALTO.includes(e.code));
+    if (e.code && /^(F\d+|Tab|Alt|Control|Meta|Shift|Caps)/.test(e.code)) return;
+    avvia(e.code === 'Escape');
   };
   addEventListener('keydown', tasto); addEventListener('pointerdown', tasto); addEventListener('touchend', tasto);
   // il pad: A (il salto) o Start, letti a ogni tick
@@ -179,7 +178,7 @@ export async function creaIntro() {
     let a = false, start = false;
     for (const p of pads) if (p && p.connected) { a = a || !!(p.buttons[0] && p.buttons[0].pressed); start = start || !!(p.buttons[9] && p.buttons[9].pressed); }
     const ora = a || start;
-    if (ora && !padPrima && !it.finita) avvia(a);
+    if (ora && !padPrima && !it.finita) avvia(false);
     padPrima = ora;
   };
   const una = (nome) => { if (it.eventi[nome]) return false; it.eventi[nome] = true; return true; };
@@ -467,7 +466,9 @@ export async function creaIntro() {
       scritta(ctx, 'VALLE DE ABURRA', 10, A - 34, (t - 2) * 14); scritta(ctx, 'MEDELLIN  5:42 AM', 10, A - 26, (t - 3.2) * 14, '#ffc890');
       ctx.globalAlpha = 1;
     }
-    if (it.salta > 0 && !it.uscita) scritta(ctx, 'ANCORA UNA VOLTA PER SALTARE', L - 118, A - 12, 99, '#9a90b0');
+    // la scritta per saltare: chiara, al centro della banda nera in basso
+    if (it.salta > 0 && !it.uscita) { ctx.globalAlpha = Math.min(1, it.salta * 2); scritta(ctx, 'PREMI DI NUOVO PER SALTARE  -  ESC', Math.round(L / 2 - 67), A - 11, 99, '#ffffff'); ctx.globalAlpha = 1; }
+    else if (it.scena >= 0 && !it.uscita && it.tempo < 9) scritta(ctx, 'ESC: SALTA', L - 44, A - 11, 99, '#7a7090');
   }
 
   return {

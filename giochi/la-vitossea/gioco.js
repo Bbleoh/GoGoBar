@@ -732,7 +732,7 @@ function ciclo(ora) {
   if (intro && !intro.finita) {                               // prima la scena iniziale; finita, il gioco si accende dal nero
     while (resto >= TICK && !intro.finita) { intro.aggiorna(TICK); resto -= TICK; }
     intro.disegna(ctx);
-    if (intro.finita) { velo = 1; cambio = { t: 0, fase: 'su' }; input.svuota(); }
+    if (intro.finita) { velo = 1; cambio = { t: 0, fase: 'su' }; if (input.svuota) input.svuota(); else input.consuma('salto'); }
     requestAnimationFrame(ciclo);
     return;
   }
