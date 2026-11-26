@@ -87,7 +87,7 @@ export function scheletro(posa) {
   const P = [FRAME.ox + posa.x, FRAME.piedi - (M.coscia + M.stinco + M.caviglia) + posa.y];
   const su = [Math.sin(posa.lean * RAD), -Math.cos(posa.lean * RAD)];
   const S = piu(P, per(su, M.busto));
-  const H = piu(P, per(su, M.busto + M.collo + 5.5));
+  const H = piu(P, per(su, M.busto + M.collo + 7.5));          // la testa sta sopra il collo, il mento sopra le spalle
   const gamba = (anca, ginocchio, piede, dx) => {
     const A0 = piu(P, [dx, 0]);
     const K = piu(A0, per(giu(anca), M.coscia));
@@ -97,7 +97,7 @@ export function scheletro(posa) {
     return { A0, K, C, tallone: piu(C, per(dirPiede, -2)), punta: piu(C, per(dirPiede, 6.5)) };
   };
   const braccio = (spalla, gomito, dx) => {
-    const S0 = piu(S, [dx, 1]);
+    const S0 = piu(piu(S, per(su, -3.5)), [dx, 0]);               // l'attaccatura del braccio è sotto il mento, non accanto
     const sup = spalla + posa.lean;
     const E = piu(S0, per(giu(sup), M.braccio));
     const avamb = sup + gomito;
@@ -141,11 +141,11 @@ export function disegnaVito(tela, posa, ombra = false) {
   // maglietta dritta, fuori dai pantaloni: scende un paio di pixel sotto la vita, con l'orlo scuro;
   // quando Vito si muove il fondo va un filo indietro (posa.orlo)
   const fondo = piu(piu(P, per(su, -1.5)), [Math.min(0, posa.orlo) / 18, 0]);
-  tela.capsula(...fondo, ...piu(S, per(su, -0.5)), (t) => 5.0 + 0.4 * bozzo(t, 0.8, 0.3) - 0.3 * bozzo(t, 0.35, 0.25), 0,
+  tela.capsula(...fondo, ...piu(S, per(su, -2)), (t) => 5.0 + 0.4 * bozzo(t, 0.8, 0.3) - 0.3 * bozzo(t, 0.35, 0.25), 0,
     (t, s) => t < 0.07 ? 'bordo' : (Math.abs(s + 0.35 - 0.25 * Math.sin(t * 9)) < 0.07 && t < 0.6) ? 'bordo' : 'maglia');
   // collo
-  tela.capsula(...S, ...piu(S, per(su, M.collo + 1)), 2.2, 2.2, 'pelle');
-  tela.capsula(...piu(S, [-2.5, 0.5]), ...piu(S, [2.5, 0.5]), 1.1, 1.1, 'bordo');   // girocollo
+  tela.capsula(...piu(S, per(su, -2)), ...piu(S, per(su, M.collo + 2)), 2.2, 2.2, 'pelle');
+  tela.capsula(...piu(piu(S, per(su, -1.5)), [-2.5, 0]), ...piu(piu(S, per(su, -1.5)), [2.5, 0]), 1.1, 1.1, 'bordo');   // girocollo
   // testa dipinta a mano
   tela.pixel(TESTA, ombra ? LEG_TESTA_OMBRA : LEG_TESTA, Math.round(H[0] - 7), Math.round(H[1] - 8), H[0] - 1, H[1] - 1, 7.5);
   // machete: manico di legno e lama larga verso la punta (filo chiaro, piatto, dorso scuro)
