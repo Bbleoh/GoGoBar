@@ -91,6 +91,8 @@ const FIUMI = (LIVELLO.fiumi || []).map((f) => ({ ...f, k: STANZE.findIndex((r) 
 let nelFiume = null;
 // il venditore di mazamorra alla fine del livello 1: passandogli davanti regala una mazamorra e la vita massima sale di 1
 const venditore = LIVELLO.mazamorrero ? new Entita({ tipo: 'mazamorrero', x: LIVELLO.mazamorrero.x, y: LIVELLO.mazamorrero.y, w: 8, h: 20, alto: 30, dato: false }) : null;
+// la battuta di Vito entrando in un livello (nel livello 1: il primo gallinazo), nella nuvoletta come il mazamorrero
+let battuta = LIVELLO.battuta ? { ...LIVELLO.battuta, t: 0 } : null;
 let regalo = null;             // { t } mentre il venditore porge la mazamorra (Vito si ferma)
 let vitaNuova = 0;             // il rombo nuovo che si accende nell'HUD
 const FERMO = { asse: () => 0, tenuto: () => false, inBuffer: () => false, consuma: () => {}, eta: () => Infinity };   // Vito senza comandi
@@ -328,6 +330,7 @@ function aggiorna(dt) {
     if (regalo.t > 1.5) regalo = null;
   }
   if (vitaNuova > 0) vitaNuova -= dt;
+  if (battuta && (battuta.t += dt) > battuta.dopo + battuta.dura) battuta = null;
   for (const k in pronto) if (pronto[k] > 0) pronto[k] -= dt;      // il lampo della casella dell'oggetto appena ricaricato
   // le stanze: passare in un'altra, cadere sotto (si torna all'ultimo punto sicuro), essere rimessi altrove
   const s = stanzaDi(STANZE, vito.x, vito.y - 8);
@@ -469,7 +472,8 @@ function disegnaSprite(img, ox, piedi, x, y, dir, v) {
 /* una nuvoletta di fumetto con la punta in basso verso chi parla (cx, piede = la punta, in coordinate di schermo);
    lato = dove sta la nuvoletta rispetto alla punta: 0 centrata, -1 tutta a sinistra (per non coprire quel che c'è a destra) */
 function nuvoletta(testo, cx, piede, lato = 0) {
-  const w = testo.length * 4 + 5, x = Math.round(lato < 0 ? cx - w + 6 : cx - w / 2), y = Math.round(piede - 10);
+  const w = testo.length * 4 + 5, y = Math.round(piede - 10);
+  const x = Math.max(2, Math.min(L - w - 2, Math.round(lato < 0 ? cx - w + 6 : cx - w / 2)));      // dentro lo schermo (la punta resta su chi parla)
   ctx.fillStyle = '#1b1426'; ctx.fillRect(x - 1, y, w + 2, 9); ctx.fillRect(x, y - 1, w, 11);
   ctx.fillStyle = '#fbf6e8'; ctx.fillRect(x, y, w, 9);
   ctx.fillStyle = '#1b1426'; ctx.fillRect(Math.round(cx) - 1, y + 10, 3, 1); ctx.fillRect(Math.round(cx), y + 11, 1, 1);
@@ -616,6 +620,7 @@ function disegna() {
   }
   // l'acqua dei fiumi, davanti a Vito (se ci è caduto, se ne vedono solo la testa e le spalle)
   for (const f of FIUMI) disegnaAcqua(ctx, f, v, tempo, nelFiume && nelFiume.f === f ? nelFiume : null);
+  if (battuta && battuta.t > battuta.dopo) nuvoletta(battuta.testo, vito.x - v.x, vito.y - 27 - v.y);
   if (lampoFlash > 0) {                                        // il flash: un cono di luce bianca davanti a Vito
     const fx = Math.round(vito.x - v.x + vito.dir * 5), fy = Math.round(vito.y - v.y - 15);
     ctx.globalAlpha = Math.min(1, lampoFlash / 0.18) * 0.85; ctx.fillStyle = '#ffffff';
@@ -748,5 +753,5 @@ addEventListener('keydown', (e) => { if (e.code === 'F3') { DEBUG.attivo = !DEBU
 
 // per i test automatici e per tarare dalla console
 window.__vitossea = { intro, vito, input, mondo, manichini, cam, PARAMETRI, DEBUG, meteo, arepas, raccogli, canne, lingotti, loquitos, uccelli, STANZE, traffico, porte,
-  get investito() { return investito; }, get alba() { return albaVista; }, forzaAlba(k) { alba = albaVista = k; }, get nelFiume() { return nelFiume; }, get regalo() { return regalo; }, venditore,
+  get investito() { return investito; }, get alba() { return albaVista; }, forzaAlba(k) { alba = albaVista = k; }, get nelFiume() { return nelFiume; }, get regalo() { return regalo; }, get battuta() { return battuta; }, venditore,
   get stanza() { return stanza; }, get finito() { return finito; }, get passaggio() { return passaggio; }, finti, LIVELLO };
