@@ -20,6 +20,7 @@ export const PARAMETRI = {
   dashDurata: 0.18, dashVel: 268, dashAttesa: 0.42, dashSaltoVel: 139,
   muroScivola: 60, muroSaltoX: 106, muroSaltoY: 271, muroBlocco: 0.14, muroCoyote: 0.08,
   tuffoVel: 232,         // velocità del tuffo a piedi in giù
+  tuffoDopo: 0.12,       // il tuffo (salto premuto in aria) solo un attimo dopo essersi staccati: niente tuffi per un doppio tocco
   pogo: 239,             // rimbalzo del tuffo sulle cose elastiche (toldos, tetti, teste)
   invulnColpito: 1.0,
 };
@@ -35,7 +36,7 @@ export function creaVito(x, y, poteri = {}) {
     coyote: 0, muroCoyote: 0, muroDir: 0, sulMuro: false, bloccoX: 0, tagliato: true, attraversa: -1,
     feritoT: 0, graziaT: 0, atterraT: 0, partenza: { x, y },
     dashT: 0, dashAttesa: 0, dashAria: true, invuln: 0,
-    azione: null, tuffo: false,
+    azione: null, tuffo: false, inAriaT: 0,
     oggetti: { arepa: 0, flash: 0 },                    // oggetti trovati per strada (usi limitati)
     poteri: { dash: false, cuffie: false, ...poteri },  // si sbloccano coi livelli
     vita: 5, vitaMax: 5,
@@ -52,16 +53,9 @@ export function aggiornaVito(v, input, m, dt, ev) {
 
   // ── tempi
   v.coyote -= dt; v.muroCoyote -= dt; v.bloccoX -= dt; v.dashAttesa -= dt; v.invuln -= dt;
-  v.atterraT -= dt; v.feritoT -= dt; v.graziaT -= dt;
+  v.atterraT -= dt; v.feritoT -= dt; v.graziaT -= dt; v.inAriaT += dt;
   if (v.attraversa >= 0 && v.y > (v.attraversa + 1) * T) v.attraversa = -1;      // passato sotto la piattaforma
   if (v.aTerra) { v.coyote = P.coyote; v.dashAria = true; }
-
-  // ── tuffo: dash con giù tenuto, in aria (Shift+↓ o Shift+S; sul pad giù + B). Il dash va solo di lato,
-  //    quindi giù + dash è libero; il tuffo c'è anche prima che il dash si sblocchi.
-  if (!v.aTerra && input.tenuto('giu') && input.inBuffer('dash', tick(0.1))) {
-    if (!v.tuffo && v.dashT <= 0 && !v.azione) { input.consuma('dash'); tuffa(v, ev); }
-    else if (v.tuffo) input.consuma('dash');                 // già in tuffo: giù + Shift non diventa un dash
-  }
 
   // ── dash-ombra (se sbloccato)
   if (v.poteri.dash && input.inBuffer('dash', tick(0.1)) && v.dashAttesa <= 0 && v.dashT <= 0 && (v.aTerra || v.dashAria)) {
@@ -111,13 +105,17 @@ export function aggiornaVito(v, input, m, dt, ev) {
         input.consuma('salto'); v.attraversa = Math.floor((v.y + 0.5) / T); v.aTerra = false; v.coyote = 0; v.y += 1;
       } else if (v.coyote > 0) {
         input.consuma('salto');
-        v.vy = -P.salto; v.coyote = 0; v.tagliato = false; v.aTerra = false; v.tuffo = false;
+        v.vy = -P.salto; v.coyote = 0; v.tagliato = false; v.aTerra = false; v.tuffo = false; v.inAriaT = 0;
         ev('salto', { x: v.x, y: v.y });
       } else if (v.sulMuro || v.muroCoyote > 0) {
         input.consuma('salto');
         v.vx = -v.muroDir * P.muroSaltoX; v.vy = -P.muroSaltoY; v.dir = -v.muroDir;
-        v.bloccoX = P.muroBlocco; v.muroCoyote = 0; v.sulMuro = false; v.tagliato = false;
+        v.bloccoX = P.muroBlocco; v.muroCoyote = 0; v.sulMuro = false; v.tagliato = false; v.inAriaT = 0;
         ev('saltoMuro', { x: v.x + v.muroDir * 6, y: v.y - 20, dir: v.muroDir });
+      } else if (!v.aTerra && !v.tuffo && !v.azione && v.inAriaT - input.eta('salto') * TICK > P.tuffoDopo && !terraVicina(m, v)) {
+        // salto in aria = tuffo, se premuto un attimo dopo essersi staccati (un doppio tocco non conta);
+        // se la terra è vicina no: è un salto prenotato per quando si atterra
+        input.consuma('salto'); tuffa(v, ev);
       }
     }
     if (v.vy < 0 && !v.tagliato && !input.tenuto('salto')) { v.vy *= P.taglio; v.tagliato = true; }
@@ -139,7 +137,7 @@ export function aggiornaVito(v, input, m, dt, ev) {
   v.x = ent.x; v.y = ent.y; v.vx = ent.vx; v.vy = ent.vy; v.aTerra = ent.aTerra; v.muro = ent.muro;
   if (ent.soffitto) v.tagliato = true;
   if (v.aTerra && !eraATerra) {
-    if (v.tuffo && soloPiattaforma(m, v)) rimbalza(v, ev);            // i toldos sono di tela tesa: si rimbalza
+    if (v.tuffo && soloPiattaforma(m, v)) rimbalza(v, ev, input.tenuto('salto'));   // i toldos sono di tela tesa: si rimbalza
     else {
       const forza = v.tuffo ? 1 : Math.min(1, vyPrima / P.cadutaMax);
       ev('atterra', { x: v.x, y: v.y, forza });
@@ -174,8 +172,18 @@ function vicinoAlBordo(m, v) {
 }
 
 /* ── AZIONE ──────────────────────────────────────────────────────────
-   Ogni oggetto ha il suo tasto: Q / 1 lancia un'arepa, E / 2 il flash del telefono (sul pad X e Y).
-   Resta anche il vecchio tasto unico X: arepa, ↑ + X flash, ↓ + X in aria tuffo. */
+   Il tuffo è il salto premuto in aria. Ogni oggetto ha il suo tasto: Q / 1 lancia un'arepa,
+   E / 2 il flash del telefono (sul pad X e Y). Resta anche il vecchio tasto unico X: arepa, ↑ + X flash. */
+/* c'è terra (o una piattaforma) appena sotto i piedi? quanto "appena" dipende da quanto veloce si cade */
+function terraVicina(m, v) {
+  const margine = Math.max(10, v.vy * P.bufferSalto);
+  const x0 = Math.floor((v.x - v.w / 2 + 0.01) / T), x1 = Math.floor((v.x + v.w / 2 - 0.01) / T);
+  for (let y = v.y + 1; y <= v.y + margine; y += 2) {
+    const cy = Math.floor(y / T);
+    for (let cx = x0; cx <= x1; cx++) { const t = m.tipo(cx, cy); if (t === 1 || t === 2) return true; }
+  }
+  return false;
+}
 function tuffa(v, ev) {
   v.tuffo = true; v.vy = Math.max(v.vy, P.tuffoVel); v.vx *= 0.4; v.sulMuro = false;
   ev('tuffo', { x: v.x, y: v.y });
@@ -194,7 +202,6 @@ function aggiornaAzione(v, input, dt, ev, asse) {
   if (input.inBuffer('arepa', finestra)) { input.consuma('arepa'); nome = 'lancia'; }
   else if (input.inBuffer('flash', finestra)) { input.consuma('flash'); nome = 'flash'; }
   else if (input.inBuffer('colpo', finestra)) {                     // il vecchio tasto unico
-    if (!v.aTerra && input.tenuto('giu')) { if (!v.tuffo) { input.consuma('colpo'); tuffa(v, ev); } return; }
     input.consuma('colpo');
     nome = input.tenuto('su') || v.oggetti.arepa <= 0 ? 'flash' : 'lancia';
   } else return;
@@ -205,9 +212,10 @@ function aggiornaAzione(v, input, dt, ev, asse) {
   v.azione = { nome, t: 0, durata: durata(nome), rilascio: anim.rilascio, fatto: false, dir: v.dir };
 }
 
-/* Il tuffo ha preso qualcosa di elastico (una testa, un tetto): rimbalzo che ricarica il dash */
-export function rimbalza(v, ev) {
-  v.vy = -P.pogo; v.aTerra = false; v.tuffo = false; v.tagliato = true; v.dashAria = true; v.coyote = 0;
+/* Il tuffo ha preso qualcosa di elastico (una testa, un tetto): rimbalzo che ricarica il dash.
+   forte = il salto è ancora tenuto: si rimbalza alto come un salto (e lasciandolo si taglia, come un salto) */
+export function rimbalza(v, ev, forte = false) {
+  v.vy = -(forte ? P.salto : P.pogo); v.aTerra = false; v.tuffo = false; v.tagliato = !forte; v.dashAria = true; v.coyote = 0; v.inAriaT = 0;
   ev('rimbalzo', { x: v.x, y: v.y + 4 });
 }
 

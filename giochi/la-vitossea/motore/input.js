@@ -10,11 +10,11 @@ const TASTI = {
   salto:    ['Space', 'KeyZ', 'KeyK'],
   arepa:    ['KeyQ', 'Digit1', 'Numpad1'],      // lancia un'arepa
   flash:    ['KeyE', 'Digit2', 'Numpad2'],      // il flash del telefono
-  colpo:    ['KeyX', 'KeyJ'],                   // vecchio tasto unico: arepa, ↑ flash, ↓ in aria tuffo
-  dash:     ['KeyC', 'KeyL', 'ShiftLeft', 'ShiftRight'],   // con giù tenuto in aria: tuffo
+  colpo:    ['KeyX', 'KeyJ'],                   // vecchio tasto unico: arepa, ↑ flash
+  dash:     ['KeyC', 'KeyL', 'ShiftLeft', 'ShiftRight'],
   pausa:    ['Escape', 'KeyP', 'Enter'],
 };
-// pad standard: A salto, X arepa, Y flash, B / RB / RT dash (giù + dash in aria = tuffo), Start pausa;
+// pad standard: A salto (premuto in aria: tuffo), X arepa, Y flash, B / RB / RT dash, Start pausa;
 // croce e levetta sinistra per muoversi
 const PULSANTI = { salto: [0], arepa: [2], flash: [3], colpo: [], dash: [1, 5, 7], pausa: [9], su: [12], giu: [13], sinistra: [14], destra: [15] };
 const ZONA_MORTA = 0.35;
@@ -72,6 +72,8 @@ export function creaInput() {
     /* premuto negli ultimi `finestra` tick e non ancora usato */
     inBuffer: (a, finestra) => quando[a] !== undefined && !usato[a] && tick - quando[a] <= finestra,
     consuma: (a) => { usato[a] = true; },
+    /* da quanti tick è stata premuta l'azione (Infinity se mai) */
+    eta: (a) => (quando[a] === undefined ? Infinity : tick - quando[a]),
     asse: () => (stato.destra ? 1 : 0) - (stato.sinistra ? 1 : 0),
     get padUsato() { return padUsato; },
     /* per i test automatici: premere e lasciare azioni senza tastiera */

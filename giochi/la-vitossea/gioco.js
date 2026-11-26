@@ -106,7 +106,7 @@ function aggiorna(dt) {
   // tuffo sulle teste dei manichini: rimbalzo
   const piedi = areaTuffo(vito);
   if (piedi) for (const m of manichini) if (sovrapposti(piedi, testaManichino(m))) {
-    rimbalza(vito, ev); spingiManichino(m, 0.6, vito.dir || 1); fermo = 0.04; break;
+    rimbalza(vito, ev, input.tenuto('salto')); spingiManichino(m, 0.6, vito.dir || 1); fermo = 0.04; break;
   }
   // arepas lanciate: volano ad arco, si fermano per terra (lì distraggono), urtano i manichini
   for (const p of arepas) {
