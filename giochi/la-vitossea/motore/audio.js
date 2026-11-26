@@ -14,6 +14,11 @@ const SUONI = {
   ahi:     ['ahi-1', 'ahi-2', 'ahi-3'],
   sforzo:  ['sforzo-1', 'sforzo-2'],
   tuono:   ['boato'],
+  lancio:  ['swish-1', 'swish-2'],
+  flash:   ['click'],
+  raccogli:['ding'],
+  mangia:  ['morso'],
+  vuoto:   ['errore'],
 };
 
 export function creaAudio() {

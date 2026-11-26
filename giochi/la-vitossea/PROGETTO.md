@@ -2,7 +2,8 @@
 
 Vito parte dalla stazione Ayurá della metro di Medellín e deve arrivare al GoGoBar, a Roma,
 vicino alla Laurentina. Platform veloce: movimento alla Hornet (Silksong) con il dash-ombra e il
-pogo di Hollow Knight, combattimento con le spade di Dead Cells. Pixel art "simpatica" alla Dead Cells.
+pogo di Hollow Knight (qui un tuffo a piedi in giù). Niente armi: i nemici si evitano.
+Pixel art dipinta alla Dead Cells: luce, atmosfera, peso nelle animazioni.
 
 Documento vivo: i numeri qui sotto sono il punto di partenza da provare col pad in mano.
 
@@ -27,36 +28,44 @@ Comandi: tastiera e pad; touch più avanti.
 
 ## Schermo e scala
 
-- Risoluzione interna **640×360**, ingrandita a multipli interi (pixel netti).
-- Tile da **16 px**. Vito è alto ~46 px (circa 3 tile): lo schermo è alto ~8 Vito.
-- Frame dei personaggi 96×72, cotti dal rig (`sprite/rig.js`): luce a gradini, rim light del livello, contorno.
+- Risoluzione interna **480×270**, ingrandita a multipli interi (pixel grandi: 4× a 1080p).
+- Tile da **16 px**. Vito è alto ~62 px (circa 4 tile): lo schermo è alto ~4,4 Vito.
+- Frame dei personaggi 120×96, cotti dal rig (`sprite/rig.js`): luce dipinta a 6 toni, luce di contorno
+  del tempo (sole, nuvole, pioggia, tramonto), niente contorno nero; la testa di Vito è dipinta a mano.
 
 ## Movimento (prima taratura)
 
 | Cosa | Valore | Perché |
 | --- | --- | --- |
-| Corsa massima | 200 px/s | ~4 Vito al secondo: veloce come Hornet |
+| Corsa massima | 250 px/s | ~4 Vito al secondo: veloce come Hornet |
 | Accelerazione | da 0 al massimo in 0,08 s; frenata in 0,06 s | reattivo, niente ghiaccio |
-| Salto | alto fino a 110 px (~2,4 Vito), apice in 0,32 s | gravità ~2150 px/s², spinta ~690 px/s |
+| Salto | alto fino a ~150 px (~2,4 Vito), apice in ~0,32 s | gravità 2800 px/s², spinta 905 px/s |
 | Salto variabile | lasciando il tasto la velocità in salita × 0,45 | salti corti e precisi |
-| Caduta | gravità × 1,6 scendendo, massimo 520 px/s | si sale morbidi, si scende decisi |
+| Caduta | gravità × 1,6 scendendo, massimo 690 px/s | si sale morbidi, si scende decisi |
 | Coyote time / buffer del salto | 0,09 s / 0,12 s | perdona i salti al bordo |
-| Dash-ombra | 0,18 s, ~120 px, poi 0,42 s di attesa; uno in aria | Vito diventa ombra: passa attraverso nemici, colpi e grate "d'ombra" |
-| Muro | scivola (max 140 px/s) e salta via dal muro | serve nei livelli verticali |
-| Pogo | colpo in giù in aria; se tocca qualcosa rimbalza (~560 px/s su) e ricarica il dash | come Hollow Knight: si attraversano buche e spuntoni rimbalzando |
+| Dash-ombra | 0,18 s, ~150 px, poi 0,42 s di attesa; uno in aria; si sblocca al livello 2 | Vito diventa ombra: passa attraverso persone, onde e grate "d'ombra" |
+| Muro | scivola (max 185 px/s) e salta via dal muro | serve nei livelli verticali |
+| Tuffo | ↓ + azione in aria; sulle cose elastiche rimbalza e ricarica il dash | il pogo di Hollow Knight, senza armi |
 
-## Combattimento (machete)
+## Niente armi: si scappa
 
-- Combo di 3 colpi: veloce, veloce, pesante (danno 1, 1, 2). Il colpo dopo va premuto entro 0,35 s.
-- Hit-stop: 40 ms sui colpi normali, 80 ms sul terzo; scossa dello schermo solo sul terzo.
-- Colpi in su, in giù (pogo) e di lato. Il dash annulla la fine di un colpo (stile Dead Cells: ci si muove sempre).
-- Vita: pochi punti, si recupera solo alle canne.
+Vito non combatte. I nemici sono ostacoli con un carattere: si evitano, si confondono, si superano.
 
-## Nemici (prima idea)
+- **Agenti dell'immigrazione colombiana** (caricatura, niente stemmi veri): pattugliano e, se ti vedono,
+  ti inseguono. Se ti prendono sei "deportato": si riparte dall'ultima canna. Le fughe sono i momenti più tesi.
+- **Loquitos de la calle**: imprevedibili, scatti improvvisi, roba lanciata dai balconi.
+- **Ragazzi del barrio con la cassa**: onde sonore di reggaeton da saltare o da attraversare col dash-ombra.
 
-- **Agenti dell'immigrazione colombiana** (caricatura, niente stemmi veri): pattuglia, timbro/manganello, a volte lanciano moduli.
-- **Loquitos de la calle**: imprevedibili, scatti e salti, lanciano roba.
-- **Ragazzi del barrio con la cassa** (livello del bus): l'attacco è un'onda sonora di reggaeton che si muove sul tetto del bus; si schiva col dash-ombra o saltandola.
+Mosse:
+- **Dash-ombra**: Vito diventa ombra e passa attraverso persone e onde. Si sblocca al livello 2.
+- **Tuffo** (↓ + azione in aria): a piedi in giù; rimbalza sulle cose elastiche (toldos dei negozi, tetti
+  di macchine e bus, la testa di chi sta sotto, che resta stordito ma senza farsi male). I ferri fanno male.
+- **Cuffie** (livello 4): Vito se le mette e le onde di reggaeton non gli fanno più niente.
+
+Oggetti trovati per strada (usi limitati):
+- **Arepa**: si lancia; chi la trova si ferma a mangiarla (distrae).
+- **Flash del telefono** (↑ + azione): acceca per un attimo chi ha davanti.
+- **Buñuelos e mazamorra**: ridanno vita.
 
 ## Cosa si riusa dal sito
 

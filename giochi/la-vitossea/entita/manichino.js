@@ -1,23 +1,22 @@
-/* Bersaglio d'allenamento: incassa 3 punti, oscilla, si rompe e dopo un po' ritorna. */
+/* Manichino da vetrina del Centro de la Moda: il bersaglio per provare le mosse.
+   Non si rompe e non si fa male: oscilla quando ci rimbalzi sopra o lo colpisce un'arepa,
+   resta stordito dal flash del telefono. */
 export function creaManichino(x, y) {
-  return { tipo: 'manichino', x, y, w: 20, h: 60, vita: 3, vitaMax: 3, inclina: 0, velInclina: 0, lampo: 0, rotto: 0 };
+  return { tipo: 'manichino', x, y, w: 20, h: 60, inclina: 0, velInclina: 0, lampo: 0, storditoT: 0 };
 }
 
 export function aggiornaManichino(m, dt) {
   // molla: l'inclinazione torna a zero oscillando
   m.velInclina += (-m.inclina * 180 - m.velInclina * 9) * dt;
   m.inclina += m.velInclina * dt;
-  m.lampo -= dt;
-  if (m.rotto > 0) { m.rotto -= dt; if (m.rotto <= 0) { m.vita = m.vitaMax; m.inclina = 0; m.velInclina = 0; } }
+  m.lampo -= dt; m.storditoT -= dt;
 }
 
-export const corpoManichino = (m) => (m.rotto > 0 ? null : { x0: m.x - m.w / 2, x1: m.x + m.w / 2, y0: m.y - m.h, y1: m.y });
+export const corpoManichino = (m) => ({ x0: m.x - m.w / 2, x1: m.x + m.w / 2, y0: m.y - m.h, y1: m.y });
+export const testaManichino = (m) => ({ x0: m.x - 9, x1: m.x + 9, y0: m.y - m.h - 6, y1: m.y - m.h + 10 });
 
-/* restituisce true se con questo colpo si è rotto */
-export function colpisciManichino(m, danno, dir) {
-  if (m.rotto > 0) return false;
-  m.vita -= danno; m.lampo = 0.07;
-  m.velInclina += dir * (danno > 1 ? 260 : 170);
-  if (m.vita <= 0) { m.rotto = 2.2; return true; }
-  return false;
+/* una spinta (rimbalzo, arepa): oscilla */
+export function spingiManichino(m, forza, dir) {
+  m.lampo = 0.07;
+  m.velInclina += dir * 170 * forza;
 }
