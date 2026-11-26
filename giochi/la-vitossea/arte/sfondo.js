@@ -14,6 +14,7 @@
 ════════════════════════════════════════════════════════════════ */
 import { L, A } from '../motore/schermo.js';
 import { casuale } from './tile.js';
+import { creaNuvole, disegnaNuvole, creaCieli } from './nuvole.js';
 
 const carica = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
 const ANDE = await Promise.all([0, 1, 2, 3].map((b) => carica(new URL(`../dati/ande-${b}.png`, import.meta.url).href)));
@@ -78,40 +79,6 @@ function penombra(c, k, col = [20, 28, 60], velo = 0) {
   return c;
 }
 function daImmagine(img) { const [c, x] = tela(img.width, img.height); x.drawImage(img, 0, 0); return c; }
-
-/* ── cielo a fasce con un retino sottile tra una fascia e l'altra ── */
-function cielo(fasce) {
-  const [c, x] = tela(L, A), n = fasce.length;
-  for (let y = 0; y < A; y++) {
-    const f = Math.min(n - 1.001, (y / (A * 0.8)) * (n - 1)), i = Math.floor(f), r = f - i;
-    for (let xx = 0; xx < L; xx++) {
-      const su = r > 0.88 || (r > 0.72 && (xx + y) % 2 === 0);
-      x.fillStyle = fasce[Math.min(n - 1, i + (su ? 1 : 0))]; x.fillRect(xx, y, 1, 1);
-    }
-  }
-  return c;
-}
-
-/* ── cumuli con la base piatta e le torri gonfie, luce da sinistra ── */
-function nuvole(rnd, W, H, n, grandezza, pal) {
-  const [c, x] = tela(W, H);
-  for (let k = 0; k < n; k++) {
-    const cx = rnd() * W, base = H * (0.55 + rnd() * 0.35), larg = grandezza * (0.7 + rnd() * 0.9), alto = grandezza * (0.4 + rnd() * 0.9);
-    const bolle = 12 + Math.floor(rnd() * 10);
-    for (let b = 0; b < bolle; b++) {
-      const u = rnd(), bx = cx + (rnd() - 0.5) * larg * (1 - u * 0.5), r = grandezza * (0.16 + rnd() * 0.2) * (1 - u * 0.35);
-      const by = base - r * 0.5 - u * alto, R = Math.round(r);
-      for (let yy = -R; yy <= R; yy++) for (let xx = -R; xx <= R; xx++) {
-        if (xx * xx + yy * yy > R * R) continue;
-        const py = Math.round(by + yy); if (py > base) continue;
-        const o = (yy / R) * 0.55 + (xx / R) * 0.35 + ((py - (base - alto)) / (alto + 1)) * 0.5;
-        x.fillStyle = pal[o < 0.05 ? 0 : o < 0.42 ? 1 : o < 0.78 ? 2 : 3];
-        x.fillRect(Math.round(((bx + xx) % W + W) % W), py, 1, 1);
-      }
-    }
-  }
-  return c;
-}
 
 /* ── banchi di nuvole basse: strisce lunghe e gonfie in cima, che si posano tra le creste ── */
 function banchi(rnd, W, H) {
@@ -259,15 +226,13 @@ function primoPiano(rnd) {
 export function creaSfondo(seme = 11) {
   const rnd = casuale(seme);
   const s = { cieli: {}, ande: [], cabine: null };
-  for (const k in MEDELLIN.cielo) s.cieli[k] = cielo(MEDELLIN.cielo[k]);
-  s.nuvolePiccole = sfoca(nuvole(rnd, 900, 80, 8, 18, MEDELLIN.nuvola), 0.35);
-  s.nuvoleGrandi = sfoca(nuvole(rnd, 1100, 120, 6, 50, MEDELLIN.nuvola), 0.35);
-  s.nuvoleScure = sfoca(nuvole(rnd, 1000, 100, 16, 42, MEDELLIN.nuvolaScura), 0.4);
+  s.cieli = creaCieli();                                   // cieli e nuvole in stile Celeste (arte/nuvole.js)
+  s.nuvole = creaNuvole();
   s.banchi = banchi(rnd, 1000, 32);
   // le Ande dipinte: dalla più lontana (3) alla più vicina (0); più lontana = un filo più sfocata
   const fattori = [0.2, 0.13, 0.08, 0.04], sfocatura = [0.15, 0.22, 0.3, 0.4];
-  for (const b of [3, 2, 1, 0]) s.ande.push({ tela: sfoca(daImmagine(ANDE[b]), sfocatura[b]), f: fattori[b], fascia: b });
-  // Metrocable sulla fascia 1: dal fondo valle su verso la cresta più alta
+  for (const b of [3, 2, 1, 0]) s.ande.push({ tela: daImmagine(ANDE[b]), f: fattori[b], fascia: b, sfocatura: sfocatura[b] });
+  // Metrocable sulla fascia 1: dal fondo valle su verso la cresta più alta (si disegna prima di sfocare la fascia)
   const f1 = s.ande.find((a) => a.fascia === 1), W1 = f1.tela.width;
   const alfa = f1.tela.getContext('2d').getImageData(0, 0, W1, f1.tela.height).data;
   const cima = (i) => { for (let y = 0; y < f1.tela.height; y++) if (alfa[(y * W1 + ((i % W1) + W1) % W1) * 4 + 3] > 0) return y; return f1.tela.height; };
@@ -275,9 +240,18 @@ export function creaSfondo(seme = 11) {
   s.cabine = { x0: best - 100, y0: ANDE_ORIZZONTE + 12, x1: best - 8, y1: cima(best - 8) + 4, W: W1 };
   {
     const x = f1.tela.getContext('2d'), cb = s.cabine;
-    x.fillStyle = MEDELLIN.cavo;
+    x.fillStyle = '#2c3a44';                                // il cavo è lontano: grigio-blu nella foschia, non nero
     for (let i = cb.x0; i <= cb.x1; i++) { const t = (i - cb.x0) / (cb.x1 - cb.x0); x.fillRect(i, Math.round(cb.y0 + (cb.y1 - cb.y0) * t + Math.sin(t * Math.PI) * 5), 1, 1); }
-    for (let t = 0.1; t < 1; t += 0.22) { const px = Math.round(cb.x0 + (cb.x1 - cb.x0) * t), py = Math.round(cb.y0 + (cb.y1 - cb.y0) * t + Math.sin(t * Math.PI) * 5); x.fillRect(px, py, 1, 9); x.fillRect(px - 2, py, 5, 1); }
+    for (let t = 0.1; t < 1; t += 0.22) { const px = Math.round(cb.x0 + (cb.x1 - cb.x0) * t), py = Math.round(cb.y0 + (cb.y1 - cb.y0) * t + Math.sin(t * Math.PI) * 5); x.fillRect(px, py, 1, 6); x.fillRect(px - 1, py, 3, 1); }
+  }
+  for (const a of s.ande) sfoca(a.tela, a.sfocatura);       // ora le fasce si sfocano, cavo compreso
+  // cabina del Metrocable: sprite piccolo già sfocato, nei colori della distanza
+  {
+    const [c, x] = tela(5, 6);
+    x.fillStyle = '#2c3a44'; x.fillRect(2, 0, 1, 2);
+    x.fillStyle = '#c9cfd6'; x.fillRect(1, 2, 3, 2);
+    x.fillStyle = '#b0574e'; x.fillRect(1, 4, 3, 1);
+    s.cabina = sfoca(c, 0.45);
   }
   s.citta = citta(rnd);
   s.strada = strada(rnd);
@@ -306,9 +280,7 @@ export function disegnaSfondo(ctx, s, cam, meteo, t) {
   ctx.drawImage(s.cieli[meteo.da], 0, 0);
   if (meteo.f > 0) { ctx.globalAlpha = meteo.f; ctx.drawImage(s.cieli[meteo.a], 0, 0); ctx.globalAlpha = 1; }
   const vento = t * 6;
-  ctx.globalAlpha = Math.max(0, 1 - meteo.grandi * 1.2); ripeti(ctx, s.nuvolePiccole, 0.03, cam.x + vento * 10, yStrato(cam, 0.03, 18));
-  ctx.globalAlpha = Math.min(1, meteo.grandi); ripeti(ctx, s.nuvoleGrandi, 0.05, cam.x + vento * 6, yStrato(cam, 0.05, 30));
-  ctx.globalAlpha = 1;
+  disegnaNuvole(ctx, s.nuvole, cam, meteo, t, cam.rif || 0);
   for (const a of s.ande) {
     const y = yStrato(cam, a.f, ORIZZONTE - ANDE_ORIZZONTE);
     ripeti(ctx, a.tela, a.f, cam.x, y);
@@ -316,12 +288,7 @@ export function disegnaSfondo(ctx, s, cam, meteo, t) {
       const c = s.cabine; let ox = -Math.round((cam.x * a.f) % c.W); if (ox > 0) ox -= c.W;
       for (let k = 0; k < 7; k++) {
         const u = (t * 0.02 + k / 7) % 1, cx = c.x0 + (c.x1 - c.x0) * u, cy = c.y0 + (c.y1 - c.y0) * u + Math.sin(u * Math.PI) * 5;
-        for (let rx = ox; rx < L + c.W; rx += c.W) {
-          const px = Math.round(rx + cx), py = Math.round(y + cy);
-          ctx.fillStyle = MEDELLIN.cabina[1]; ctx.fillRect(px, py, 1, 2);
-          ctx.fillStyle = MEDELLIN.cabina[0]; ctx.fillRect(px - 1, py + 2, 3, 2);
-          ctx.fillStyle = MEDELLIN.cabina[2]; ctx.fillRect(px - 1, py + 3, 3, 1);
-        }
+        for (let rx = ox; rx < L + c.W; rx += c.W) ctx.drawImage(s.cabina, Math.round(rx + cx) - 2, Math.round(y + cy));
       }
     }
     if (a.fascia === 2) {                                   // banchi di nuvole basse tra le creste lontane e quelle vicine
@@ -331,7 +298,6 @@ export function disegnaSfondo(ctx, s, cam, meteo, t) {
     }
     foschia(ctx, meteo, y + ANDE_ORIZZONTE - 4 - a.fascia * 3, 0.45 + a.fascia * 0.12);
   }
-  ctx.globalAlpha = meteo.scure; ripeti(ctx, s.nuvoleScure, 0.1, cam.x + vento * 14, yStrato(cam, 0.1, -20)); ctx.globalAlpha = 1;
   ripeti(ctx, s.citta, 0.36, cam.x, yStrato(cam, 0.36, 8));
   foschia(ctx, meteo, yStrato(cam, 0.36, A * 0.9), 0.3);
   ripeti(ctx, s.strada, 0.62, cam.x, yStrato(cam, 0.62, 10));
