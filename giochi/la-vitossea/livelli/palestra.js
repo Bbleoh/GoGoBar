@@ -13,12 +13,12 @@ export const GRAFFITI = [
   { x: 596, y: 180, testo: 'MDE', colori: ['#ff8a3d', '#ffe066', '#2b1d3a'], scala: 2 },
 ];
 /* le piante davanti, vicinissime alla camera (x, y nel mondo: la base, o il punto da cui pendono).
-   Sono messe dove incorniciano senza coprire il gioco: in basso lungo il pavimento, appese in alto sopra
-   le parti dove non si sale (e sopra il piano di sopra si vedono solo quando ci si arriva). */
+   Sono messe dove incorniciano senza coprire il gioco: in basso lungo il pavimento, appese in alto.
+   Solo piante tagliate dalla parte dove attaccano (il gioco tiene quel lato sempre fuori dallo schermo). */
 export const PRIMO_PIANO = [
   { pianta: 'heliconia', x: 26, y: 238, ancora: 'basso', scala: 0.7 },
   { pianta: 'banano', x: 70, y: 27, ancora: 'alto', scala: 0.6, gradi: 172 },
-  { pianta: 'guayacan', x: 250, y: 40, ancora: 'alto', scala: 0.9 },
+  { pianta: 'banano', x: 250, y: 17, ancora: 'alto', scala: 0.6, gradi: 176, specchia: true },
   { pianta: 'heliconia', x: 300, y: 236, ancora: 'basso', scala: 0.5 },
   { pianta: 'banano2', x: 470, y: 238, ancora: 'basso', scala: 0.5, specchia: true },
   { pianta: 'buganvilla', x: 540, y: -15, ancora: 'alto', scala: 0.9 },

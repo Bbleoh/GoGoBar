@@ -13,6 +13,7 @@
    f = quanto uno strato segue la camera (0 fermo, 1 come il livello, >1 davanti).
 ════════════════════════════════════════════════════════════════ */
 import { L, A } from '../motore/schermo.js';
+import { T } from '../motore/mondo.js';
 import { casuale } from './tile.js';
 import { creaNuvole, disegnaNuvole, creaCieli } from './nuvole.js';
 
@@ -196,8 +197,9 @@ const SCURO = (c) => sfoca(penombra(c, 0.32, [10, 26, 30], 0.3), 1, 4);     // v
 
 /* una pianta girata, specchiata e/o rimpicciolita, e la scatola di quello che c'è davvero dentro (pixel non trasparenti) */
 function prepara(img, specchia = false, scala = 1, gradi = 0) {
-  const r = gradi * Math.PI / 180, w = img.width * scala, h = img.height * scala;
-  const W = Math.ceil(Math.abs(w * Math.cos(r)) + Math.abs(h * Math.sin(r))), H = Math.ceil(Math.abs(w * Math.sin(r)) + Math.abs(h * Math.cos(r)));
+  // 8 px di margine tutto intorno: la sfocatura non deve finire tagliata dritta sul bordo della tela
+  const r = gradi * Math.PI / 180, w = img.width * scala, h = img.height * scala, m = 8;
+  const W = Math.ceil(Math.abs(w * Math.cos(r)) + Math.abs(h * Math.sin(r))) + m * 2, H = Math.ceil(Math.abs(w * Math.sin(r)) + Math.abs(h * Math.cos(r))) + m * 2;
   const [c, x] = tela(W, H);
   x.imageSmoothingQuality = 'high';
   x.translate(W / 2, H / 2); x.rotate(r); if (specchia) x.scale(-1, 1);
@@ -216,13 +218,32 @@ function scatola(c) {
 /* le piante davanti: messe nel livello da chi lo disegna (livelli/*.js), come oggetti veri vicinissimi alla camera.
    Si muovono più veloci del gioco in tutte e due le direzioni (parallasse VICINO): salendo, quelle in basso
    scendono via e quelle appese in alto entrano. pezzi: [{ pianta, x, y, ancora: 'basso'|'alto', scala, gradi, specchia }]
-   x, y = punto d'attacco nel mondo: la base per 'basso', il punto da cui pende per 'alto'. */
+   x, y = punto d'attacco nel mondo: la base per 'basso', il punto da cui pende per 'alto'.
+   Le immagini delle piante sono tagliate dritte dove attaccano (il gambo, il fusto, il ramo): quel lato non deve
+   vedersi mai. Per ogni pianta si calcola quanto può salire e scendere la camera mentre la pianta è sullo schermo
+   (dal piano più alto lì vicino, più un salto) e si sposta il punto d'attacco quanto serve a tenerlo fuori.
+   Le piante tagliate anche di lato (guayacán, guadua) non vanno messe nel mondo: il lato tagliato passerebbe davanti. */
 const VICINO = 1.3;
-export function piantePrimoPiano(pezzi) {
+export function piantePrimoPiano(pezzi, m) {
+  const camYmax = Math.max(0, m.altezza - A);
+  // il piano più alto (dove Vito può stare in piedi) tra le colonne x0..x1 del livello
+  const pianoPiuAlto = (x0, x1) => {
+    let alto = m.altezza;
+    for (let cx = Math.max(0, Math.floor(x0 / T)); cx <= Math.min(m.l - 1, Math.floor(x1 / T)); cx++)
+      for (let cy = 1; cy < m.a; cy++) { const t = m.tipo(cx, cy); if ((t === 1 || t === 2) && m.tipo(cx, cy - 1) !== 1) { alto = Math.min(alto, cy * T); break; } }
+    return alto;
+  };
   return pezzi.map((p, k) => {
     const c = SCURO(prepara(FOGLIA[p.pianta], !!p.specchia, p.scala || 1, p.gradi || 0)), b = scatola(c);
     const ax = (b.x0 + b.x1) / 2, ay = p.ancora === 'alto' ? b.y0 : b.y1;
-    return { tela: c, x: p.x, y: p.y, ax, ay, ancora: p.ancora || 'basso', rigido: p.pianta === 'lampione', fase: k * 1.7 };
+    const ancora = p.ancora || 'basso';
+    // dove può stare Vito mentre la pianta si vede (la camera lo segue con un po' d'anticipo)
+    const raggio = (L / 2 + c.width) / VICINO + 30;
+    const camYmin = Math.max(0, Math.min(camYmax, pianoPiuAlto(p.x - raggio, p.x + raggio) - 50 - 16 - A * 0.55));
+    // l'attacco sullo schermo è (y - (camY + A/2)) * VICINO + A/2: lo si tiene sopra lo 0 (alto) o sotto A (basso)
+    const y = ancora === 'alto' ? Math.min(p.y, camYmin + A / 2 - (A / 2 + 3) / VICINO)
+                                : Math.max(p.y, camYmax + A / 2 + (A / 2 + 3) / VICINO);
+    return { tela: c, x: p.x, y, ax, ay, ancora, rigido: p.pianta === 'lampione', fase: k * 1.7 };
   });
 }
 
