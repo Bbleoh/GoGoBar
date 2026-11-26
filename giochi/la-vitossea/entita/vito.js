@@ -20,7 +20,7 @@ export const PARAMETRI = {
   dashDurata: 0.18, dashVel: 268, dashAttesa: 0.42, dashSaltoVel: 139,
   muroScivola: 60, muroSaltoX: 106, muroSaltoY: 271, muroBlocco: 0.14, muroCoyote: 0.08,
   tuffoVel: 232,         // velocità del tuffo a piedi in giù
-  tuffoDopo: 0.12,       // il tuffo (salto premuto in aria) solo un attimo dopo essersi staccati: niente tuffi per un doppio tocco
+  tuffoDopo: 0.18,       // il tuffo (salto premuto in aria) solo un attimo dopo essersi staccati: niente tuffi per un doppio tocco o un salto in ritardo da un bordo
   pogo: 239,             // rimbalzo del tuffo sulle cose elastiche (toldos, tetti, teste)
   invulnColpito: 1.0,
 };
@@ -55,7 +55,7 @@ export function aggiornaVito(v, input, m, dt, ev) {
   v.coyote -= dt; v.muroCoyote -= dt; v.bloccoX -= dt; v.dashAttesa -= dt; v.invuln -= dt;
   v.atterraT -= dt; v.feritoT -= dt; v.graziaT -= dt; v.inAriaT += dt;
   if (v.attraversa >= 0 && v.y > (v.attraversa + 1) * T) v.attraversa = -1;      // passato sotto la piattaforma
-  if (v.aTerra) { v.coyote = P.coyote; v.dashAria = true; }
+  if (v.aTerra) { v.coyote = P.coyote; v.dashAria = true; v.inAriaT = 0; }      // il tempo in aria conta da quando ci si stacca, in qualsiasi modo
 
   // ── dash-ombra (se sbloccato)
   if (v.poteri.dash && input.inBuffer('dash', tick(0.1)) && v.dashAttesa <= 0 && v.dashT <= 0 && (v.aTerra || v.dashAria)) {
@@ -112,7 +112,8 @@ export function aggiornaVito(v, input, m, dt, ev) {
         v.vx = -v.muroDir * P.muroSaltoX; v.vy = -P.muroSaltoY; v.dir = -v.muroDir;
         v.bloccoX = P.muroBlocco; v.muroCoyote = 0; v.sulMuro = false; v.tagliato = false; v.inAriaT = 0;
         ev('saltoMuro', { x: v.x + v.muroDir * 6, y: v.y - 20, dir: v.muroDir });
-      } else if (!v.aTerra && !v.tuffo && !v.azione && v.inAriaT - input.eta('salto') * TICK > P.tuffoDopo && !terraVicina(m, v)) {
+      } else if (!v.aTerra && !v.tuffo && !v.azione && v.inAriaT - input.eta('salto') * TICK > P.tuffoDopo && !terraVicina(m, v)
+                 && !(asse && v.y > m.quotaMuri && muroAccanto(m, v, asse))) {   // contro un muro (anche salendo) resta un salto dal muro
         // salto in aria = tuffo, se premuto un attimo dopo essersi staccati (un doppio tocco non conta);
         // se la terra è vicina no: è un salto prenotato per quando si atterra
         input.consuma('salto'); tuffa(v, ev);
@@ -176,9 +177,10 @@ function vicinoAlBordo(m, v) {
    E / 2 il flash del telefono (sul pad X e Y). Resta anche il vecchio tasto unico X: arepa, ↑ + X flash. */
 /* c'è terra (o una piattaforma) appena sotto i piedi? quanto "appena" dipende da quanto veloce si cade */
 function terraVicina(m, v) {
-  const margine = Math.max(10, v.vy * P.bufferSalto);
+  // quanto si cade nel tempo del buffer del salto, gravità compresa (più un filo di margine)
+  const b = P.bufferSalto, margine = Math.min(P.cadutaMax * b, Math.max(0, v.vy) * b + 0.5 * P.gravitaCaduta * b * b) + 3;
   const x0 = Math.floor((v.x - v.w / 2 + 0.01) / T), x1 = Math.floor((v.x + v.w / 2 - 0.01) / T);
-  for (let y = v.y + 1; y <= v.y + margine; y += 2) {
+  for (let y = v.y + 1; y <= v.y + margine; y += 1) {
     const cy = Math.floor(y / T);
     for (let cx = x0; cx <= x1; cx++) { const t = m.tipo(cx, cy); if (t === 1 || t === 2) return true; }
   }
