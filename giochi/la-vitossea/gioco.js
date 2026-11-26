@@ -29,10 +29,12 @@ const DEBUG = { attivo: /[?&]debug\b/.test(location.search) };
 
 /* ── cottura degli sprite: ogni frame di ogni animazione, una volta sola ── */
 function inTela(img) { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; c.getContext('2d').putImageData(img, 0, 0); return c; }
-// Vito cotto due volte: capelli castani (dash pronto) e viola come l'ombra (dash usato), come i capelli di Madeline in Celeste
+// Vito cotto: capelli castani (dash pronto) e viola come l'ombra (dash usato), come i capelli di Madeline in Celeste;
+// con la luce dipinta del sole e del cielo coperto; e per verso, perché il sole sta sempre a sinistra nel mondo
 const cuoci = (opz) => Object.fromEntries(Object.keys(ANIMAZIONI).map((nome) => [nome, Array.from({ length: ANIMAZIONI[nome].frames }, (_, i) => inTela(frameVito(nome, i, null, opz)))]));
-const SPRITE_PRONTO = cuoci({}), SPRITE_SENZA = cuoci({ senzaDash: true });
-let SPRITE = SPRITE_PRONTO;
+const SPRITE_VITO = {};
+for (const capelli of ['pronto', 'senza']) for (const luce of ['sole', 'coperto']) for (const verso of [1, -1])
+  SPRITE_VITO[`${capelli}-${luce}-${verso}`] = cuoci({ senzaDash: capelli === 'senza', luce, specchio: verso < 0 });
 const scala = { x: 1, y: 1 };      // allunga e schiaccia (squash & stretch), come in Celeste
 const MANICHINO = {};
 for (let a = -40; a <= 40; a += 4) { MANICHINO[a] = inTela(frameManichino(a)); MANICHINO['L' + a] = inTela(frameManichino(a, true)); }
@@ -158,7 +160,7 @@ function disegnaSpriteScalato(img, ox, piedi, x, y, dir, v, sc) {
 }
 
 function disegna() {
-  SPRITE = !vito.poteri.dash || vito.aTerra || vito.dashAria ? SPRITE_PRONTO : SPRITE_SENZA;
+  const capelli = !vito.poteri.dash || vito.aTerra || vito.dashAria ? 'pronto' : 'senza';
   scala.x += (1 - scala.x) * 0.2; scala.y += (1 - scala.y) * 0.2;
   const v = cam.vista();
   v.rif = mondo.altezza - A - 3 * T;                       // la camera "a terra": riferimento verticale dello sfondo
@@ -184,11 +186,20 @@ function disegna() {
   // scie del dash: ombre viola che svaniscono
   for (const s of vito.scie) {
     ctx.globalAlpha = Math.max(0, s.vita / 0.22) * 0.55;
-    disegnaSprite(SPRITE.dash[s.frame % SPRITE.dash.length], FRAME.ox, FRAME.piedi, s.x, s.y, s.dir, v);
+    const scia = SPRITE_VITO[`${capelli}-sole-1`].dash;
+    disegnaSprite(scia[s.frame % scia.length], FRAME.ox, FRAME.piedi, s.x, s.y, s.dir, v);
   }
   ctx.globalAlpha = 1;
   const lampeggia = vito.feritoT > 0 && Math.floor(vito.feritoT * 14) % 2 === 0;
-  if (!lampeggia) disegnaSpriteScalato(SPRITE[vito.anim][vito.frame], FRAME.ox, FRAME.piedi, vito.x, vito.y, vito.azione ? vito.azione.dir : vito.dir, v, scala);
+  if (!lampeggia) {                                            // la luce del sole, e sopra quella del cielo coperto quanto è scuro il cielo
+    const dir = vito.azione ? vito.azione.dir : vito.dir, verso = dir >= 0 ? 1 : -1;
+    disegnaSpriteScalato(SPRITE_VITO[`${capelli}-sole-${verso}`][vito.anim][vito.frame], FRAME.ox, FRAME.piedi, vito.x, vito.y, dir, v, scala);
+    if (meteo.scure > 0.01) {
+      ctx.globalAlpha = Math.min(1, meteo.scure);
+      disegnaSpriteScalato(SPRITE_VITO[`${capelli}-coperto-${verso}`][vito.anim][vito.frame], FRAME.ox, FRAME.piedi, vito.x, vito.y, dir, v, scala);
+      ctx.globalAlpha = 1;
+    }
+  }
   if (lampoFlash > 0) {                                        // il flash: un cono di luce bianca davanti a Vito
     const fx = Math.round(vito.x - v.x + vito.dir * 5), fy = Math.round(vito.y - v.y - 15);
     ctx.globalAlpha = Math.min(1, lampoFlash / 0.18) * 0.85; ctx.fillStyle = '#ffffff';

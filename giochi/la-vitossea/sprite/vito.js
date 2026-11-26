@@ -9,6 +9,13 @@
    Le pose (angoli) sono quelle di sempre; un mini-rig le disegna in pixel: testa stampata a mano,
    arti come linee di pixel da 1-2 px, busto a blocchetto, contorno scuro tutto intorno.
    Frame 32×32: i piedi stanno a y = 30, l'anca a x = 15.
+
+   Luce dipinta, come le Ande, le nuvole e le piante: ogni pixel ha una normale stimata dalla sagoma
+   (da che parte c'è aria intorno, e i pezzi davanti hanno il bordo anche contro quelli dietro); il sole viene
+   dall'alto a sinistra del mondo, quindi si cuoce una versione per verso. Ogni materiale ha 4 toni a bande
+   pulite (ombre fredde, luci calde), i pezzi davanti fanno ombra su quelli dietro, il bordo verso il sole
+   prende un filo di luce calda e il contorno dal lato del sole si scalda del colore che tocca.
+   Col cielo coperto la luce scende dall'alto, morbida e fredda (si sfuma tra le due col meteo).
 ════════════════════════════════════════════════════════════════ */
 import { campiona, giu, RAD, LUCI } from './rig.js';
 
@@ -20,11 +27,95 @@ const COLORI = {
   pelle: '#f2c6a6', pelleOmbra: '#cf8f74',
   barba: '#3a2318', occhio: '#9a6a2c',          // occhi nocciola chiaro (come nel ritratto di Corri Marf)
   maglia: '#9099aa', magliaOmbra: '#646d7f',
-  pantalone: '#262b3b', pantaloneLuce: '#3d4560',
+  pantalone: '#262b3b', pantaloneLuce: '#3d4560', pantaloneOmbra: '#1b1f2e',
   scarpa: '#15171f', suola: '#e6e0d4',
   arepa: '#e3b25c', arepaScura: '#a8742e', telefono: '#10121a', schermo: '#3a5878', luceSchermo: '#e8fcff',
 };
 const CAPELLI_SENZA_DASH = { capelli: '#5a3aa8', capelliLuce: '#9a7aff' };      // viola come l'ombra
+
+/* ── luce dipinta ── materiale → 4 toni dal buio alla luce (il terzo è il colore di sempre) */
+const RAMPE = {
+  capelli:   ['#22151f', '#35211d', '#4a2c1c', '#7f4f2e'],
+  pelle:     ['#a0666c', '#cf8f74', '#f2c6a6', '#ffe4cc'],
+  barba:     ['#1d1218', '#2b1a17', '#3a2318', '#5a3826'],
+  maglia:    ['#565c7a', '#6c7590', '#9099aa', '#c3c9d6'],
+  pantalone: ['#11131e', '#1b1f2e', '#262b3b', '#3d4560'],
+  scarpa:    ['#0a0b12', '#121420', '#15171f', '#2c3040'],
+};
+const RAMPE_SENZA_DASH = { capelli: ['#26185a', '#3d2986', '#5a3aa8', '#9a7aff'] };
+/* nome del colore disegnato → [materiale, spinta di tono] (i pezzi lontani stanno già un tono in ombra) */
+const MATERIALE = {
+  capelli: ['capelli', 0], capelliLuce: ['capelli', 1], pelle: ['pelle', 0], pelleOmbra: ['pelle', -1], barba: ['barba', 0],
+  maglia: ['maglia', 0], magliaOmbra: ['maglia', -1], pantalone: ['pantalone', 0], pantaloneLuce: ['pantalone', 1],
+  pantaloneOmbra: ['pantalone', -1], scarpa: ['scarpa', 0],
+};
+/* le due luci: il sole (dall'alto a sinistra, come per le montagne) e il cielo coperto (dall'alto, morbido) */
+const LUCE = {
+  sole:    { dir: [-0.55, -0.6, 0.58], forte: 0.85, base: 0.25, orlo: [255, 226, 176], orloK: 0.14, freddo: 0 },
+  coperto: { dir: [-0.1, -0.85, 0.52], forte: 0.5, base: 0.4, orlo: [196, 212, 236], orloK: 0.1, freddo: 0.14 },
+};
+const hexRGB = (h) => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+const misto = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+const GRIGIO_BLU = [92, 104, 134];
+
+/* t: la tela coi nomi dei colori e gli strati (contorno già messo). col: nomi → hex (per i pezzi senza luce).
+   specchio = Vito guarda a sinistra (l'immagine si specchierà): il sole va messo dall'altra parte. */
+function illumina(t, col, rampe, luce, specchio) {
+  const W = FRAME.w, H = FRAME.h, out = new Uint8ClampedArray(W * H * 4), rgb = new Array(W * H);
+  const L = LUCE[luce], sx = specchio ? -L.dir[0] : L.dir[0];
+  const ln = Math.hypot(sx, L.dir[1], L.dir[2]), S = [sx / ln, L.dir[1] / ln, L.dir[2] / ln];
+  const verso = Math.sign(sx) || 0;                                   // da che parte (in x) arriva il sole
+  const pieno = (x, y) => x >= 0 && y >= 0 && x < W && y < H && t.c[y * W + x] && t.c[y * W + x] !== 'contorno';
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const j = y * W + x, nome = t.c[j];
+    if (!nome || nome === 'contorno') continue;
+    const mat = MATERIALE[nome];
+    if (!mat) { rgb[j] = hexRGB(col[nome]); continue; }               // occhio, suola, oggetti: colori fissi
+    // normale: verso dove c'è aria intorno (fino a 2 px); un pezzo davanti ha il bordo anche contro quelli dietro
+    let ax = 0, ay = 0;
+    const st = t.l[j];
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+      if (!dx && !dy) continue;
+      const xx = x + dx, yy = y + dy;
+      const aria = !pieno(xx, yy) ? 1 : t.l[yy * W + xx] < st ? 0.6 : 0;
+      if (!aria) continue;
+      const w = aria / (dx * dx + dy * dy);
+      ax += dx * w; ay += dy * w;
+    }
+    const nl = Math.hypot(ax * 0.9, ay * 0.9, 1), n = [ax * 0.9 / nl, ay * 0.9 / nl, 1 / nl];
+    const d = Math.max(0, n[0] * S[0] + n[1] * S[1] + n[2] * S[2]);
+    let tono = Math.round((L.base + L.forte * d) * 3) + mat[1];
+    // ombra portata: il pezzo davanti, dal lato del sole, copre questo pixel
+    const xs = x + verso, ys = y - 1;
+    if (pieno(xs, ys) && t.l[ys * W + xs] > st) tono -= 1;
+    if (mat[0] === 'pelle') tono = Math.max(1, tono);                 // la faccia non va mai nel buio
+    // orlo di luce: il bordo della sagoma rivolto al sole sale di un tono nella sua rampa e si scalda appena
+    // (così i pantaloni neri restano neri, solo un filo più chiari)
+    const orlo = (verso !== 0 && !pieno(x + verso, y)) || !pieno(x, y - 1);
+    if (orlo) tono += 1;
+    let c = hexRGB(rampe[mat[0]][Math.max(0, Math.min(3, tono))]);
+    if (orlo) c = misto(c, L.orlo, L.orloK);
+    if (L.freddo) c = misto(c, GRIGIO_BLU, L.freddo);
+    rgb[j] = c;
+  }
+  // contorno: dal lato del sole si scalda del colore che tocca, dall'altro resta scuro
+  const scuro = hexRGB(col.contorno), sl = Math.hypot(verso, 1);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const j = y * W + x;
+    if (t.c[j] === 'contorno') {
+      let vx = 0, vy = 0, somma = [0, 0, 0], n = 0;
+      for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (pieno(x + ox, y + oy)) {
+        const c = rgb[(y + oy) * W + x + ox]; somma = [somma[0] + c[0], somma[1] + c[1], somma[2] + c[2]]; n++; vx -= ox; vy -= oy;
+      }
+      let c = scuro;
+      const media = n ? [somma[0] / n, somma[1] / n, somma[2] / n] : null;
+      if (media && media[0] + media[1] + media[2] > 240 && (vx * verso - vy) / sl > 0.2) c = misto(scuro, [media[0] * 0.4, media[1] * 0.4, media[2] * 0.4], 0.4);
+      rgb[j] = c;
+    }
+    if (rgb[j]) out.set([Math.round(rgb[j][0]), Math.round(rgb[j][1]), Math.round(rgb[j][2]), 255], j * 4);
+  }
+  return new ImageData(out, W, H);
+}
 const OMBRA = { contorno: '#05040a', scuro: '#1a1430', medio: '#2c2250', chiaro: '#4a3a86', occhio: '#b6f3ff' };
 
 /* testa 7×7 (profilo verso destra): h capelli, H riflesso, s pelle, e occhio, b barba */
@@ -82,10 +173,10 @@ export function scheletro(posa) {
 }
 
 /* tela di pixel con i nomi dei colori; poi il contorno e i colori veri */
-function nuovaTela() { return { c: new Array(FRAME.w * FRAME.h).fill(null) }; }
+function nuovaTela() { return { c: new Array(FRAME.w * FRAME.h).fill(null), l: new Int8Array(FRAME.w * FRAME.h).fill(-1), strato: 0 }; }
 function punto(t, x, y, col) {
   x = Math.round(x); y = Math.round(y);
-  if (x >= 0 && y >= 0 && x < FRAME.w && y < FRAME.h) t.c[y * FRAME.w + x] = col;
+  if (x >= 0 && y >= 0 && x < FRAME.w && y < FRAME.h) { t.c[y * FRAME.w + x] = col; t.l[y * FRAME.w + x] = t.strato; }
 }
 function linea(t, a, b, col, spessore = 1, colFn = null) {
   const n = Math.max(1, Math.ceil(Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])) * 2));
@@ -102,7 +193,7 @@ export function disegnaVito(t, posa) {
   const k = scheletro(posa);
   const { P, su, S, H } = k;
   const gamba = (g, lontano) => {
-    const col = lontano ? 'pantalone' : 'pantalone';
+    const col = lontano ? 'pantaloneOmbra' : 'pantalone';
     linea(t, g.A0, g.K, col, 2);
     linea(t, g.K, g.C, col, 2, (u) => (!lontano && u < 0.5 ? 'pantaloneLuce' : col));
     linea(t, g.tallone, g.punta, 'scarpa', 2);
@@ -113,20 +204,24 @@ export function disegnaVito(t, posa) {
     linea(t, b.S0, b.E, null, lontano ? 1 : 2, (u) => (u < 0.45 ? maglia : pelle));
     linea(t, b.E, b.W, pelle, 1);
   };
-  braccio(k.b2, true);
-  gamba(k.g2, true);
+  // strati, da dietro a davanti: servono alla luce (bordi tra i pezzi, ombre portate)
+  t.strato = 0; braccio(k.b2, true);
+  t.strato = 1; gamba(k.g2, true);
+  t.strato = 2;
   // busto: blocchetto di maglietta, ombra sul lato di dietro, orlo sopra i pantaloni
   for (let i = 0; i <= 10; i++) {
     const u = i / 10, c = piu(P, per(su, -0.5 + u * (M.busto + 0.3)));
     for (let dx = -2; dx <= 2; dx++) punto(t, c[0] + dx, c[1], dx <= -2 ? 'magliaOmbra' : 'maglia');
   }
   for (let dx = -2; dx <= 1; dx++) punto(t, P[0] + dx, P[1] + 1, 'pantalone');           // vita dei pantaloni
-  gamba(k.g1, false);
+  t.strato = 3; gamba(k.g1, false);
+  t.strato = 4;
   // collo e testa stampata
   punto(t, S[0] + su[0] * 1, S[1] + su[1] * 1, 'pelleOmbra');
   const x0 = Math.round(H[0] - 3), y0 = Math.round(H[1] - 3.5);
   TESTA.forEach((r, j) => { for (let i = 0; i < r.length; i++) if (COL_TESTA[r[i]]) punto(t, x0 + i, y0 + j, COL_TESTA[r[i]]); });
-  braccio(k.b1, false);
+  t.strato = 5; braccio(k.b1, false);
+  t.strato = 6;
   // oggetti in mano
   if (posa.arepa) { linea(t, piu(k.b1.W, [-1, 0]), piu(k.b1.W, [1, 0]), 'arepa', 2); punto(t, k.b1.W[0], k.b1.W[1] + 1, 'arepaScura'); }
   if (posa.telefono) { punto(t, k.b1.W[0], k.b1.W[1] - 1, 'telefono'); punto(t, k.b1.W[0], k.b1.W[1] - 2, posa.telefono > 1 ? 'luceSchermo' : 'schermo'); }
@@ -214,7 +309,8 @@ export const ANIMAZIONI = {
   tuffo:   { frames: 2, fps: 12, loop: true, posa: (t) => ({ ...B, ...TUFFO, orlo: 40 + 6 * Math.sin(t * Math.PI * 2) }) },
 };
 
-/* Un frame pronto (ImageData 32×32). opz.senzaDash = capelli viola (il dash è stato usato). */
+/* Un frame pronto (ImageData 32×32). opz.senzaDash = capelli viola (il dash è stato usato);
+   opz.luce = 'sole' | 'coperto' (luce dipinta; senza, i colori piatti); opz.specchio = Vito guarda a sinistra. */
 export function frame(nome, i, _luce, opz = {}) {
   const anim = ANIMAZIONI[nome];
   const tt = anim.frames === 1 ? 0 : anim.loop ? i / anim.frames : i / (anim.frames - 1);
@@ -227,6 +323,7 @@ export function frame(nome, i, _luce, opz = {}) {
     if (!t.c[y * FRAME.w + x] && (pieno(x - 1, y) || pieno(x + 1, y) || pieno(x, y - 1) || pieno(x, y + 1))) bordi.push(y * FRAME.w + x);
   for (const j of bordi) t.c[j] = 'contorno';
   const col = anim.ombra ? null : { ...COLORI, ...(opz.senzaDash ? CAPELLI_SENZA_DASH : {}) };
+  if (col && opz.luce) return illumina(t, col, { ...RAMPE, ...(opz.senzaDash ? RAMPE_SENZA_DASH : {}) }, opz.luce, !!opz.specchio);
   const out = new Uint8ClampedArray(FRAME.w * FRAME.h * 4);
   t.c.forEach((nomeCol, j) => {
     if (!nomeCol) return;
