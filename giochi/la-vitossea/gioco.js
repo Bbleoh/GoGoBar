@@ -1,14 +1,19 @@
 /* ════════════════════════════════════════════════════════════════
    LA VITOSSEA · il ciclo del gioco
    Fisica a passo fisso (120 al secondo), disegno a ogni frame del browser.
-   Per ora c'è la palestra: la stanza per tarare movimento, tuffo e oggetti.
+   Il livello si sceglie dall'indirizzo: ?livello=ayura (il primo, di default) o ?livello=palestra
+   (la stanza per tarare movimento, tuffo e oggetti). Un livello è fatto di stanze come in Celeste,
+   con le canne (punti di ripresa), le GoGoldBar nascoste, i loquitos e l'arrivo.
 ════════════════════════════════════════════════════════════════ */
 import { creaSchermo, L, A } from './motore/schermo.js';
 import { creaInput } from './motore/input.js';
 import { creaMondo, sovrapposti, T } from './motore/mondo.js';
+import { componi, stanzaDi } from './motore/stanze.js';
 import { creaCamera } from './motore/camera.js';
 import { creaAudio } from './motore/audio.js';
-import { creaVito, aggiornaVito, areaTuffo, rimbalza, PARAMETRI, TICK } from './entita/vito.js';
+import { creaVito, aggiornaVito, areaTuffo, rimbalza, ferisci, PARAMETRI, TICK } from './entita/vito.js';
+import { creaLoquito, aggiornaLoquito, corpoLoquito, testaLoquito, innocuo, stordisci } from './entita/loquito.js';
+import { LOQUITO } from './sprite/loquito.js';
 import { creaManichino, aggiornaManichino, corpoManichino, testaManichino, spingiManichino } from './entita/manichino.js';
 import { spriteOggetto } from './sprite/oggetti.js';
 import { scrivi } from './arte/scena.js';
@@ -18,7 +23,11 @@ import { disegnaLivello, casuale } from './arte/tile.js';
 import { creaSfondo, disegnaSfondo, disegnaPrimoPiano, piantePrimoPiano } from './arte/sfondo.js';
 import { creaPioggia } from './arte/pioggia.js';
 import { creaMeteo } from './motore/meteo.js';
-import { palestra, QUOTA_MURI, GRAFFITI, PRIMO_PIANO } from './livelli/palestra.js';
+
+/* il livello: dall'indirizzo (?livello=...), di default il primo */
+const LIVELLI = { ayura: './livelli/ayura.js', palestra: './livelli/palestra.js' };
+const nomeLivello = new URLSearchParams(location.search).get('livello');
+const { LIVELLO } = await import(LIVELLI[nomeLivello] || LIVELLI.ayura);
 
 const tela = document.getElementById('gioco');
 const { ctx } = creaSchermo(tela);
@@ -36,26 +45,61 @@ const SPRITE_VITO = {};
 for (const capelli of ['pronto', 'senza']) for (const luce of ['sole', 'coperto']) for (const verso of [1, -1])
   SPRITE_VITO[`${capelli}-${luce}-${verso}`] = cuoci({ senzaDash: capelli === 'senza', luce, specchio: verso < 0 });
 const scala = { x: 1, y: 1 };      // allunga e schiaccia (squash & stretch), come in Celeste
+// i loquitos sullo stesso rig, con la luce del sole e del cielo coperto, nei due versi
+const cuociPg = (pg, opz) => Object.fromEntries(Object.keys(pg.animazioni).map((nome) => [nome, Array.from({ length: pg.animazioni[nome].frames }, (_, i) => inTela(frameVito(nome, i, null, { ...opz, personaggio: pg })))]));
+const SPRITE_LOQUITO = {};
+for (const luce of ['sole', 'coperto']) for (const verso of [1, -1]) SPRITE_LOQUITO[`${luce}-${verso}`] = cuociPg(LOQUITO, { luce, specchio: verso < 0 });
 const MANICHINO = {};
 for (let a = -40; a <= 40; a += 4) { MANICHINO[a] = inTela(frameManichino(a)); MANICHINO['L' + a] = inTela(frameManichino(a, true)); }
 const OGGETTO = { arepa: spriteOggetto('arepa'), telefono: spriteOggetto('telefono'), bunuelo: spriteOggetto('bunuelo'), mazamorra: spriteOggetto('mazamorra') };
+const CANNA = { spenta: spriteOggetto('canna'), accesa: spriteOggetto('cannaAccesa') };
+const LINGOTTO = { pieno: spriteOggetto('gogoldbar'), fantasma: spriteOggetto('fantasma') };
 
 /* ── livello ── */
-const mondo = creaMondo(palestra(), { V: 'vito', M: 'manichino', a: 'arepa', f: 'telefono', b: 'bunuelo', z: 'mazamorra' }, { quotaMuri: QUOTA_MURI * T });
-const fondoLivello = disegnaLivello(mondo, { graffiti: GRAFFITI });
+const LEGENDA = { V: 'vito', M: 'manichino', a: 'arepa', f: 'telefono', b: 'bunuelo', z: 'mazamorra', c: 'canna', g: 'gogoldbar', F: 'arrivo', L: 'loquito' };
+const { righe, rettangoli: STANZE } = componi(LIVELLO.stanze);
+const mondo = creaMondo(righe, LEGENDA, { quotaMuri: LIVELLO.quotaMuri });
+const disegnato = disegnaLivello(mondo, { graffiti: LIVELLO.graffiti || [], cartelli: LIVELLO.cartelli || [] });
+const fondoLivello = disegnato.tela, finti = disegnato.finti;
 const sfondo = creaSfondo();
-sfondo.primoPiano = piantePrimoPiano(PRIMO_PIANO, mondo);
+sfondo.primoPiano = piantePrimoPiano(LIVELLO.primoPiano || [], mondo);
 const meteo = creaMeteo();
 const pioggia = creaPioggia();
 let tempo = 0;
 const inizio = mondo.oggetti.find((o) => o.tipo === 'vito');
-const vito = creaVito(inizio.x, inizio.y, { dash: true });   // in palestra il dash è già sbloccato
+const vito = creaVito(inizio.x, inizio.y, LIVELLO.poteri || {});   // il dash si sblocca dal livello 2 (in palestra c'è già)
+let stanza = Math.max(0, stanzaDi(STANZE, vito.x, vito.y - 8));
+let passaggio = null;          // la camera che scivola da una stanza all'altra (il gioco si ferma un attimo)
+// le canne: il punto di ripresa (si accendono passandoci, ridanno la vita)
+const canne = mondo.oggetti.filter((o) => o.tipo === 'canna').map((o) => ({ ...o, accesa: false, fumoT: 0 }));
+// le GoGoldBar nascoste: una per stanza al massimo, l'id viene dal nome della stanza (resta lo stesso se si sposta)
+const lingotti = mondo.oggetti.filter((o) => o.tipo === 'gogoldbar').map((o) => {
+  const s = stanzaDi(STANZE, o.x, o.y - 4);
+  return { ...o, id: `vitossea_${LIVELLO.id}_${s >= 0 ? STANZE[s].nome : Math.round(o.x)}`, fantasma: false };
+});
+const VALORE_LINGOTTO = 1000;
+const OSPITE = 'vitossea.lingotti.ospite.v1';           // senza account: quelle trovate restano almeno su questo browser
+const leggiOspite = () => { try { return JSON.parse(localStorage.getItem(OSPITE)) || {}; } catch (e) { return {}; } };
+const segnaOspite = (id) => { try { const o = leggiOspite(); o[id] = Date.now(); localStorage.setItem(OSPITE, JSON.stringify(o)); } catch (e) {} };
+const GGB = window.GoGoldBar || null;
+const conAccount = () => !!(GGB && GGB.saldo() !== null);
+function aggiornaFantasmi() {
+  const ospite = leggiOspite();
+  for (const g of lingotti) if ((GGB && GGB.trovato && GGB.trovato(g.id)) || ospite[g.id]) g.fantasma = true;
+}
+aggiornaFantasmi();
+if (GGB) { GGB.pronto.then(aggiornaFantasmi); GGB.suCambio(aggiornaFantasmi); }
+const arrivi = mondo.oggetti.filter((o) => o.tipo === 'arrivo');
+const loquitos = mondo.oggetti.filter((o) => o.tipo === 'loquito').map((o) => { const r = STANZE[stanzaDi(STANZE, o.x, o.y - 4)]; return creaLoquito(o.x, o.y, r ? { x0: r.x0, x1: r.x1 } : null); });
+let tempoGioco = 0, finito = null, cadute = 0;
+const avvisi = [];             // scritte in basso per qualche secondo: { testo, t }
+const avvisa = (testo, durata = 3) => { avvisi.push({ testo, t: durata }); if (avvisi.length > 2) avvisi.shift(); };
 // oggetti per terra da raccogliere (tornano dopo un po': è una palestra)
 const raccogli = mondo.oggetti.filter((o) => OGGETTO[o.tipo]).map((o) => ({ ...o, presoT: 0 }));
 const arepas = [];          // arepas lanciate
 let lampoFlash = 0;
 const manichini = mondo.oggetti.filter((o) => o.tipo === 'manichino').map((o) => creaManichino(o.x, o.y));
-cam.segui(vito, mondo, 1, true);
+cam.segui(vito, mondo, 1, true, STANZE[stanza]);
 
 /* ── particelle ── */
 const particelle = [];
@@ -85,11 +129,25 @@ function ev(nome, d) {
     case 'flash':
       audio.suona('flash', 0.7); lampoFlash = 0.18;
       for (const m of manichini) { const dx = (m.x - d.x) * d.dir; if (dx > -4 && dx < 50 && Math.abs(m.y - vito.y) < 24) { m.storditoT = 2; spingiManichino(m, 0.4, d.dir); } }
+      for (const q of loquitos) { const dx = (q.x - d.x) * d.dir; if (dx > -4 && dx < 50 && Math.abs(q.y - vito.y) < 24) stordisci(q); }
       break;
+    case 'morto': cadute++; break;
+    case 'canna': audio.suona('flash', 0.5, 0.7); audio.suona('raccogli', 0.4, 0.8); scintille(d.x + 3, d.y - 3, 10, 0, ['#ffd27a', '#ff8a3d', '#fff1c0']); break;
+    case 'lingotto': audio.suona('raccogli', 0.7, 1.5); scintille(d.x, d.y - 4, 18, 0, ['#fff1a0', '#e8b830', '#ffffff']); cam.trema(1, 0.15); break;
+    case 'loquitoGrida': audio.suona('sforzo', 0.45, 0.8); break;
+    case 'loquitoMangia': audio.suona('mangia', 0.4, 0.9); break;
+    case 'arrivo': audio.suona('raccogli', 0.7, 1.2); break;
     case 'vuoto': audio.suona('vuoto', 0.3); break;
     case 'rimbalzo': audio.suona('rimbalzo', 0.6); polvere(d.x, d.y, 8, 1.2); scala.x = 0.7; scala.y = 1.35; break;
     case 'ferito': audio.suona('ahi', 0.7); cam.trema(4, 0.25); fermo = 0.12; break;
   }
+}
+
+function aggiornaParticelle(dt) {
+  for (const p of particelle) { p.vx *= 0.98; p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vita -= dt; }
+  for (let i = particelle.length - 1; i >= 0; i--) if (particelle[i].vita <= 0) particelle.splice(i, 1);
+  for (const a of avvisi) a.t -= dt;
+  while (avvisi.length && avvisi[0].t <= 0) avvisi.shift();
 }
 
 /* ── un tick di gioco ── */
@@ -101,13 +159,74 @@ function aggiorna(dt) {
   meteo.aggiorna(dt);
   if (meteo.tuono) audio.suona('tuono', meteo.tuonoForza, 0.5 + meteo.tuonoForza * 0.1);   // lontano: più piano
   if (fermo > 0) { fermo -= dt; return; }
+  if (finito) {                                               // arrivati: si aspetta il salto per ricominciare
+    if (passaggio) { cam.x = passaggio.a.x; cam.y = passaggio.a.y; passaggio = null; }   // la camera finisce il suo passaggio
+    finito.t += dt; aggiornaParticelle(dt); pioggia.aggiorna(dt, meteo, cam, mondo);
+    if (finito.t > 1.2 && input.appena('salto')) location.reload();
+    return;
+  }
+  if (passaggio) {                                            // la camera scivola nella stanza nuova, il gioco aspetta
+    passaggio.t += dt;
+    const u = Math.min(1, passaggio.t / passaggio.durata), e = u * u * (3 - 2 * u);
+    cam.x = passaggio.da.x + (passaggio.a.x - passaggio.da.x) * e; cam.y = passaggio.da.y + (passaggio.a.y - passaggio.da.y) * e;
+    if (u >= 1) passaggio = null;
+    aggiornaParticelle(dt); pioggia.aggiorna(dt, meteo, cam, mondo);
+    return;
+  }
+  tempoGioco += dt;
+  const xPrima = vito.x, yPrima = vito.y;
   aggiornaVito(vito, input, mondo, dt, ev);
+  // le stanze: passare in un'altra, cadere sotto (si torna all'ultimo punto sicuro), essere rimessi altrove
+  const rimettiCamera = () => { stanza = Math.max(0, stanzaDi(STANZE, vito.x, vito.y - 8)); cam.segui(vito, mondo, 0, true, STANZE[stanza]); };
+  const s = stanzaDi(STANZE, vito.x, vito.y - 8);
+  if (Math.hypot(vito.x - xPrima, vito.y - yPrima) > 40) rimettiCamera();
+  else if (s >= 0 && s !== stanza) { stanza = s; passaggio = { t: 0, durata: 0.45, da: { x: cam.x, y: cam.y }, a: cam.mira(vito, mondo, STANZE[s]) }; }
+  else if (s < 0 && vito.y - 8 >= STANZE[stanza].y1) { ferisci(vito, 1, ev, true); rimettiCamera(); }
+  const corpo = { x0: vito.x - 3, x1: vito.x + 3, y0: vito.y - vito.h, y1: vito.y };
+  // canne: passandoci si accendono, diventano il punto di ripresa e ridanno la vita; poi fumano
+  for (const c of canne) {
+    if (!c.accesa && sovrapposti(corpo, { x0: c.x - 6, x1: c.x + 6, y0: c.y - 14, y1: c.y + 1 })) {
+      c.accesa = true; vito.partenza = { x: c.x, y: c.y }; vito.sicuro = { x: c.x, y: c.y }; vito.vita = vito.vitaMax; ev('canna', c);
+    }
+    if (c.accesa && (c.fumoT -= dt) <= 0) {
+      c.fumoT = 0.16;
+      particelle.push({ x: c.x + 3 + (rnd() - 0.5), y: c.y - 3, vx: (rnd() - 0.5) * 5, vy: -10 - rnd() * 6, g: -3, vita: 1.4 + rnd() * 0.6,
+                        col: rnd() < 0.5 ? 'rgba(232,228,240,0.5)' : 'rgba(200,196,214,0.4)', d: rnd() < 0.3 ? 2 : 1 });
+    }
+  }
+  // GoGoldBar nascoste: 1000 l'una, una volta sola per account; poi resta il fantasma
+  for (const g of lingotti) {
+    if (g.fantasma || !sovrapposti(corpo, { x0: g.x - 5, x1: g.x + 5, y0: g.y - 9, y1: g.y })) continue;
+    g.fantasma = true; ev('lingotto', g);
+    if (conAccount() && GGB.tesoro) GGB.tesoro(g.id, VALORE_LINGOTTO).then((nuovo) => avvisa(nuovo ? `+${VALORE_LINGOTTO} GOGOLDBAR` : 'GIA TROVATA'), () => avvisa('NON SALVATA: RIPROVA PIU TARDI'));
+    else { segnaOspite(g.id); avvisa(`+${VALORE_LINGOTTO} GOGOLDBAR`, 2); avvisa('ACCEDI A GOGOBAR PER INCASSARLE', 4); }
+  }
+  // arrivo
+  for (const a of arrivi) if (!finito && sovrapposti(corpo, { x0: a.x - 8, x1: a.x + 8, y0: a.y - 40, y1: a.y })) {
+    finito = { t: 0, tempo: tempoGioco, lingotti: lingotti.filter((g) => g.fantasma).length, totale: lingotti.length,
+               canne: canne.filter((c) => c.accesa).length, totaleCanne: canne.length, cadute };
+    ev('arrivo', a);
+  }
+  // muri finti: diventano trasparenti quando Vito ci entra
+  if (finti.tela) for (const z of finti.zone) {
+    const dentro = vito.x + 3 > z.x0 && vito.x - 3 < z.x1 && vito.y > z.y0 && vito.y - vito.h < z.y1;
+    z.alfa += ((dentro ? 0.2 : 1) - z.alfa) * Math.min(1, dt * 10);
+  }
+  // loquitos: si muovono, fanno male a toccarli (se non mangiano o non sono storditi)
+  for (const q of loquitos) {
+    aggiornaLoquito(q, mondo, vito, arepas, dt, ev);
+    if (!innocuo(q) && sovrapposti(corpo, corpoLoquito(q))) ferisci(vito, 1, ev, false, q.x);
+  }
   for (const m of manichini) aggiornaManichino(m, dt);
 
   // tuffo sulle teste dei manichini: rimbalzo
   const piedi = areaTuffo(vito);
   if (piedi) for (const m of manichini) if (sovrapposti(piedi, testaManichino(m))) {
     rimbalza(vito, ev, input.tenuto('salto')); spingiManichino(m, 0.6, vito.dir || 1); fermo = 0.04; break;
+  }
+  // ...e su quelle dei loquitos: rimbalzo, e il loquito resta stordito (niente botte: barcolla e basta)
+  if (areaTuffo(vito)) for (const q of loquitos) if (q.stato !== 'stordito' && sovrapposti(areaTuffo(vito), testaLoquito(q))) {
+    rimbalza(vito, ev, input.tenuto('salto')); stordisci(q); fermo = 0.04; break;
   }
   // arepas lanciate: volano ad arco, si fermano per terra (lì distraggono), urtano i manichini
   for (const p of arepas) {
@@ -140,9 +259,8 @@ function aggiorna(dt) {
     passoPrima = vito.frame;
   } else passoPrima = -1;
 
-  for (const p of particelle) { p.vx *= 0.98; p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vita -= dt; }
-  for (let i = particelle.length - 1; i >= 0; i--) if (particelle[i].vita <= 0) particelle.splice(i, 1);
-  cam.segui(vito, mondo, dt);
+  aggiornaParticelle(dt);
+  cam.segui(vito, mondo, dt, false, STANZE[stanza]);
   pioggia.aggiorna(dt, meteo, cam, mondo);
 }
 
@@ -168,6 +286,28 @@ function disegna() {
   disegnaSfondo(ctx, sfondo, v, meteo, tempo);
   pioggia.disegnaDietro(ctx, v);
   ctx.drawImage(fondoLivello, -v.x, -v.y);
+  // canne (spente brillano ogni tanto, per farsi notare) e GoGoldBar (quelle già prese: il fantasma)
+  for (const c of canne) {
+    ctx.drawImage(c.accesa ? CANNA.accesa : CANNA.spenta, Math.round(c.x - 4 - v.x), Math.round(c.y - 4 - v.y));
+    if (!c.accesa && (tempo + c.x * 0.01) % 1.6 < 0.12) { ctx.fillStyle = '#ffffff'; ctx.fillRect(Math.round(c.x - 2 - v.x), Math.round(c.y - 5 - v.y), 1, 1); }
+  }
+  for (const g of lingotti) {
+    const dy = Math.round(Math.sin(tempo * 2.5 + g.x) * 1.2), x = Math.round(g.x - 5 - v.x), y = Math.round(g.y - 9 - v.y + dy);
+    if (g.fantasma) { ctx.globalAlpha = 0.45; ctx.drawImage(LINGOTTO.fantasma, x, y); ctx.globalAlpha = 1; continue; }
+    ctx.drawImage(LINGOTTO.pieno, x, y);
+    if ((tempo * 1.3 + g.x) % 2 < 0.15) { ctx.fillStyle = '#ffffff'; ctx.fillRect(x + 3, y + 1, 1, 1); ctx.fillRect(x + 2, y + 2, 3, 1); ctx.fillRect(x + 3, y + 3, 1, 1); }
+  }
+  // loquitos, con la luce del momento come Vito
+  for (const q of loquitos) {
+    const verso = q.dir >= 0 ? 1 : -1;
+    disegnaSprite(SPRITE_LOQUITO[`sole-${verso}`][q.anim][q.frame], FRAME.ox, FRAME.piedi, q.x, q.y, q.dir, v);
+    if (meteo.scure > 0.01) { ctx.globalAlpha = Math.min(1, meteo.scure); disegnaSprite(SPRITE_LOQUITO[`coperto-${verso}`][q.anim][q.frame], FRAME.ox, FRAME.piedi, q.x, q.y, q.dir, v); ctx.globalAlpha = 1; }
+    if (q.stato === 'stordito') for (let k = 0; k < 3; k++) {
+      const ang = tempo * 5 + k * 2.1;
+      ctx.fillStyle = '#ffe066'; ctx.fillRect(Math.round(q.x - v.x + Math.cos(ang) * 5), Math.round(q.y - q.h - 6 - v.y + Math.sin(ang) * 1.5), 1, 1);
+    }
+    if (q.stato === 'allerta') { ctx.fillStyle = '#ffffff'; ctx.fillRect(Math.round(q.x - v.x), Math.round(q.y - q.h - 9 - v.y), 1, 3); ctx.fillRect(Math.round(q.x - v.x), Math.round(q.y - q.h - 5 - v.y), 1, 1); }
+  }
 
   for (const m of manichini) {
     const a = Math.max(-40, Math.min(40, Math.round(m.inclina / 4) * 4));
@@ -208,6 +348,13 @@ function disegna() {
     ctx.globalAlpha = 1;
   }
 
+  // i muri finti, davanti a Vito: quando ci entra diventano trasparenti
+  if (finti.tela) for (const z of finti.zone) {
+    if (z.x1 < v.x || z.x0 > v.x + L || z.y1 < v.y || z.y0 > v.y + A) continue;
+    ctx.globalAlpha = z.alfa;
+    ctx.drawImage(finti.tela, z.x0, z.y0, z.x1 - z.x0, z.y1 - z.y0, z.x0 - v.x, z.y0 - v.y, z.x1 - z.x0, z.y1 - z.y0);
+    ctx.globalAlpha = 1;
+  }
   for (const p of particelle) { ctx.fillStyle = p.col; ctx.fillRect(Math.round(p.x - v.x), Math.round(p.y - v.y), p.d, p.d); }
   disegnaPrimoPiano(ctx, sfondo, v, tempo, meteo);
   if (meteo.buio > 0) { ctx.fillStyle = `rgba(14,20,38,${meteo.buio * 0.45 * (1 - meteo.lampo * 0.6)})`; ctx.fillRect(0, 0, L, A); }   // il temporale scurisce anche il primo piano (il lampo lo schiarisce)
@@ -226,6 +373,21 @@ function disegna() {
   ctx.drawImage(OGGETTO.telefono, 20, 14); scrivi(ctx, String(vito.oggetti.flash), 26, 16, '#f4efe2');
   const [tArepa, tFlash] = input.padUsato ? ['X', 'Y'] : ['Q', 'E'];          // con che tasto si usano
   for (const [t, x] of [[tArepa, 6], [tFlash, 21]]) { scrivi(ctx, t, x + 1, 24, '#1b1426'); scrivi(ctx, t, x, 23, '#b9b2cc'); }
+  // GoGoldBar trovate in questo livello
+  if (lingotti.length) {
+    ctx.drawImage(LINGOTTO.pieno, 35, 15);
+    const t = `${lingotti.filter((g) => g.fantasma).length}/${lingotti.length}`;
+    scrivi(ctx, t, 47, 17, '#1b1426'); scrivi(ctx, t, 46, 16, '#f4efe2');
+  }
+  // avvisi in basso al centro
+  avvisi.forEach((a, k) => {
+    const w = a.testo.length * 4 + 7, x = Math.round(L / 2 - w / 2), y = A - 16 - (avvisi.length - 1 - k) * 11;
+    ctx.globalAlpha = Math.min(1, a.t * 3);
+    ctx.fillStyle = 'rgba(16,12,26,0.82)'; ctx.fillRect(x, y, w, 10);
+    scrivi(ctx, a.testo, x + 4, y + 3, a.testo.startsWith('+') ? '#ffe066' : '#f4efe2');
+    ctx.globalAlpha = 1;
+  });
+  if (finito) disegnaFine();
   if (DEBUG.attivo) {
     const a = areaTuffo(vito);
     ctx.strokeStyle = '#0f0'; ctx.strokeRect(Math.round(vito.x - vito.w / 2 - v.x) + 0.5, Math.round(vito.y - vito.h - v.y) + 0.5, vito.w, vito.h);
@@ -233,6 +395,26 @@ function disegna() {
     ctx.fillStyle = '#fff'; ctx.font = '6px monospace';
     ctx.fillText(`${vito.anim} f${vito.frame} vx${vito.vx.toFixed(0)} vy${vito.vy.toFixed(0)} ${vito.aTerra ? 'terra' : 'aria'}${vito.sulMuro ? ' muro' : ''} dash${vito.dashAria ? '+' : '-'}`, 4, A - 6);
   }
+}
+
+/* la schermata d'arrivo: il posto raggiunto, il tempo, le GoGoldBar e le canne; col salto si ricomincia */
+function testoGrande(t, x, y, col, k = 2) {
+  const c = document.createElement('canvas'); c.width = t.length * 4; c.height = 5;
+  scrivi(c.getContext('2d'), t, 0, 0, col);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(c, Math.round(x - c.width * k / 2), y, c.width * k, c.height * k);
+}
+function disegnaFine() {
+  const f = finito, a = Math.min(1, f.t * 2.5);
+  ctx.globalAlpha = a * 0.85; ctx.fillStyle = '#120d1e'; ctx.fillRect(0, 48, L, 86); ctx.globalAlpha = a;
+  ctx.fillStyle = '#e4b33c'; ctx.fillRect(0, 48, L, 1); ctx.fillRect(0, 133, L, 1);
+  testoGrande((LIVELLO.arrivo || 'ARRIVATO').toUpperCase(), L / 2, 58, '#ffe066', 3);
+  const min = Math.floor(f.tempo / 60), sec = Math.floor(f.tempo % 60);
+  testoGrande(`TEMPO ${min}:${String(sec).padStart(2, '0')}`, L / 2, 82, '#f4efe2');
+  if (f.totale) testoGrande(`GOGOLDBAR ${f.lingotti}/${f.totale}`, L / 2, 96, '#f4efe2');
+  if (f.totaleCanne) testoGrande(`CANNE ${f.canne}/${f.totaleCanne}`, L / 2, 110, '#f4efe2');
+  if (f.t > 1.2 && Math.floor(f.t * 2) % 2 === 0) testoGrande(input.padUsato ? 'A PER RICOMINCIARE' : 'SPAZIO PER RICOMINCIARE', L / 2, 124, '#b9b2cc', 1);
+  ctx.globalAlpha = 1;
 }
 
 /* ── ciclo ── */
@@ -250,4 +432,5 @@ addEventListener('keydown', (e) => { if (e.code === 'F3') { DEBUG.attivo = !DEBU
 // i comandi spariscono alla prima mossa
 
 // per i test automatici e per tarare dalla console
-window.__vitossea = { vito, input, mondo, manichini, cam, PARAMETRI, DEBUG, meteo, arepas, raccogli };
+window.__vitossea = { vito, input, mondo, manichini, cam, PARAMETRI, DEBUG, meteo, arepas, raccogli, canne, lingotti, loquitos, STANZE,
+  get stanza() { return stanza; }, get finito() { return finito; }, get passaggio() { return passaggio; }, finti, LIVELLO };

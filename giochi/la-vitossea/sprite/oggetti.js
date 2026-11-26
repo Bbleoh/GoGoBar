@@ -1,5 +1,6 @@
 /* Oggetti che Vito trova per strada, a pixel come in Celeste (piccoli, col contorno scuro).
-   arepa (si lancia: chi la trova si ferma a mangiarla), telefono (flash), buñuelo e mazamorra (ridanno vita). */
+   arepa (si lancia: chi la trova si ferma a mangiarla), telefono (flash), buñuelo e mazamorra (ridanno vita),
+   la canna (il punto di ripresa: spenta e accesa), la GoGoldBar nascosta (e il suo fantasma, quando è già presa). */
 const DIPINTI = {
   arepa: {
     righe: ['.aba.', 'abcba', '.aba.'],
@@ -16,6 +17,22 @@ const DIPINTI = {
   mazamorra: {
     righe: ['cdcdc', 'abbba', '.aba.'],
     colori: { a: '#9a948a', b: '#f6f1e4', c: '#c98a3a', d: '#e8c26a' },
+  },
+  canna: {                                   // spenta: la punta grigia di cenere
+    righe: ['bbbbbbe', 'ddddddf'],
+    colori: { b: '#8a6238', d: '#5e3f24', e: '#a8a294', f: '#7a7468' },
+  },
+  cannaAccesa: {                             // accesa: la brace
+    righe: ['bbbbbbe', 'ddddddf'],
+    colori: { b: '#8a6238', d: '#5e3f24', e: '#ffd27a', f: '#ff6a1f' },
+  },
+  gogoldbar: {                               // un lingotto con la luce in alto
+    righe: ['.cbbbbb.', 'cbccccbb', 'aaaaaaaa'],
+    colori: { a: '#a8741a', b: '#e8b830', c: '#fff1a0' },
+  },
+  fantasma: {                                // la GoGoldBar già presa: resta la sagoma, trasparente e fredda
+    righe: ['.aaaaaa.', 'aaaaaaaa', 'aaaaaaaa'],
+    colori: { a: '#9ab8e8' },
   },
 };
 const CONTORNO = '#1b1426';

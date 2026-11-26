@@ -65,3 +65,11 @@ export function palestra() {
 
   return g.map((riga) => riga.join(''));
 }
+
+/* la palestra come livello: una stanza sola, col dash già sbloccato */
+import { T } from '../motore/mondo.js';
+export const LIVELLO = {
+  id: 'palestra', nome: 'Palestra',
+  stanze: [{ nome: 'palestra', x: 0, y: 0, w: W, h: H, righe: palestra() }],
+  quotaMuri: QUOTA_MURI * T, graffiti: GRAFFITI, primoPiano: PRIMO_PIANO, poteri: { dash: true },
+};

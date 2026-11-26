@@ -66,7 +66,8 @@ const MATTONE = 0, MALTA = 1, INTONACO = 2, LASTRA = 3, BORDO = 4;
 export function dipingiMuri(ctx, m, { seme = 7, graffiti = [] } = {}) {
   const W = m.larghezza, H = m.altezza, N = W * H;
   const pieno = new Uint8Array(N);
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) pieno[y * W + x] = m.tipo(Math.floor(x / T), Math.floor(y / T)) === 1 ? 1 : 0;
+  // i muri finti si dipingono come quelli veri (così i mattoni continuano): poi tile.js li sposta su una tela a parte
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const cx = Math.floor(x / T), cy = Math.floor(y / T); pieno[y * W + x] = m.tipo(cx, cy) === 1 || (m.eFinto && m.eFinto(cx, cy)) ? 1 : 0; }
   // fuori dal livello ai lati il muro continua; sopra c'è il cielo, sotto la terra
   const P = (x, y) => (y < 0 ? 0 : y >= H ? 1 : pieno[y * W + Math.max(0, Math.min(W - 1, x))]);
 

@@ -223,6 +223,11 @@
             ".validate": "newData.isNumber() && $v.length <= 40"
           }
         },
+        "tesori": {
+          "$t": {
+            ".validate": "!data.exists() && newData.isNumber() && $t.length <= 40"
+          }
+        },
         "$altro": {
           ".validate": false
         }

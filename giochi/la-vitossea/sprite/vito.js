@@ -189,7 +189,7 @@ function linea(t, a, b, col, spessore = 1, colFn = null) {
   }
 }
 
-export function disegnaVito(t, posa) {
+export function disegnaVito(t, posa, testa = TESTA) {
   const k = scheletro(posa);
   const { P, su, S, H } = k;
   const gamba = (g, lontano) => {
@@ -219,7 +219,7 @@ export function disegnaVito(t, posa) {
   // collo e testa stampata
   punto(t, S[0] + su[0] * 1, S[1] + su[1] * 1, 'pelleOmbra');
   const x0 = Math.round(H[0] - 3), y0 = Math.round(H[1] - 3.5);
-  TESTA.forEach((r, j) => { for (let i = 0; i < r.length; i++) if (COL_TESTA[r[i]]) punto(t, x0 + i, y0 + j, COL_TESTA[r[i]]); });
+  testa.forEach((r, j) => { for (let i = 0; i < r.length; i++) if (COL_TESTA[r[i]]) punto(t, x0 + i, y0 + j, COL_TESTA[r[i]]); });
   t.strato = 5; braccio(k.b1, false);
   t.strato = 6;
   // oggetti in mano
@@ -310,20 +310,22 @@ export const ANIMAZIONI = {
 };
 
 /* Un frame pronto (ImageData 32×32). opz.senzaDash = capelli viola (il dash è stato usato);
-   opz.luce = 'sole' | 'coperto' (luce dipinta; senza, i colori piatti); opz.specchio = Vito guarda a sinistra. */
+   opz.luce = 'sole' | 'coperto' (luce dipinta; senza, i colori piatti); opz.specchio = Vito guarda a sinistra.
+   opz.personaggio = { colori, rampe, testa, animazioni }: un altro personaggio sullo stesso rig (i loquitos). */
 export function frame(nome, i, _luce, opz = {}) {
-  const anim = ANIMAZIONI[nome];
+  const pg = opz.personaggio || {};
+  const anim = (pg.animazioni && pg.animazioni[nome]) || ANIMAZIONI[nome];
   const tt = anim.frames === 1 ? 0 : anim.loop ? i / anim.frames : i / (anim.frames - 1);
   const t = nuovaTela();
-  disegnaVito(t, anim.posa(tt));
+  disegnaVito(t, anim.posa(tt), pg.testa);
   // contorno scuro tutto intorno alla sagoma (come i personaggi di Celeste)
   const pieno = (x, y) => x >= 0 && y >= 0 && x < FRAME.w && y < FRAME.h && t.c[y * FRAME.w + x] && t.c[y * FRAME.w + x] !== 'contorno';
   const bordi = [];
   for (let y = 0; y < FRAME.h; y++) for (let x = 0; x < FRAME.w; x++)
     if (!t.c[y * FRAME.w + x] && (pieno(x - 1, y) || pieno(x + 1, y) || pieno(x, y - 1) || pieno(x, y + 1))) bordi.push(y * FRAME.w + x);
   for (const j of bordi) t.c[j] = 'contorno';
-  const col = anim.ombra ? null : { ...COLORI, ...(opz.senzaDash ? CAPELLI_SENZA_DASH : {}) };
-  if (col && opz.luce) return illumina(t, col, { ...RAMPE, ...(opz.senzaDash ? RAMPE_SENZA_DASH : {}) }, opz.luce, !!opz.specchio);
+  const col = anim.ombra ? null : { ...COLORI, ...(pg.colori || {}), ...(opz.senzaDash ? CAPELLI_SENZA_DASH : {}) };
+  if (col && opz.luce) return illumina(t, col, { ...RAMPE, ...(pg.rampe || {}), ...(opz.senzaDash ? RAMPE_SENZA_DASH : {}) }, opz.luce, !!opz.specchio);
   const out = new Uint8ClampedArray(FRAME.w * FRAME.h * 4);
   t.c.forEach((nomeCol, j) => {
     if (!nomeCol) return;

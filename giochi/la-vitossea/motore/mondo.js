@@ -1,6 +1,9 @@
 /* Il mondo a tile da 8 px (come Celeste), scritto come righe di caratteri.
    Legenda di base (ogni livello può aggiungere i suoi oggetti):
      #  pieno          =  piattaforma (ci si sale da sotto, si scende con giù+salto)
+     t  telone di una bancarella: una piattaforma, disegnata a strisce (il tuffo ci rimbalza)
+     %  muro finto: sembra pieno ma ci si passa dentro (i segreti, come in Hollow Knight)
+     G  una GoGoldBar dentro un muro finto (il muro resta chiuso intorno: non si vede da fuori)
      ^  spine          .  vuoto
    Le entità hanno x al centro, y ai piedi, larghezza w e altezza h. */
 export const T = 8;
@@ -9,18 +12,22 @@ export const T = 8;
 export function creaMondo(righe, oggettiLegenda = {}, opz = {}) {
   const a = righe.length, l = Math.max(...righe.map((r) => r.length));
   const tipi = new Uint8Array(l * a);           // 0 vuoto, 1 pieno, 2 piattaforma, 3 spine
+  const finto = new Uint8Array(l * a);          // 1 dove c'è un muro finto (per il gioco è vuoto)
   const oggetti = [];
-  const CODICI = { '#': 1, '=': 2, '^': 3 };
+  const CODICI = { '#': 1, '=': 2, 't': 2, '^': 3 };
   righe.forEach((r, y) => {
     for (let x = 0; x < l; x++) {
       const c = r[x] || '.';
       if (CODICI[c]) tipi[y * l + x] = CODICI[c];
+      else if (c === '%') finto[y * l + x] = 1;
+      else if (c === 'G') { finto[y * l + x] = 1; oggetti.push({ tipo: 'gogoldbar', x: x * T + T / 2, y: (y + 1) * T }); }
       else if (oggettiLegenda[c]) oggetti.push({ tipo: oggettiLegenda[c], x: x * T + T / 2, y: (y + 1) * T });
     }
   });
   // fuori dalla mappa: muri ai lati, vuoto sopra e sotto (sotto si cade)
   const tipo = (cx, cy) => (cx < 0 || cx >= l ? 1 : cy < 0 || cy >= a ? 0 : tipi[cy * l + cx]);
-  return { l, a, larghezza: l * T, altezza: a * T, tipi, tipo, oggetti, righe, quotaMuri: opz.quotaMuri ?? -Infinity };
+  const eFinto = (cx, cy) => cx >= 0 && cy >= 0 && cx < l && cy < a && finto[cy * l + cx] === 1;
+  return { l, a, larghezza: l * T, altezza: a * T, tipi, tipo, eFinto, oggetti, righe, quotaMuri: opz.quotaMuri ?? -Infinity };
 }
 
 /* Muove un'entità di (dx, dy) a piccoli passi, fermandola contro i tile.
