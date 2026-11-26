@@ -56,6 +56,13 @@ export function aggiornaVito(v, input, m, dt, ev) {
   if (v.attraversa >= 0 && v.y > (v.attraversa + 1) * T) v.attraversa = -1;      // passato sotto la piattaforma
   if (v.aTerra) { v.coyote = P.coyote; v.dashAria = true; }
 
+  // ── tuffo: dash con giù tenuto, in aria (Shift+↓ o Shift+S; sul pad giù + B). Il dash va solo di lato,
+  //    quindi giù + dash è libero; il tuffo c'è anche prima che il dash si sblocchi.
+  if (!v.aTerra && input.tenuto('giu') && input.inBuffer('dash', tick(0.1))) {
+    if (!v.tuffo && v.dashT <= 0 && !v.azione) { input.consuma('dash'); tuffa(v, ev); }
+    else if (v.tuffo) input.consuma('dash');                 // già in tuffo: giù + Shift non diventa un dash
+  }
+
   // ── dash-ombra (se sbloccato)
   if (v.poteri.dash && input.inBuffer('dash', tick(0.1)) && v.dashAttesa <= 0 && v.dashT <= 0 && (v.aTerra || v.dashAria)) {
     input.consuma('dash');
@@ -167,7 +174,12 @@ function vicinoAlBordo(m, v) {
 }
 
 /* ── AZIONE ──────────────────────────────────────────────────────────
-   ↓ + azione in aria: tuffo. Azione: lancia un'arepa se ce l'ha. ↑ + azione (o senza arepas): flash. */
+   Ogni oggetto ha il suo tasto: Q / 1 lancia un'arepa, E / 2 il flash del telefono (sul pad X e Y).
+   Resta anche il vecchio tasto unico X: arepa, ↑ + X flash, ↓ + X in aria tuffo. */
+function tuffa(v, ev) {
+  v.tuffo = true; v.vy = Math.max(v.vy, P.tuffoVel); v.vx *= 0.4; v.sulMuro = false;
+  ev('tuffo', { x: v.x, y: v.y });
+}
 function aggiornaAzione(v, input, dt, ev, asse) {
   const a = v.azione;
   if (a) {
@@ -176,18 +188,17 @@ function aggiornaAzione(v, input, dt, ev, asse) {
     if (!a.fatto && f >= a.rilascio) { a.fatto = true; ev(a.nome, { x: v.x + a.dir * 4, y: v.y - 14, dir: a.dir }); }
     if (f >= 1) v.azione = null;
   }
-  if (v.dashT > 0 || v.azione || !input.inBuffer('colpo', tick(0.15))) return;
-  if (!v.aTerra && input.tenuto('giu')) {
-    if (v.tuffo) return;
+  if (v.dashT > 0 || v.azione) return;
+  const finestra = tick(0.15);
+  let nome;
+  if (input.inBuffer('arepa', finestra)) { input.consuma('arepa'); nome = 'lancia'; }
+  else if (input.inBuffer('flash', finestra)) { input.consuma('flash'); nome = 'flash'; }
+  else if (input.inBuffer('colpo', finestra)) {                     // il vecchio tasto unico
+    if (!v.aTerra && input.tenuto('giu')) { if (!v.tuffo) { input.consuma('colpo'); tuffa(v, ev); } return; }
     input.consuma('colpo');
-    v.tuffo = true; v.vy = Math.max(v.vy, P.tuffoVel); v.vx *= 0.4; v.sulMuro = false;
-    ev('tuffo', { x: v.x, y: v.y });
-    return;
-  }
-  input.consuma('colpo');
-  const vuoleFlash = input.tenuto('su') || v.oggetti.arepa <= 0;
-  const nome = vuoleFlash ? (v.oggetti.flash > 0 ? 'flash' : null) : 'lancia';
-  if (!nome) { ev('vuoto', {}); return; }                            // niente in tasca
+    nome = input.tenuto('su') || v.oggetti.arepa <= 0 ? 'flash' : 'lancia';
+  } else return;
+  if ((nome === 'lancia' ? v.oggetti.arepa : v.oggetti.flash) <= 0) { ev('vuoto', {}); return; }   // niente in tasca
   if (nome === 'lancia') v.oggetti.arepa--; else v.oggetti.flash--;
   if (asse && !v.sulMuro) v.dir = asse;
   const anim = ANIMAZIONI[nome];

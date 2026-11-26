@@ -8,12 +8,15 @@ const TASTI = {
   su:       ['ArrowUp', 'KeyW'],
   giu:      ['ArrowDown', 'KeyS'],
   salto:    ['Space', 'KeyZ', 'KeyK'],
-  colpo:    ['KeyX', 'KeyJ'],
-  dash:     ['KeyC', 'KeyL', 'ShiftLeft', 'ShiftRight'],
+  arepa:    ['KeyQ', 'Digit1', 'Numpad1'],      // lancia un'arepa
+  flash:    ['KeyE', 'Digit2', 'Numpad2'],      // il flash del telefono
+  colpo:    ['KeyX', 'KeyJ'],                   // vecchio tasto unico: arepa, ↑ flash, ↓ in aria tuffo
+  dash:     ['KeyC', 'KeyL', 'ShiftLeft', 'ShiftRight'],   // con giù tenuto in aria: tuffo
   pausa:    ['Escape', 'KeyP', 'Enter'],
 };
-// pad standard: A salto, X colpo, B / RB / RT dash, Start pausa; croce e levetta sinistra per muoversi
-const PULSANTI = { salto: [0], colpo: [2], dash: [1, 5, 7], pausa: [9], su: [12], giu: [13], sinistra: [14], destra: [15] };
+// pad standard: A salto, X arepa, Y flash, B / RB / RT dash (giù + dash in aria = tuffo), Start pausa;
+// croce e levetta sinistra per muoversi
+const PULSANTI = { salto: [0], arepa: [2], flash: [3], colpo: [], dash: [1, 5, 7], pausa: [9], su: [12], giu: [13], sinistra: [14], destra: [15] };
 const ZONA_MORTA = 0.35;
 
 export function creaInput() {

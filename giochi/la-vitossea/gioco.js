@@ -223,6 +223,8 @@ function disegna() {
   // in tasca: arepas e cariche del flash
   ctx.drawImage(OGGETTO.arepa, 5, 15); scrivi(ctx, String(vito.oggetti.arepa), 13, 16, '#f4efe2');
   ctx.drawImage(OGGETTO.telefono, 20, 14); scrivi(ctx, String(vito.oggetti.flash), 26, 16, '#f4efe2');
+  const [tArepa, tFlash] = input.padUsato ? ['X', 'Y'] : ['Q', 'E'];          // con che tasto si usano
+  for (const [t, x] of [[tArepa, 6], [tFlash, 21]]) { scrivi(ctx, t, x + 1, 24, '#1b1426'); scrivi(ctx, t, x, 23, '#b9b2cc'); }
   if (DEBUG.attivo) {
     const a = areaTuffo(vito);
     ctx.strokeStyle = '#0f0'; ctx.strokeRect(Math.round(vito.x - vito.w / 2 - v.x) + 0.5, Math.round(vito.y - vito.h - v.y) + 0.5, vito.w, vito.h);
