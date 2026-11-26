@@ -40,7 +40,9 @@ const { LIVELLO } = await import(LIVELLI[nomeLivello] || LIVELLI.metro);
 const tela = document.getElementById('gioco');
 const { ctx } = creaSchermo(tela);
 // la scena iniziale (il Metro nella valle all'alba) prima del prologo; ?nointro la salta (per i test)
-const intro = LIVELLO.intro === 'metro' && !/[?&]nointro\b/.test(location.search) ? await (await import('./scena/intro.js')).creaIntro() : null;
+const intro = LIVELLO.intro === 'metro' && !/[?&]nointro\b/.test(location.search)
+  ? await import('./scena/intro.js').then((m) => m.creaIntro()).catch((e) => { console.warn('scena iniziale saltata:', e); return null; })   // se non si carica, si gioca e basta
+  : null;
 const input = creaInput();
 const audio = creaAudio();
 const cam = creaCamera();
@@ -92,11 +94,20 @@ const venditore = LIVELLO.mazamorrero ? new Entita({ tipo: 'mazamorrero', x: LIV
 let regalo = null;             // { t } mentre il venditore porge la mazamorra (Vito si ferma)
 let vitaNuova = 0;             // il rombo nuovo che si accende nell'HUD
 const FERMO = { asse: () => 0, tenuto: () => false, inBuffer: () => false, consuma: () => {}, eta: () => Infinity };   // Vito senza comandi
-const sfondo = creaSfondo();
+const sfondo = creaSfondo(11, { alba: !!LIVELLO.alba });
 sfondo.primoPiano = piantePrimoPiano(LIVELLO.primoPiano || [], mondo, STANZE);
 const meteo = creaMeteo();
 const pioggia = creaPioggia();
 let tempo = 0;
+// il prologo comincia all'alba (com'è finita la scena iniziale) e diventa giorno mentre si esce dalla stazione:
+// conta quanta strada si è fatta verso l'uscita e quanto tempo è passato; non torna mai indietro, e sfuma piano
+let alba = LIVELLO.alba ? 1 : 0, albaVista = alba;
+function aggiornaAlba(dt) {
+  if (!LIVELLO.alba) return;
+  const strada = Math.max(0, Math.min(1, (vito.x - inizio.x) / (LIVELLO.alba.fine - inizio.x)));
+  alba = Math.min(alba, Math.max(0, 1 - Math.max(strada, tempoGioco / LIVELLO.alba.durata)));
+  albaVista += (alba - albaVista) * Math.min(1, dt * 1.2);
+}
 const inizio = mondo.oggetti.find((o) => o.tipo === 'vito');
 // il dash si sblocca dal livello 2 (in palestra c'è già); la vita massima la dà il livello: 3 all'inizio, 4 dal livello 2
 const vito = creaVito(inizio.x, inizio.y, LIVELLO.poteri || {}, LIVELLO.vita || 3);
@@ -299,11 +310,12 @@ function aggiorna(dt) {
     return;
   }
   tempoGioco += dt;
+  aggiornaAlba(dt);
   const xPrima = vito.x, yPrima = vito.y;
   aggiornaVito(vito, regalo ? FERMO : input, mondo, dt, ev);
   // il mazamorrero: Vito gli passa davanti (a terra) e lui gli porge un bicchiere: +1 alla vita massima, piena
   if (venditore && !venditore.dato && !regalo && vito.aTerra && Math.abs(vito.x - venditore.x) < 14 && Math.abs(vito.y - venditore.y) < 6) {
-    regalo = { t: 0, bevuto: false }; venditore.dato = true; Object.assign(vito, { vx: 0, rotolaT: 0, h: 17, azione: null, tuffo: false }); vito.dir = Math.sign(venditore.x - vito.x) || 1; vito.invuln = 2.2;
+    regalo = { t: 0, bevuto: false }; venditore.dato = true; Object.assign(vito, { vx: 0, rotolaT: 0, h: 17, dashT: 0, tuffo: false });   // un lancio a metà si finisce vito.dir = Math.sign(venditore.x - vito.x) || 1; vito.invuln = 2.2;
     audio.suona('raccogli', 0.5, 0.9);
   }
   if (regalo) {
@@ -476,7 +488,7 @@ function disegna() {
   scala.x += (1 - scala.x) * 0.2; scala.y += (1 - scala.y) * 0.2;
   const v = cam.vista();
   v.rif = mondo.altezza - A - 3 * T;                       // la camera "a terra": riferimento verticale dello sfondo
-  disegnaSfondo(ctx, sfondo, v, meteo, tempo);
+  disegnaSfondo(ctx, sfondo, v, meteo, tempo, albaVista);
   pioggia.disegnaDietro(ctx, v);
   ctx.drawImage(fondoLivello, -v.x, -v.y);
   for (const p of porte) {                                     // le porte del treno, che si aprono sulla banchina
@@ -625,6 +637,13 @@ function disegna() {
   if (meteo.buio > 0) { ctx.fillStyle = `rgba(14,20,38,${meteo.buio * 0.45 * (1 - meteo.lampo * 0.6)})`; ctx.fillRect(0, 0, L, A); }   // il temporale scurisce anche il primo piano (il lampo lo schiarisce)
   pioggia.disegnaDavanti(ctx, v);
   if (meteo.lampo > 0) { ctx.fillStyle = `rgba(225,232,255,${meteo.lampo * 0.16})`; ctx.fillRect(0, 0, L, A); }   // un filo di lampo anche sul primo piano
+  // all'alba tutto è più caldo e rosato (il bianco del Metro, il cemento, Vito), poi d'oro, poi il giorno
+  if (albaVista > 0.01) {
+    const k = albaVista * albaVista * (3 - 2 * albaVista), oro = 4 * albaVista * (1 - albaVista);
+    ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = k * 0.8; ctx.fillStyle = '#f0ccc8'; ctx.fillRect(0, 0, L, A);
+    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 1; ctx.fillStyle = `rgba(255,150,90,${0.05 * k + 0.05 * oro})`; ctx.fillRect(0, 0, L, A);
+    ctx.restore();
+  }
 
   // vita: piccoli rombi in alto a sinistra
   for (let i = 0; i < vito.vitaMax; i++) {
@@ -713,7 +732,7 @@ function ciclo(ora) {
   if (intro && !intro.finita) {                               // prima la scena iniziale; finita, il gioco si accende dal nero
     while (resto >= TICK && !intro.finita) { intro.aggiorna(TICK); resto -= TICK; }
     intro.disegna(ctx);
-    if (intro.finita) { velo = 1; cambio = { t: 0, fase: 'su' }; input.consuma('salto'); }
+    if (intro.finita) { velo = 1; cambio = { t: 0, fase: 'su' }; input.svuota(); }
     requestAnimationFrame(ciclo);
     return;
   }
@@ -729,5 +748,5 @@ addEventListener('keydown', (e) => { if (e.code === 'F3') { DEBUG.attivo = !DEBU
 
 // per i test automatici e per tarare dalla console
 window.__vitossea = { intro, vito, input, mondo, manichini, cam, PARAMETRI, DEBUG, meteo, arepas, raccogli, canne, lingotti, loquitos, uccelli, STANZE, traffico, porte,
-  get investito() { return investito; }, get nelFiume() { return nelFiume; }, get regalo() { return regalo; }, venditore,
+  get investito() { return investito; }, get alba() { return albaVista; }, forzaAlba(k) { alba = albaVista = k; }, get nelFiume() { return nelFiume; }, get regalo() { return regalo; }, venditore,
   get stanza() { return stanza; }, get finito() { return finito; }, get passaggio() { return passaggio; }, finti, LIVELLO };

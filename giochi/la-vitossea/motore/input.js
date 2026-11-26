@@ -52,6 +52,12 @@ export function creaInput() {
   }
 
   return {
+    /* dimentica tutto quel che è stato premuto finora (dopo la scena iniziale: il tasto che l'ha saltata non è un salto);
+       i tasti ancora tenuti contano come già tenuti, non come premuti adesso */
+    svuota() {
+      latch.clear(); const pad = leggiPad();
+      for (const a of azioni) { stato[a] = prima[a] = !!pad[a] || TASTI[a].some((c) => giu.has(c)); delete quando[a]; usato[a] = true; }
+    },
     /* da chiamare una volta per tick, prima di leggere */
     aggiorna(congelato = false) {
       tick++;

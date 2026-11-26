@@ -19,103 +19,17 @@ import { scrivi } from '../arte/scena.js';
 import { creaSuoni } from './suono.js';
 import { passeggero, SIGNORA, STUDENTE, NONNO, SEDUTO, IN_PIEDI } from '../sprite/passeggeri.js';
 import { framePosa } from '../sprite/vito.js';
+import { tela, hex, mix, BAYER, h2, stringi, rampa, rampaHex, CIELO_ALBA, CIELO_OVEST, dipingiCielo, ORIZ, MONTI, ricolora } from '../arte/alba.js';
 import { SPRITE_UCCELLI } from '../sprite/uccelli.js';
 
 /* ── attrezzi ── */
 const carica = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
-const tela = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
 const R = (ctx, x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
-const hex = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
-const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const rgb = (c, a = 1) => (a >= 1 ? `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})` : `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`);
-const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
-const h2 = (a, b) => { let n = (a * 374761393 + b * 668265263) | 0; n = (n ^ (n >>> 13)) * 1274126177; return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
 const ease = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
-const stringi = (v, a, b) => Math.max(a, Math.min(b, v));
-const rampa = (stops, u) => {
-  for (let i = 1; i < stops.length; i++) if (u <= stops[i][0]) { const [p0, c0] = stops[i - 1], [p1, c1] = stops[i]; return mix(c0, c1, (u - p0) / (p1 - p0)); }
-  return stops[stops.length - 1][1];
-};
-const rampaHex = (s) => s.map(([p, c]) => [p, hex(c)]);
 function cerchio(ctx, cx, cy, r, col) {
   ctx.fillStyle = col; const Rr = Math.round(r);
   for (let y = -Rr; y <= Rr; y++) { const w = Math.round(Math.sqrt(Math.max(0, r * r - y * y))); ctx.fillRect(Math.round(cx) - w, Math.round(cy) + y, w * 2 + 1, 1); }
-}
-
-/* ── i cieli: gradiente a bande con il retino (come i pixel di una volta), e l'alone del sole ── */
-// controluce, guardando l'alba: indaco in alto, viola, rosa, corallo, oro all'orizzonte
-const CIELO_ALBA = rampaHex([[0, '#16153a'], [0.2, '#2a245c'], [0.4, '#523878'], [0.58, '#93497a'], [0.72, '#d0686c'], [0.85, '#f39c62'], [1, '#ffd080'], [1.25, '#ffecb4'], [1.5, '#fff8e6']]);
-// dall'altra parte: blu in alto, la fascia rosa (la cintura di Venere), poi l'ombra della terra, blu-viola, sull'orizzonte
-const CIELO_OVEST = rampaHex([[0, '#1c2a62'], [0.3, '#34407c'], [0.52, '#6a5a98'], [0.66, '#c084a8'], [0.76, '#eaa2a8'], [0.84, '#b08aac'], [0.93, '#6e6c9e'], [1, '#5c5e92']]);
-function dipingiCielo(stops, orizzonte, sole = null, bande = 22) {
-  const [c, x] = tela(L, A), img = x.createImageData(L, A), d = img.data;
-  for (let y = 0; y < A; y++) for (let px = 0; px < L; px++) {
-    let v = Math.min(1, y / orizzonte);
-    if (sole) {
-      const r = Math.hypot((px - sole.x) / 1.7, (y - sole.y) * 1.15), alone = Math.max(0, 1 - r / 170), nucleo = Math.max(0, 1 - r / 30);
-      v = v * 0.9 + alone * alone * 0.4 + nucleo * nucleo * 0.6;
-    }
-    const q = Math.max(0, Math.round(v * bande + BAYER[y & 3][px & 3] / 16 - 0.47)) / bande;
-    const col = rampa(stops, q), i = (y * L + px) * 4;
-    d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255;
-  }
-  x.putImageData(img, 0, 0);
-  return c;
-}
-
-/* ── le Ande vere (dati/ande-0..3.png, viste da Ayurá), ricolorate per l'alba ──
-   controluce: sagome viola sempre più chiare e rosate con la distanza, la nebbia d'oro in basso,
-   il bordo acceso dal sole dietro (più forte vicino al sole). enrosadira: le facce rivolte a noi prendono il rosa. */
-const ORIZ = 78;                                 // la riga dell'orizzonte nelle immagini
-const MONTI = {
-  controluce: [
-    { ombra: '#a67896', luce: '#dca0a2', foschia: '#ffcf9c', bordo: '#fff4d0' },      // 0 = la fascia più lontana (ande-3)
-    { ombra: '#7a5888', luce: '#a87e96', foschia: '#f2b08e', bordo: '#ffe0a8' },
-    { ombra: '#523f74', luce: '#76608c', foschia: '#d8968a', bordo: '#ffca8c' },
-    { ombra: '#2c2650', luce: '#463a6c', foschia: '#a06c88', bordo: '#ffb070' },      // 3 = la più vicina (ande-0)
-  ],
-  enrosadira: [
-    { ombra: '#8a7aa8', luce: '#f0b8b0', foschia: '#a8a0c8', bordo: '#ffe2c8' },
-    { ombra: '#6a5c94', luce: '#e8a098', foschia: '#9088b8', bordo: '#ffd0b0' },
-    { ombra: '#4c4278', luce: '#c47c84', foschia: '#7a72a6', bordo: '#ffb890' },
-    { ombra: '#302a58', luce: '#86587a', foschia: '#5e5888', bordo: '#f0a080' },
-  ],
-};
-function ricolora(img, p, quale, sole, x0) {
-  const W = img.width, H = img.height, [c, x] = tela(W, H); x.drawImage(img, 0, 0);
-  const id = x.getImageData(0, 0, W, H), d = id.data, out = new Uint8ClampedArray(d.length);
-  const [om, lu, fo, bo] = [p.ombra, p.luce, p.foschia, p.bordo].map(hex);
-  const pieno = (i, j) => j >= 0 && j < H && d[(j * W + ((i % W) + W) % W) * 4 + 3] > 100;
-  const vicina = quale >= 2, casa = hex('#c0644a'), finestra = hex('#ffe0a0');
-  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
-    const k = (j * W + i) * 4; if (d[k + 3] < 100) continue;
-    const l = (0.3 * d[k] + 0.59 * d[k + 1] + 0.11 * d[k + 2]) / 255;
-    // il rilievo dell'immagine resta, schiacciato: in controluce quasi sagoma, all'enrosadira più acceso
-    let col = mix(om, lu, stringi((l - 0.18) / 0.6, 0, 1) * (sole ? 0.55 : 0.9));
-    // le comunas: casette di mattoni che salgono sui pendii vicini (più fitte in basso), qualche finestra accesa
-    const sotto = j - (ORIZ - (vicina ? 24 : 10));
-    if (quale >= 2 && sotto > 0) {
-      const cx = Math.floor(i / 2), cy = j, r = h2(cx, cy);
-      if (r < Math.min(0.55, sotto / (quale === 3 ? 34 : 26)) && (j % 2 === 0 || h2(cx, cy - 1) < 0.5)) {
-        const tono = mix(col, mix(casa, fo, quale === 3 ? 0.3 : 0.55), quale === 3 ? 0.55 : 0.4);    // le case: un velo di mattone sul pendio
-        col = h2(cx + 7, cy) < 0.25 ? mix(tono, hex('#f0d8c8'), 0.25) : tono;
-        if (h2(cx, cy + 9) < (sole ? 0.035 : 0.015)) col = mix(finestra, fo, quale === 3 ? 0 : 0.35);
-      }
-    }
-    // la nebbia del fondovalle, che si alza verso l'orizzonte
-    const neb = stringi((j - (ORIZ - 36)) / 44, 0, 1); col = mix(col, fo, neb * neb * 0.8);
-    // il bordo: in controluce il sole dietro accende le creste (di più vicino al sole); all'enrosadira le cime
-    if (!pieno(i, j - 1) || !pieno(i, j - 2)) {
-      const forte = !pieno(i, j - 1) ? 1 : 0.45;
-      const k2 = sole ? 0.35 + 0.65 * Math.exp(-((((i - x0) - sole.x) / 120) ** 2)) : 0.7;
-      col = mix(col, bo, forte * k2);
-    }
-    // il retino: mezzo passo di colore sì e no, per non fare bande lisce da computer
-    const q = (BAYER[j & 3][i & 3] / 16 - 0.5) * 6;
-    out[k] = col[0] + q; out[k + 1] = col[1] + q; out[k + 2] = col[2] + q; out[k + 3] = 255;
-  }
-  id.data.set(out); x.putImageData(id, 0, 0);
-  return c;
 }
 
 /* ── la città sul fondovalle: due file di palazzi (dietro velata, davanti più scura), le finestre accese,
@@ -243,13 +157,31 @@ export async function creaIntro() {
     { nome: 'arrivo', durata: 7.5 },
   ];
   const it = { scena: -1, t: 0, tempo: 0, finita: false, salta: 0, pronta: false, colpi: 0, ultimoPalo: 0, eventi: {} };
-  const avvia = () => {
-    if (it.scena < 0) { suoni.avvia(); it.scena = 0; it.t = 0; it.titoloVia = 0; return; }
+  // un tasto qualsiasi (o un tocco, o il pad) fa partire la scena; per saltarla ci vuole il salto, due volte
+  const avvia = (salto) => {
+    suoni.avvia();                                                     // anche dopo: se l'audio era rimasto bloccato si sblocca
+    if (it.scena < 0) { it.scena = 0; it.t = 0; return; }
+    if (!salto) return;
     if (it.salta > 0) { it.uscita = it.uscita || 0.01; return; }      // la seconda volta: si salta
     it.salta = 2.5;
   };
-  const tasto = (e) => { if (e.repeat || it.finita) return; if (e.code && /^(F\d+|Tab|Alt|Control|Meta)/.test(e.code)) return; avvia(); };
-  addEventListener('keydown', tasto); addEventListener('pointerdown', tasto);
+  const SALTO = ['Space', 'KeyZ', 'KeyK'];
+  const tasto = (e) => {
+    if (e.repeat || it.finita) return;
+    if (e.code && /^(F\d+|Tab|Alt|Control|Meta|Shift)/.test(e.code)) return;
+    avvia(e.type === 'keydown' && SALTO.includes(e.code));
+  };
+  addEventListener('keydown', tasto); addEventListener('pointerdown', tasto); addEventListener('touchend', tasto);
+  // il pad: A (il salto) o Start, letti a ogni tick
+  let padPrima = false;
+  const leggiPad = () => {
+    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    let a = false, start = false;
+    for (const p of pads) if (p && p.connected) { a = a || !!(p.buttons[0] && p.buttons[0].pressed); start = start || !!(p.buttons[9] && p.buttons[9].pressed); }
+    const ora = a || start;
+    if (ora && !padPrima && !it.finita) avvia(a);
+    padPrima = ora;
+  };
   const una = (nome) => { if (it.eventi[nome]) return false; it.eventi[nome] = true; return true; };
 
   /* ── le inquadrature ──────────────────────────────────────────── */
@@ -480,9 +412,10 @@ export async function creaIntro() {
 
   function aggiorna(dt) {
     if (it.finita) return;
+    leggiPad();
     it.tempo += dt;
     if (it.salta > 0) it.salta -= dt;
-    if (it.uscita) { it.uscita += dt; suoni.sfuma(0.6); if (it.uscita > 0.7) chiudi(); return; }
+    if (it.uscita) { it.uscita += dt; if (it.uscita > 0.7) chiudi(); return; }
     if (it.scena < 0) return;
     it.t += dt;
     const sc = SCENE[it.scena];
@@ -494,12 +427,13 @@ export async function creaIntro() {
     suoni.aggiorna();
     if (it.t >= sc.durata) {
       it.scena++; it.t = 0;
-      if (it.scena >= SCENE.length) { suoni.sfuma(1.2); chiudi(); }
+      if (it.scena >= SCENE.length) chiudi();
     }
   }
   function chiudi() {
     if (it.finita) return;
-    it.finita = true; removeEventListener('keydown', tasto); removeEventListener('pointerdown', tasto);
+    it.finita = true; removeEventListener('keydown', tasto); removeEventListener('pointerdown', tasto); removeEventListener('touchend', tasto);
+    suoni.chiudi(0.8);
   }
 
   function disegna(ctx) {
@@ -540,7 +474,7 @@ export async function creaIntro() {
     aggiorna, disegna,
     get finita() { return it.finita; },
     /* per le foto e i test: salta a un'inquadratura e a un tempo */
-    vai(n, t = 0) { if (it.scena < 0) suoni.avvia(); it.scena = n; it.t = t; },
+    vai(n = 0, t = 0) { if (it.scena < 0) suoni.avvia(); it.scena = Math.max(0, Math.min(SCENE.length - 1, n | 0)); it.t = t; },
     stato: it,
   };
 }

@@ -26,8 +26,10 @@ export function creaSuoni() {
     return { f, g };
   }
   s.avvia = () => {
-    if (ctx) return;
+    if (ctx) { if (ctx.state === 'suspended' && !document.hidden) ctx.resume(); return; }   // un tocco che non bastava a sbloccarlo: si riprova
     try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+    // con la scheda nascosta il treno tace (le immagini si fermano, i suoni continuerebbero)
+    addEventListener('visibilitychange', () => { if (!ctx || ctx.state === 'closed') return; if (document.hidden) ctx.suspend(); else ctx.resume(); });
     master = ctx.createGain(); master.gain.value = 0.55; master.connect(ctx.destination);
     rumore = buffer(2); const marrone = buffer(3, 'marrone');
     rombo = anello(marrone, 'lowpass', 180, 0.9);
@@ -82,5 +84,7 @@ export function creaSuoni() {
     }
   };
   s.sfuma = (sec = 1) => { if (master) master.gain.setTargetAtTime(0, ctx.currentTime, sec / 3); };
+  /* sfuma e poi spegne tutto (i suoni in loop non restano accesi per il resto della partita) */
+  s.chiudi = (sec = 1) => { if (!ctx) return; s.sfuma(sec); const c = ctx; setTimeout(() => { if (c.state !== 'closed') c.close(); }, sec * 1000 + 400); s.attivo = false; };
   return s;
 }

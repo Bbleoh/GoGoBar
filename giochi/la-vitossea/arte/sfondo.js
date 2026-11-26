@@ -16,6 +16,7 @@ import { L, A } from '../motore/schermo.js';
 import { T } from '../motore/mondo.js';
 import { casuale } from './tile.js';
 import { creaNuvole, disegnaNuvole, creaCieli } from './nuvole.js';
+import { dipingiCielo, CIELO_OVEST, CIELO_ORO, MONTI, ricolora, hex, mix } from './alba.js';
 
 const carica = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
 const ANDE = await Promise.all([0, 1, 2, 3].map((b) => carica(new URL(`../dati/ande-${b}.png`, import.meta.url).href)));
@@ -283,7 +284,8 @@ function vento(meteo) {
   return { piega: w * 0.05, forza: 1.2 + Math.abs(w) * 0.025, frullo: 0.4 + pioggia * 1.6 * raffica };
 }
 
-export function creaSfondo(seme = 11) {
+/* opz.alba: prepara anche i colori dell'alba (il prologo: si passa dall'alba rosa al giorno, vedi disegnaSfondo) */
+export function creaSfondo(seme = 11, opz = {}) {
   const rnd = casuale(seme);
   const s = { cieli: {}, ande: [], cabine: null };
   s.cieli = creaCieli();                                   // cieli e nuvole in stile Celeste (arte/nuvole.js)
@@ -298,11 +300,23 @@ export function creaSfondo(seme = 11) {
   const cima = (i) => { for (let y = 0; y < f1.tela.height; y++) if (alfa[(y * W1 + ((i % W1) + W1) % W1) * 4 + 3] > 0) return y; return f1.tela.height; };
   let best = 140; for (let i = 140; i < W1 - 140; i += 2) if (cima(i) < cima(best)) best = i;
   s.cabine = { x0: best - 100, y0: ANDE_ORIZZONTE + 12, x1: best - 8, y1: cima(best - 8) + 4, W: W1 };
-  {
-    const x = f1.tela.getContext('2d'), cb = s.cabine;
-    x.fillStyle = '#2c3a44';                                // il cavo è lontano: grigio-blu nella foschia, non nero
+  const cavo = (tela, col) => {
+    const x = tela.getContext('2d'), cb = s.cabine;
+    x.fillStyle = col;                                      // il cavo è lontano: grigio-blu nella foschia, non nero
     for (let i = cb.x0; i <= cb.x1; i++) { const t = (i - cb.x0) / (cb.x1 - cb.x0); x.fillRect(i, Math.round(cb.y0 + (cb.y1 - cb.y0) * t + Math.sin(t * Math.PI) * 5), 1, 1); }
     for (let t = 0.1; t < 1; t += 0.22) { const px = Math.round(cb.x0 + (cb.x1 - cb.x0) * t), py = Math.round(cb.y0 + (cb.y1 - cb.y0) * t + Math.sin(t * Math.PI) * 5); x.fillRect(px, py, 1, 6); x.fillRect(px - 1, py, 3, 1); }
+  };
+  cavo(f1.tela, '#2c3a44');
+  // l'alba: il cielo rosa (la fascia di Venere sull'ombra della terra) e quello d'oro del primo mattino, e le stesse
+  // Ande all'enrosadira (stesse sagome: si sfumano una sull'altra), col loro cavo del Metrocable
+  if (opz.alba) {
+    s.alba = { rosa: dipingiCielo(CIELO_OVEST, 125, null, 18), oro: dipingiCielo(CIELO_ORO, 150, null, 18), ande: new Map(), tela: null };
+    for (const a of s.ande) {
+      const q = 3 - a.fascia, t = ricolora(ANDE[a.fascia], MONTI.enrosadira[q], q, null, 0);
+      if (a.fascia === 1) cavo(t, '#4a3a60');
+      s.alba.ande.set(a, sfoca(t, a.sfocatura));
+    }
+    const [c] = tela(L, A); s.alba.tela = c;                 // per scaldare le nuvole
   }
   for (const a of s.ande) sfoca(a.tela, a.sfocatura);       // ora le fasce si sfocano, cavo compreso
   // cabina del Metrocable: sprite piccolo già sfocato, nei colori della distanza
@@ -328,24 +342,40 @@ function ripeti(ctx, c, f, camx, y) {
 const yStrato = (cam, f, base = 0) => Math.round(base - (cam.y - (cam.rif || 0)) * f * 0.35);
 const ORIZZONTE = Math.round(A * 0.8) - 18;          // le Ande alzate: le basi non spariscono dietro al pavimento del gioco
 
-/* foschia: bande orizzontali col colore basso del cielo del momento, più forte quando piove */
-function foschia(ctx, meteo, y, forza) {
+/* foschia: bande orizzontali col colore basso del cielo del momento, più forte quando piove (all'alba, rosa-lilla) */
+const FOSCHIA_ALBA = hex('#c8a0bc');
+function foschia(ctx, meteo, y, forza, alba = 0) {
   const pal = MEDELLIN.cielo[meteo.f > 0.5 ? meteo.a : meteo.da];
   ctx.fillStyle = pal[pal.length - 1];
+  if (alba > 0) { const c = mix(hex(pal[pal.length - 1]), FOSCHIA_ALBA, alba); ctx.fillStyle = `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`; }
   const k = forza * (0.6 + meteo.pioggia * 0.9);
   for (let i = 0; i < 4; i++) { ctx.globalAlpha = Math.min(1, k * (0.35 - i * 0.08)); ctx.fillRect(0, y - 2 + i * 4, L, 4); }
   ctx.globalAlpha = 1;
 }
 
-export function disegnaSfondo(ctx, s, cam, meteo, t) {
+/* alba: 1 = l'alba rosa (com'è alla fine della scena iniziale), 0.5 = il primo mattino d'oro, 0 = il giorno */
+export function disegnaSfondo(ctx, s, cam, meteo, t, alba = 0) {
   ctx.drawImage(s.cieli[meteo.da], 0, 0);
   if (meteo.f > 0) { ctx.globalAlpha = meteo.f; ctx.drawImage(s.cieli[meteo.a], 0, 0); ctx.globalAlpha = 1; }
+  if (!s.alba) alba = 0;
+  if (alba > 0) {                                            // dall'alba rosa all'oro (1 → 0.5), dall'oro al giorno (0.5 → 0)
+    if (alba > 0.5) { ctx.drawImage(s.alba.oro, 0, 0); ctx.globalAlpha = (alba - 0.5) * 2; ctx.drawImage(s.alba.rosa, 0, 0); }
+    else { ctx.globalAlpha = alba * 2; ctx.drawImage(s.alba.oro, 0, 0); }
+    ctx.globalAlpha = 1;
+  }
   const vento = t * 6;
-  disegnaNuvole(ctx, s.nuvole, cam, meteo, t, cam.rif || 0);
+  if (alba > 0) {                                            // le nuvole dell'alba: la stessa forma, scaldate di rosa e d'oro
+    const n = s.alba.tela, x = n.getContext('2d');
+    x.clearRect(0, 0, L, A); disegnaNuvole(x, s.nuvole, cam, meteo, t, cam.rif || 0);
+    x.globalCompositeOperation = 'source-atop'; x.fillStyle = alba > 0.5 ? `rgba(240,150,170,${(alba - 0.5) * 0.9 + 0.2})` : `rgba(255,190,130,${alba * 0.4})`;
+    x.fillRect(0, 0, L, A); x.globalCompositeOperation = 'source-over';
+    ctx.drawImage(n, 0, 0);
+  } else disegnaNuvole(ctx, s.nuvole, cam, meteo, t, cam.rif || 0);
   if (meteo.fulmine) fulmine(ctx, meteo);                    // dietro alle montagne: le creste restano scure contro il lampo
   for (const a of s.ande) {
     const y = yStrato(cam, a.f, ORIZZONTE - ANDE_ORIZZONTE);
     ripeti(ctx, a.tela, a.f, cam.x, y);
+    if (alba > 0) { ctx.globalAlpha = alba * alba * (3 - 2 * alba); ripeti(ctx, s.alba.ande.get(a), a.f, cam.x, y); ctx.globalAlpha = 1; }
     if (a.fascia === 1 && s.cabine) {                       // cabine del Metrocable
       const c = s.cabine; let ox = -Math.round((cam.x * a.f) % c.W); if (ox > 0) ox -= c.W;
       for (let k = 0; k < 7; k++) {
@@ -358,10 +388,10 @@ export function disegnaSfondo(ctx, s, cam, meteo, t) {
       ripeti(ctx, s.banchi, a.f * 1.2, cam.x + vento * 3, y + ANDE_ORIZZONTE - 34);
       ctx.globalAlpha = 1;
     }
-    foschia(ctx, meteo, y + ANDE_ORIZZONTE - 4 - a.fascia * 3, 0.45 + a.fascia * 0.12);
+    foschia(ctx, meteo, y + ANDE_ORIZZONTE - 4 - a.fascia * 3, 0.45 + a.fascia * 0.12, alba);
   }
   ripeti(ctx, s.citta, 0.36, cam.x, yStrato(cam, 0.36, -18));           // la città alzata: si vede sopra i mattoni
-  foschia(ctx, meteo, yStrato(cam, 0.36, A * 0.9 - 26), 0.3);
+  foschia(ctx, meteo, yStrato(cam, 0.36, A * 0.9 - 26), 0.3, alba);
   ripeti(ctx, s.strada, 0.62, cam.x, yStrato(cam, 0.62, 2));
   // lampioni di strada appena dietro al gioco, coi cavi della luce che pendono da un palo all'altro
   {
