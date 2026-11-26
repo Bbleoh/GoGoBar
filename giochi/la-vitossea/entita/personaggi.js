@@ -22,7 +22,8 @@ export function creaPersonaggio(o) {
 
 export function aggiornaPersonaggio(p, g, dt) {
   const v = g.vito;
-  if (p.voce && (p.voce.t -= dt) <= 0) p.voce = null;
+  if (p.voce && (p.voce.t -= dt) <= 0) { p.voce = null; p.zittoT = 4 + Math.random() * 3; }   // dopo aver parlato sta un po' zitto
+  if (p.zittoT > 0) p.zittoT -= dt;
   if (p.tipo === 'perro') {
     if (p.abbaiaT > 0) p.abbaiaT -= dt;
     p.vy = Math.min(p.vy + 1300 * dt, 260); muovi(g.mondo, p, 0, p.vy * dt);
@@ -46,5 +47,5 @@ export function aggiornaPersonaggio(p, g, dt) {
       else { v.vita = Math.min(v.vitaMax, v.vita + 1); g.avvisa('UN BUNUELO: +1 VITA', 3); }
       g.suona('mangia');
     }
-  } else if (!p.voce && vicino && !g.zitti) p.voce = { testo: p.dato ? BATTUTE[p.tipo].dopo : BATTUTE[p.tipo].chiama, t: 1.5 };   // zitti mentre Vito pensa ad alta voce
+  } else if (!p.voce && vicino && !g.zitti && !(p.zittoT > 0)) p.voce = { testo: p.dato ? BATTUTE[p.tipo].dopo : BATTUTE[p.tipo].chiama, t: 1.5 };   // zitti mentre Vito pensa ad alta voce
 }

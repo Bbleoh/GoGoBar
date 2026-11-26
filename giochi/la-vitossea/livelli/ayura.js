@@ -226,8 +226,8 @@ export const LIVELLO = {
   musica: 'reggaeton',                          // per strada, lontano dai musicanti, si sente il reggaeton
   musicanti: ['decembrina', 'pasillo', 'parranda'],   // i punti di ripresa (c), in ordine: la papayera di dicembre, il trio di cuerdas, la parranda
   battuta: { testo: 'JUEPUTA UN GALLINAZO', dopo: 0.8, dura: 3.2 },
-  // i pensieri di Vito in due posti tranquilli (senza uccelli): sulla panchina del parquecito (col cane) e vicino all'abuela.
-  // Si dicono in ordine: il primo posto dove arriva dice la prima, il secondo la seconda
+  // i pensieri di Vito in due posti tranquilli (senza uccelli): il primo sulla panchina del parquecito (col cane),
+  // il secondo vicino all'abuela, ma solo se il primo l'ha già detto (sennò lì sta zitto)
   pensieri: {
     testi: ['OH! CELE HA DETTO CHE\nSTA USCENDO CON UNA CHINA', '...CHE CALLARO'],
     posti: [{ x: px(340 + 23) + 4, y: px(46 + 14), r: 50 }, { x: px(420 + 11) + 4, y: px(8), r: 40 }],

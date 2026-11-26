@@ -100,7 +100,7 @@ let nelFiume = null;
 const venditore = LIVELLO.mazamorrero ? new Entita({ tipo: 'mazamorrero', x: LIVELLO.mazamorrero.x, y: LIVELLO.mazamorrero.y, w: 8, h: 20, alto: 30, dato: false }) : null;
 // la battuta di Vito entrando in un livello (nel livello 1: il primo gallinazo), nella nuvoletta come il mazamorrero
 let battuta = LIVELLO.battuta ? { ...LIVELLO.battuta, t: 0 } : null;
-const pensieri = LIVELLO.pensieri ? { ...LIVELLO.pensieri, detti: 0, usati: new Set() } : null;
+const pensieri = LIVELLO.pensieri ? { ...LIVELLO.pensieri, detti: 0 } : null;
 // le panchine (il parquecito): davanti, ↑ per sedersi; seduti si guarda (niente HUD, le bande del cinema, i fiori
 // che cadono, le macchine che passano); ↑ di nuovo, o muoversi, per alzarsi
 const panchine = (LIVELLO.panchine || []).map((b) => ({ ...b, davanti: false }));
@@ -421,10 +421,9 @@ function aggiorna(dt) {
   }
   if (vitaNuova > 0) vitaNuova -= dt;
   if (pensieri && !battuta && vito.aTerra && pensieri.detti < pensieri.testi.length && !personaggi.some((p) => p.voce)) {   // aspetta che gli altri abbiano finito di parlare
-    pensieri.posti.forEach((q, k) => {
-      if (battuta || pensieri.usati.has(k) || Math.abs(vito.x - q.x) > q.r || Math.abs(vito.y - q.y) > 24) return;
-      pensieri.usati.add(k); battuta = { testo: pensieri.testi[pensieri.detti++], t: 0, dopo: 0.6, dura: 4.5, pensiero: true };
-    });
+    // ogni pensiero ha il suo posto, e si dice solo dopo quelli prima (il secondo solo se si è già detto il primo)
+    const k = pensieri.detti, q = pensieri.posti[k];
+    if (Math.abs(vito.x - q.x) <= q.r && Math.abs(vito.y - q.y) <= 24) { battuta = { testo: pensieri.testi[k], t: 0, dopo: 0.6, dura: 4.5, pensiero: true }; pensieri.detti++; }
   }
   if (battuta) {                                              // finisce col tempo, se Vito si allontana, o se parla qualcun altro
     battuta.t += dt; if (battuta.x0 === undefined && battuta.t > battuta.dopo) battuta.x0 = vito.x;
