@@ -1,6 +1,6 @@
 /* Palestra: la stanza per tarare il movimento, il tuffo e gli oggetti.
    Tile da 8 px; Vito è alto ~2 tile e salta ~6 tile. Si costruisce a rettangoli.
-     #  pieno   =  piattaforma (o toldo: col tuffo ci si rimbalza)   ^  spine
+     #  pieno   =  piattaforma (solo cose vere: toldos, balconi... arrivano coi palazzi)   ^  spine
      V  partenza di Vito   M  manichino   a arepa   f telefono   b buñuelo   z mazamorra */
 const W = 80, H = 30;
 
@@ -12,12 +12,11 @@ export function palestra() {
   r(0, 0, W - 1, 0, '#');                                     // soffitto
   r(0, 26, W - 1, H - 1, '#');                                // pavimento
 
-  // 1 · partenza: manichini, due piattaforme a scalini, un'arepa per terra e una sulla prima piattaforma
+  // 1 · partenza: manichini, un muretto e un blocco per salire, un'arepa per terra e il telefono sul blocco
   g[25][4] = 'V';
   for (const x of [12, 15, 18]) g[25][x] = 'M';
-  r(7, 21, 11, 21, '=');
-  r(13, 17, 17, 17, '=');
-  g[25][8] = 'a'; g[20][9] = 'a'; g[16][15] = 'f';
+  r(8, 24, 10, 25, '#');                // muretto (2 tile)
+  g[25][6] = 'a'; g[23][9] = 'f';
 
   // 2 · fossa coi ferri: si salta o si passa col dash
   r(22, 26, 27, 26, '.'); r(22, 27, 27, 27, '^');
@@ -30,18 +29,18 @@ export function palestra() {
   r(41, 5, 42, 25, '#');                // muro sinistro
   r(47, 12, 48, 22, '#');               // muro destro
 
-  // 5 · piano di sopra, raggiungibile dal pozzo o dalle piattaforme e dalla grata
+  // 5 · piano di sopra, raggiungibile dal pozzo; dal fondo si risale coi gradini a destra
   r(47, 10, W - 1, 11, '#');
-  r(62, 10, 64, 11, '.'); r(62, 10, 64, 10, '=');    // grata nel pavimento: ci si sale da sotto
-  r(52, 21, 55, 21, '=');                            // piattaforme per arrivarci
-  r(58, 15, 62, 15, '=');
   r(52, 9, 56, 9, '^');                              // ferri sul piano di sopra: si saltano
-  for (const x of [68, 72]) g[9][x] = 'M';
-  g[9][75] = 'b';
+  r(74, 21, 77, 25, '#'); r(70, 16, 72, 17, '#');    // gradini per tornare su dal rettilineo
+  r(74, 13, 77, 13, '#');                            // ultimo gradino, sotto il buco nel pavimento di sopra
+  r(74, 10, 77, 11, '.');                            // buco nel piano di sopra: si risale da qui
+  for (const x of [62, 66]) g[9][x] = 'M';
+  g[9][70] = 'b';
 
   // 6 · rettilineo in basso per la velocità e il dash-salto, con una fossa in fondo
-  r(66, 26, 70, 26, '.'); r(66, 27, 70, 27, '^');
-  g[25][58] = 'M'; g[25][74] = 'a';
+  r(64, 26, 68, 26, '.'); r(64, 27, 68, 27, '^');
+  g[25][58] = 'M'; g[25][71] = 'a';
 
   return g.map((riga) => riga.join(''));
 }

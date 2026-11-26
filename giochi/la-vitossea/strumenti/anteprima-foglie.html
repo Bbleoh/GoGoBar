@@ -5,7 +5,7 @@
 <!-- Strumento per chi sviluppa: le piante di dati/foglie-*.png nitide, e come stanno davanti nel gioco (scure e sfocate). -->
 <div id="nitide"></div><div id="gioco"></div>
 <script type="module">
-const PEZZI = ['banano', 'palma', 'guayacan', 'buganvilla'], Z = 3;
+const PEZZI = ['banano', 'palma', 'guayacan', 'buganvilla', 'banano2', 'heliconia', 'guadua', 'felce', 'lampione'], Z = 2;
 const imgs = await Promise.all(PEZZI.map((n) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.src = `../dati/foglie-${n}.png`; })));
 for (const img of imgs) {
   const c = document.createElement('canvas'); c.width = img.width * Z; c.height = img.height * Z;

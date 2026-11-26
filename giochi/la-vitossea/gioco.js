@@ -197,7 +197,7 @@ function disegna() {
   }
 
   for (const p of particelle) { ctx.fillStyle = p.col; ctx.fillRect(Math.round(p.x - v.x), Math.round(p.y - v.y), p.d, p.d); }
-  disegnaPrimoPiano(ctx, sfondo, v, tempo);
+  disegnaPrimoPiano(ctx, sfondo, v, tempo, meteo);
   if (meteo.buio > 0) { ctx.fillStyle = `rgba(14,20,38,${meteo.buio * 0.45})`; ctx.fillRect(0, 0, L, A); }   // il temporale scurisce anche il primo piano
   pioggia.disegnaDavanti(ctx, v);
   if (meteo.lampo > 0) { ctx.fillStyle = `rgba(235,240,255,${meteo.lampo * 0.55})`; ctx.fillRect(0, 0, L, A); }
