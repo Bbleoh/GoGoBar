@@ -1,8 +1,8 @@
-/* Tile disegnati a pixel nel codice, con i colori presi dalle foto di Ayurá
-   (riferimenti/vito-a-roma/ayura/NOTE.md): mattone rosso a vista, cemento grigio chiaro,
-   striscia tattile gialla sul bordo delle banchine, grate d'acciaio blu-petrolio, ferri d'armatura.
-   Il livello intero si disegna una volta sola su una tela grande. */
+/* Il livello intero si disegna una volta sola su una tela grande: le masse piene dipinte (arte/muri.js:
+   mattoni, intonaco, lastra di cemento, edera, graffiti...), le grate d'acciaio, i ferri d'armatura,
+   e un contorno scuro di 1 px attorno a tutto (come i personaggi). */
 import { T } from '../motore/mondo.js';
+import { dipingiMuri } from './muri.js';
 
 export function casuale(seme) {                     // PRNG deterministico: stesso livello = stessi pixel
   let s = seme >>> 0 || 1;
@@ -17,45 +17,6 @@ const C = {
 };
 
 function px(ctx, x, y, col, w = 1, h = 1) { ctx.fillStyle = col; ctx.fillRect(x, y, w, h); }
-
-/* Pieno: mattoni con giunti sfalsati; se sopra è vuoto, lastra di cemento con la striscia gialla */
-function pieno(ctx, ox, oy, cx, cy, m, rnd) {
-  const vuoto = (dx, dy) => m.tipo(cx + dx, cy + dy) !== 1;
-  // mattoni 8×4 con malta, file sfalsate (coordinate globali così i giunti continuano tra i tile)
-  for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
-    const gx = cx * T + x, gy = cy * T + y;
-    const fila = Math.floor(gy / 4), sfasa = fila % 2 ? 4 : 0;
-    const giuntoO = gy % 4 === 3, giuntoV = (gx + sfasa) % 8 === 7;
-    let col;
-    if (giuntoO || giuntoV) col = (gx * 7 + gy * 3) % 5 ? C.malta : C.malta2;
-    else {
-      const id = Math.floor((gx + sfasa) / 8) * 31 + fila * 17;
-      const t = (id * 2654435761 >>> 0) % 7;
-      col = C.mattone[t < 1 ? 0 : t < 4 ? 2 : t < 6 ? 1 : 3];
-      if (y % 4 === 0 && x % 8 !== 7) col = t < 4 ? C.mattone[3] : C.mattone[2];   // luce sul bordo alto del mattone
-    }
-    px(ctx, ox + x, oy + y, col);
-  }
-  if (vuoto(0, -1)) {
-    // lastra di cemento: 5 px, bordo chiaro sopra, ombra sotto, striscia tattile gialla vicino al bordo
-    for (let x = 0; x < T; x++) {
-      px(ctx, ox + x, oy, C.cemento[3]);
-      px(ctx, ox + x, oy + 1, C.cemento[2]); px(ctx, ox + x, oy + 2, C.cemento[2]);
-      px(ctx, ox + x, oy + 3, rnd() < 0.15 ? C.cemento[1] : C.cemento[2]);
-      px(ctx, ox + x, oy + 4, C.cemento[0]);
-      px(ctx, ox + x, oy + 5, C.ombra);
-    }
-    const bordoS = vuoto(-1, 0) && vuoto(-1, -1) === true, bordoD = vuoto(1, 0);
-    if (bordoS || bordoD || vuoto(-1, 0) || vuoto(1, 0)) {
-      for (let x = 0; x < T; x++) if ((x + cx * T) % 3 !== 2) px(ctx, ox + x, oy + 1, C.tattile);
-      for (let x = 0; x < T; x++) px(ctx, ox + x, oy + 2, (x + cx) % 2 ? C.tattile : C.tattile2);
-    }
-  }
-  // bordi esposti: luce a sinistra, ombra a destra e sotto
-  if (vuoto(-1, 0)) for (let y = 0; y < T; y++) px(ctx, ox, oy + y, 'rgba(255,230,200,0.18)');
-  if (vuoto(1, 0)) for (let y = 0; y < T; y++) px(ctx, ox + T - 1, oy + y, 'rgba(20,10,10,0.35)');
-  if (vuoto(0, 1)) for (let x = 0; x < T; x++) px(ctx, ox + x, oy + T - 1, 'rgba(20,10,10,0.45)');
-}
 
 /* Piattaforma: grata d'acciaio blu-petrolio come la reticolare del tetto delle stazioni */
 function piattaforma(ctx, ox, oy, cx) {
@@ -84,15 +45,15 @@ function spine(ctx, ox, oy, cx, rnd) {
   }
 }
 
-export function disegnaLivello(m, seme = 7) {
+export function disegnaLivello(m, { seme = 7, graffiti = [] } = {}) {
   const tela = document.createElement('canvas');
   tela.width = m.larghezza; tela.height = m.altezza;
   const ctx = tela.getContext('2d');
   const rnd = casuale(seme);
+  const decora = dipingiMuri(ctx, m, { seme, graffiti });
   for (let cy = 0; cy < m.a; cy++) for (let cx = 0; cx < m.l; cx++) {
     const t = m.tipo(cx, cy), ox = cx * T, oy = cy * T;
-    if (t === 1) pieno(ctx, ox, oy, cx, cy, m, rnd);
-    else if (t === 2) piattaforma(ctx, ox, oy, cx);
+    if (t === 2) piattaforma(ctx, ox, oy, cx);
     else if (t === 3) spine(ctx, ox, oy, cx, rnd);
   }
   // contorno scuro di 1 px attorno alle masse piene (come i personaggi)
@@ -103,5 +64,6 @@ export function disegnaLivello(m, seme = 7) {
     if (!pieno_(x, y) && (pieno_(x + 1, y) || pieno_(x - 1, y) || pieno_(x, y + 1) || pieno_(x, y - 1))) bordo.push(x, y);
   ctx.fillStyle = C.contorno;
   for (let i = 0; i < bordo.length; i += 2) ctx.fillRect(bordo[i], bordo[i + 1], 1, 1);
+  decora(ctx);                                          // erbacce e foglie che spuntano nell'aria, senza contorno
   return tela;
 }

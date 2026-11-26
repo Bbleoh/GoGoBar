@@ -5,6 +5,27 @@
    Niente soffitto né muri di bordo: sopra c'è il cielo, e i lati del livello sono già pieni per il gioco.
    Perché non si esca arrampicandosi sui bordi, sopra QUOTA_MURI non ci si aggrappa più ai muri. */
 const W = 80, H = 30;
+/* graffiti di prova per lo stile (x, y in px: dove sta la cima delle lettere) */
+export const GRAFFITI = [
+  { x: 20, y: 216, testo: 'GOGO', colori: ['#ff4fa3', '#ffd23f', '#2ec4ff'], scala: 3 },
+  { x: 232, y: 216, testo: 'VITO', colori: ['#43e8d8', '#2f7bff', '#ffd23f'], scala: 3 },
+  { x: 262, y: 193, testo: 'PAZ', colori: ['#ffffff', '#c9d6ff', '#ff3d6e'], scala: 2 },
+  { x: 420, y: 216, testo: 'MEDALLO', colori: ['#b6ff4a', '#2bb673', '#ff4fa3'], scala: 3 },
+  { x: 596, y: 180, testo: 'MDE', colori: ['#ff8a3d', '#ffe066', '#2b1d3a'], scala: 2 },
+];
+/* le piante davanti, vicinissime alla camera (x, y nel mondo: la base, o il punto da cui pendono).
+   Sono messe dove incorniciano senza coprire il gioco: in basso lungo il pavimento, appese in alto sopra
+   le parti dove non si sale (e sopra il piano di sopra si vedono solo quando ci si arriva). */
+export const PRIMO_PIANO = [
+  { pianta: 'heliconia', x: 26, y: 238, ancora: 'basso', scala: 0.7 },
+  { pianta: 'banano', x: 70, y: 27, ancora: 'alto', scala: 0.6, gradi: 172 },
+  { pianta: 'guayacan', x: 250, y: 40, ancora: 'alto', scala: 0.9 },
+  { pianta: 'heliconia', x: 300, y: 236, ancora: 'basso', scala: 0.5 },
+  { pianta: 'banano2', x: 470, y: 238, ancora: 'basso', scala: 0.5, specchia: true },
+  { pianta: 'buganvilla', x: 540, y: -15, ancora: 'alto', scala: 0.9 },
+  { pianta: 'palma', x: 600, y: 10, ancora: 'alto', scala: 0.7, gradi: 180, specchia: true },
+  { pianta: 'banano2', x: 610, y: 240, ancora: 'basso', scala: 0.55 },
+];
 export const QUOTA_MURI = 10;           // riga: sopra la cima dei muri più alti (il piano di sopra) non ci si aggrappa
 
 export function palestra() {

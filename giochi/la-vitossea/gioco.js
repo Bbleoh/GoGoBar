@@ -15,10 +15,10 @@ import { scrivi } from './arte/scena.js';
 import { ANIMAZIONI, FRAME, frame as frameVito, LUCI } from './sprite/vito.js';
 import { FRAME_M, frameManichino } from './sprite/manichino.js';
 import { disegnaLivello, casuale } from './arte/tile.js';
-import { creaSfondo, disegnaSfondo, disegnaPrimoPiano } from './arte/sfondo.js';
+import { creaSfondo, disegnaSfondo, disegnaPrimoPiano, piantePrimoPiano } from './arte/sfondo.js';
 import { creaPioggia } from './arte/pioggia.js';
 import { creaMeteo } from './motore/meteo.js';
-import { palestra, QUOTA_MURI } from './livelli/palestra.js';
+import { palestra, QUOTA_MURI, GRAFFITI, PRIMO_PIANO } from './livelli/palestra.js';
 
 const tela = document.getElementById('gioco');
 const { ctx } = creaSchermo(tela);
@@ -42,8 +42,9 @@ const OGGETTO = { arepa: spriteOggetto('arepa'), telefono: spriteOggetto('telefo
 
 /* ── livello ── */
 const mondo = creaMondo(palestra(), { V: 'vito', M: 'manichino', a: 'arepa', f: 'telefono', b: 'bunuelo', z: 'mazamorra' }, { quotaMuri: QUOTA_MURI * T });
-const fondoLivello = disegnaLivello(mondo);
+const fondoLivello = disegnaLivello(mondo, { graffiti: GRAFFITI });
 const sfondo = creaSfondo();
+sfondo.primoPiano = piantePrimoPiano(PRIMO_PIANO);
 const meteo = creaMeteo();
 const pioggia = creaPioggia();
 let tempo = 0;

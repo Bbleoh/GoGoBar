@@ -213,37 +213,16 @@ function scatola(c) {
   return { x0, y0, x1, y1 };
 }
 
-/* pezzi che passano davanti (più veloci della camera), di rado. Le piante grandi pendono dall'alto (foglie di banano,
-   fronde, rami fioriti), dal basso solo piante piccole e ogni tanto un lampione vicinissimo: il basso è dove si gioca.
-   [pianta, attaccata in alto o in basso, scala, gradi, specchia, quanti px entra dal bordo] */
-const PASSANTI = [
-  ['banano', 'alto', 1, 172, false, 58], ['felce', 'basso', 0.6, 0, false, 24], ['guayacan', 'alto', 1.1, 0, false, 50],
-  ['palma', 'alto', 1, 180, true, 46], ['heliconia', 'basso', 0.55, 0, false, 30], ['buganvilla', 'alto', 1.1, 0, true, 56],
-  ['lampione', 'basso', 1, 0, false, 0], ['banano2', 'alto', 0.9, 176, true, 54],
-];
-function primoPiano() {
-  return PASSANTI.map(([n, ancora, scala, gradi, specchia, dentro]) => {
-    const c = SCURO(prepara(FOGLIA[n], specchia, scala, gradi)), b = scatola(c);
-    const y = n === 'lampione' ? A - c.height + 16                         // il palo vicinissimo: tutto il fusto, la lampada in cima allo schermo
-      : ancora === 'basso' ? A - dentro - b.y0 : dentro - b.y1;
-    return { tela: c, ancora, rigido: n === 'lampione', y };
-  });
-}
-
-/* la cornice: solo i quattro angoli; in alto piante grandi, in basso piccole.
-   [pianta, specchia, scala, gradi, angolo, quanto entra in x, quanto in y] */
-function cornice() {
-  const pezzi = [
-    ['banano', false, 0.8, 165, 'alto-sinistra', 72, 46],
-    ['guayacan', true, 0.95, 0, 'alto-destra', 112, 40],
-    ['felce', false, 0.55, 0, 'basso-sinistra', 58, 20],
-    ['heliconia', true, 0.45, 0, 'basso-destra', 32, 30],
-  ];
-  return pezzi.map(([n, specchia, scala, gradi, angolo, dx, dy], k) => {
-    const c = SCURO(prepara(FOGLIA[n], specchia, scala, gradi)), b = scatola(c);
-    const x = angolo.endsWith('sinistra') ? dx - b.x1 : L - dx - b.x0;
-    const y = angolo.startsWith('alto') ? dy - b.y1 : A - dy - b.y0;
-    return { tela: c, x, y, ancora: angolo.startsWith('alto') ? 'alto' : 'basso', fase: k * 1.7 };
+/* le piante davanti: messe nel livello da chi lo disegna (livelli/*.js), come oggetti veri vicinissimi alla camera.
+   Si muovono più veloci del gioco in tutte e due le direzioni (parallasse VICINO): salendo, quelle in basso
+   scendono via e quelle appese in alto entrano. pezzi: [{ pianta, x, y, ancora: 'basso'|'alto', scala, gradi, specchia }]
+   x, y = punto d'attacco nel mondo: la base per 'basso', il punto da cui pende per 'alto'. */
+const VICINO = 1.3;
+export function piantePrimoPiano(pezzi) {
+  return pezzi.map((p, k) => {
+    const c = SCURO(prepara(FOGLIA[p.pianta], !!p.specchia, p.scala || 1, p.gradi || 0)), b = scatola(c);
+    const ax = (b.x0 + b.x1) / 2, ay = p.ancora === 'alto' ? b.y0 : b.y1;
+    return { tela: c, x: p.x, y: p.y, ax, ay, ancora: p.ancora || 'basso', rigido: p.pianta === 'lampione', fase: k * 1.7 };
   });
 }
 
@@ -304,10 +283,8 @@ export function creaSfondo(seme = 11) {
   }
   s.citta = citta(rnd);
   s.strada = strada(rnd);
-  s.primoPiano = primoPiano();
-  s.cornice = cornice();
+  s.primoPiano = [];                                       // le piante davanti le mette il livello (piantePrimoPiano)
   s.lampione = lampioni();
-  s.ritardo = 0; s.camPrima = null;
   return s;
 }
 
@@ -422,22 +399,14 @@ function fulmine(ctx, meteo) {
   traccia(f.forma.tronco, 1, f.lontano < 0.35);
 }
 
-/* davanti a tutto: le piante che passano più veloci della camera (rade), e la cornice agli angoli; tutte nel vento */
+/* davanti a tutto: le piante del livello, vicinissime alla camera, nel vento */
 export function disegnaPrimoPiano(ctx, s, cam, t = 0, meteo = null) {
-  const v = vento(meteo), vPP = { piega: v.piega * 1.4, forza: v.forza * 1.4, frullo: v.frullo * 1.4 };
-  const f = 1.45, passo = 900, n = s.primoPiano.length;
-  const inizio = Math.floor((cam.x * f) / passo) - 1;
-  for (let k = inizio; k < inizio + 3; k++) {
-    const pezzo = s.primoPiano[((k % n) + n) % n];
-    const x = Math.round(k * passo + (((k * 7919) % 300) + 300) % 300 - cam.x * f);
-    if (x > L || x + pezzo.tela.width < 0) continue;
-    const y = Math.round(pezzo.y - (cam.y - (cam.rif || 0)) * 0.12);   // dal bordo basso o da quello alto, mai in mezzo
-    if (pezzo.rigido) ctx.drawImage(pezzo.tela, x, y);
-    else ondeggia(ctx, pezzo.tela, x, y, pezzo.ancora, vPP, t, k);
+  const v = vento(meteo);
+  const cx = cam.x + L / 2, cy = cam.y + A / 2;
+  for (const p of s.primoPiano) {
+    const x = Math.round((p.x - cx) * VICINO + L / 2 - p.ax), y = Math.round((p.y - cy) * VICINO + A / 2 - p.ay);
+    if (x > L + 12 || y > A + 12 || x + p.tela.width < -12 || y + p.tela.height < -12) continue;
+    if (p.rigido) ctx.drawImage(p.tela, x, y);
+    else ondeggia(ctx, p.tela, x, y, p.ancora, v, t, p.fase);
   }
-  // la cornice resta col bordo dello schermo, un po' indietro quando la camera corre (è vicina), e ondeggia col vento
-  if (s.camPrima !== null) s.ritardo += ((-(cam.x - s.camPrima) * 5) - s.ritardo) * 0.08;
-  s.camPrima = cam.x;
-  const rit = Math.max(-6, Math.min(6, s.ritardo));
-  for (const p of s.cornice) ondeggia(ctx, p.tela, p.x + rit, p.y, p.ancora, v, t, p.fase);
 }
