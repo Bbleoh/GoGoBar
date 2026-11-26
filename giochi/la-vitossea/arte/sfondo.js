@@ -191,11 +191,51 @@ function graffito(x, rnd, gx, gy, w, h) {
 /* ── primo piano: le piante dipinte (strumenti/foglie.py) vicinissime alla camera, quindi scure e sfocate ──
    banano e palma salgono dal basso, guayacán e bouganville pendono dall'alto */
 const FOGLIE = await Promise.all(['banano', 'palma', 'guayacan', 'buganvilla'].map((n) => carica(new URL(`../dati/foglie-${n}.png`, import.meta.url).href)));
+const SCURO = (c) => sfoca(penombra(c, 0.32, [10, 26, 30], 0.3), 1, 4);     // vicinissimo alla camera: scuro e sfocato
 function primoPiano() {
   return FOGLIE.map((img, k) => {
-    const c = sfoca(penombra(daImmagine(img), 0.32, [10, 26, 30], 0.3), 1, 4);     // scuro, un filo di verde-blu, sfocato
     const dalBasso = k < 2;
-    return { tela: c, y: dalBasso ? A - Math.round(img.height * 0.42) : -Math.round(img.height * 0.5) };   // incorniciano, non coprono
+    return { tela: SCURO(daImmagine(img)), y: dalBasso ? A - Math.round(img.height * 0.42) : -Math.round(img.height * 0.5) };
+  });
+}
+
+/* una pianta girata (gradi) e/o specchiata, su una tela grande quanto serve */
+function ruota(img, gradi, specchia = false) {
+  const r = gradi * Math.PI / 180, w = img.width, h = img.height;
+  const W = Math.ceil(Math.abs(w * Math.cos(r)) + Math.abs(h * Math.sin(r))), H = Math.ceil(Math.abs(w * Math.sin(r)) + Math.abs(h * Math.cos(r)));
+  const [c, x] = tela(W, H);
+  x.imageSmoothingEnabled = false;
+  x.translate(W / 2, H / 2); x.rotate(r); if (specchia) x.scale(-1, 1);
+  x.drawImage(img, -w / 2, -h / 2);
+  return c;
+}
+
+/* la cornice: piante agli angoli e ai lati dello schermo, come guardare la scena attraverso la vegetazione.
+   Stanno ferme rispetto allo schermo (solo un ritardo quando la camera si muove e il vento): coprono al massimo
+   il 15-20% dai bordi, così il gioco resta libero. [immagine, gradi, specchia, x, y] con x/y negativi = da destra/basso */
+function cornice() {
+  const [banano, palma, guayacan, buganvilla] = FOGLIE;
+  const pezzi = [
+    [banano, 0, false, -120, -78],          // basso a sinistra: foglie di banano che salgono
+    [palma, 0, true, -150, -58],            // basso a destra: la palma
+    [buganvilla, 0, false, -38, 0],         // alto a sinistra: la bouganville che pende
+    [banano, 165, false, -60, 0],           // alto a sinistra: una foglia di banano che pende
+    [guayacan, 0, true, -150, 0],           // alto a destra: il ramo di guayacán che entra dal lato
+    [palma, 90, false, 0, 0.5],             // lato sinistro: fronde che entrano (solo le punte)
+    [banano, -90, false, 0, 0.42],          // lato destro: foglie di banano che entrano
+  ];
+  return pezzi.map(([img, gradi, specchia, x, y], k) => {
+    const c = SCURO(ruota(img, gradi, specchia));
+    // posizione sullo schermo: angoli e lati, con solo il bordo della pianta dentro l'inquadratura
+    let px, py;
+    if (k === 0) { px = x; py = A + y; }
+    else if (k === 1) { px = L + x; py = A + y; }
+    else if (k === 2) { px = x; py = -Math.round(c.height * 0.45); }
+    else if (k === 3) { px = x + 30; py = -Math.round(c.height * 0.72); }      // la foglia che pende in alto a sinistra: solo la punta (lascia libero l'HUD)
+    else if (k === 4) { px = L + x; py = -Math.round(c.height * 0.35); }
+    else if (k === 5) { px = -Math.round(c.width * 0.78); py = Math.round(A * y - c.height / 2); }
+    else { px = L - Math.round(c.width * 0.2); py = Math.round(A * y - c.height / 2); }
+    return { tela: c, x: px, y: py, fase: k * 1.7 };
   });
 }
 
@@ -232,6 +272,8 @@ export function creaSfondo(seme = 11) {
   s.citta = citta(rnd);
   s.strada = strada(rnd);
   s.primoPiano = primoPiano();
+  s.cornice = cornice();
+  s.ritardo = 0; s.camPrima = null;
   return s;
 }
 
@@ -280,8 +322,8 @@ export function disegnaSfondo(ctx, s, cam, meteo, t) {
   if (meteo.buio > 0) { ctx.fillStyle = `rgba(14,20,38,${meteo.buio * 0.8})`; ctx.fillRect(0, 0, L, A); }
 }
 
-/* davanti a tutto: pochi pezzi scuri e sfocati che passano più veloci della camera */
-export function disegnaPrimoPiano(ctx, s, cam) {
+/* davanti a tutto: le piante che passano più veloci della camera, e la cornice di piante intorno allo schermo */
+export function disegnaPrimoPiano(ctx, s, cam, t = 0) {
   const f = 1.45, passo = 560;
   const inizio = Math.floor((cam.x * f) / passo) - 1;
   for (let k = inizio; k < inizio + 3; k++) {
@@ -289,5 +331,13 @@ export function disegnaPrimoPiano(ctx, s, cam) {
     const x = Math.round(k * passo + ((k * 7919) % 150) - cam.x * f);
     const y = Math.round(pezzo.y - (cam.y - (cam.rif || 0)) * 0.12);   // dal bordo basso o da quello alto, mai in mezzo
     ctx.drawImage(pezzo.tela, x, y);
+  }
+  // la cornice resta col bordo dello schermo, ma resta un po' indietro quando la camera corre (è vicina) e ondeggia col vento
+  if (s.camPrima !== null) s.ritardo += ((-(cam.x - s.camPrima) * 5) - s.ritardo) * 0.08;
+  s.camPrima = cam.x;
+  const rit = Math.max(-10, Math.min(10, s.ritardo));
+  for (const p of s.cornice) {
+    const vento = Math.sin(t * 0.9 + p.fase) * 1.5;
+    ctx.drawImage(p.tela, Math.round(p.x + rit + vento), Math.round(p.y + Math.sin(t * 0.7 + p.fase) * 0.8));
   }
 }
