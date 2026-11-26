@@ -98,6 +98,7 @@ export const LIVELLO = {
     { x: 178, y: px(23 + 8), righe: ['[ESPACIO] SALTAR'] },
     { x: 222, y: px(23 + 10), righe: ['[↑] SALIR'] },                   // accanto alla porta che si apre
     { x: px(40 + 22), y: px(23 + 9), righe: ['SALIDA →'] },
+    { x: px(40 + 10), y: px(23 + 9), righe: ['[SHIFT] RODAR'] },          // la capriola: per schivare (gli uccelli, fuori)
     { x: px(80 + 30), y: px(12), righe: ['SALIDA →'] },
   ],
   primoPiano: [

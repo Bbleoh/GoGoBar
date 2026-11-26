@@ -307,6 +307,9 @@ export const ANIMAZIONI = {
   lancia:  { frames: 7, fps: 24, posa: (t) => campiona(LANCIA, t), rilascio: 0.5 },
   flash:   { frames: 6, fps: 18, posa: (t) => campiona(FLASH, t), rilascio: 0.5 },
   tuffo:   { frames: 2, fps: 12, loop: true, posa: (t) => ({ ...B, ...TUFFO, orlo: 40 + 6 * Math.sin(t * Math.PI * 2) }) },
+  // la capriola: raccolto a palla (ginocchia al petto, braccia intorno); il gioco la disegna girandola
+  rotola:  { frames: 1, fps: 1, posa: () => ({ ...B, lean: 40, y: 10, anca: 110, ginocchio: 150, piede: 20, anca2: 100, ginocchio2: 150, piede2: 20,
+                                               spalla: 60, gomito: 110, spalla2: 40, gomito2: 110, chioma: 1 }) },
 };
 
 /* Un frame pronto (ImageData 32×32). opz.senzaDash = capelli viola (il dash è stato usato);

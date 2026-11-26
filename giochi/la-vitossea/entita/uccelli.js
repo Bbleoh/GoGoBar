@@ -3,9 +3,11 @@
      gallinazo  prevedibile: gira sempre nello stesso giro; ogni 3,2 s esatti stride e si ferma (0,6 s): a terra
                 compare il segno di dove scenderà (dov'era Vito in quel momento); poi la picchiata ci passa attraverso
                 e risale dall'altra parte
-     paloma     vola a otto, veloce e largo; se Vito le passa sotto si butta giù a beccarlo; ogni tanto si posa;
+     paloma     vola a otto, veloce e largo; se Vito le passa sotto si ferma un attimo lampeggiando (mira)
+                e poi si butta giù a beccarlo; ogni tanto si posa;
                 un'arepa per terra lì vicino: ci va e la mangia (distratta)
-     perico     a scatti rapidissimi, quasi sempre verso Vito (ma legato al suo posto), con pause corte
+     perico     a scatti rapidissimi, quasi sempre verso Vito (ma legato al suo posto): prima di ogni scatto
+                trema un attimo e si vede la linea di dove andrà; pause corte
    Toccarli toglie 1 di vita. Il flash li spaventa: volano via in alto e tornano dopo un po'.
    Nessuno attacca appena Vito entra nella sua stanza: prima deve esserci da 2 secondi.
    Una paloma posata, se Vito ci arriva addosso, vola via e basta.
@@ -108,13 +110,16 @@ export function aggiornaUccello(u, dt, m, vito, arepas, ev) {
       u.ang += u.vel * dt;
       u.x = u.cx + Math.sin(u.ang) * u.ax; u.y = u.cy + Math.sin(u.ang * 2) * u.ay;
       const dx = vito.x - u.x, dy = vito.y - 10 - u.y;
-      if (u.st <= 0 && u.dentroT > GRAZIA && Math.abs(dx) < 46 && dy > 6 && dy < 80) {    // Vito sotto (e qui da un po'): si butta giù a beccarlo
-        picchiata(u, vito.x + vito.vx * 0.25, vito.y - 9, 0.5);
+      if (u.st <= 0 && u.dentroT > GRAZIA && Math.abs(dx) < 46 && dy > 6 && dy < 80) {    // Vito sotto (e qui da un po'): prende la mira
+        u.stato = 'mira'; u.st = 0.35; u.bersaglio = { x: vito.x, y: vito.y - 9, terra: vito.y }; ev('pigeonMira', u);
       } else if (u.st <= -6) {                                      // ogni tanto si posa a beccare per terra
         const g = terraSotto(m, u.x, u.y + 4, 80);
         if (g !== null) { u.stato = 'scende'; u.da = { x: u.x, y: u.y }; u.a = { x: u.x + 12 * (Math.cos(u.ang) > 0 ? 1 : -1), y: g - 4 }; u.st = 0.5; u.durata = 0.5; }
         else u.st = 0;
       }
+    } else if (u.stato === 'mira') {                                 // ferma a mezz'aria, lampeggia: poi giù
+      u.y += Math.sin(u.t * 30) * 0.4;
+      if (u.st <= 0) picchiata(u, u.bersaglio.x, u.bersaglio.y, 0.45);
     } else if (u.stato === 'scende' || u.stato === 'sale') {
       const k = ease(1 - Math.max(0, u.st) / u.durata);
       u.x = u.da.x + (u.a.x - u.da.x) * k; u.y = u.da.y + (u.a.y - u.da.y) * k;
@@ -130,18 +135,25 @@ export function aggiornaUccello(u, dt, m, vito, arepas, ev) {
       else { u.stato = 'scende'; u.st = 0.6; u.durata = 0.6; u.da = { x: u.x, y: u.y }; u.a = { x: a.x, y: a.y - 3 }; }
     }
   } else if (u.tipo === 'perico') {
-    if (u.st <= 0) {                                                 // uno scatto nuovo: quasi sempre verso Vito
-      let gx, gy;
-      if (vicino && caso() < 0.7) { gx = vito.x + (caso() - 0.5) * 30; gy = vito.y - 10 + (caso() - 0.6) * 24; }
-      else { gx = u.casa.x + (caso() * 2 - 1) * 50; gy = u.casa.y + (caso() * 2 - 1) * 26; }
-      const rg = u.raggio ?? 80;                                     // il guinzaglio: non va oltre questo dal suo posto
-      u.da = { x: u.x, y: u.y }; u.a = { x: stringi(gx, u.casa.x - rg, u.casa.x + rg), y: stringi(gy, u.casa.y - rg * 0.6, u.casa.y + rg * 0.75) };
-      u.st = 0.42 + caso() * 0.25; u.scatto = 0;
-    }
-    u.scatto = (u.scatto || 0) + dt;
-    if (u.da) {
-      const k = ease(Math.min(1, u.scatto / 0.18));                  // lo scatto (0,18 s), poi fermo a sbattere le ali
-      u.x = u.da.x + (u.a.x - u.da.x) * k; u.y = u.da.y + (u.a.y - u.da.y) * k + (k >= 1 ? Math.sin(u.t * 22) * 0.8 : 0);
+    // un ciclo: punta un posto (quasi sempre verso Vito), trema 0,22 s (la linea mostra dove andrà), scatta in 0,18 s, sta fermo
+    if (u.fase === undefined) { u.fase = 'fermo'; u.st = 0.3 + caso() * 0.4; u.da = { x: u.x, y: u.y }; u.a = { x: u.x, y: u.y }; }
+    if (u.fase === 'fermo') {
+      u.y = u.a.y + Math.sin(u.t * 22) * 0.8;
+      if (u.st <= 0) {
+        let gx, gy;
+        if (vicino && caso() < 0.7) { gx = vito.x + (caso() - 0.5) * 30; gy = vito.y - 10 + (caso() - 0.6) * 24; }
+        else { gx = u.casa.x + (caso() * 2 - 1) * 50; gy = u.casa.y + (caso() * 2 - 1) * 26; }
+        const rg = u.raggio ?? 80;                                   // il guinzaglio: non va oltre questo dal suo posto
+        u.da = { x: u.x, y: u.y }; u.a = { x: stringi(gx, u.casa.x - rg, u.casa.x + rg), y: stringi(gy, u.casa.y - rg * 0.6, u.casa.y + rg * 0.75) };
+        u.fase = 'carica'; u.carica = 0.22; u.st = 0.22;
+      }
+    } else if (u.fase === 'carica') {
+      u.carica = Math.max(0, u.st); u.x = u.da.x + Math.sin(u.t * 70) * 0.8;
+      if (u.st <= 0) { u.fase = 'scatto'; u.st = 0.18; u.carica = 0; }
+    } else if (u.fase === 'scatto') {
+      const k = ease(1 - Math.max(0, u.st) / 0.18);
+      u.x = u.da.x + (u.a.x - u.da.x) * k; u.y = u.da.y + (u.a.y - u.da.y) * k;
+      if (u.st <= 0) { u.fase = 'fermo'; u.st = 0.4 + caso() * 0.25; }
     }
   }
   // dentro la sua stanza

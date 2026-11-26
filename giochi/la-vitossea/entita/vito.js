@@ -20,6 +20,7 @@ export const PARAMETRI = {
   dashDurata: 0.18, dashVel: 268, dashAttesa: 0.42, dashSaltoVel: 139,
   muroScivola: 60, muroSaltoX: 106, muroSaltoY: 271, muroBlocco: 0.07, muroCoyote: 0.08,   // dopo il salto dal muro: un attimo solo di controllo ridotto
   tuffoVel: 232,         // velocità del tuffo a piedi in giù
+  rotola: 0.36, rotolaVel: 165, rotolaAttesa: 0.22, rotolaH: 10,   // la capriola: veloce, bassa, intoccabile (non attraversa niente)
   tuffoDopo: 0.18,       // il tuffo (salto premuto in aria) solo un attimo dopo essersi staccati: niente tuffi per un doppio tocco o un salto in ritardo da un bordo
   pogo: 239,             // rimbalzo del tuffo sulle cose elastiche (toldos, tetti, teste)
   invulnColpito: 1.0,
@@ -36,7 +37,7 @@ export function creaVito(x, y, poteri = {}) {
     coyote: 0, muroCoyote: 0, muroDir: 0, sulMuro: false, bloccoX: 0, tagliato: true, attraversa: -1,
     feritoT: 0, graziaT: 0, atterraT: 0, partenza: { x, y },
     dashT: 0, dashAttesa: 0, dashAria: true, invuln: 0,
-    azione: null, tuffo: false, inAriaT: 0,
+    azione: null, tuffo: false, inAriaT: 0, rotolaT: 0, rotolaAttesa: 0,
     oggetti: { arepa: 0, flash: 0 },                    // oggetti trovati per strada (usi limitati)
     poteri: { dash: false, cuffie: false, ...poteri },  // si sbloccano coi livelli
     vita: 5, vitaMax: 5,
@@ -53,9 +54,24 @@ export function aggiornaVito(v, input, m, dt, ev) {
 
   // ── tempi
   v.coyote -= dt; v.muroCoyote -= dt; v.bloccoX -= dt; v.dashAttesa -= dt; v.invuln -= dt;
-  v.atterraT -= dt; v.feritoT -= dt; v.graziaT -= dt; v.inAriaT += dt;
+  v.atterraT -= dt; v.feritoT -= dt; v.graziaT -= dt; v.inAriaT += dt; v.rotolaAttesa -= dt;
   if (v.attraversa >= 0 && v.y > (v.attraversa + 1) * T) v.attraversa = -1;      // passato sotto la piattaforma
   if (v.aTerra) { v.coyote = P.coyote; v.dashAria = true; v.inAriaT = 0; }      // il tempo in aria conta da quando ci si stacca, in qualsiasi modo
+
+  // ── capriola (finché il dash non è sbloccato, Shift a terra): una rotolata veloce e bassa, intoccabile.
+  //    Non passa attraverso niente: si ferma contro i muri come la corsa. Il salto la interrompe.
+  if (!v.poteri.dash && v.aTerra && v.rotolaT <= 0 && v.rotolaAttesa <= 0 && !v.azione && input.inBuffer('dash', tick(0.1))) {
+    input.consuma('dash');
+    if (asse) v.dir = asse;
+    v.rotolaT = P.rotola; v.invuln = Math.max(v.invuln, P.rotola + 0.04); v.h = P.rotolaH;
+    ev('rotola', { x: v.x, y: v.y, dir: v.dir });
+  }
+  if (v.rotolaT > 0) {
+    v.rotolaT -= dt;
+    const k = Math.max(0, v.rotolaT / P.rotola);
+    v.vx = v.dir * (P.corsa + (P.rotolaVel - P.corsa) * k);
+    if (v.rotolaT <= 0 || input.inBuffer('salto', tick(P.bufferSalto))) { v.rotolaT = 0; v.h = 17; v.rotolaAttesa = P.rotolaAttesa; }
+  }
 
   // ── dash-ombra (se sbloccato)
   if (v.poteri.dash && input.inBuffer('dash', tick(0.1)) && v.dashAttesa <= 0 && v.dashT <= 0 && (v.aTerra || v.dashAria)) {
@@ -238,6 +254,7 @@ export function ferisci(v, danno, ev, pericolo = false, da = null) {
   if (!pericolo && (v.invuln > 0 || v.feritoT > 0)) return;
   v.vita -= danno; v.feritoT = P.invulnColpito; v.invuln = Math.max(v.invuln, P.invulnColpito);
   v.azione = null; v.tuffo = false; v.dashT = 0; v.sulMuro = false; v.bloccoX = 0; v.coyote = 0; v.attraversa = -1;
+  v.rotolaT = 0; v.h = 17;
   ev('ferito', { x: v.x, y: v.y - 20, pericolo });
   if (v.vita <= 0) {                                       // per ora si riparte dall'inizio; poi sarà l'ultima canna
     v.vita = v.vitaMax; v.x = v.partenza.x; v.y = v.partenza.y; v.vx = 0; v.vy = 0; v.sicuro = { ...v.partenza };
@@ -250,7 +267,8 @@ export function ferisci(v, danno, ev, pericolo = false, da = null) {
 /* ── ANIMAZIONE ──────────────────────────────────────────────────── */
 function scegliAnimazione(v, dt) {
   let nome;
-  if (v.dashT > 0) nome = 'dash';
+  if (v.rotolaT > 0) nome = 'rotola';
+  else if (v.dashT > 0) nome = 'dash';
   else if (v.azione) nome = v.azione.nome;
   else if (v.tuffo) nome = 'tuffo';
   else if (!v.aTerra) nome = v.vy < -36 ? 'salita' : v.vy < 42 ? 'apice' : 'caduta';

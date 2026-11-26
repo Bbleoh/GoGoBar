@@ -174,6 +174,8 @@ function ev(nome, d) {
       scala.x = 1 + 0.35 * d.forza; scala.y = 1 - 0.3 * d.forza; break;
     case 'dash': audio.suona('dash', 0.55); polvere(d.x - d.dir * 2, d.y, 8, 1, ['#33285a', '#221a38', '#8a6bff']); scala.x = 1.35; scala.y = 0.75; break;
     case 'tuffo': audio.suona('dash', 0.35, 0.7); break;
+    case 'rotola': audio.suona('dash', 0.3, 1.3); polvere(d.x - d.dir * 3, d.y, 6, 0.8); scala.x = 1.2; scala.y = 0.85; break;
+    case 'pigeonMira': audio.suona('vuoto', 0.18, 2.2); break;
     case 'lancia': audio.suona('lancio', 0.5); arepas.push({ x: d.x, y: d.y, vx: d.dir * 97 + vito.vx * 0.3, vy: -74, ferma: false, vita: 6, giro: 0 }); break;
     case 'flash':
       audio.suona('flash', 0.7); lampoFlash = 0.18;
@@ -423,12 +425,37 @@ function disegna() {
     for (let a = 0; a < 16; a++) { const an = a / 16 * Math.PI * 2; ctx.fillRect(bx + Math.round(Math.cos(an) * r), by + Math.round(Math.sin(an) * r * 0.35), 1, 1); }
     ctx.fillRect(bx, by, 1, 1);
   }
+  // le ombre degli uccelli per terra (si vede dove sono rispetto al pavimento) e le loro scie quando vanno veloci
+  for (const u of uccelli) {
+    let gy = null;
+    for (let yy = Math.ceil(u.y + 4); yy < u.y + 170; yy += 4) { const t = mondo.tipo(Math.floor(u.x / T), Math.floor(yy / T)); if (t === 1 || t === 2) { gy = Math.floor(yy / T) * T; break; } }
+    if (gy !== null) {
+      const k = 1 - (gy - u.y) / 170, w = Math.round(2 + k * 5);
+      ctx.fillStyle = `rgba(16,10,26,${0.12 + k * 0.3})`;
+      ctx.fillRect(Math.round(u.x - w - v.x), Math.round(gy - 1 - v.y), w * 2 + 1, 1);
+      ctx.fillRect(Math.round(u.x - w + 1 - v.x), Math.round(gy - 2 - v.y), w * 2 - 1, 1);
+    }
+    u.scia = u.scia || [];
+    const vel = u.prima ? Math.hypot(u.x - u.prima.x, u.y - u.prima.y) * 60 : 0;
+    if (vel > 90) u.scia.push({ x: u.x, y: u.y, f: u.frame, vita: 0.12 });
+    u.prima = { x: u.x, y: u.y };
+    for (const s of u.scia) s.vita -= 1 / 60;
+    u.scia = u.scia.filter((s) => s.vita > 0).slice(-4);
+    const sp = SPRITE_UCCELLI[u.tipo];
+    for (const s of u.scia) { ctx.globalAlpha = s.vita / 0.12 * 0.35; const img = sp.volo[s.f]; ctx.drawImage(img, Math.round(s.x - img.width / 2 - v.x), Math.round(s.y - img.height / 2 - v.y)); }
+    ctx.globalAlpha = 1;
+    // il perico che sta per scattare: la linea tratteggiata di dove andrà
+    if (u.tipo === 'perico' && u.carica > 0 && u.a) {
+      const n = 8; ctx.fillStyle = 'rgba(255,255,255,0.7)';
+      for (let i = 1; i < n; i += 2) ctx.fillRect(Math.round(u.x + (u.a.x - u.x) * i / n - v.x), Math.round(u.y + (u.a.y - u.y) * i / n - v.y), 1, 1);
+    }
+  }
   // uccelli: in volo la sagoma a M che batte le ali, la paloma posata di profilo
   for (const u of uccelli) {
     const sp = SPRITE_UCCELLI[u.tipo];
     const posata = (u.stato === 'becca' || u.stato === 'mangia') && sp.posata;
     const img = posata ? sp.posata[u.dir >= 0 ? 1 : -1][Math.floor(tempo * 4 + u.cx) % 2] : sp.volo[u.frame];
-    if (u.stato === 'avvisa' && Math.floor(tempo * 16) % 2) continue;      // il gallinazo lampeggia prima della picchiata
+    if ((u.stato === 'avvisa' || u.stato === 'mira') && Math.floor(tempo * 16) % 2) continue;   // lampeggia prima della picchiata
     ctx.drawImage(img, Math.round(u.x - img.width / 2 - v.x), Math.round(u.y - img.height / 2 - v.y));
   }
   // loquitos, con la luce del momento come Vito
@@ -466,7 +493,12 @@ function disegna() {
   }
   ctx.globalAlpha = 1;
   const lampeggia = vito.feritoT > 0 && Math.floor(vito.feritoT * 14) % 2 === 0;
-  if (investito && investito.colpito) {                       // investito: vola via girando su sé stesso
+  if (vito.rotolaT > 0) {                                      // la capriola: la palla che gira su sé stessa
+    const img = SPRITE_VITO[`${capelli}-sole-${vito.dir >= 0 ? 1 : -1}`].rotola[0];
+    const ang = (1 - vito.rotolaT / PARAMETRI.rotola) * Math.PI * 2 * (vito.dir >= 0 ? 1 : -1);
+    ctx.save(); ctx.translate(Math.round(vito.x - v.x), Math.round(vito.y - v.y - 7)); ctx.rotate(ang);
+    ctx.drawImage(img, -FRAME.ox, -FRAME.piedi + 9); ctx.restore();
+  } else if (investito && investito.colpito) {                 // investito: vola via girando su sé stesso
     const img = SPRITE_VITO[`${capelli}-sole-1`].caduta[0];
     ctx.save(); ctx.translate(Math.round(vito.x - v.x), Math.round(vito.y - v.y - 10)); ctx.rotate(investito.giro);
     ctx.drawImage(img, -FRAME.ox, -FRAME.piedi + 10); ctx.restore();
