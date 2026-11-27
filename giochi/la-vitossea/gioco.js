@@ -466,7 +466,10 @@ function aggiorna(dt) {
   // le stanze: passare in un'altra, cadere sotto (si torna all'ultimo punto sicuro), essere rimessi altrove
   const s = stanzaDi(STANZE, vito.x, vito.y - 8);
   if (Math.hypot(vito.x - xPrima, vito.y - yPrima) > 40) rimettiCamera();
-  else if (s >= 0 && s !== stanza) { stanza = s; passaggio = { t: 0, durata: 0.45, da: { x: cam.x, y: cam.y }, a: cam.mira(vito, mondo, STANZE[s]) }; tempoDellaStanza(); }
+  else if (s >= 0 && s !== stanza) {
+    stanza = s; passaggio = { t: 0, durata: 0.45, da: { x: cam.x, y: cam.y }, a: cam.mira(vito, mondo, STANZE[s]) }; tempoDellaStanza();
+    if (pauli && STANZE[s].nome === 'gimnasio' && !circuito && !lancio) { pauli.voce = { testo: 'HOLIIIIIIII!', t: 1.8 }; pauli.posa = 'fa'; pauli.posaT = 0.9; pauli.zittoT = 2.5; }   // Pauli saluta chi entra
+  }
   else if (s < 0 && vito.y - 8 >= STANZE[stanza].y1) { ferisci(vito, 1, ev, true); rimettiCamera(); }
   // caduto sull'asfalto di una strada: arriva un veicolo (da una parte a caso, fuori dallo schermo)
   const strada = STRADE.find((q) => q.k === stanza);

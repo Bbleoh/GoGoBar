@@ -17,6 +17,7 @@ When a task is done it moves to "Done" with the commit. (Kept up to date by Clau
   _Written (thrown arepas count, caught or landing next to him; an arepa pickup by the grill on the first sidewalk), test pending._
 - [ ] Fix props that look floating or sunk all over the level (the salchipapa cart at the start, many trees, concrete pillars...).
   _In progress: a helper agent is checking the whole level._
+- [x] When Vito walks into the gym Pauli greets him: "HOLIIIIIIII!" (every time he comes in). _Done, to be committed._
 - [x] The **gym circuit** is now a **race against Pauli** (↑ on the mat, "¡A QUE NO ME GANA, FLACO!", 3-2-1): up on the rack, a held bounce on the mini-trampoline to ring the boxing bell in the ceiling recess (a floor jump can't reach it), past the treadmill to the end, back over the tire to the mat between the punching bags. She runs the same course on her own timing; beat her for the protein shake (+1 max life). _Done and tested, to be committed; tune her speed after playtesting._
 - [ ] The **glorieta** as a second rooftop ride, in the rain (more traffic, more vehicle changes).
 - [ ] **Remake the park** (Parque de las Chimeneas: "the park is horrible").
