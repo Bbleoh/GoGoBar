@@ -1,11 +1,13 @@
 /* ════════════════════════════════════════════════════════════════
    I PERSONAGGI NASCOSTI: gente che si incontra solo esplorando, e che fa qualcosa per Vito.
-     tintero  in cima al cavalcavia della rampa: un tinto → la vita piena, e per 8 s si corre più veloci
+     tintero  in cima al cavalcavia della rampa: vuole tre foto di uccelli (fatte col flash della macchinetta); con le
+              tre foto, un tinto → la vita piena, e per 8 s si corre più veloci
      abuela   sul balconcino dietro la seconda casa di Calle 85: le arepas (se non le si ha) o un buñuelo
      perro    al parquecito, accanto alla panchina: dorme; arrivando si sveglia, scodinzola seduto e abbaia contento
               (un incontro: resta lì)
    Livello 2:
-     sastre    il sarto del laboratorio: stringe a Vito la giacca di jeans nera → il dash-ombra
+     sastre    il sarto degli arreglos al paradero: saluta e chiede un'arepa; con due arepas (lanciate: le prende al volo
+               o da terra lì accanto) stringe a Vito la giacca di jeans nera → il dash-ombra
      pauli     la padrona del Wellness center: chiama; il lancio sui tetti e il circuito li fa gioco.js (↑ davanti a lei)
      radio     il signore del vicolo con la radio: ascolta la partita, e ogni tanto il gol
      empanadas la venditrice sul tetto del chiosco: un'empanada, +1 vita (una volta)
@@ -15,9 +17,11 @@ import { Entita } from './entita.js';
 import { muovi } from '../motore/mondo.js';
 
 export const BATTUTE = {
-  tintero: { chiama: 'TINTICO! TINTICO!', fa: 'PA QUE SE DESPIERTE MIJO', dopo: 'QUE LE VAYA BIEN' },
+  tintero: { chiama: 'TINTICO! ME TOMA TRES FOTICOS\nDE PAJAROS MIJO?', fa: 'QUE BELLEZA! TOME\nSU TINTICO MIJO', dopo: 'QUE LE VAYA BIEN', manca: (n) => `LLEVA ${n} DE TRES MIJO\nSIGA PUES`,
+             // senza la macchinetta: un accenno, non la strada (è sulla banchina sotto il ponte, dove suona la papayera)
+             senza: ['Y CAMARITA NO TIENE?', 'A UN TURISTA SE LE CAYO UNA\nALLA ABAJO POR EL RIO...', '...DONDE TOCAN LA PAPAYERA\nDE DICIEMBRE. QUE COSA'] },
   abuela: { chiama: 'AY MIJITO...', fa: 'COMA ALGO QUE ESTA MUY FLACO', dopo: 'CUIDESE MIJO' },
-  sastre: { chiama: 'MUCHACHO! VENGA UN MOMENTICO', fa: 'MIDASE ESTA... DE NEGRO\nNO LO VE NADIE', dopo: 'LE QUEDO DE MAQUINA' },
+  sastre: { chiama: 'HOLA! TIENE UNA AREPITA MIJO?', grazie: 'GRACIAS MIJO! Y OTRA?', fa: 'QUE RICO! TOME ESTA\nPA QUE NO LO VEAN', dopo: 'LE QUEDO DE MAQUINA' },
   empanadas: { chiama: 'EMPANADAS CALIENTICAS!', fa: 'TOME MIJO, CON AJICITO', dopo: 'QUE LE APROVECHE' },
   pauli: { chiama: ['QUIUBO PUES! LO TIRO AL TECHO?', 'O HAGA MI CIRCUITO, FLACO'], dopo: ['ESO ES MUSCULO!', 'VUELVA CUANDO QUIERA'] },
   radio: { chiama: ['ATACA EL VERDE...', 'VA POR LA DERECHA...', 'CENTRO AL AREA...'], gol: 'GOOOOOL DEL VERDE!' },
@@ -31,6 +35,16 @@ export function creaPersonaggio(o) {
   return new Entita({ ...o, w: 10, h: 20, alto: 30, dato: false, fa: 0, voce: null, dir: -1 });
 }
 
+/* un'arepa arriva al sarto (presa al volo, o da terra lì accanto): alla seconda, la giacca nera e il dash-ombra */
+export function riceviArepa(p, g) {
+  if (p.tipo !== 'sastre' || p.dato) return false;
+  p.arepe = (p.arepe || 0) + 1; p.fa = 0.8; g.suona('mangia');
+  if (p.arepe < 2) { p.voce = { testo: BATTUTE.sastre.grazie, t: 2 }; p.zittoT = 3; return true; }
+  p.dato = true; p.fa = 1.6; p.voce = { testo: BATTUTE.sastre.fa, t: 2.8 }; p.zittoT = 4;
+  g.vito.poteri.dash = true; g.giacca();
+  g.avvisa(`DASH-OMBRA (${g.tastoDash}): PASSA LE GRATE`, 5); g.suona('raccogli');
+  return true;
+}
 export function aggiornaPersonaggio(p, g, dt) {
   const v = g.vito;
   if (p.voce && (p.voce.t -= dt) <= 0) { p.voce = null; p.zittoT = 4 + Math.random() * 3; }   // dopo aver parlato sta un po' zitto
@@ -64,7 +78,13 @@ export function aggiornaPersonaggio(p, g, dt) {
     }
     return;
   }
-  if (!p.dato && tocca) {
+  if (!p.dato && tocca && p.tipo === 'tintero' && (v.trovati.foto || 0) < 3) {   // il tintero vuole prima le tre foto
+    v.trovati.fotoChieste = true;
+    if (!p.voce || p.voce.manca === undefined) {
+      const S = BATTUTE.tintero.senza;
+      p.voce = { testo: v.trovati.flash ? BATTUTE.tintero.manca(v.trovati.foto || 0) : S[(p.accenno = ((p.accenno ?? -1) + 1) % S.length)], t: 2.6, manca: true };
+    }
+  } else if (!p.dato && tocca && p.tipo !== 'sastre') {                // il sarto non regala niente toccandolo: vuole due arepas
     p.dato = true; p.fa = 1.2; p.voce = { testo: BATTUTE[p.tipo].fa, t: 2.6 };
     if (p.tipo === 'tintero') { v.vita = v.vitaMax; v.caffe = 8; g.suona('mangia'); g.avvisa('TINTO: VITA PIENA, E PIU VELOCE', 3.5); }
     if (p.tipo === 'abuela') {
@@ -72,13 +92,17 @@ export function aggiornaPersonaggio(p, g, dt) {
       else { v.vita = Math.min(v.vitaMax, v.vita + 1); g.avvisa('UN BUNUELO: +1 VITA', 3); }
       g.suona('mangia');
     }
-    if (p.tipo === 'sastre') {                                         // la giacca nera: il dash-ombra
-      v.poteri.dash = true; g.giacca();
-      g.avvisa(`DASH-OMBRA (${g.tastoDash}): PASSA LE GRATE`, 5); g.suona('raccogli');
-    }
     if (p.tipo === 'empanadas') {
       if (!v.trovati.empanada) { v.trovati.empanada = true; v.vita = Math.min(v.vitaMax, v.vita + 1); g.avvisa('EMPANADA: +1 VITA', 3); }
       g.suona('mangia');
     }
-  } else if (!p.voce && vicino && !g.zitti && !(p.zittoT > 0)) p.voce = { testo: p.dato ? BATTUTE[p.tipo].dopo : BATTUTE[p.tipo].chiama, t: 1.5 };   // zitti mentre Vito pensa ad alta voce
+  } else if (!p.voce && vicino && !g.zitti && !(p.zittoT > 0)) {   // zitti mentre Vito pensa ad alta voce
+    if (p.tipo === 'tintero' && !p.dato && !v.trovati.flash && p.chiesto) {                     // dopo la domanda, l'accenno: dove sarà mai una camarita
+      const S = BATTUTE.tintero.senza; p.voce = { testo: S[(p.accenno = ((p.accenno ?? -1) + 1) % S.length)], t: 2.6 };
+      if (p.accenno === S.length - 1) p.chiesto = false;                                        // finito l'accenno, di nuovo la domanda
+    } else {
+      p.voce = { testo: p.dato ? BATTUTE[p.tipo].dopo : BATTUTE[p.tipo].chiama, t: p.tipo === 'tintero' ? 2.2 : 1.5 };
+      if (p.tipo === 'tintero') { p.chiesto = true; if (!p.dato) v.trovati.fotoChieste = true; }   // da ora le foto di uccelli contano
+    }
+  }
 }

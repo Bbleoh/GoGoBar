@@ -1,0 +1,42 @@
+# La Vitossea — open tasks
+
+Everything the user has asked for that isn't finished yet, newest requests appended at the bottom of each section.
+When a task is done it moves to "Done" with the commit. (Kept up to date by Claude during the sessions.)
+
+## Open
+
+### Level 1 (Ayurá)
+- [x] The grey birds (palomas) show their whole dive before attacking: they stop to aim for 0.6 s and a dotted line runs from them to a red cross where they'll hit. _Done, to be committed._
+- [x] The tintero asks for **3 photos of birds** taken with the flash ("¿Me toma tres foticos de pájaros, mijo?") before giving the tinto; the phone is now a **small camera**. _Done and tested, to be committed._
+- [x] If Vito doesn't have the camera yet, the tintero hints **subtly** where to find it: after asking for the photos, "¿Y camarita no tiene? A un turista se le cayó una allá abajo por el río... donde tocan la papayera de diciembre. Qué cosa" (the camera is on the quay under the bridge). _Done and tested, to be committed._
+
+- [x] The "FOTO DI UCCELLI n/3" counter appears (and photos count) only after Vito has talked to the tintero. _Done, to be committed._
+
+### Level 2 (La Vía de la Moda)
+- [ ] The tailor (old man at the paradero) says hello and, in a Medellín tone, asks for an arepa ("¡Hola! ¿Tiene una arepita, mijo?"); he gives the shadow-dash jacket after receiving **two arepas** (not hungry, just asking).
+  _Written (thrown arepas count, caught or landing next to him; an arepa pickup by the grill on the first sidewalk), test pending._
+- [ ] Fix props that look floating or sunk all over the level (the salchipapa cart at the start, many trees, concrete pillars...).
+  _In progress: a helper agent is checking the whole level._
+- [x] The **gym circuit** is now a **race against Pauli** (↑ on the mat, "¡A QUE NO ME GANA, FLACO!", 3-2-1): up on the rack, a held bounce on the mini-trampoline to ring the boxing bell in the ceiling recess (a floor jump can't reach it), past the treadmill to the end, back over the tire to the mat between the punching bags. She runs the same course on her own timing; beat her for the protein shake (+1 max life). _Done and tested, to be committed; tune her speed after playtesting._
+- [ ] The **glorieta** as a second rooftop ride, in the rain (more traffic, more vehicle changes).
+- [ ] **Remake the park** (Parque de las Chimeneas: "the park is horrible").
+- [ ] Review the **alley** (callejón) and the **rooftops** (techos) so they match the new style and the "clear obstacles" rule.
+- [ ] More color, cables, plants and "stuff" on the houses (partly done) — keep it in mind for the remaining rooms.
+- [x] Vehicles hurt only when Vito is **above an asphalt column** (never over a sidewalk, platform, hatch, shaft or manhole), only with their **front**, and only if Vito was **in front** of them the moment before (walking from behind along a vehicle and reaching its front does nothing). _Done, to be committed._
+- [x] The sewer shortcut's exit is hidden and one-way: inside the Metroplús platform the shaft is a fake wall (seen only from inside), and on top a hatch painted like the sidewalk lets you through from below only (you can stand on it, not drop into it). _Done, to be committed._
+
+### General
+- [ ] The user must paste `firebase/regole.json` into the Firebase console (GoGoldBar storage rules are not deployed automatically).
+
+## Rules the user gave (keep applying them)
+- Obstacles must be **clear** among the visual noise, natural for Medellín, and never the same color as the vehicles (no yellow on yellow); hitboxes match what's drawn.
+- Vehicles never vanish under Vito; on the street a vehicle's **front** kills, falling on the asphalt doesn't hurt; the whole air column above a sidewalk is safe.
+- Multiple ways to reach a point (secrets like the sewer, shortcuts).
+- Don't let props cover landmarks (the cart covered the paradero); nothing floats.
+- No co-author lines in commits; work on the `la-vitossea` branch; run `strumenti/versioni.py` before committing .js changes; have a helper agent review.
+
+## Done (recent)
+- Level 2 rebuilt as a ride on the roofs of the traffic (La 52), with crouch, vehicle changes, terminals instead of turns (200226e).
+- Clearer obstacles (silleta of the Feria de las Flores, bridge, gálibo, droguería/minutos signs, billboard), the sewer with the 4th GoGoldBar, instant death only from a vehicle's front, longer street (f1ac30f).
+- The gym rebuilt at street level like the real Wellness Funcional (brick building, zinc awning, banner, flag, rolled-up shutter, navy interior with the logo, mirror, trampoline) — _to be committed_.
+- Level 1: swimming in the river (no damage), rush-hour traffic from the bench with motos weaving (30% without helmet) (68b6a82).

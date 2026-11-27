@@ -3,8 +3,9 @@
      gallinazo  prevedibile: gira sempre nello stesso giro; ogni 3,2 s esatti stride e si ferma (0,6 s): a terra
                 compare il segno di dove scenderà (dov'era Vito in quel momento); poi la picchiata ci passa attraverso
                 e risale dall'altra parte
-     paloma     vola a otto, veloce e largo; se Vito le passa sotto si ferma un attimo lampeggiando (mira)
-                e poi si butta giù a beccarlo; ogni tanto si posa;
+     paloma     vola a otto, veloce e largo; se Vito le passa sotto si ferma un attimo lampeggiando (mira): si vede
+                tutta la traiettoria della picchiata (la linea a puntini fino al segno) e poi si butta giù a beccarlo;
+                ogni tanto si posa;
                 un'arepa per terra lì vicino: ci va e la mangia (distratta)
      perico     gira in tondo attorno al suo posto, sempre uguale (chi in un verso chi nell'altro): non insegue,
                 è un ostacolo a ritmo: si guarda il giro e si passa quando è dall'altra parte
@@ -55,10 +56,14 @@ function terraSotto(m, x, y, fino) {
   return null;
 }
 /* picchiata: una curva che passa per il bersaglio e risale dall'altra parte (Bézier quadratica) */
+/* la curva di una picchiata da (x, y) che passa da (tx, ty) a metà e risale simmetrica */
+export function curva(x, y, tx, ty) {
+  const ex = tx + (tx - x) * 0.9, ey = y;                            // l'uscita, simmetrica all'entrata
+  return { da: { x, y }, a: { x: ex, y: ey }, ctrl: { x: 2 * tx - (x + ex) / 2, y: 2 * ty - (y + ey) / 2 } };
+}
 function picchiata(u, tx, ty, durata) {
-  const ex = tx + (tx - u.x) * 0.9, ey = u.y;                       // l'uscita, simmetrica all'entrata
-  u.da = { x: u.x, y: u.y }; u.a = { x: ex, y: ey };
-  u.ctrl = { x: 2 * tx - (u.x + ex) / 2, y: 2 * ty - (u.y + ey) / 2 };  // così la curva passa da (tx, ty) a metà
+  const c = curva(u.x, u.y, tx, ty);
+  u.da = c.da; u.a = c.a; u.ctrl = c.ctrl;
   u.stato = 'picchia'; u.st = durata; u.durata = durata;
 }
 function suCurva(u) {
@@ -126,7 +131,8 @@ export function aggiornaUccello(u, dt, m, vito, arepas, ev) {
       u.x = u.cx + Math.sin(u.ang) * u.ax; u.y = u.cy + Math.sin(u.ang * 2) * u.ay;
       const dx = vito.x - u.x, dy = vito.y - 10 - u.y;
       if (u.st <= 0 && u.dentroT > GRAZIA && !vito.alRiparo && !(u.paura > 0) && Math.abs(dx) < 46 && dy > 6 && dy < 80) {    // Vito sotto (e qui da un po'): prende la mira
-        u.stato = 'mira'; u.st = 0.35; u.bersaglio = { x: vito.x, y: vito.y - 9, terra: vito.y }; ev('pigeonMira', u);
+        u.stato = 'mira'; u.st = 0.6; u.bersaglio = { x: vito.x, y: vito.y - 9, terra: vito.y }; ev('pigeonMira', u);
+        u.traccia = curva(u.x, u.y, u.bersaglio.x, u.bersaglio.y);                // la picchiata che verrà, da far vedere
       } else if (u.st <= -6) {                                      // ogni tanto si posa a beccare per terra
         const g = terraSotto(m, u.x, u.y + 4, 80);
         if (g !== null) { u.stato = 'scende'; u.da = { x: u.x, y: u.y }; u.a = { x: u.x + 12 * (Math.cos(u.ang) > 0 ? 1 : -1), y: g - 4 }; u.st = 0.5; u.durata = 0.5; }
@@ -134,8 +140,8 @@ export function aggiornaUccello(u, dt, m, vito, arepas, ev) {
       }
     } else if (u.stato === 'mira') {                                 // ferma a mezz'aria, lampeggia: poi giù
       u.y += Math.sin(u.t * 30) * 0.4;
-      if (vito.alRiparo) { u.stato = 'vola'; u.st = 1; u.bersaglio = null; }
-      if (u.st <= 0) picchiata(u, u.bersaglio.x, u.bersaglio.y, 0.45);
+      if (vito.alRiparo) { u.stato = 'vola'; u.st = 1; u.bersaglio = null; u.traccia = null; }
+      if (u.st <= 0) { picchiata(u, u.bersaglio.x, u.bersaglio.y, 0.45); u.da = u.traccia.da; u.ctrl = u.traccia.ctrl; u.a = u.traccia.a; u.x = u.da.x; u.y = u.da.y; u.traccia = null; }
     } else if (u.stato === 'scende' || u.stato === 'sale') {
       const k = ease(1 - Math.max(0, u.st) / u.durata);
       u.x = u.da.x + (u.a.x - u.da.x) * k; u.y = u.da.y + (u.a.y - u.da.y) * k;

@@ -48,6 +48,18 @@ function tavolo(ctx, ox, oy, cx, cy, m) {
   if (cx % 3 === 1) px(ctx, ox + 1, oy, '#f4f0e6', 6, 1);
   if (m.codice(cx - 1, cy) !== 'l') px(ctx, ox, oy, '#a88a62', 1, 5); if (m.codice(cx + 1, cy) !== 'l') px(ctx, ox + T - 1, oy, '#6a4a2a', 1, 5);
 }
+/* la botola nascosta nella banchina: dipinta come il marciapiede tutt'intorno (le lastre di cemento), così non si vede */
+function botola(ctx, ox, oy, cx) {
+  px(ctx, ox, oy, '#e6e2d8', T, 3); px(ctx, ox, oy + 3, '#cfcac0', T, 1); px(ctx, ox, oy + 4, '#b6b2a8', T, 4);
+  if ((cx * T) % 16 === 0) px(ctx, ox, oy, '#b6b2a8', 1, 3);
+}
+/* il mini trampolino della palestra: il telo nero teso, l'anello blu imbottito, le gambe corte fino a terra */
+function trampolino(ctx, ox, oy, cx, cy, m) {
+  const prima = m.codice(cx - 1, cy) !== 'm', ultima = m.codice(cx + 1, cy) !== 'm';
+  px(ctx, ox, oy, '#2f7bd6', T, 2); px(ctx, ox, oy, '#6aa8f0', T, 1); px(ctx, ox, oy + 2, '#1b1b22', T, 2);
+  if (prima) { px(ctx, ox, oy, '#2a5aa8', 2, 4); px(ctx, ox + 1, oy + 4, 2, T * 2 - 4, '#8a909c'); }
+  if (ultima) { px(ctx, ox + T - 2, oy, '#2a5aa8', 2, 4); px(ctx, ox + T - 3, oy + 4, 2, T * 2 - 4, '#8a909c'); }
+}
 /* la grata di un negozio: sbarre verticali d'acciaio con due traverse; l'ombra ci passa (il dash) */
 function grata(ctx, ox, oy, cx, cy, m) {
   // la reja a rombi dei negozi (come le saracinesche di sicurezza): dietro, il buio
@@ -295,7 +307,7 @@ export function disegnaLivello(m, { seme = 7, graffiti = [], cartelli = [], fond
   for (let cy = 0; cy < m.a; cy++) for (let cx = 0; cx < m.l; cx++) {
     const t = m.tipo(cx, cy), ox = cx * T, oy = cy * T;
     const cod = m.righe[cy][cx];
-    if (t === 2) ({ t: telone, k: chioma, r: balcone, h: taquilla, n: banner, l: tavolo }[cod] || piattaforma)(ctx, ox, oy, cx, cy, m);
+    if (t === 2) ({ t: telone, k: chioma, r: balcone, h: taquilla, n: banner, l: tavolo, m: trampolino, q: botola }[cod] || piattaforma)(ctx, ox, oy, cx, cy, m);
     else if (t === 3) (pelle === 'lama' ? lama(ctx, ox, oy, cx) : spine(ctx, ox, oy, cx, rnd));
     else if (cod === 'x') grata(ctx, ox, oy, cx, cy, m);
     else if (cod === 'w' || cod === 'W') tapis(ctx, ox, oy);

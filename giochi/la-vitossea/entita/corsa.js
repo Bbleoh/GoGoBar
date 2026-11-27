@@ -15,7 +15,8 @@
    nel vuoto? No: giù in strada si cammina, ma un veicolo che prende Vito lo uccide (g.investi: si riparte dai musicanti).
    Nella strada, un tombino senza coperchio porta alla alcantarilla (la fogna): ci si cade dritti o a piedi.
    L.corsa = { x0, x1, y (l'asfalto, px), linee: [...], semafori: [...], ostacoli: [...] }
-     linea     { specie, colori?, verso, vel, ogni, fase, corsia (dy), fermate: [{ x, sosta }], fine: x (il capolinea) }
+     linea     { specie, colori?, verso, vel, ogni, fase, corsia (dy), corsia2? (la corsia per chi sta dietro a chi, se
+               due linee hanno quasi lo stesso dy), fermate: [{ x, sosta }], fine: x (il capolinea) }
      semaforo  { x (la riga di stop), ciclo: { verde, giallo, rosso }, fase, testa: { x, basso } }
      ostacolo  { tipo: 'silleta' | 'pasacalle' | 'puente' | 'galibo' | 'aviso' | 'valla', x0, x1, basso, alto, testo?, icona? }
                (basso/alto: px sopra l'asfalto)
@@ -59,6 +60,9 @@ export function creaCorsa(L, mondo) {
   // i marciapiedi rialzati sopra l'asfalto: si ridisegnano sopra i veicoli, che ci passano dietro
   const davanti = [], riga = Math.floor(C.y / T);
   for (let cy = riga - 4; cy < riga + 4; cy++) for (let cx = Math.floor(C.x0 / T); cx < Math.ceil(C.x1 / T); cx++) if (mondo.grezzo(cx, cy) === 1 && mondo.codice(cx, cy) !== 'A') davanti.push([cx * T, cy * T]);
+  // le colonne della strada vera (asfalto sotto, niente marciapiede sopra): solo lì un veicolo può prendere Vito
+  const strada = new Set();
+  for (let cx = Math.floor(C.x0 / T); cx < Math.ceil(C.x1 / T); cx++) if (mondo.codice(cx, riga) === 'A' && mondo.grezzo(cx, riga - 1) !== 1) strada.add(cx);
   // in mezzo alla strada: non è un posto sicuro dove riprendere (vito.js: sicuro)
   mondo.letale = (v) => v.x > C.x0 && v.x < C.x1 && mondo.codice(Math.floor(v.x / T), Math.floor((v.y + 1) / T)) === 'A';
 
@@ -82,6 +86,7 @@ export function creaCorsa(L, mondo) {
   });
   const tetto = (q) => tetti(q)[0] || null;
 
+  let codaOmbra = 0;                                                    // un attimo d'ombra dopo il dash (per finire di passare la valla)
   return {
     veicoli, semafori, ostacoli, scatole, tetto,
     aggiorna(dt, g) {
@@ -91,7 +96,7 @@ export function creaCorsa(L, mondo) {
         l.t += dt;
         if (l.t < l.prossimo) continue;
         const w = sprite(l.specie, (l.colori || COLORI[l.specie] || ['#e8473c'])[0], l.verso, true).width, x = partenza(l, w);
-        if (veicoli.some((q) => q.l.corsia === l.corsia && Math.abs(q.x - x) < (q.w + w) / 2 + 24)) { l.prossimo = l.t + 0.4; continue; }
+        if (veicoli.some((q) => (q.l.corsia2 ?? q.l.corsia) === (l.corsia2 ?? l.corsia) && Math.abs(q.x - x) < (q.w + w) / 2 + 24)) { l.prossimo = l.t + 0.4; continue; }
         nuovo(l); l.prossimo = l.t + l.ogni;
       }
       // come vanno: la loro velocità, i paraderos, il rosso, chi c'è davanti; al capolinea accostano e restano
@@ -122,7 +127,7 @@ export function creaCorsa(L, mondo) {
             meta = Math.min(meta, Math.sqrt(2 * FRENO * 0.6 * Math.max(0, dist - 2)));
           }
           for (const o of veicoli) {
-            if (o === q || o.l.corsia !== l.corsia || o.verso !== d) continue;
+            if (o === q || (o.l.corsia2 ?? o.l.corsia) !== (l.corsia2 ?? l.corsia) || o.verso !== d) continue;
             const gap = (o.x - q.x) * d - (o.w + q.w) / 2;
             if (gap > -8 && gap < 140) meta = Math.min(meta, Math.max(0, o.v + (gap - 12) * 1.6));
           }
@@ -139,7 +144,8 @@ export function creaCorsa(L, mondo) {
       mondo.piani = veicoli.flatMap(tetti);
       // gli ostacoli sopra la strada, e l'asfalto
       const v = g.vito;
-      if (v.dashT > 0 || v.feritoT > 0 || v.graziaT > 0) return;        // d'ombra (il dash) si passa attraverso tutto; e appena ripresi
+      codaOmbra = v.dashT > 0 ? 0.15 : codaOmbra - dt;
+      if (v.dashT > 0 || codaOmbra > 0 || v.feritoT > 0 || v.graziaT > 0) return;   // d'ombra (il dash, e un attimo dopo) si passa attraverso tutto; e appena ripresi
       // il corpo com'è disegnato (gli ostacoli si toccano con la testa vera, non con la scatola dei piedi)
       const corpo = { x0: v.x - v.w / 2 + 1, x1: v.x + v.w / 2 - 1, y0: v.y - (v.accovacciato && v.aTerra ? ALTO_GIU : ALTO_SU), y1: v.y - 1 };
       for (const b of scatole) if (corpo.x1 > b.x0 && corpo.x0 < b.x1 && corpo.y1 > b.y0 && corpo.y0 < b.y1) {
@@ -149,11 +155,16 @@ export function creaCorsa(L, mondo) {
         const x0 = s.testa.x - 5, y0 = C.y - s.testa.basso - 22;
         if (corpo.x1 > x0 && corpo.x0 < x0 + 11 && corpo.y1 > y0 && corpo.y0 < y0 + 22) { g.ev('ostacolo', { x: v.x, y: v.y - 10, tipo: 'semaforo' }); g.ferisci(v, 1, g.ev, true); return; }
       }
-      // giù in strada: il veicolo che prende Vito (col corpo, non dal tetto) lo uccide
+      // giù in strada: il muso del veicolo che arriva addosso a Vito lo uccide. Solo sopra la strada vera (non sopra un
+      // marciapiede, la banchina, il pozzo, il tombino), solo il muso, e solo se Vito un attimo prima gli stava davanti
+      // (chi gli cammina dietro o di fianco e arriva al muso no)
+      const inStrada = strada.has(Math.floor(v.x / T));
       for (const q of veicoli) {
-        if (q === sopra) continue;
-        const b0 = q.x - q.w / 2 + 3, b1 = q.x + q.w / 2 - 3, t0 = q.y - q.h + 4;
-        if (corpo.x1 > b0 && corpo.x0 < b1 && corpo.y1 > t0 && corpo.y0 < q.y && v.y > t0 + 4) { g.investi(q); return; }
+        const muso = q.x + q.verso * (q.w / 2 - 2), b0 = Math.min(muso, muso - q.verso * 10), b1 = Math.max(muso, muso - q.verso * 10), t0 = q.y - q.h + 4;
+        const davanti = ((q.verso > 0 ? corpo.x0 : corpo.x1) - muso) * q.verso > -2;   // Vito (tutto o quasi) oltre il muso
+        const preso = q !== sopra && inStrada && q.davantiPrima && corpo.x1 > b0 && corpo.x0 < b1 && corpo.y1 > t0 && corpo.y0 < q.y && v.y > t0 + 4;
+        q.davantiPrima = davanti && corpo.y1 > t0 && corpo.y0 < q.y;
+        if (preso) { g.investi(q); return; }
       }
     },
 
@@ -162,7 +173,7 @@ export function creaCorsa(L, mondo) {
       // i pali dei semafori (dietro i veicoli: stanno sul marciapiede di là)
       for (const s of semafori) if (s.testa && vis(s.testa.x - 50, s.testa.x + 50)) {
         const px = Math.round(s.x + 10 - v.x), cima = Math.round(C.y - s.testa.basso - 26 - v.y);
-        ctx.fillStyle = '#3a3e48'; ctx.fillRect(px, cima, 3, Math.round(C.y - 18 - v.y) - cima); ctx.fillStyle = '#8a909c'; ctx.fillRect(px, cima, 1, Math.round(C.y - 18 - v.y) - cima);
+        ctx.fillStyle = '#3a3e48'; ctx.fillRect(px, cima, 3, Math.round(C.y - PIEDE - v.y) - cima); ctx.fillStyle = '#8a909c'; ctx.fillRect(px, cima, 1, Math.round(C.y - PIEDE - v.y) - cima);
         ctx.fillStyle = '#3a3e48'; ctx.fillRect(Math.min(px, Math.round(s.testa.x - v.x)), cima, Math.abs(px - Math.round(s.testa.x - v.x)) + 3, 2);
       }
       // i sostegni degli ostacoli (pali, piloni, corde): stanno dall'altra parte della strada, dietro i veicoli
@@ -206,8 +217,10 @@ const contorno = (ctx, x, y, w, h, v) => px(ctx, x - 1 - v.x, y - 1 - v.y, w + 2
 const scrivi5 = (ctx, t, x, y, col, v) => { for (let k = 0; k < t.length; k++) { const g = LETTERE[t[k]] || LETTERE[' ']; for (let i = 0; i < 15; i++) if (g[i] === '1') px(ctx, x + k * 4 + (i % 3) - v.x, y + Math.floor(i / 3) - v.y, 1, 1, col); } };
 const FIORI = ['#f0c020', '#e84a8a', '#ffffff', '#f08a24', '#e8473c', '#b04ad0', '#ff9ac8'];
 const h1 = (a, b) => { let n = (a * 374761393 + b * 668265263) | 0; n = (n ^ (n >>> 13)) * 1274126177; return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
-/* i sostegni, dietro i veicoli */
-const palo = (ctx, x, cima, C, v, col = '#8a909c') => { px(ctx, x - v.x, cima - v.y, 3, C.y - 18 - cima, col); px(ctx, x - v.x, cima - v.y, 1, C.y - 18 - cima, '#c8ccd4'); px(ctx, x + 2 - v.x, cima - v.y, 1, C.y - 18 - cima, '#4a4e58'); };
+/* i sostegni, dietro i veicoli. Stanno sul marciapiede di là (arte/stanze-moda.js: marciapiedeLontano, da 16 a 6 px sopra
+   l'asfalto): il piede a PIEDE px sopra l'asfalto, appena prima del cordolo, così non restano appesi */
+const PIEDE = 10;
+const palo = (ctx, x, cima, C, v, col = '#8a909c') => { px(ctx, x - v.x, cima - v.y, 3, C.y - PIEDE - cima, col); px(ctx, x - v.x, cima - v.y, 1, C.y - PIEDE - cima, '#c8ccd4'); px(ctx, x + 2 - v.x, cima - v.y, 1, C.y - PIEDE - cima, '#4a4e58'); };
 const corda = (ctx, a, ya, b, yb, v) => { for (let x = Math.min(a, b); x <= Math.max(a, b); x++) { const u = (x - a) / (b - a); px(ctx, x - v.x, ya + (yb - ya) * u + Math.sin(u * Math.PI) * 3 - v.y, 1, 1, '#d8c8a0'); } };
 const DIETRO = {
   valla(ctx, o, v, C) { const y0 = C.y - o.alto; palo(ctx, o.x0 - 6, y0 - 30, C, v, '#5a606c'); palo(ctx, o.x1 + 3, y0 - 30, C, v, '#5a606c'); },
@@ -228,7 +241,7 @@ const DIETRO = {
     for (const x of [o.x0 + 3, o.x1 - 4]) px(ctx, x - v.x, cima + 3 - v.y, 1, 14, '#3a3e48');
   },
   puente(ctx, o, v, C) {                                              // i piloni dall'altra parte
-    for (const x of [o.x0 + 6, o.x1 - 18]) { contorno(ctx, x, C.y - o.basso, 12, o.basso - 18, v); px(ctx, x - v.x, C.y - o.basso - v.y, 12, o.basso - 18, '#8a867c'); px(ctx, x - v.x, C.y - o.basso - v.y, 3, o.basso - 18, '#a8a498'); }
+    for (const x of [o.x0 + 6, o.x1 - 18]) { contorno(ctx, x, C.y - o.basso, 12, o.basso - PIEDE, v); px(ctx, x - v.x, C.y - o.basso - v.y, 12, o.basso - PIEDE, '#8a867c'); px(ctx, x - v.x, C.y - o.basso - v.y, 3, o.basso - PIEDE, '#a8a498'); }
   },
   aviso(ctx, o, v, C) {
     palo(ctx, o.x0 - 26, C.y - o.alto - 6, C, v, '#5a606c');
@@ -248,7 +261,7 @@ const DISEGNA = {
     const t = o.testo || '', tx = Math.round(o.x0 + w / 2 - (t.length * 4 - 1) / 2), ty = yt + 4;
     px(ctx, tx - 2 - v.x, ty - 1 - v.y, t.length * 4 + 3, 7, '#5a3a24');                     // la fascia della scritta, di fiori bianchi su legno scuro
     scrivi5(ctx, t, tx, ty, '#ffffff', v);
-    for (const x of [o.x0, o.x1 - 2]) { contorno(ctx, x, yt - 4, 2, 20, v); px(ctx, x - v.x, yt - 4 - v.y, 2, 20, '#6a4a2a'); }   // i due bastoni della silleta
+    for (const x of [o.x0, o.x1 - 2]) { contorno(ctx, x, yt - 6, 2, 18, v); px(ctx, x - v.x, yt - 6 - v.y, 2, 18, '#6a4a2a'); }   // i due bastoni della silleta (non scendono sotto il telaio)
     for (let x = o.x0; x < o.x1; x += 3) {                                                     // la corona di fiori che trabocca
       const hgt = 3 + Math.floor(h1(x, 7) * 5), col = FIORI[Math.floor(h1(x, 3) * FIORI.length)];
       px(ctx, x - v.x, yt - hgt - v.y, 1, hgt, '#3a8a2a');

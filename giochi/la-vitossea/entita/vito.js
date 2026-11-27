@@ -166,12 +166,19 @@ export function aggiornaVito(v, input, m, dt, ev) {
   // sopra un veicolo ci si muove con lui; saltando via la sua velocità resta (finché non si tocca terra ferma)
   if (v.piano && v.aTerra) v.trasporto = v.piano.vx; else if (v.aTerra) v.trasporto = 0;
   const ent = { ...v };
-  muovi(m, ent, (v.vx + (v.dashT > 0 ? 0 : v.trasporto || 0)) * dt, v.vy * dt);   // il dash va alla sua velocità rispetto alla strada (sul tetto si sposta poco)
+  // il dash sopra un veicolo è un passo d'ombra corto (si resta sul tetto, e si passa la valla che arriva); a terra, il dash intero
+  const dx = v.dashT > 0 && v.trasporto ? v.trasporto + Math.sign(v.vx) * P.dashVel * 0.3 : v.vx + (v.dashT > 0 ? 0 : v.trasporto || 0);
+  muovi(m, ent, dx * dt, v.vy * dt);
   if (ent.muro && Math.sign(v.trasporto || 0) === ent.muro) v.trasporto = 0;        // contro un muro il trasporto si perde
   v.x = ent.x; v.y = ent.y; v.vx = ent.vx; v.vy = ent.vy; v.aTerra = ent.aTerra; v.muro = ent.muro; v.piano = ent.piano;
   if (v.aTerra && !v.piano) v.trasporto = 0;
-  // da un tetto a un altro appena più alto (la buseta ferma accanto al Metroplús): il gradino si sale camminando
-  if (v.aTerra && m.piani) for (const p of m.piani) if (p !== v.piano && p.y < v.y && v.y - p.y <= 6 && v.x + v.w / 2 > p.x0 && v.x - v.w / 2 < p.x1 && !toccaTipo(m, v.x - v.w / 2 + 1, p.y - v.h, v.x + v.w / 2 - 1, p.y - 1, 1)) { v.y = p.y; v.piano = p; v.trasporto = p.vx; break; }
+  // da un tetto a un altro appena più alto (la buseta ferma accanto al Metroplús): il gradino si sale camminandoci
+  // dentro dal suo bordo (non se un tetto più alto ci passa sotto: lì si resta dove si è)
+  if (v.aTerra && m.piani && Math.abs(v.vx) > 5) for (const p of m.piani) {
+    if (p === v.piano || p.y >= v.y || v.y - p.y > 6 || !(v.x + v.w / 2 > p.x0 && v.x - v.w / 2 < p.x1)) continue;
+    const bordo = v.vx > 0 ? v.x + v.w / 2 - p.x0 : p.x1 - (v.x - v.w / 2);
+    if (bordo < 4 && !toccaTipo(m, v.x - v.w / 2 + 1, p.y - v.h, v.x + v.w / 2 - 1, p.y - 1, 1)) { v.y = p.y; v.piano = p; v.trasporto = p.vx; break; }
+  }
   if (ent.soffitto) v.tagliato = true;
   if (v.aTerra && !eraATerra) {
     if (v.tuffo && ((soloPiattaforma(m, v) && suElastico(m, v)) || (v.piano && v.piano.elastico))) {   // teloni, chiome, tetti delle busetas: si rimbalza
@@ -210,7 +217,7 @@ function soloPiattaforma(m, v) {
   const cy = Math.floor((v.y + 0.5) / T);
   const x0 = Math.floor((v.x - v.w / 2 + 0.01) / T), x1 = Math.floor((v.x + v.w / 2 - 0.01) / T);
   let piatt = false;
-  for (let cx = x0; cx <= x1; cx++) { const t = m.tipo(cx, cy); if (t === 1) return false; if (t === 2) piatt = true; }
+  for (let cx = x0; cx <= x1; cx++) { const t = m.tipo(cx, cy); if (t === 1 || (m.codice && m.codice(cx, cy) === 'q')) return false; if (t === 2) piatt = true; }   // la botola: non ci si lascia cadere
   return piatt;
 }
 function vicinoAlBordo(m, v) {

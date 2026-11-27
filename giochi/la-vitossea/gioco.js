@@ -32,7 +32,7 @@ import { SPRITE_MAZAMORRERO, CARRETTO, MANO_OFFRE } from './sprite/mazamorrero.j
 import { BANDE } from './sprite/musicanti.js';
 import { SPRITE_PERSONAGGI, SPRITE_PERRO, FRAME_PAULI, FRAME_EMPANADAS } from './sprite/personaggi.js';
 import { passeggero, SEDUTO } from './sprite/passeggeri.js';
-import { creaPersonaggio, aggiornaPersonaggio } from './entita/personaggi.js';
+import { creaPersonaggio, aggiornaPersonaggio, riceviArepa } from './entita/personaggi.js';
 import { creaMusica } from './motore/musica.js';
 import { creaAmbiente } from './motore/ambiente.js';
 import { creaStrada } from './entita/strada.js';
@@ -318,7 +318,10 @@ function ev(nome, d) {
       const colpito = (x, y) => { const dx = (x - d.x) * d.dir, dy = y - (vito.y - 12); return dx > -45 && dx < 120 && dy > -100 && dy < 50 && (dx > 0 || Math.hypot(dx, dy) < 50); };
       for (const m of manichini) if (colpito(m.x, m.y - 10)) { m.storditoT = 3; spingiManichino(m, 0.4, d.dir); }
       for (const q of loquitos) if (colpito(q.x, q.y - 10)) stordisci(q);
-      for (const u of uccelli) if (colpito(u.x, u.y)) { spaventa(u, d.x); u.paura = 4; }
+      let presi = 0;
+      for (const u of uccelli) if (colpito(u.x, u.y)) { spaventa(u, d.x); u.paura = 4; presi++; }
+      // la foto: se nel lampo c'è almeno un uccello è una foto buona (il tintero ne vuole tre: contano solo dopo che le ha chieste)
+      if (presi && vito.trovati.fotoChieste && (vito.trovati.foto || 0) < 3) { vito.trovati.foto = (vito.trovati.foto || 0) + 1; avvisa(`FOTO DI UCCELLI: ${vito.trovati.foto}/3`, 2.5); }
       break;
     }
     case 'morto': cadute++; break;
@@ -496,11 +499,9 @@ function aggiorna(dt) {
     if (c.dice && (c.dice.t -= dt) <= 0) c.dice = null;
   }
   // i personaggi nascosti; vicino alla gente gli uccelli lasciano stare Vito
-  const gp = { vito, mondo, uccelli, avvisa, stanzaDi, STANZE, tastoArepa: input.padUsato ? 'X' : 'Q', tastoDash: input.padUsato ? 'B' : 'SHIFT', zitti: !!(battuta && battuta.pensiero),
-               batido: !!vito.trovati.batido, giacca: () => cuociVito(!!LIVELLO.giacca),
-               suona: (n) => (n === 'abbaia' ? audio.abbaia(0.6) : n === 'gol' ? null : audio.suona(n, 0.5)) };
+  const g = gp();
   for (const p of personaggi) {
-    aggiornaPersonaggio(p, gp, dt);
+    aggiornaPersonaggio(p, g, dt);
     if (p.tipo !== 'perro' && Math.abs(vito.x - p.x) < 70 && Math.abs(vito.y - p.y) < 30) vito.alRiparo = true;
   }
   if (pauli) aggiornaPauli(dt);
@@ -578,6 +579,11 @@ function aggiorna(dt) {
       spingiManichino(m, 0.5, Math.sign(p.vx) || 1); p.vx *= -0.2; p.vy = -20; audio.suona('rimbalzo', 0.3, 1.4);
     }
   }
+  // le arepas al sarto: al volo (sul corpo) o da terra lì accanto, le prende lui
+  for (const p of arepas) for (const q of personaggi) if (q.tipo === 'sastre' && !q.dato && p.vita > 0
+    && (sovrapposti({ x0: p.x - 3, x1: p.x + 3, y0: p.y - 3, y1: p.y + 2 }, { x0: q.x - 7, x1: q.x + 7, y0: q.y - 22, y1: q.y }) || (p.ferma && Math.abs(p.x - q.x) < 14 && Math.abs(p.y - q.y) < 10))) {
+    if (riceviArepa(q, gp())) p.vita = 0;
+  }
   for (let i = arepas.length - 1; i >= 0; i--) if (arepas[i].vita <= 0) arepas.splice(i, 1);
   lampoFlash -= dt; flashSchermo -= dt;
   // raccogliere: arepas e telefono in tasca, buñuelos e mazamorra ridanno vita
@@ -587,7 +593,7 @@ function aggiorna(dt) {
     if (!sovrapposti(corpoVito, { x0: o.x - 3, x1: o.x + 3, y0: o.y - 7, y1: o.y })) continue;
     if (o.tipo === 'arepa' || o.tipo === 'telefono') {          // trovato: da ora si usa, con la ricarica; ritrovarlo lo ricarica subito
       const ogg = o.tipo === 'arepa' ? 'arepa' : 'flash';
-      if (!vito.trovati[ogg]) avvisa(ogg === 'arepa' ? `AREPAS: ${input.padUsato ? 'X' : 'Q'} PER LANCIARLE` : `TELEFONO: ${input.padUsato ? 'Y' : 'E'} PER IL FLASH`, 4);
+      if (!vito.trovati[ogg]) avvisa(ogg === 'arepa' ? `AREPAS: ${input.padUsato ? 'X' : 'Q'} PER LANCIARLE` : `MACCHINETTA: ${input.padUsato ? 'Y' : 'E'} PER LE FOTO COL FLASH`, 4);
       vito.trovati[ogg] = true; vito.attesa[ogg] = 0; pronto[ogg] = 0.4;
       if (o.tipo === 'telefono') o.presoT = Infinity;            // il telefono è uno solo
     } else { if (vito.vita >= vito.vitaMax) continue; vito.vita = Math.min(vito.vitaMax, vito.vita + (o.tipo === 'mazamorra' ? 2 : 1)); audio.suona('mangia', 0.5); }
@@ -674,6 +680,12 @@ function disegnaArcobaleno() {
   });
   ctx.restore();
 }
+/* quel che i personaggi sanno del gioco (entita/personaggi.js) */
+function gp() {
+  return { vito, mondo, uccelli, avvisa, stanzaDi, STANZE, tastoArepa: input.padUsato ? 'X' : 'Q', tastoDash: input.padUsato ? 'B' : 'SHIFT', zitti: !!(battuta && battuta.pensiero),
+           batido: !!vito.trovati.batido, giacca: () => cuociVito(!!LIVELLO.giacca),
+           suona: (n) => (n === 'abbaia' ? audio.abbaia(0.6) : n === 'gol' ? null : audio.suona(n, 0.5)) };
+}
 function aggiornaPauli(dt) {
   const P = LIVELLO.pauli || {}, c = P.circuito;
   if (vito.giroLancio > 0) vito.giroLancio -= dt;
@@ -695,41 +707,83 @@ function aggiornaPauli(dt) {
     }
   }
   if (!c || vito.trovati.batido) { circuito = null; return; }
+  // la gara: ↑ sul tappetino; Pauli salta al tappetino, il conto alla rovescia, poi tutti e due il giro
   const su = (q, r) => Math.abs(vito.x - q.x) < r && Math.abs(vito.y - q.y) < 8;
   c.davanti = !circuito && !lancio && vito.aTerra && su(c.inizio, 8);   // sul tappetino: ↑ per cominciare (passarci sopra non conta)
   if (c.davanti && input.appena('su')) {
-    circuito = { t: c.tempo, k: 0 }; c.davanti = false;
-    pauli.voce = { testo: `DALE DALE! ${c.tempo} SEGUNDOS`, t: 1.6 }; pauli.posa = 'fa'; pauli.posaT = 0.8; audio.suona('raccogli', 0.5, 1.2);
+    circuito = { via: -2, k: 0, pk: 0, pt: 0, da: { x: pauli.x, y: pauli.y } }; c.davanti = false;
+    pauli.voce = { testo: 'A QUE NO ME GANA FLACO!', t: 1.8 }; pauli.posa = 'fa'; pauli.posaT = 2; audio.suona('raccogli', 0.5, 1.2);
   }
-  if (!circuito) return;
-  circuito.t -= dt;
-  const q = c.tappe[circuito.k];
-  if (q && su(q, 9)) { circuito.k++; audio.suona('raccogli', 0.45, 1 + circuito.k * 0.12); scintille(q.x, q.y - 10, 8, 0, ['#7cff3a', '#ffffff', '#3a8a1a']); }
-  if (circuito.k >= c.tappe.length) {              // fatto: il frullato
+  if (campana.t > 0) campana.t -= dt;
+  if (!circuito) { tornaPauli(dt); return; }
+  const g = circuito; g.via += dt;
+  if (g.via < 0) {                                 // il conto alla rovescia: Pauli salta al tappetino
+    const k = Math.min(1, (g.via + 2) / 0.9);
+    pauli.x = g.da.x + (c.inizio.x + 14 - g.da.x) * k; pauli.y = g.da.y + (c.inizio.y - g.da.y) * k - Math.sin(k * Math.PI) * 30;
+    const n = Math.ceil(-g.via * 1.5); if (n !== g.n) { g.n = n; audio.suona('raccogli', 0.35, 0.9 + (3 - n) * 0.15); }
+    return;
+  }
+  if (!g.partiti) { g.partiti = true; audio.suona('raccogli', 0.6, 1.6); pauli.voce = { testo: 'YA!', t: 0.8 }; g.pda = { x: pauli.x, y: pauli.y }; }
+  // Pauli: il suo giro, un pezzo alla volta (di corsa per terra o a salti ad arco)
+  const giro = c.giro;
+  if (g.pk < giro.length) {
+    const [tx, ty, dur, arco = 0, cosa] = giro[g.pk];
+    g.pt += dt; const k = Math.min(1, g.pt / dur);
+    pauli.x = g.pda.x + (tx - g.pda.x) * k; pauli.y = g.pda.y + (ty - g.pda.y) * k - Math.sin(k * Math.PI) * arco;
+    pauli.posa = arco > 20 ? 'lancia' : null;
+    if (cosa === 'campana' && k > 0.5 && !g.suonata) { g.suonata = true; suonaCampana(); }
+    if (k >= 1) { g.pk++; g.pt = 0; g.pda = { x: tx, y: ty }; g.suonata = false; }
+  }
+  // Vito: le tappe in ordine (la campana si suona toccandola)
+  const q = c.tappe[g.k];
+  const presa = q && (q.campana ? Math.abs(vito.x - c.campana.x) < 7 && vito.y - 17 < c.campana.y + 2 && vito.y > c.campana.y - 8 : su(q, 9));
+  if (presa) {
+    g.k++; if (q.campana) suonaCampana(); else audio.suona('raccogli', 0.45, 1 + g.k * 0.12);
+    scintille(vito.x, vito.y - 10, 8, 0, ['#7cff3a', '#ffffff', '#3a8a1a']);
+  }
+  if (g.k >= c.tappe.length) {                     // arrivato prima di lei: il frullato
     circuito = null; vito.trovati.batido = true; vito.vitaMax += 1; vito.vita = vito.vitaMax; vitaNuova = 1.6;
-    pauli.voce = { testo: 'ESO ES! TOME SU BATIDO', t: 2.4 }; pauli.posa = 'fa'; pauli.posaT = 1.2; pauli.zittoT = 4;
+    pauli.voce = { testo: 'NO PUEDE SER! TOME\nSU BATIDO FLACO', t: 2.6 }; pauli.posa = 'fa'; pauli.posaT = 1.4; pauli.zittoT = 4;
     avvisa('BATIDO DE PROTEINA: +1 VITA', 3.5); audio.suona('mangia', 0.6);
     scintille(vito.x, vito.y - 14, 14, 0, ['#7cff3a', '#ffffff', '#c8ffa0']);
-  } else if (circuito.t <= 0 || STANZE[stanza].nome !== 'gimnasio') {
-    circuito = null; pauli.voce = { testo: 'OTRA VEZ, FLACO!', t: 1.6 }; pauli.zittoT = 3;
+  } else if (g.pk >= giro.length || STANZE[stanza].nome !== 'gimnasio') {   // ha vinto lei (o Vito è uscito)
+    circuito = null; pauli.voce = { testo: 'GANE! OTRA VEZ FLACO', t: 2 }; pauli.posa = 'lancia'; pauli.posaT = 1; pauli.zittoT = 3;
   }
+}
+/* la campana del pugilato appesa al soffitto: dong, e oscilla */
+const campana = { t: 0 };
+function suonaCampana() { campana.t = 1.2; audio.suona('raccogli', 0.7, 2.2); audio.suona('pesante', 0.3, 2); cam.trema(1, 0.12); }
+/* finita la gara Pauli torna al suo posto, sotto il patio de luz (un salto) */
+function tornaPauli(dt) {
+  const casa = LIVELLO.personaggi.find((p) => p.tipo === 'pauli');
+  if (!casa || (pauli.x === casa.x && pauli.y === casa.y)) return;
+  pauli.torno = pauli.torno || { t: 0, da: { x: pauli.x, y: pauli.y } }; pauli.torno.t += dt;
+  const k = Math.min(1, pauli.torno.t / 0.9);
+  pauli.x = pauli.torno.da.x + (casa.x - pauli.torno.da.x) * k; pauli.y = pauli.torno.da.y + (casa.y - pauli.torno.da.y) * k - Math.sin(k * Math.PI) * 24;
+  if (k >= 1) { pauli.x = casa.x; pauli.y = casa.y; pauli.torno = null; }
 }
 /* il circuito di Pauli: il tappetino di partenza e, mentre si corre, le tappe (quella che viene pulsa) */
 function disegnaCircuito(v) {
   const c = LIVELLO.pauli && LIVELLO.pauli.circuito;
-  if (!c || vito.trovati.batido) return;
+  if (!c) return;
   const sx = (q) => Math.round(q.x - v.x), sy = (q) => Math.round(q.y - v.y);
+  // la campana del pugilato, appesa con la catenella; suonata oscilla
+  const bx = sx(c.campana), by = sy(c.campana), osc = Math.round(Math.sin(campana.t * 18) * campana.t * 2);
+  ctx.fillStyle = '#6a707c'; ctx.fillRect(bx, by - 8, 1, 3);
+  ctx.fillStyle = '#1b1426'; ctx.fillRect(bx - 4 + osc, by - 5, 9, 7); ctx.fillStyle = '#d8a030'; ctx.fillRect(bx - 3 + osc, by - 4, 7, 5); ctx.fillStyle = '#f8d878'; ctx.fillRect(bx - 2 + osc, by - 4, 2, 3);
+  ctx.fillStyle = '#8a5a18'; ctx.fillRect(bx - 1 + osc, by + 1, 3, 1);
+  if (vito.trovati.batido) return;
   const acceso = circuito || Math.floor(tempo * 2) % 2 === 0;
   ctx.fillStyle = '#1b1426'; ctx.fillRect(sx(c.inizio) - 9, sy(c.inizio) - 2, 18, 3);
   ctx.fillStyle = acceso ? '#7cff3a' : '#3a8a1a'; ctx.fillRect(sx(c.inizio) - 8, sy(c.inizio) - 2, 16, 2);
-  if (!circuito) { scrivi(ctx, 'CIRCUITO', sx(c.inizio) - 15, sy(c.inizio) - 34, '#1b1426'); scrivi(ctx, 'CIRCUITO', sx(c.inizio) - 16, sy(c.inizio) - 35, acceso ? '#7cff3a' : '#3a8a1a'); return; }
-  c.tappe.forEach((q, k) => {
-    if (k < circuito.k) return;
-    const x = sx(q), y = sy(q) - 12, ora = k === circuito.k, r = ora ? 5 + Math.round(Math.sin(tempo * 10)) : 4;
-    ctx.fillStyle = ora ? '#7cff3a' : 'rgba(124,255,58,0.35)';
-    for (let a = 0; a < 16; a++) ctx.fillRect(Math.round(x + Math.cos(a / 16 * Math.PI * 2) * r), Math.round(y + Math.sin(a / 16 * Math.PI * 2) * r), 1, 1);
-    if (ora) { const n = String(k + 1); scrivi(ctx, n, x - 1, y - 2, '#ffffff'); }
-  });
+  if (!circuito) { scrivi(ctx, 'GARA CON PAULI', sx(c.inizio) - 27, sy(c.inizio) - 35, '#1b1426'); scrivi(ctx, 'GARA CON PAULI', sx(c.inizio) - 28, sy(c.inizio) - 36, acceso ? '#7cff3a' : '#3a8a1a'); return; }
+  if (circuito.via < 0) { const n = String(Math.ceil(-circuito.via * 1.5)); testoGrande(n, L / 2, 60, '#7cff3a', 2); return; }
+  // la prossima tappa di Vito: l'anello che pulsa (la campana: l'anello attorno a lei)
+  const q = c.tappe[circuito.k];
+  if (q) {
+    const p = q.campana ? c.campana : q, x = sx(p), y = q.campana ? sy(p) - 2 : sy(p) - 12, r = 6 + Math.round(Math.sin(tempo * 10));
+    ctx.fillStyle = '#7cff3a'; for (let a = 0; a < 16; a++) ctx.fillRect(Math.round(x + Math.cos(a / 16 * Math.PI * 2) * r), Math.round(y + Math.sin(a / 16 * Math.PI * 2) * r), 1, 1);
+  }
 }
 /* i personaggi nascosti: il tintero e l'abuela (coi gerani sul balconcino), il cane (dorme; svegliato, scodinzola e abbaia) */
 function disegnaPersonaggio(p, v) {
@@ -831,6 +885,18 @@ function disegna() {
     if (g.fantasma) { ctx.globalAlpha = 0.45; ctx.drawImage(LINGOTTO.fantasma, x, y); ctx.globalAlpha = 1; continue; }
     ctx.drawImage(LINGOTTO.pieno, x, y);
     if ((tempo * 1.3 + g.x) % 2 < 0.15) { ctx.fillStyle = '#ffffff'; ctx.fillRect(x + 3, y + 1, 1, 1); ctx.fillRect(x + 2, y + 2, 3, 1); ctx.fillRect(x + 3, y + 3, 1, 1); }
+  }
+  // la paloma che prende la mira: tutta la sua picchiata a puntini (che corrono verso il basso) e la croce dove becca
+  for (const u of uccelli) if (u.stato === 'mira' && u.traccia) {
+    const c = u.traccia, punto = (k) => [(1 - k) * (1 - k) * c.da.x + 2 * (1 - k) * k * c.ctrl.x + k * k * c.a.x, (1 - k) * (1 - k) * c.da.y + 2 * (1 - k) * k * c.ctrl.y + k * k * c.a.y];
+    const scorre = (tempo * 1.6) % 0.08;
+    for (let k = scorre; k < 1; k += 0.08) {
+      const [x, y] = punto(k), forte = k < 0.55;
+      ctx.fillStyle = '#1b1426'; ctx.fillRect(Math.round(x - v.x) - 1, Math.round(y - v.y) - 1, forte ? 4 : 3, forte ? 4 : 3);
+      ctx.fillStyle = forte ? (Math.floor(tempo * 12) % 2 ? '#ff3d3d' : '#ffffff') : '#c8c4d8'; ctx.fillRect(Math.round(x - v.x), Math.round(y - v.y), forte ? 2 : 1, forte ? 2 : 1);
+    }
+    const bx = Math.round(u.bersaglio.x - v.x), by = Math.round(u.bersaglio.y - v.y);
+    ctx.fillStyle = '#ff3d3d'; for (let d = -3; d <= 3; d++) { ctx.fillRect(bx + d, by + d, 1, 1); ctx.fillRect(bx + d, by - d, 1, 1); }
   }
   // il segno a terra dove scenderà il gallinazo (un anello che si stringe, rosso e bianco)
   for (const u of uccelli) if (u.bersaglio && u.stato === 'avvisa') {
@@ -1014,9 +1080,10 @@ function disegna() {
     scrivi(ctx, tasti[ogg], hx + 5, 27, '#1b1426'); scrivi(ctx, tasti[ogg], hx + 4, 26, att > 0 ? '#6a6280' : '#b9b2cc');
     hx += 15;
   }
-  if (circuito) {                                              // il circuito di Pauli: i secondi che restano e le tappe fatte
-    const t = `CIRCUITO ${Math.max(0, circuito.t).toFixed(1)}  ${circuito.k}/${LIVELLO.pauli.circuito.tappe.length}`, x = Math.round(L / 2 - t.length * 2);
-    scrivi(ctx, t, x + 1, 7, '#1b1426'); scrivi(ctx, t, x, 6, circuito.t < 4 && Math.floor(tempo * 6) % 2 ? '#ffffff' : '#7cff3a');
+  if (circuito && circuito.via >= 0) {                         // la gara con Pauli: a che punto siete
+    const n = LIVELLO.pauli.circuito.tappe.length, giro = LIVELLO.pauli.circuito.giro.length;
+    const t = `VITO ${circuito.k}/${n}   PAULI ${Math.min(n, Math.floor(circuito.pk / giro * n))}/${n}`, x = Math.round(L / 2 - t.length * 2);
+    scrivi(ctx, t, x + 1, 7, '#1b1426'); scrivi(ctx, t, x, 6, '#7cff3a');
   }
   // GoGoldBar trovate in questo livello
   if (lingotti.length) {

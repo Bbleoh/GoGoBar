@@ -14,32 +14,34 @@ import { dipingiModa, fintiModa, filiModa } from '../arte/stanze-moda.js';
 const px = (tile) => tile * T;
 
 const STANZE = [
-  /* 1 · La 52: dal Centro de la Moda al Wellness center sopra il traffico. Si sale sul tetto della buseta al paradero
-     e si va: giù sotto il pasacalle e la testa del semaforo, su sopra la señal torcida; al secondo paradero il sarto
-     (il dash-ombra) e la salsa; al rosso tutto si ferma; il puente peatonal da cui si sale (la GoGoldBar); la buseta
+  /* 1 · La 52: dal Centro de la Moda al Wellness center sopra il traffico. Si prendono le arepas all'asador, si sale sul
+     tetto della buseta al paradero e si va: giù sotto la silleta e la testa del semaforo, su sopra l'aviso; al secondo
+     paradero il sarto (gli si lanciano due arepas: il dash-ombra) e la salsa; al rosso tutto si ferma; il puente peatonal da cui si sale (la GoGoldBar); la buseta
      finisce la corsa alla estación del Metroplús (FIN DE RUTA): si cambia; sotto il viadotto del Metro, la valla da
      passare d'ombra, il gálibo; il Metroplús arriva al capolinea davanti alla palestra: giù. L'asfalto non perdona. */
   stanza('la52', 0, 23, 320, 23, (r, p) => {
     r(0, 19, 319, 22, 'A');                      // l'asfalto (si cammina; ma un veicolo che ti prende è la fine)
     r(0, 18, 22, 22, 'S');                       // il marciapiede del Centro de la Moda, col primo paradero (alto una tile: i taxi passano dietro)
     p(4, 17, 'V');
+    p(21, 17, 'a');                              // le arepas dell'asador (per il sarto: ne vuole due)
     r(82, 18, 96, 22, 'S');                      // il paradero de la 30: il banchetto del sarto, la salsa
     p(93, 17, 'c');
-    r(104, 19, 105, 22, '.');                    // il tombino senza coperchio (se lo sono rubato), col ramo infilato: sotto la alcantarilla
+    r(105, 19, 105, 22, '.');                    // il tombino col coperchio mezzo spostato: resta una fessura (ci si cade dritti, o a piedi). Sotto, la alcantarilla
     r(132, 12, 144, 12, '=');                    // il puente peatonal (dal tetto di un camion o di una buseta, col salto)
     p(138, 11, 'g');
     r(156, 18, 166, 22, 'S');                    // la estación del Metroplús: lì si cambia (la buseta finisce la corsa accanto)
-    r(158, 19, 161, 22, '.'); r(158, 18, 161, 18, '=');   // il pozzo della alcantarilla esce qui, sotto una rejilla
-    r(160, 21, 161, 21, '=');                    // l'ultimo tubo del pozzo
+    // il pozzo della alcantarilla esce qui, nascosto: dentro la banchina un muro finto (si vede solo standoci dentro), in
+    // cima una botola che sembra marciapiede (da sotto si passa, da sopra ci si sta e basta: si entra solo dalla fogna)
+    r(158, 19, 161, 22, '%'); r(158, 18, 161, 18, 'q');
     r(282, 18, 319, 22, 'S');                    // il marciapiede del Wellness center
   }),
 
-  /* 1b · La alcantarilla: sotto la 52, la fogna di mattoni. Ci si cade dal tombino aperto (dritti da un tetto, o a piedi
-     schivando le macchine); i ferri lasciati dagli operai, i tubi, la GoGoldBar sul tubo alto; il pozzo (si sale sui
+  /* 1b · La alcantarilla: sotto la 52, la fogna di mattoni coperta di muschio e d'edera. Ci si cade dalla fessura del
+     tombino col coperchio mezzo spostato (dritti da un tetto, o a piedi schivando le macchine); i ferri lasciati dagli operai, i tubi, la GoGoldBar sul tubo alto; il pozzo (si sale sui
      tubi, a zig-zag) risale alla estación del Metroplús, sotto la rejilla: una scorciatoia. */
   stanza('alcantarilla', 96, 46, 70, 23, (r, p) => {
     r(0, 0, 69, 1, 'B');                         // la volta, sotto l'asfalto
-    r(8, 0, 9, 1, '.');                          // il tombino (da lì si cade)
+    r(9, 0, 9, 1, '.');                          // il tombino (da lì si cade)
     r(62, 0, 65, 1, '.');                        // il pozzo verso la estación
     r(0, 2, 0, 22, 'B'); r(69, 2, 69, 22, 'B');
     r(0, 16, 69, 22, 'C');                       // il camminamento
@@ -50,18 +52,21 @@ const STANZE = [
     r(64, 12, 65, 12, '='); r(62, 8, 63, 8, '='); r(64, 4, 65, 4, '='); r(62, 0, 63, 0, '=');
   }),
 
-  /* 6 · Wellness center: la palestra di Pauli, al primo piano (si sale dalla scala a destra). Nera e verde slime.
-     Tapis roulant, sacchi da boxe, il rack dei bilancieri; il circuito di Pauli; il lucernario da cui lei lancia
-     Vito sui tetti. */
+  /* 2 · Wellness center (il Wellness Funcional): al piano terra di un palazzo di mattoni, aperto sulla strada come un
+     garage: la saracinesca arrotolata in alto, la tettoia di lamiera, lo striscione nero col logo, la bandiera GYM
+     WELLNESS sul marciapiede. Dentro i muri blu notte col logo bianco, lo specchio, il neon verde, i tubi di luce, la
+     gomma e il prato sintetico; il rack, il mini trampolino (ci si rimbalza), la gomma da trattore, il tapis, i sacchi.
+     Pauli sta sotto il patio de luz: ↑ e lancia Vito sui tetti. Il circuito parte dal tappetino (↑). */
   stanza('gimnasio', 320, 23, 50, 23, (r) => {
-    r(0, 18, 49, 22, 'S');                       // la strada davanti (si arriva da sinistra)
-    r(0, 0, 49, 2, 'C');                         // il tetto della palestra, col lucernario
-    r(20, 0, 24, 2, '.');
-    r(6, 11, 49, 12, 'C');                       // il pavimento della palestra (primo piano)
-    r(1, 15, 4, 17, 'S'); r(3, 13, 5, 14, 'S');  // la scala da fuori (i gradini)
-    r(10, 10, 16, 10, 'w'); r(34, 10, 40, 10, 'W');   // i tapis roulant
-    r(27, 8, 31, 8, '=');                        // il rack dei bilancieri (la sbarra)
-    r(49, 3, 49, 17, 'B');                       // il muro di fondo, fino in strada: avanti si va solo dai tetti
+    r(0, 18, 49, 22, 'S');                       // il marciapiede (fuori) e il pavimento della palestra (dentro)
+    r(8, 0, 49, 8, 'B');                         // il palazzo di mattoni sopra: è il soffitto della palestra
+    r(20, 0, 24, 8, '.');                        // il patio de luz: da lì Pauli lancia Vito sui tetti
+    r(49, 9, 49, 17, 'B');                       // il muro di fondo (avanti si va solo dai tetti)
+    r(12, 13, 16, 13, '=');                      // il rack dei bilancieri (la sbarra in alto)
+    r(30, 16, 33, 16, 'm');                      // il mini trampolino
+    r(30, 7, 33, 8, '.');                        // la nicchia nel soffitto dove pende la campana (col salto da terra non ci si arriva)
+    r(37, 17, 38, 17, 'S');                      // la gomma da trattore
+    r(41, 17, 46, 17, 'W');                      // il tapis roulant
   }),
 
   /* 7 · Los techos: sopra la palestra e i portici. I pilastri-ciminiera (si sale tra i muri), i serbatoi, i panni;
@@ -139,11 +144,12 @@ export const LIVELLO = {
   quiete: [],
   musicanti: ['salsa', 'tango', 'carrilera'],
   // il tempo stanza per stanza
-  meteoStanze: { la52: 'sereno', alcantarilla: 'sereno', gimnasio: 'nuvoloso',
+  meteoStanze: { la52: 'sereno', alcantarilla: 'sereno', gimnasio: 'sereno',
                  techos: 'pioggia', glorieta: 'pioggia', callejon: 'nuvoloso', chimeneas: 'sereno' },
   arcobaleno: 'chimeneas',
   // la corsa sui tetti della 52 (entita/corsa.js): le linee, il semaforo, gli ostacoli sopra la strada.
-  // Altezze sopra l'asfalto: tetto buseta 25, Metroplús 29 (corsia di là), taxi 14.
+  // Altezze sopra l'asfalto: tetto buseta 25, Metroplús 27 (corsia di là), taxi 14. Gli ostacoli da passare giù stanno
+  // a 45: accovacciati (15) sulla buseta 40, sul Metroplús 42; in piedi (22) 47 e 49
   // I veicoli non spariscono sotto i piedi: la buseta finisce la corsa accanto alla estación del Metroplús e resta lì
   corsa: {
     x0: px(0), x1: px(320), y: px(23 + 19),
@@ -151,26 +157,25 @@ export const LIVELLO = {
       // la buseta: i due paraderos, poi il capolinea accanto alla estación del Metroplús (FIN DE RUTA: lì si cambia)
       { specie: 'buseta', vel: 100, ogni: 10, fase: 1.5, corsia: 0, fermate: [{ x: px(14), sosta: 3.5 }, { x: px(89), sosta: 3.5 }], fine: px(151) },
       // il Metroplús: alla estación aspetta 6 s su 8; il suo capolinea è davanti al Wellness center
-      { specie: 'metroplus', vel: 110, ogni: 8, fase: 4, corsia: -3, fermate: [{ x: px(161), sosta: 6 }], fine: px(276) },
+      { specie: 'metroplus', vel: 110, ogni: 8, fase: 4, corsia: -1, corsia2: 'lontana', fermate: [{ x: px(161), sosta: 6 }], fine: px(276) },
       { specie: 'taxi', colori: ['#f0c020'], vel: 165, ogni: 4.5, fase: 3, corsia: 3 },
       { specie: 'moto', vel: 190, ogni: 6.5, fase: 5, corsia: 3 },
     ],
-    semafori: [{ x: px(116), ciclo: { verde: 6, giallo: 1.5, rosso: 4.5 }, fase: 2, testa: { x: px(119), basso: 43 } }],
-    // gli ostacoli: quelli da passare giù stanno 18 px sopra il tetto (Vito accovacciato è alto 15, in piedi 22)
+    semafori: [{ x: px(116), ciclo: { verde: 6, giallo: 1.5, rosso: 4.5 }, fase: 2, testa: { x: px(119), basso: 45 } }],
     ostacoli: [
-      // sulla buseta (tetto a 25). Prima si va un po' (dal paradero alla 50), per sentire la corsa
-      { tipo: 'silleta', x0: px(50), x1: px(62), basso: 43, alto: 62, testo: 'FERIA DE LAS FLORES' },
+      // sulla buseta. Prima si va un po' (dal paradero alla 50), per sentire la corsa
+      { tipo: 'silleta', x0: px(50), x1: px(62), basso: 45, alto: 64, testo: 'FERIA DE LAS FLORES' },
       { tipo: 'aviso', icona: 'drogueria', x0: px(72), x1: px(74), basso: 28, alto: 38 },
-      // sul Metroplús (tetto a 29)
-      { tipo: 'puente', x0: px(176), x1: px(188), basso: 47, alto: 72 },
-      { tipo: 'aviso', icona: 'minutos', x0: px(208), x1: px(210), basso: 32, alto: 42 },
-      { tipo: 'valla', x0: px(225), x1: px(227), basso: 32, alto: 96 },                 // solo d'ombra (il dash)
-      { tipo: 'pasacalle', x0: px(241), x1: px(252), basso: 47, alto: 57, testo: 'VIVA EL VERDE', colori: ['#2a9a5a', '#ffffff'] },
-      { tipo: 'galibo', x0: px(263), x1: px(268), basso: 47, alto: 58 },
+      // sul Metroplús
+      { tipo: 'puente', x0: px(176), x1: px(188), basso: 45, alto: 70 },
+      { tipo: 'aviso', icona: 'minutos', x0: px(208), x1: px(210), basso: 30, alto: 40 },
+      { tipo: 'valla', x0: px(225), x1: px(227), basso: 30, alto: 96 },                 // solo d'ombra (il dash)
+      { tipo: 'pasacalle', x0: px(241), x1: px(252), basso: 45, alto: 55, testo: 'VIVA EL VERDE', colori: ['#2a9a5a', '#ffffff'] },
+      { tipo: 'galibo', x0: px(263), x1: px(268), basso: 45, alto: 56 },
     ],
   },
   sacchi: [
-    { x: px(320 + 18) + 4, y: px(23 + 3), lungo: 34, periodo: 2.4 }, { x: px(320 + 34) + 4, y: px(23 + 3), lungo: 34, periodo: 2.4, fase: Math.PI },
+    { x: px(320 + 17) + 4, y: px(23 + 9), lungo: 54, ampiezza: 0.55, periodo: 2.4 }, { x: px(320 + 36) + 4, y: px(23 + 9), lungo: 54, ampiezza: 0.55, periodo: 2.4, fase: Math.PI },
   ],
   incroci: [
     { x0: px(400), x1: px(490), y: px(23 + 19), verso: 1, ciclo: { verde: 4.5, giallo: 1, rosso: 4 }, ogni: 0.9, semaforo: { x: px(400 + 5) + 6, y: px(23 + 17) } },
@@ -180,17 +185,20 @@ export const LIVELLO = {
   // la gente: il sarto degli arreglos (il dash), Pauli (la palestra), il signore con la radio, la venditrice di empanadas
   personaggi: [
     { tipo: 'sastre', x: px(85) + 4, y: px(23 + 18) },              // al paradero de la 30, col suo banchetto
-    { tipo: 'pauli', x: px(320 + 22) + 4, y: px(23 + 11) },        // sotto il lucernario
+    { tipo: 'pauli', x: px(320 + 22) + 4, y: px(23 + 18) },        // sotto il patio de luz
     { tipo: 'radio', x: px(490 + 8) + 4, y: px(23 + 18) },
     { tipo: 'empanadas', x: px(300) + 4, y: px(23 + 18) },          // sul marciapiede della palestra, dopo la corsa
   ],
-  // Pauli lancia dal lucernario (spinta: ~180 px, fino alla pergola sui tetti); il circuito: tapis contro, il rack,
-  // il fondo, l'altro tapis contro, e di nuovo al tappetino (tra i sacchi)
-  pauli: { lucernario: px(320 + 22) + 4, spinta: 575, circuito: { inizio: { x: px(320 + 8) + 4, y: px(23 + 11) }, tempo: 16,
-           tappe: [{ x: px(320 + 13) + 4, y: px(23 + 10) }, { x: px(320 + 29) + 4, y: px(23 + 8) }, { x: px(320 + 46) + 4, y: px(23 + 11) },
-                   { x: px(320 + 37) + 4, y: px(23 + 10) }, { x: px(320 + 8) + 4, y: px(23 + 11) }] } },
-  cartelli: [
-    { x: px(320 + 26), y: px(23 + 3) + 1, righe: ['WELLNESS CENTER'], tinta: 'palestra' },
-  ],
+  // Pauli lancia dal patio de luz (spinta: su per due piani fino alla pergola sui tetti).
+  // La gara con Pauli (↑ sul tappetino): su sul rack, il rimbalzo sul trampolino fino a suonare la campana appesa al
+  // soffitto (col salto da terra non ci si arriva), in fondo oltre il tapis, e di nuovo al tappetino (oltre la gomma, tra i
+  // sacchi). Lei fa lo stesso giro coi suoi tempi: chi torna prima al tappetino vince (Vito: il batido, +1 vita massima)
+  pauli: { lucernario: px(320 + 22) + 4, spinta: 700, circuito: {
+    inizio: { x: px(320 + 10) + 4, y: px(23 + 18) }, campana: { x: px(320 + 32), y: px(23 + 7) + 6 },
+    tappe: [{ x: px(320 + 14) + 4, y: px(23 + 13) }, { campana: true }, { x: px(320 + 47) + 4, y: px(23 + 18) }, { x: px(320 + 10) + 4, y: px(23 + 18) }],
+    // il giro di Pauli: [x, y, secondi dal punto prima, altezza dell'arco, 'campana' quando la suona]
+    giro: [[px(320 + 12), px(23 + 18), 0.6], [px(320 + 14) + 4, px(23 + 13), 0.8, 26], [px(320 + 29), px(23 + 18), 1.5, 10], [px(320 + 31) + 4, px(23 + 16), 0.5, 10],
+           [px(320 + 31) + 4, px(23 + 16), 1.1, 62, 'campana'], [px(320 + 47) + 4, px(23 + 18), 2.0, 12], [px(320 + 39), px(23 + 18), 1.8, 20], [px(320 + 10) + 4, px(23 + 18), 2.6]] } },
+  cartelli: [],
   primoPiano: [],
 };

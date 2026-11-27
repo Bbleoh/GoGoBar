@@ -1,14 +1,15 @@
 /* Oggetti che Vito trova per strada, a pixel come in Celeste (piccoli, col contorno scuro).
-   arepa (si lancia: chi la trova si ferma a mangiarla), telefono (flash), buñuelo e mazamorra (ridanno vita),
+   arepa (si lancia: chi la trova si ferma a mangiarla), telefono (la macchinetta fotografica col flash: si chiama
+   ancora così), buñuelo e mazamorra (ridanno vita),
    la canna (il punto di ripresa: spenta e accesa), la GoGoldBar nascosta (e il suo fantasma, quando è già presa). */
 const DIPINTI = {
   arepa: {
     righe: ['.aba.', 'abcba', '.aba.'],
     colori: { a: '#b07a2e', b: '#e3b25c', c: '#f7dc96' },
   },
-  telefono: {
-    righe: ['aaa', 'aca', 'aba', 'aba'],
-    colori: { a: '#10121a', b: '#3a5878', c: '#bff2ff' },
+  telefono: {                                // la macchinetta compatta: il flash in alto, il bottone, l'obiettivo
+    righe: ['ee.dd.', 'aaaaaa', 'abccba', 'abbbba', 'aaaaaa'],
+    colori: { a: '#3a3e48', b: '#16181e', c: '#7ab8e0', d: '#9aa0aa', e: '#fbf6e8' },
   },
   bunuelo: {
     righe: ['.bb.', 'bccb', 'bcbb', '.bb.'],

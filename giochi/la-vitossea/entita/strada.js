@@ -77,9 +77,12 @@ export function creaStrada(L, mondo) {
       // i veicoli: attraversano, e chi è in mezzo lo prendono
       for (const q of veicoli) {
         q.x += q.verso * q.v * dt;
-        const muso = { x0: q.x - q.w / 2 + 2, x1: q.x + q.w / 2 - 2, y0: q.y - q.h + 3, y1: q.y + 2 };
+        const fronte = q.x + q.verso * (q.w / 2 - 2);                     // solo il muso prende (non il dietro né il fianco)
+        const muso = { x0: Math.min(fronte, fronte - q.verso * 10), x1: Math.max(fronte, fronte - q.verso * 10), y0: q.y - q.h + 3, y1: q.y + 2 };
         if (!q.suonato && v.aTerra && Math.abs(v.y - q.y) < 6 && (v.x - q.x) * q.verso > 0 && (v.x - q.x) * q.verso < 90) { q.suonato = true; g.ev('clacson', q); }
-        if (v.y > q.y - 8 && sovrapposti(corpo, muso) && v.invuln <= 0 && v.feritoT <= 0) {   // solo chi è giù in strada
+        const davanti = ((q.verso > 0 ? corpo.x0 : corpo.x1) - fronte) * q.verso > -2 && corpo.y1 > muso.y0 && corpo.y0 < muso.y1, primaDavanti = q.davantiPrima;
+        q.davantiPrima = davanti;                                         // prende solo chi gli stava davanti (non chi gli arriva da dietro)
+        if (primaDavanti && v.y > q.y - 8 && mondo.codice(Math.floor(v.x / T), Math.floor(q.y / T)) === 'A' && sovrapposti(corpo, muso) && v.invuln <= 0 && v.feritoT <= 0) {   // solo giù in strada, sopra l'asfalto
           const vitaPrima = v.vita;
           g.ferisci(v, 1, g.ev, false, q.x);
           if (vitaPrima > 1) { v.vx = q.verso * 230; v.vy = -250; v.aTerra = false; }   // l'ultimo colpo riporta alla ripresa: lì niente spinta
