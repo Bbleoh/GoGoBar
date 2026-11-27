@@ -73,7 +73,7 @@ export function aggiornaVito(v, input, m, dt, ev) {
   if (!v.poteri.dash && v.aTerra && v.rotolaT <= 0 && v.rotolaAttesa <= 0 && !v.azione && input.inBuffer('dash', tick(0.1))) {
     input.consuma('dash');
     if (asse) v.dir = asse;
-    v.rotolaT = P.rotola; v.invuln = Math.max(v.invuln, P.rotola + 0.04); v.h = P.rotolaH;
+    v.rotolaT = P.rotola; v.invuln = Math.max(v.invuln, P.rotola + 0.04); v.h = P.rotolaH; v.accovacciato = false;
     ev('rotola', { x: v.x, y: v.y, dir: v.dir });
   }
   if (v.rotolaT > 0) {
@@ -109,7 +109,7 @@ export function aggiornaVito(v, input, m, dt, ev) {
     // ── giù a terra: accovacciati (si passa sotto le cose basse), si va piano; ci si rialza se sopra c'è posto
     const giu = v.aTerra && input.tenuto('giu') && !v.azione && v.rotolaT <= 0;
     if (giu && !v.accovacciato) { v.accovacciato = true; v.h = P.accovacciatoH; }
-    else if (!giu && v.accovacciato && !toccaTipo(m, v.x - v.w / 2 + 1, v.y - 17, v.x + v.w / 2 - 1, v.y - 1, 1)) { v.accovacciato = false; v.h = 17; }
+    else if (!giu && v.accovacciato && v.rotolaT <= 0 && !toccaTipo(m, v.x - v.w / 2 + 1, v.y - 17, v.x + v.w / 2 - 1, v.y - 1, 1)) { v.accovacciato = false; v.h = 17; }
     // ── corsa
     const voluto = asse * (v.accovacciato ? P.accovacciatoVel : P.corsa * (v.caffe > 0 ? 1.3 : 1));       // col tinto si corre più veloci
     let acc;
@@ -170,9 +170,14 @@ export function aggiornaVito(v, input, m, dt, ev) {
   if (ent.muro && Math.sign(v.trasporto || 0) === ent.muro) v.trasporto = 0;        // contro un muro il trasporto si perde
   v.x = ent.x; v.y = ent.y; v.vx = ent.vx; v.vy = ent.vy; v.aTerra = ent.aTerra; v.muro = ent.muro; v.piano = ent.piano;
   if (v.aTerra && !v.piano) v.trasporto = 0;
+  // da un tetto a un altro appena più alto (la buseta ferma accanto al Metroplús): il gradino si sale camminando
+  if (v.aTerra && m.piani) for (const p of m.piani) if (p !== v.piano && p.y < v.y && v.y - p.y <= 6 && v.x + v.w / 2 > p.x0 && v.x - v.w / 2 < p.x1 && !toccaTipo(m, v.x - v.w / 2 + 1, p.y - v.h, v.x + v.w / 2 - 1, p.y - 1, 1)) { v.y = p.y; v.piano = p; v.trasporto = p.vx; break; }
   if (ent.soffitto) v.tagliato = true;
   if (v.aTerra && !eraATerra) {
-    if (v.tuffo && ((soloPiattaforma(m, v) && suElastico(m, v)) || (v.piano && v.piano.elastico))) rimbalza(v, ev, input.tenuto('salto'));   // teloni, chiome, tetti delle busetas: si rimbalza
+    if (v.tuffo && ((soloPiattaforma(m, v) && suElastico(m, v)) || (v.piano && v.piano.elastico))) {   // teloni, chiome, tetti delle busetas: si rimbalza
+      if (v.piano) v.trasporto = v.piano.vx;                        // (dal tetto che va, con la sua velocità)
+      rimbalza(v, ev, input.tenuto('salto'));
+    }
     else {
       const forza = v.tuffo ? 1 : Math.min(1, vyPrima / P.cadutaMax);
       ev('atterra', { x: v.x, y: v.y, forza });
@@ -279,7 +284,7 @@ export function ferisci(v, danno, ev, pericolo = false, da = null) {
   if (!pericolo && (v.invuln > 0 || v.feritoT > 0)) return;
   v.vita -= danno; v.feritoT = P.invulnColpito; v.invuln = Math.max(v.invuln, P.invulnColpito);
   v.azione = null; v.tuffo = false; v.dashT = 0; v.sulMuro = false; v.bloccoX = 0; v.coyote = 0; v.attraversa = -1;
-  v.rotolaT = 0; v.h = 17;
+  v.rotolaT = 0; v.h = 17; v.accovacciato = false;
   ev('ferito', { x: v.x, y: v.y - 20, pericolo });
   if (v.vita <= 0) {                                       // per ora si riparte dall'inizio; poi sarà l'ultima canna
     v.vita = v.vitaMax; v.x = v.partenza.x; v.y = v.partenza.y; v.vx = 0; v.vy = 0; v.sicuro = { ...v.partenza };

@@ -17,10 +17,10 @@ import { VEICOLI } from './traffico.js';
 const A = COL.acciaio;
 const BAGNATE = new Set(['techos', 'glorieta', 'callejon', 'chimeneas']);
 // il velo sul fondale: la foschia del mattino, il grigio della pioggia, la penombra di dentro
-const VELO = { la52: 'rgba(150,175,210,0.26)', gimnasio: 'rgba(20,30,20,0.22)', techos: 'rgba(70,84,104,0.36)', glorieta: 'rgba(66,78,98,0.38)',
+const VELO = { la52: 'rgba(150,175,210,0.26)', alcantarilla: 'rgba(8,10,16,0.5)', gimnasio: 'rgba(20,30,20,0.22)', techos: 'rgba(70,84,104,0.36)', glorieta: 'rgba(66,78,98,0.38)',
   callejon: 'rgba(80,90,110,0.3)', chimeneas: 'rgba(150,170,200,0.2)' };
 // i materiali dei pieni, stanza per stanza (se no: S lastra, A asfalto, B mattone, C cemento)
-const MATERIALI = { gimnasio: { C: 'nero' }, chimeneas: { S: 'adoquin' } };
+const MATERIALI = { gimnasio: { C: 'nero' }, chimeneas: { S: 'adoquin' }, alcantarilla: { C: 'fogna', B: 'mattoneFogna' } };
 // i pezzi speciali (in tile della stanza): dipinti tutti interi
 const PEZZI = {
   techos: [[64, 4, 66, 22, 'traliccio'], [30, 15, 33, 18, 'serbatoio'], [31, 13, 32, 14, 'coperchio']],
@@ -88,6 +88,15 @@ const TILE = {
     if (i.su) { R(ctx, X, Y, 8, 1, c(C[4])); R(ctx, X, Y + 1, 8, 1, c(C[3])); }
     if (i.giu) R(ctx, X, Y + 7, 8, 1, c(C[0]));
     if (i.sx) R(ctx, X, Y, 1, 8, c(C[3])); if (i.dx) R(ctx, X + 7, Y, 1, 8, c(C[1]));
+  },
+  fogna(ctx, X, Y, cx, cy, i) {                                                        // il cemento della fogna: scuro, umido, col muschio
+    TILE.cemento(ctx, X, Y, cx, cy, i, 0.5);
+    if (i.su) { R(ctx, X, Y, 8, 1, '#5a6a5a'); if (h2(cx, cy) < 0.4) R(ctx, X + Math.floor(h2(cy, cx) * 6), Y + 1, 2, 1, '#3a5a3a'); }
+  },
+  mattoneFogna(ctx, X, Y, cx, cy, i) {
+    TILE.mattone(ctx, X, Y, cx, cy, { ...i, bagnata: true });
+    R(ctx, X, Y, 8, 8, 'rgba(10,8,14,0.45)');
+    if (i.giu && h2(cx, 5) < 0.3) R(ctx, X + 3, Y + 7, 1, 2, '#6a8a7a');          // le gocce
   },
   ponte(ctx, X, Y, cx, cy, i) {                                                        // il cemento liscio dei ponti, con le colature
     const C = COL.cemento;
@@ -417,45 +426,65 @@ const FONDI = {
     // i due carritos sul marciapiede e il primo paradero
     { const c = carrito('SALCHIPAPAS', '#e8473c', 'salchipapa'); ctx.drawImage(c, X(10) - 24, terra - c.height); }   // (a sinistra del paradero)
     paradero(ctx, X(17), terra, 'PARADERO');
+    // un primo tratto di mattoni (la corsa comincia qui)
+    palazzi(ctx, X(23), X(46), terra, 6);
     // il D1 e il mango
-    const d = d1(); ctx.drawImage(d, X(26), terra - d.height);
-    { const a = albero(52, 74, 31); ctx.drawImage(a, X(44) - 26, terra - 72); }
+    const d = d1(); ctx.drawImage(d, X(46), terra - d.height);
+    { const a = albero(52, 74, 31); ctx.drawImage(a, X(64) - 26, terra - 72); }
     // i complessi di mattoni
-    palazzi(ctx, X(46), X(62), terra, 3);
+    palazzi(ctx, X(66), X(82), terra, 3);
     // il paradero de la 30: il banchetto del sarto (arreglos de ropa), la pensilina
-    R(ctx, X(62), terra - 30, 40, 2, '#2f6ad0'); R(ctx, X(62), terra - 30, 40, 1, '#6aa0f0'); R(ctx, X(62) + 1, terra - 28, 1, 28, A[1]); R(ctx, X(62) + 38, terra - 28, 1, 28, A[1]);
-    R(ctx, X(62) + 3, terra - 26, 34, 7, '#f4f0ea'); scrivi(ctx, 'ARREGLOS', X(62) + 4, terra - 25, '#2f6ad0');
-    R(ctx, X(62) + 3, terra - 18, 34, 1, A[2]); for (let k = 0; k < 4; k++) R(ctx, X(62) + 6 + k * 8, terra - 17, 6, 11, [COL.denim[2], '#1b1b22', '#f4f0ea', COL.denim[1]][k]);
-    ctx.drawImage(macchinaCucire(), X(62) + 30, terra - 22);
-    paradero(ctx, X(69), terra, 'LA 30');
-    palazzi(ctx, X(77), X(110), terra, 4);
-    { const p = palma(); ctx.drawImage(p, X(90) - 22, terra - p.height + 2); }
+    R(ctx, X(82), terra - 30, 40, 2, '#2f6ad0'); R(ctx, X(82), terra - 30, 40, 1, '#6aa0f0'); R(ctx, X(82) + 1, terra - 28, 1, 28, A[1]); R(ctx, X(82) + 38, terra - 28, 1, 28, A[1]);
+    R(ctx, X(82) + 3, terra - 26, 34, 7, '#f4f0ea'); scrivi(ctx, 'ARREGLOS', X(82) + 4, terra - 25, '#2f6ad0');
+    R(ctx, X(82) + 3, terra - 18, 34, 1, A[2]); for (let k = 0; k < 4; k++) R(ctx, X(82) + 6 + k * 8, terra - 17, 6, 11, [COL.denim[2], '#1b1b22', '#f4f0ea', COL.denim[1]][k]);
+    ctx.drawImage(macchinaCucire(), X(82) + 30, terra - 22);
+    paradero(ctx, X(89), terra, 'LA 30');
+    palazzi(ctx, X(97), X(130), terra, 4);
+    { const p = palma(); ctx.drawImage(p, X(110) - 22, terra - p.height + 2); }
     // il puente peatonal: le torri delle scale (il ponte è la piattaforma)
-    for (const tx of [X(108), X(125)]) { R(ctx, tx, Y(12), 32, terra - Y(12), '#8a909c'); R(ctx, tx, Y(12), 32, 2, '#b8bec8'); for (let y = Y(13); y < terra; y += 6) { R(ctx, tx + 2, y, 28, 1, '#5a606c'); R(ctx, tx + ((y >> 1) % 2 ? 4 : 18), y + 1, 10, 4, '#6a707c'); } }
-    R(ctx, X(112), Y(12) - 8, X(125) - X(112), 1, A[3]); for (let x = X(112); x < X(125); x += 4) R(ctx, x, Y(12) - 7, 1, 7, A[2]);
-    scrivi(ctx, 'PUENTE PEATONAL', X(113), Y(12) - 16, '#f4f0ea');
+    for (const tx of [X(128), X(145)]) { R(ctx, tx, Y(12), 32, terra - Y(12), '#8a909c'); R(ctx, tx, Y(12), 32, 2, '#b8bec8'); for (let y = Y(13); y < terra; y += 6) { R(ctx, tx + 2, y, 28, 1, '#5a606c'); R(ctx, tx + ((y >> 1) % 2 ? 4 : 18), y + 1, 10, 4, '#6a707c'); } }
+    R(ctx, X(132), Y(12) - 8, X(145) - X(132), 1, A[3]); for (let x = X(132); x < X(145); x += 4) R(ctx, x, Y(12) - 7, 1, 7, A[2]);
+    scrivi(ctx, 'PUENTE PEATONAL', X(133), Y(12) - 16, '#f4f0ea');
+    // il tombino senza coperchio, col ramo infilato e lo straccio rosso (l'avviso di quartiere); il pozzo della estación
+    R(ctx, X(104), Y(19), 16, Y(23) - Y(19), '#0e0c10'); R(ctx, X(104) - 1, Y(19), 18, 2, '#5a5e68');
+    R(ctx, X(105) + 2, Y(19) - 26, 2, 30, '#6a4a2a'); R(ctx, X(105) + 2, Y(19) - 26, 1, 30, '#8a6a42'); R(ctx, X(105) - 2, Y(19) - 20, 5, 1, '#6a4a2a'); R(ctx, X(105) + 4, Y(19) - 15, 4, 1, '#6a4a2a');
+    R(ctx, X(105) + 4, Y(19) - 24, 6, 4, '#e8473c'); R(ctx, X(105) + 4, Y(19) - 24, 6, 1, '#ff7a6a');
+    for (const [lx, ly] of [[-4, -30], [1, -33], [5, -29], [-1, -27]]) R(ctx, X(105) + 2 + lx, Y(19) + ly, 4, 3, '#3a8a2a');
+    R(ctx, X(158), Y(18), 32, Y(23) - Y(18), '#0e0c10');
     // la estación del Metroplús: la pensilina verde, i vetri, il nome
-    R(ctx, X(135), terra - 40, X(147) - X(135), 4, '#3aa85a'); R(ctx, X(135), terra - 40, X(147) - X(135), 1, '#6cce88'); R(ctx, X(135), terra - 36, X(147) - X(135), 1, '#2a7040');
-    for (let k = X(136); k < X(147); k += 22) { R(ctx, k, terra - 36, 1, 36, A[1]); R(ctx, k + 2, terra - 30, 18, 22, 'rgba(200,232,244,0.7)'); }
-    R(ctx, X(137), terra - 50, 64, 9, '#2a7040'); scrivi(ctx, 'METROPLUS', X(137) + 14, terra - 48, '#ffffff');
-    R(ctx, X(127), terra - 30, 1, 30, A[1]); R(ctx, X(127) - 14, terra - 38, 30, 8, '#e8473c'); scrivi(ctx, 'FIN DE', X(127) - 11, terra - 37, '#ffffff');   // il capolinea della buseta
-    R(ctx, X(127) - 14, terra - 30, 30, 7, '#e8473c'); scrivi(ctx, 'RUTA', X(127) - 7, terra - 29, '#ffffff');
+    R(ctx, X(155), terra - 40, X(167) - X(155), 4, '#3aa85a'); R(ctx, X(155), terra - 40, X(167) - X(155), 1, '#6cce88'); R(ctx, X(155), terra - 36, X(167) - X(155), 1, '#2a7040');
+    for (let k = X(156); k < X(167); k += 22) { R(ctx, k, terra - 36, 1, 36, A[1]); R(ctx, k + 2, terra - 30, 18, 22, 'rgba(200,232,244,0.7)'); }
+    R(ctx, X(157), terra - 50, 64, 9, '#2a7040'); scrivi(ctx, 'METROPLUS', X(157) + 14, terra - 48, '#ffffff');
+    R(ctx, X(147), terra - 30, 1, 30, A[1]); R(ctx, X(147) - 14, terra - 38, 30, 8, '#e8473c'); scrivi(ctx, 'FIN DE', X(147) - 11, terra - 37, '#ffffff');   // il capolinea della buseta
+    R(ctx, X(147) - 14, terra - 30, 30, 7, '#e8473c'); scrivi(ctx, 'RUTA', X(147) - 7, terra - 29, '#ffffff');
     // le case colorate
-    let x = X(149); for (const [col, w, h, sd] of [['#f0b030', 64, 86, 21], ['#2ab0a0', 56, 104, 22], ['#e8505a', 72, 80, 23], ['#7a8ae8', 64, 96, 24], ['#8ad050', 72, 84, 25]]) { const c = casa(w, h, col, sd); ctx.drawImage(c, x, terra - c.height + 2); x += w + 4; }
+    let x = X(169); for (const [col, w, h, sd] of [['#f0b030', 64, 86, 21], ['#2ab0a0', 56, 104, 22], ['#e8505a', 72, 80, 23], ['#7a8ae8', 64, 96, 24], ['#8ad050', 72, 84, 25]]) { const c = casa(w, h, col, sd); ctx.drawImage(c, x, terra - c.height + 2); x += w + 4; }
     // il parquecito: il prato, due guayacanes, la panchina, il lampione
-    R(ctx, X(172), terra - 8, X(200) - X(172), 8, '#4a8a3a'); R(ctx, X(172), terra - 8, X(200) - X(172), 2, '#6aaa4a');
+    R(ctx, X(192), terra - 8, X(220) - X(192), 8, '#4a8a3a'); R(ctx, X(192), terra - 8, X(220) - X(192), 2, '#6aaa4a');
     for (const [ax, sd, f] of [[177, 32, '#f0c020'], [194, 33, '#e88ab8']]) { const a = albero(52, 74, sd, f); ctx.drawImage(a, X(ax) - 26, terra - 72); }
-    R(ctx, X(184), terra - 7, 20, 2, '#6b4423'); R(ctx, X(184), terra - 12, 20, 2, '#6b4423'); R(ctx, X(184) + 2, terra - 5, 1, 5, A[1]); R(ctx, X(184) + 17, terra - 5, 1, 5, A[1]);
-    lampione(ctx, X(189), terra, 60);
+    R(ctx, X(204), terra - 7, 20, 2, '#6b4423'); R(ctx, X(204), terra - 12, 20, 2, '#6b4423'); R(ctx, X(204) + 2, terra - 5, 1, 5, A[1]); R(ctx, X(204) + 17, terra - 5, 1, 5, A[1]);
+    lampione(ctx, X(209), terra, 60);
     // di nuovo i mattoni, le palme
-    palazzi(ctx, X(212), X(262), terra, 5);
-    for (const px of [X(214), X(240)]) { const p = palma(); ctx.drawImage(p, px - 22, terra - p.height + 2); }
+    palazzi(ctx, X(232), X(282), terra, 5);
+    for (const px of [X(234), X(260)]) { const p = palma(); ctx.drawImage(p, px - 22, terra - p.height + 2); }
     // la facciata del Wellness center: nera, il verde slime, l'ingresso
-    R(ctx, X(262), Y(1), r.x1 - X(262), terra - Y(1), '#16181a'); R(ctx, X(262), Y(1), r.x1 - X(262), 2, '#2a2e30');
-    R(ctx, X(262), Y(6), r.x1 - X(262), 3, '#7cff3a'); R(ctx, X(262), Y(6) + 3, r.x1 - X(262), 1, '#3a8a1a');
-    for (let k = X(264); k < r.x1 - 30; k += 40) { R(ctx, k, Y(8), 32, 26, A[2]); R(ctx, k + 1, Y(8) + 1, 30, 24, '#3a4a40'); R(ctx, k + 1, Y(8) + 1, 30, 6, '#5a7a60'); }
-    R(ctx, X(268), Y(2), 104, 14, '#101214'); R(ctx, X(268), Y(2), 104, 1, '#7cff3a'); scriviGrande(ctx, 'WELLNESS CENTER', X(268) + 4, Y(2) + 3, '#7cff3a', 1.5);
-    R(ctx, X(288), terra - 34, 30, 34, '#1b1b1e'); R(ctx, X(288) + 1, terra - 33, 28, 33, '#2a3a2a'); R(ctx, X(288) + 15, terra - 34, 1, 34, '#7cff3a');
+    R(ctx, X(282), Y(1), r.x1 - X(282), terra - Y(1), '#16181a'); R(ctx, X(282), Y(1), r.x1 - X(282), 2, '#2a2e30');
+    R(ctx, X(282), Y(6), r.x1 - X(282), 3, '#7cff3a'); R(ctx, X(282), Y(6) + 3, r.x1 - X(282), 1, '#3a8a1a');
+    for (let k = X(284); k < r.x1 - 30; k += 40) { R(ctx, k, Y(8), 32, 26, A[2]); R(ctx, k + 1, Y(8) + 1, 30, 24, '#3a4a40'); R(ctx, k + 1, Y(8) + 1, 30, 6, '#5a7a60'); }
+    R(ctx, X(288), Y(2), 104, 14, '#101214'); R(ctx, X(288), Y(2), 104, 1, '#7cff3a'); scriviGrande(ctx, 'WELLNESS CENTER', X(288) + 4, Y(2) + 3, '#7cff3a', 1.5);
+    R(ctx, X(308), terra - 34, 30, 34, '#1b1b1e'); R(ctx, X(308) + 1, terra - 33, 28, 33, '#2a3a2a'); R(ctx, X(308) + 15, terra - 34, 1, 34, '#7cff3a');
+  },
+
+  /* la alcantarilla: la volta di mattoni nel buio, il canale dell'acqua sporca, i tubi, la luce dai due tombini */
+  alcantarilla(ctx, r) {
+    const X = (k) => r.x0 + k * T, Y = (k) => r.y0 + k * T, W = r.x1 - r.x0;
+    mattoni(ctx, r.x0, r.y0, W, r.y1 - r.y0, 77, 2);
+    R(ctx, r.x0, Y(14) + 2, W, 6, '#2a3a34'); for (let x = r.x0; x < r.x1; x += 9) R(ctx, x, Y(14) + 3 + (x % 3), 5, 1, '#5a7a6a');   // il canale
+    for (const [y, col] of [[Y(4), '#6a6e78'], [Y(5) + 3, '#7a5a3a']]) { R(ctx, r.x0, y, W, 4, col); R(ctx, r.x0, y, W, 1, tono(col, 1.25)); for (let x = r.x0 + 30; x < r.x1; x += 90) R(ctx, x, y - 1, 4, 6, tono(col, 0.8)); }
+    for (const cx of [8, 62]) {                                      // la luce dai tombini, che scende
+      ctx.fillStyle = 'rgba(255,244,200,0.16)'; ctx.beginPath(); ctx.moveTo(X(cx), r.y0); ctx.lineTo(X(cx) + (cx === 8 ? 16 : 32), r.y0); ctx.lineTo(X(cx) + (cx === 8 ? 28 : 44), Y(16)); ctx.lineTo(X(cx) - 12, Y(16)); ctx.fill();
+    }
+    scrivi(ctx, 'NO BOTE BASURA', X(46), Y(13), '#c8c4b8');
   },
 
   /* Wellness center: dentro nero e verde slime, gli specchi, il rack, i kettlebell; sotto il portico con l'ingresso */

@@ -89,7 +89,7 @@ export function muovi(m, e, dx, dy) {
         else if (colpito) { e.y = cy * T; e.vy = 0; aTerra = true; e.piano = null; } else { e.y = ny; e.piano = null; }
       } else {
         const cy = Math.floor((ny - e.h) / T);
-        let colpito = false;
+        let colpito = false; e.piano = null;                // salendo non si sta più su niente
         for (let cx = x0; cx <= x1; cx++) if (m.tipo(cx, cy) === 1) { colpito = true; break; }
         if (colpito) { e.y = (cy + 1) * T + e.h + 0.001; e.vy = 0; e.soffitto = true; } else e.y = ny;
       }

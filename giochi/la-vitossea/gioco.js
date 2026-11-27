@@ -93,6 +93,12 @@ const disegnato = disegnaLivello(mondo, { graffiti: LIVELLO.graffiti || [], cart
 const strada2 = creaStrada(LIVELLO, mondo);
 // la corsa sui tetti del livello 2: il traffico a copione, i tetti che si muovono, gli ostacoli sopra la strada
 const corsa = creaCorsa(LIVELLO, mondo);
+// preso da un veicolo della corsa: vola via girando, poi si riparte dai musicanti (muore: tutta la vita)
+const gCorsa = { get vito() { return vito; }, ferisci, ev, tempo: 0, investi(q) {
+  if (investito) return;
+  investito = { t: 0, tColpo: 0, colpito: true, y: vito.y, verso: q.verso, giro: 0, veicolo: q, morte: true };
+  Object.assign(vito, { vx: q.verso * 240, vy: -250, invuln: 2, accovacciato: false, h: 17 }); ev('investito', { x: vito.x, y: vito.y - 8 });
+} };
 const fondoLivello = disegnato.tela, finti = disegnato.finti;
 // le strade col traffico (l'Autopista sotto la passerella): l'asfalto dietro a tutto il resto del livello
 const STRADE = (LIVELLO.strade || []).map((s) => { const k = STANZE.findIndex((r) => r.nome === s.stanza); return { ...s, k, x0: STANZE[k].x0, x1: STANZE[k].x1 }; });
@@ -384,7 +390,8 @@ function aggiorna(dt) {
       if ((muso - vito.x) * iv.verso >= 0) { iv.colpito = true; iv.tColpo = iv.t; vito.vx = iv.verso * 240; vito.vy = -250; ev('investito', { x: vito.x, y: vito.y - 8 }); }
     } else {
       vito.vy += 900 * dt; vito.x += vito.vx * dt; vito.y += vito.vy * dt; iv.giro += dt * 14 * iv.verso;
-      if (iv.t > iv.tColpo + 0.85) { investito = null; vito.vx = 0; vito.vy = 0; vito.y = iv.y; ferisci(vito, 1, ev, true); rimettiCamera(); }
+      if (corsa && iv.morte) corsa.aggiorna(dt, gCorsa);                // la strada non si ferma
+      if (iv.t > iv.tColpo + 0.85) { investito = null; vito.vx = 0; vito.vy = 0; vito.y = iv.y; vito.invuln = 0; vito.feritoT = 0; ferisci(vito, iv.morte ? vito.vita : 1, ev, true); rimettiCamera(); }
     }
     aggiornaParticelle(dt); pioggia.aggiorna(dt, meteo, cam, mondo);
     return;
@@ -415,7 +422,7 @@ function aggiorna(dt) {
   if (nelFiume) nuota(dt);                                   // nel río Medellín si nuota (niente danno): la corrente porta verso la banchina
   else aggiornaVito(vito, regalo || seduto || lancio ? FERMO : input, mondo, dt, ev);
   strada2.aggiorna(dt, { vito, ferisci, ev, tempo });
-  if (corsa) corsa.aggiorna(dt, { vito, ferisci, ev, tempo });
+  if (corsa) corsa.aggiorna(dt, gCorsa);
   if (vito.aTerra) { const n = mondo.nastro(Math.floor(vito.x / T), Math.floor((vito.y + 1) / T)); if (n) muovi(mondo, vito, n * 55 * dt, 0); }   // il tapis porta
   // seduti in panchina davanti alla strada viene l'ora di punta: più traffico, e le moto che lo scartano
   for (const s of STRADE) { const meta = seduto && s.k === stanza && seduto.t > 1.2 ? 1 : 0; s.denso = (s.denso || 0) + Math.sign(meta - (s.denso || 0)) * Math.min(Math.abs(meta - (s.denso || 0)), dt / 4); }
@@ -425,11 +432,11 @@ function aggiorna(dt) {
     if (seduto && seduto.t > 1 && rnd() < dt * 2.5) particelle.push({ x: cam.x + rnd() * L, y: cam.y - 4, vx: -8 - rnd() * 10, vy: 12 + rnd() * 10, g: 0, vita: 8, col: rnd() < 0.7 ? '#ffd84a' : '#f0a020', d: 1 });   // i fiori del guayacán che cadono
   } else for (const b of panchine) {
     b.davanti = vito.aTerra && Math.abs(vito.x - b.x) < 10 && Math.abs(vito.y - b.y) < 4;
-    if (b.davanti && input.appena('su')) { seduto = { b, t: 0 }; b.davanti = false; vito.rotolaT = 0; vito.h = 17; }
+    if (b.davanti && input.appena('su')) { seduto = { b, t: 0 }; b.davanti = false; vito.rotolaT = 0; vito.h = 17; vito.accovacciato = false; }
   }
   // il mazamorrero: Vito gli passa davanti (a terra) e lui gli porge un bicchiere: +1 alla vita massima, piena
   if (venditore && !venditore.dato && !regalo && vito.aTerra && Math.abs(vito.x - venditore.x) < 14 && Math.abs(vito.y - venditore.y) < 6) {
-    regalo = { t: 0, bevuto: false }; venditore.dato = true; Object.assign(vito, { vx: 0, rotolaT: 0, h: 17, dashT: 0, tuffo: false });   // un lancio a metà si finisce vito.dir = Math.sign(venditore.x - vito.x) || 1; vito.invuln = 2.2;
+    regalo = { t: 0, bevuto: false }; venditore.dato = true; Object.assign(vito, { vx: 0, rotolaT: 0, h: 17, accovacciato: false, dashT: 0, tuffo: false });   // un lancio a metà si finisce vito.dir = Math.sign(venditore.x - vito.x) || 1; vito.invuln = 2.2;
     audio.suona('raccogli', 0.5, 0.9);
   }
   if (regalo) {
