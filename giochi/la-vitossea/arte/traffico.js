@@ -63,9 +63,10 @@ export const VEICOLI = {
     for (const cx of [12, 22, 66]) { arco(x, cx, 23, 5, '#1b1426'); ruota(x, cx, 24); }
     return contorno(c);
   },
-  moto(col) {
+  moto(col, casco = true) {                                 // senza casco (3 su 10): i capelli al vento
     const [c, x] = tela(24, 22);
-    px(x, 10, 0, col, 5, 5); px(x, 13, 2, '#9fd2e0', 2, 2);                                   // il casco
+    if (casco) { px(x, 10, 0, col, 5, 5); px(x, 13, 2, '#9fd2e0', 2, 2); }                  // il casco
+    else { px(x, 11, 1, '#c98a68', 4, 4); px(x, 10, 0, '#2a1a14', 4, 2); px(x, 9, 1, '#2a1a14', 2, 3); px(x, 8, 2, '#2a1a14', 1, 1); px(x, 14, 2, '#1b1426', 1, 1); }
     px(x, 9, 5, '#2e3a5a', 6, 7); px(x, 14, 7, '#c98a68', 3, 2);                              // giubbotto e mani
     px(x, 8, 11, '#3a3e5a', 4, 5);                                                            // le gambe
     px(x, 4, 13, '#3e4452', 16, 3); px(x, 15, 11, '#5a6070', 4, 2); px(x, 19, 12, '#ffe066', 2, 2);
@@ -89,37 +90,64 @@ const SPECIE = [['buseta', 3, 140, 190], ['taxi', 4, 180, 230], ['camion', 2, 11
 
 function specchia(c) { const [s, x] = tela(c.width, c.height); x.translate(c.width, 0); x.scale(-1, 1); x.drawImage(c, 0, 0); return s; }
 
-/* strade: [{ x0, x1, y }] in px, y = il fondo della corsia vicina (l'asfalto davanti) */
+/* strade: [{ x0, x1, y }] in px, y = il fondo della corsia vicina (l'asfalto davanti).
+   s.denso (0..1, lo mette il gioco: seduti in panchina davanti alla strada) = l'ora di punta: più veicoli, più lenti e
+   in coda, e tante moto che li scartano passando tra le corsie (3 su 10 senza casco) */
 export function creaTraffico(strade, seme = 5) {
   const rnd = casuale(seme), veicoli = [], corsie = [];
   const cache = {};
-  const sprite = (specie, col, verso) => {
-    const k = `${specie}-${col}-${verso}`;
-    if (!cache[k]) { const c = VEICOLI[specie](col); cache[k] = verso > 0 ? c : specchia(c); }
+  const sprite = (specie, col, verso, casco = true) => {
+    const k = `${specie}-${col}-${verso}-${casco}`;
+    if (!cache[k]) { const c = VEICOLI[specie](col, casco); cache[k] = verso > 0 ? c : specchia(c); }
     return cache[k];
   };
   // le corsie: s.corsie = [{ y, verso }] (dal fondo al davanti); di default due, quella vicina è dove sta Vito (s.y)
   for (const s of strade) for (const q of s.corsie || [{ y: s.y - 7, verso: 1 }, { y: s.y, verso: -1 }]) corsie.push({ s, verso: q.verso, y: q.y, t: rnd() * 2 });
   function nuovo(corsia, x, velocita = null) {
-    let n = rnd() * SPECIE.reduce((a, q) => a + q[1], 0), sp = SPECIE[0];
-    for (const q of SPECIE) { if ((n -= q[1]) < 0) { sp = q; break; } }
-    const col = COLORI[Math.floor(rnd() * COLORI.length)], img = sprite(sp[0], col, corsia.verso);
+    const denso = corsia.s.denso || 0, peso = (q) => q[1] * (q[0] === 'moto' ? 1 + denso * 3 : 1);
+    let n = rnd() * SPECIE.reduce((a, q) => a + peso(q), 0), sp = SPECIE[0];
+    for (const q of SPECIE) { if ((n -= peso(q)) < 0) { sp = q; break; } }
+    const moto = sp[0] === 'moto', casco = !moto || rnd() >= 0.3;
+    const col = COLORI[Math.floor(rnd() * COLORI.length)], img = sprite(sp[0], col, corsia.verso, casco);
+    // in coda all'ora di punta le macchine vanno piano; le moto no
+    const vel = velocita ?? (sp[2] + rnd() * (sp[3] - sp[2])) * (moto ? 1 + denso * 0.15 : 1 - denso * 0.35);
     const v = new Entita({ sagome() { const s = this.corsia.s; return this.x + this.w / 2 < s.x0 || this.x - this.w / 2 > s.x1 ? [] : Entita.prototype.sagome.call(this); },
-      x, y: corsia.y, verso: corsia.verso, v: velocita ?? sp[2] + rnd() * (sp[3] - sp[2]), img, w: img.width, h: img.height, fase: rnd() * 6, corsia, specie: sp[0], col });
+      x, y: corsia.y, verso: corsia.verso, v: vel, vMax: vel, img, w: img.width, h: img.height, fase: rnd() * 6, corsia, specie: sp[0], col, casco, scarto: 0 });
     veicoli.push(v);
     return v;
   }
+  // chi c'è davanti nella stessa corsia (e quanto spazio resta)
+  const davanti = (v) => {
+    let meglio = null, d = Infinity;
+    for (const q of veicoli) {
+      if (q === v || q.corsia !== v.corsia || q.specie === 'moto') continue;
+      const dist = (q.x - v.x) * v.verso - (q.w + v.w) / 2;
+      if (dist > -4 && dist < d) { d = dist; meglio = q; }
+    }
+    return { q: meglio, d };
+  };
   return {
     veicoli,
     aggiorna(dt) {
       for (const c of corsie) {
         if ((c.t -= dt) > 0) continue;
-        const x = c.verso > 0 ? c.s.x0 - 30 : c.s.x1 + 30;        // appena fuori dal bordo della stanza
+        const x = c.verso > 0 ? c.s.x0 - 30 : c.s.x1 + 30, denso = c.s.denso || 0;   // appena fuori dal bordo della stanza
         // non uno sopra l'altro: l'ultimo partito dev'essere già un po' avanti
-        if (veicoli.some((v) => v.corsia === c && Math.abs(v.x - x) < v.w + 24)) { c.t = 0.3; continue; }
-        nuovo(c, x); c.t = 1.4 + rnd() * 3;
+        if (veicoli.some((v) => v.corsia === c && Math.abs(v.x - x) < v.w + 24 - denso * 14)) { c.t = 0.3; continue; }
+        nuovo(c, x); c.t = (1.4 + rnd() * 3) * (1 - denso * 0.75);
       }
-      for (const v of veicoli) v.x += v.verso * v.v * dt;
+      for (const v of veicoli) {
+        const { q, d } = davanti(v), denso = v.corsia.s.denso || 0;
+        if (v.specie === 'moto') {
+          // la moto: se c'è una macchina davanti la scarta, infilandosi tra le corsie (verso la riga di mezzo), poi rientra
+          const verso = v.corsia.s.corsie && v.corsia.s.corsie.length > 1 ? Math.sign(((v.corsia.s.corsie.reduce((a, k) => a + k.y, 0) / v.corsia.s.corsie.length) - v.corsia.y) || 1) : -1;
+          const meta = q && d < 46 ? verso * 7 : 0;
+          v.scarto += Math.sign(meta - v.scarto) * Math.min(Math.abs(meta - v.scarto), 70 * dt);
+          v.y = v.corsia.y + v.scarto + Math.sin((v.x + v.fase * 40) * 0.08) * denso * 1.2;
+        } else if (q && d < 10) v.v = Math.min(v.vMax, Math.max(0, q.v - 6));   // in coda: non si passa dentro chi sta davanti
+        else if (v.v < v.vMax) v.v = Math.min(v.vMax, v.v + 60 * dt);
+        v.x += v.verso * v.v * dt;
+      }
       for (let i = veicoli.length - 1; i >= 0; i--) { const v = veicoli[i]; if (v.x < v.corsia.s.x0 - 90 || v.x > v.corsia.s.x1 + 90) { v.togli(); veicoli.splice(i, 1); } }
     },
     /* un veicolo nella corsia vicina che arriva da fuori dello schermo verso x: se lo prende */
@@ -128,7 +156,7 @@ export function creaTraffico(strade, seme = 5) {
       const da = verso > 0 ? Math.min(x - 70, camX - 30) : Math.max(x + 70, camX + larghezza + 30);
       const v = nuovo(c, da, 330);
       v.y = strada.y; v.verso = verso;                  // nella corsia di Vito, dalla parte scelta
-      if ((v.verso > 0) !== (c.verso > 0)) v.img = sprite(v.specie, v.col, verso);
+      if ((v.verso > 0) !== (c.verso > 0)) v.img = sprite(v.specie, v.col, verso, v.casco);
       return v;
     },
     /* i veicoli stanno solo nella stanza della loro strada: fuori non si vedono (né dalle stanze accanto) */

@@ -210,6 +210,9 @@ export const LIVELLO = {
   stanze: STANZE,
   quotaMuri: px(2),                            // ci si aggrappa quasi fino in cima (i bordi del mondo da soli non si scalano)
   poteri: { dash: false },                      // il dash si sblocca nel livello 2
+  giacca: true,                                  // (tornando dal livello 2 col dash: la giacca nera del sarto)
+  prossimo: 'moda',                              // all'arrivo, col salto: La Vía de la Moda
+  arrivi: { moda: { x: px(440 + 30) + 4, y: px(23 + 16), dir: -1 } },   // tornando dal livello 2: sui gradini del portico
   // le strade col traffico: y = l'asfalto della corsia vicina (px); cadendoci, un veicolo investe Vito
   // in fondo alla rampa (dove prima c'era il vuoto) l'Autopista: tre corsie; si atterra in quella di mezzo
   fiumi: [FIUME],

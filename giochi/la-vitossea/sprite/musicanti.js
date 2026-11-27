@@ -4,6 +4,10 @@
      decembrina  la papayera di dicembre, in camicia bianca e rossa: tromba, tambora, bombardino
      pasillo     il trio di cuerdas col sombrero aguadeño, seduti sugli sgabelli: chitarra, tiple, bandola
      parranda    la parranda col sombrero vueltiao: fisarmonica, caja (seduto), guacharaca
+   e quelle del livello 2:
+     salsa       in guayabera dai colori accesi: congas (in piedi dietro, con la boina), tromba (col sombrero chiaro), bongó (seduto)
+     tango       il cantante in abito scuro e sombrero de ala con la mano alzata, il bandoneón sulle ginocchia, la chitarra
+     carrilera   chitarra (camicia a quadri, sombrero de paño), il cantante con le maracas (camicia di jeans, aguadeño), il requinto (baffi)
    BANDE[stile] = [{ frame: [canvas, canvas], dx }]   (i piedi sulla riga 30 del canvas, il centro a 16)
 ════════════════════════════════════════════════════════════════ */
 import { framePosa, scheletro, POSA_BASE } from './vito.js';
@@ -30,16 +34,31 @@ function inTela(img) { const c = document.createElement('canvas'); c.width = img
 function specchia(c) { const s = document.createElement('canvas'); s.width = c.width; s.height = c.height; const x = s.getContext('2d'); x.translate(c.width, 0); x.scale(-1, 1); x.drawImage(c, 0, 0); return s; }
 /* un musicista in una posa, con quel che gli si disegna sopra (cappello, strumento) e il contorno attorno al nuovo */
 function musicista(pg, posa, sopra, guardaSinistra = false) {
-  const c = inTela(framePosa(posa, { personaggio: pg, luce: 'sole' })), x = c.getContext('2d');
+  const img = framePosa(posa, { personaggio: pg, luce: 'sole' });
+  if (pg.quadri) quadretti(img, pg, posa);
+  const c = inTela(img), x = c.getContext('2d');
   const k = scheletro({ ...POSA_BASE, ...posa }), x0 = Math.round(k.H[0] - 3), y0 = Math.round(k.H[1] - 3.5);
   const nuovi = new Set(), p = (i, j, col) => { i = Math.round(i); j = Math.round(j); x.fillStyle = col; x.fillRect(i, j, 1, 1); nuovi.add(`${i},${j}`); };
   const linea = (a, b, col) => { const n = Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])) | 0; for (let i = 0; i <= n; i++) p(a[0] + (b[0] - a[0]) * i / (n || 1), a[1] + (b[1] - a[1]) * i / (n || 1), col); };
   const R = (i, j, w, h, col) => { for (let a = 0; a < w; a++) for (let b = 0; b < h; b++) p(i + a, j + b, col); };
-  sopra({ p, linea, R, k, x0, y0, P: k.P.map(Math.round), S: k.S.map(Math.round), W: k.b1.W.map(Math.round), W2: k.b2.W.map(Math.round) });
+  const mano = (q) => p(q[0], q[1], pg.colori.pelle);                    // una mano rimessa sopra lo strumento (quella che ci batte)
+  sopra({ p, linea, R, k, x0, y0, mano, pg, P: k.P.map(Math.round), S: k.S.map(Math.round), W: k.b1.W.map(Math.round), W2: k.b2.W.map(Math.round) });
   const d = x.getImageData(0, 0, 32, 32).data, vuoto = (i, j) => i < 0 || j < 0 || i >= 32 || j >= 32 || d[(j * 32 + i) * 4 + 3] < 40;
   x.fillStyle = CONTORNO;
   for (const s of nuovi) { const [i, j] = s.split(',').map(Number); for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (vuoto(i + di, j + dj) && !nuovi.has(`${i + di},${j + dj}`)) x.fillRect(i + di, j + dj, 1, 1); }
   return guardaSinistra ? specchia(c) : c;
+}
+
+/* la camicia a quadri: si cuoce la stessa posa con la camicia di un verde segnaposto per sapere quali pixel sono camicia,
+   e lì si passano le righe del colore dei quadri (una colonna e una riga ogni due; dove si incrociano, piene) */
+function quadretti(img, pg, posa) {
+  const V = '#00ff00', segno = { ...pg, colori: { ...pg.colori, maglia: V, magliaOmbra: V }, rampe: { ...pg.rampe, maglia: [V, V, V, V] } };
+  const m = framePosa(posa, { personaggio: segno, luce: 'sole' }).data, d = img.data, q = hex(pg.quadri);
+  for (let j = 0; j < 32; j++) for (let i = 0; i < 32; i++) {
+    const o = (j * 32 + i) * 4, righe = (i % 2 ? 0 : 1) + (j % 2 ? 0 : 1);
+    if (!righe || !(m[o + 1] > 180 && m[o] < 120 && m[o + 2] < 120)) continue;
+    const a = righe === 2 ? 0.8 : 0.45; for (let c = 0; c < 3; c++) d[o + c] = Math.round(d[o + c] * (1 - a) + q[c] * a);
+  }
 }
 
 /* ── i cappelli ── */
@@ -54,6 +73,43 @@ function vueltiao({ p, x0, y0 }) {                                    // il somb
   for (let i = 1; i <= 5; i++) { p(x0 + i, y0 - 2, '#1e1a18'); p(x0 + i, y0 - 1, '#e8dcc0'); p(x0 + i, y0, '#1e1a18'); }
   for (let i = -3; i <= 9; i++) p(x0 + i, y0 + 1, Math.floor((i + 3) / 2) % 2 ? '#1e1a18' : '#e8dcc0');
 }
+function fedora(feltro, nastro) {                                       // il sombrero de ala: la cupola con la piega in cima, il nastro, la tesa corta abbassata davanti
+  return ({ p, x0, y0 }) => {
+    const luce = tono(feltro, 1.45), ombra = tono(feltro, 0.6);
+    p(x0 + 2, y0 - 3, luce); p(x0 + 3, y0 - 3, ombra); p(x0 + 4, y0 - 3, feltro);
+    for (let i = 1; i <= 5; i++) p(x0 + i, y0 - 2, i < 3 ? luce : feltro);
+    for (let i = 1; i <= 5; i++) p(x0 + i, y0 - 1, nastro);
+    for (let i = -1; i <= 6; i++) p(x0 + i, y0, i < 2 ? luce : feltro);
+    p(x0 + 7, y0 + 1, feltro);
+  };
+}
+function coppola(stoffa) {                                              // la boina (gorra plana): bassa, tonda dietro, la visiera corta davanti
+  return ({ p, x0, y0 }) => {
+    const luce = tono(stoffa, 1.35), ombra = tono(stoffa, 0.65);
+    for (let i = 1; i <= 5; i++) p(x0 + i, y0 - 1, i < 3 ? luce : stoffa);
+    for (let i = 0; i <= 6; i++) p(x0 + i, y0, i === 0 ? ombra : stoffa);
+    p(x0 + 6, y0 + 1, ombra); p(x0 + 7, y0 + 1, ombra);
+  };
+}
+function pano(feltro, nastro) {                                         // il sombrero de paño, scuro: la cupola tonda, la tesa dritta (più stretta dell'aguadeño)
+  return ({ p, x0, y0 }) => {
+    const luce = tono(feltro, 1.5);
+    for (let i = 2; i <= 4; i++) p(x0 + i, y0 - 3, i === 2 ? luce : feltro);
+    for (let j = -2; j <= -1; j++) for (let i = 1; i <= 5; i++) p(x0 + i, y0 + j, i === 1 ? luce : feltro);
+    for (let i = 1; i <= 5; i++) p(x0 + i, y0, nastro);
+    for (let i = -1; i <= 7; i++) p(x0 + i, y0 + 1, i < 1 ? luce : feltro);
+  };
+}
+/* la guayabera: la piega davanti e la camicia fuori dai pantaloni */
+const guayabera = ({ p, linea, P, S, pg }) => {
+  const piega = tono(pg.colori.maglia, 1.3);
+  linea([S[0] + 1, S[1] + 1], [P[0] + 1, P[1] - 1], piega);
+  for (let i = -2; i <= 1; i++) p(P[0] + i, P[1] + 1, i < -1 ? pg.colori.magliaOmbra : pg.colori.maglia);
+};
+/* l'abito scuro: lo sparato bianco della camicia e la cravatta (si vedono se il braccio vicino non ci passa davanti) */
+const abito = (cravatta) => ({ p, S }) => { p(S[0] + 2, S[1], '#f0ece4'); p(S[0] + 2, S[1] + 1, '#f0ece4'); p(S[0] + 1, S[1], '#f0ece4'); p(S[0] + 1, S[1] + 1, cravatta); p(S[0] + 1, S[1] + 2, cravatta); };
+/* la bocca aperta di chi canta */
+const canta = ({ p, x0, y0 }) => p(x0 + 6, y0 + 5, '#5a1a20');
 const sgabello = ({ R, P }) => { R(P[0] - 3, P[1] + 1, 7, 1, '#8a5a34'); R(P[0] - 2, P[1] + 2, 1, 30 - P[1] - 2, '#5a3a22'); R(P[0] + 2, P[1] + 2, 1, 30 - P[1] - 2, '#5a3a22'); };
 
 /* ── gli strumenti ── */
@@ -109,7 +165,56 @@ function guacharaca(giu) {
   };
 }
 
-/* ── le tre bande ── */
+const LEGNO = '#b4682e', LEGNO_LUCE = '#dc9450', LEGNO_OMBRA = '#7a4220', PELLE_TAMBURO = '#efe2c4', METALLO = '#c8ccd6', METALLO_OMBRA = '#868a98';
+function congas() {                                                     // la conga e la tumbadora, alte fino a terra: doghe di legno, cerchi e tiranti di metallo; le mani a turno sulla pelle
+  return ({ p, R, P, W, W2, mano }) => {
+    const tamburo = (x, top) => {
+      R(x, top, 4, 1, PELLE_TAMBURO); R(x, top + 1, 4, 1, METALLO);
+      for (let j = top + 2; j <= 30; j++) {
+        const r = j >= 29 ? 1 : 0;                                       // si stringe in fondo
+        for (let i = r; i < 4 - r; i++) p(x + i, j, i === r ? LEGNO_LUCE : i === 3 - r ? LEGNO_OMBRA : LEGNO);
+      }
+      p(x, top + 3, METALLO); p(x + 3, top + 3, METALLO_OMBRA); R(x + 1, 27, 2, 1, METALLO_OMBRA);   // i tiranti e l'anello di sotto
+    };
+    tamburo(P[0] + 1, P[1] - 2); tamburo(P[0] + 5, P[1] - 1);
+    mano(W); mano(W2);
+  };
+}
+function bongo() {                                                      // i bongó tra le ginocchia: il macho piccolo e la hembra più larga
+  return ({ R, p, P, W, W2, mano }) => {
+    const [x, y] = P;
+    R(x + 2, y - 2, 3, 1, PELLE_TAMBURO); R(x + 2, y - 1, 3, 1, METALLO); R(x + 2, y, 3, 2, LEGNO); p(x + 2, y, LEGNO_LUCE); R(x + 4, y, 1, 2, LEGNO_OMBRA);
+    p(x + 5, y, METALLO_OMBRA);                                          // il ponte
+    R(x + 6, y - 3, 4, 1, PELLE_TAMBURO); R(x + 6, y - 2, 4, 1, METALLO); R(x + 6, y - 1, 4, 3, LEGNO); p(x + 6, y - 1, LEGNO_LUCE); R(x + 9, y - 1, 1, 3, LEGNO_OMBRA);
+    mano(W); mano(W2);
+  };
+}
+function bandoneon(aperto) {                                            // il bandoneón sulle ginocchia: due casse quadre nere col filo di madreperla e i bottoni, il mantice a pieghe che si apre e si chiude
+  return ({ R, p, P, W, mano }) => {
+    const y = P[1] - 6, m = aperto ? 5 : 3, x = P[0] - 4;
+    const cassa = (cx, filo) => { R(cx, y, 3, 6, '#221c26'); R(cx, y, 3, 1, '#5a5064'); R(cx + filo, y + 1, 1, 5, '#b8b0c4'); p(cx + 1, y + 2, '#efe8dc'); p(cx + 1, y + 4, '#efe8dc'); };
+    cassa(x, 0);
+    for (let i = 0; i < m; i++) {                                        // le pieghe: le creste col bordo chiaro in cima e in fondo, le valli più scure e più basse
+      if (i % 2) R(x + 3 + i, y + 1, 1, 4, '#16121a'); else { R(x + 3 + i, y, 1, 6, '#3e3848'); p(x + 3 + i, y, '#e0d8c8'); p(x + 3 + i, y + 5, '#b8b0a4'); }
+    }
+    cassa(x + 3 + m, 2);
+    mano(W);                                                             // la mano di là resta dietro la cassa
+  };
+}
+function maracas(vicinaSu) {                                            // le maracas, una per mano, che vanno su e giù a turno
+  return ({ p, R, linea, W, W2, mano }) => {
+    for (const [w, su, col] of [[W2, !vicinaSu, '#3a9a52'], [W, vicinaSu, '#e0542a']]) {
+      const c = [w[0] + 1, w[1] - 3];
+      linea([w[0], w[1] - 1], [c[0], c[1] + 1], '#6a4020');                     // il manico
+      R(c[0] - 1, c[1] - 2, 3, 3, col); p(c[0] - 1, c[1] - 2, tono(col, 1.45)); p(c[0] + 1, c[1], tono(col, 0.7));   // la zucca
+      mano(w);
+    }
+  };
+}
+/* la mano aperta, alzata verso chi ascolta */
+const manoAlta = ({ p, W, pg }) => { p(W[0], W[1], pg.colori.pelle); p(W[0], W[1] - 1, pg.colori.pelle); };
+
+/* ── le bande ── */
 const due = (pg, posa, posa2, sopra1, sopra2, sx = false) => [musicista(pg, posa, sopra1, sx), musicista(pg, posa2, sopra2, sx)];
 const con = (...f) => (a) => f.forEach((g) => g(a));
 export const BANDE = {
@@ -127,5 +232,20 @@ export const BANDE = {
     { dx: -15, frame: due(aspetto('#8a5a40', '#141018', '#f4f0e8', '#2a2a34'), { ...IN_PIEDI_SUONA, spalla: 40, gomito: 60, spalla2: 30, gomito2: 60 }, levare({ ...IN_PIEDI_SUONA, spalla: 44, gomito: 56, spalla2: 34, gomito2: 56 }), con(fisarmonica(false), vueltiao), con(fisarmonica(true), vueltiao)) },
     { dx: 0, frame: due(aspetto('#6a4430', '#141018', '#e8c040', '#2a2a34'), { ...SEDUTO, spalla: 30, gomito: 50, spalla2: 20, gomito2: 50 }, { ...SEDUTO, spalla: 40, gomito: 30, spalla2: 25, gomito2: 40 }, con(sgabello, caja(), vueltiao), con(sgabello, caja(), vueltiao)) },
     { dx: 15, frame: due(aspetto('#b07a58', '#2a1a14', '#3a8ad0', '#2a2a34', '#2a1a14'), { ...IN_PIEDI_SUONA, spalla: 30, gomito: 60, spalla2: 40, gomito2: 70 }, levare({ ...IN_PIEDI_SUONA, spalla: 34, gomito: 50, spalla2: 40, gomito2: 70 }), con(guacharaca(false), vueltiao), con(guacharaca(true), vueltiao), true) },
+  ],
+  salsa: [
+    { dx: -15, frame: due(aspetto('#7a4a34', '#141018', '#e8842a', '#2a2a34'), { ...IN_PIEDI_SUONA, lean: 6, spalla: 60, gomito: 0, spalla2: 30, gomito2: 120 }, levare({ ...IN_PIEDI_SUONA, lean: 6, spalla: 75, gomito: 60, spalla2: 10, gomito2: 100 }), con(guayabera, congas(), coppola('#b0a080')), con(guayabera, congas(), coppola('#b0a080'))) },
+    { dx: 0, frame: due(aspetto('#c8906c', '#2a1a14', '#28b0b0', '#ece6da', '#1e1410'), { ...IN_PIEDI_SUONA, spalla: 62, gomito: 66, spalla2: 50, gomito2: 70 }, levare({ ...IN_PIEDI_SUONA, spalla: 66, gomito: 60, spalla2: 54, gomito2: 66 }), con(guayabera, tromba(0), fedora('#ece2c8', '#1e1a18')), con(guayabera, tromba(1), fedora('#ece2c8', '#1e1a18'))) },
+    { dx: 15, frame: due(aspetto('#9a6448', '#141018', '#e8608a', '#2c2a34', '#141018'), { ...SEDUTO, spalla: 81, gomito: 0, spalla2: 40, gomito2: 116 }, { ...SEDUTO, spalla: 86, gomito: 30, spalla2: 50, gomito2: 60 }, con(sgabello, guayabera, bongo()), con(sgabello, guayabera, bongo()), true) },
+  ],
+  tango: [
+    { dx: -15, frame: due(aspetto('#e0b090', '#1a1418', '#3a3848', '#2e2c38'), { ...IN_PIEDI_SUONA, lean: 0, spalla: 130, gomito: -20, spalla2: 20, gomito2: 90 }, levare({ ...IN_PIEDI_SUONA, lean: 0, spalla: 95, gomito: 0, spalla2: 20, gomito2: 90 }), con(abito('#a01a2a'), canta, manoAlta, fedora('#2a2630', '#6a1a24')), con(abito('#a01a2a'), manoAlta, fedora('#2a2630', '#6a1a24'))) },
+    { dx: 0, frame: due(aspetto('#d8a888', '#1a1418', '#4a4858', '#26242e'), { ...SEDUTO, spalla: 70, gomito: 15, spalla2: -20, gomito2: 110 }, { ...SEDUTO, spalla: 30, gomito: 80, spalla2: -20, gomito2: 110 }, con(sgabello, abito('#1a1418'), bandoneon(true)), con(sgabello, abito('#1a1418'), bandoneon(false))) },
+    { dx: 15, frame: due(aspetto('#c48a66', '#2a1c16', '#ece8e0', '#2c2a32', '#1a1210'), { ...SEDUTO, spalla: 45, gomito: 40, spalla2: 70, gomito2: 20 }, { ...SEDUTO, spalla: 40, gomito: 30, spalla2: 70, gomito2: 20 }, con(sgabello, chitarra('#8a4a22')), con(sgabello, chitarra('#8a4a22')), true) },
+  ],
+  carrilera: [
+    { dx: -15, frame: due({ ...aspetto('#c88a68', '#2a1a14', '#c0303a', '#3a4a6e'), quadri: '#24182a' }, { ...SEDUTO, spalla: 45, gomito: 40, spalla2: 70, gomito2: 20 }, { ...SEDUTO, spalla: 40, gomito: 30, spalla2: 70, gomito2: 20 }, con(sgabello, chitarra('#c07030'), pano('#3a2a22', '#14100e')), con(sgabello, chitarra('#c07030'), pano('#3a2a22', '#14100e'))) },
+    { dx: 0, frame: due(aspetto('#a87050', '#1e1410', '#5a7ab0', '#2e2c34'), { ...IN_PIEDI_SUONA, spalla: 105, gomito: 15, spalla2: 45, gomito2: 20 }, levare({ ...IN_PIEDI_SUONA, spalla: 45, gomito: 20, spalla2: 105, gomito2: 15 }), con(maracas(true), canta, aguadeno), con(maracas(false), aguadeno)) },
+    { dx: 15, frame: due({ ...aspetto('#d8a080', '#3a2618', '#3a8a5a', '#3a4a6e', '#3a2618'), quadri: '#f0ece0' }, { ...SEDUTO, spalla: 45, gomito: 40, spalla2: 70, gomito2: 20 }, { ...SEDUTO, spalla: 42, gomito: 46, spalla2: 70, gomito2: 20 }, con(sgabello, chitarra('#d8a050', true)), con(sgabello, chitarra('#d8a050', true)), true) },
   ],
 };

@@ -59,6 +59,8 @@ export function aggiornaVito(v, input, m, dt, ev) {
 
   // ── tempi
   v.coyote -= dt; v.muroCoyote -= dt; v.bloccoX -= dt; v.dashAttesa -= dt; v.invuln -= dt;
+  // l'ombra: nel dash (e finché è ancora dentro una grata) le grate dei negozi per Vito sono vuote
+  if (m.ombra) { m.ombra.attiva = false; m.ombra.attiva = v.dashT > 0 || dentroGrata(m, v); }
   v.atterraT -= dt; v.feritoT -= dt; v.graziaT -= dt; v.inAriaT += dt; v.rotolaAttesa -= dt;
   if (v.caffe > 0) v.caffe -= dt;
   for (const k of ['arepa', 'flash']) if (v.attesa[k] > 0 && (v.attesa[k] -= dt) <= 0) { v.attesa[k] = 0; ev('pronto', { ogg: k }); }
@@ -84,7 +86,7 @@ export function aggiornaVito(v, input, m, dt, ev) {
   if (v.poteri.dash && input.inBuffer('dash', tick(0.1)) && v.dashAttesa <= 0 && v.dashT <= 0 && (v.aTerra || v.dashAria)) {
     input.consuma('dash');
     if (v.sulMuro) v.dir = -v.muroDir; else if (asse) v.dir = asse;
-    v.dashT = P.dashDurata; v.dashAttesa = P.dashDurata + P.dashAttesa;
+    v.dashT = P.dashDurata; v.dashAttesa = P.dashDurata + P.dashAttesa; if (m.ombra) m.ombra.attiva = true;
     if (!v.aTerra) v.dashAria = false;
     v.invuln = Math.max(v.invuln, P.dashDurata + 0.04);
     v.azione = null; v.tuffo = false; v.sulMuro = false;
@@ -252,6 +254,11 @@ export function rimbalza(v, ev, forte = false) {
   ev('rimbalzo', { x: v.x, y: v.y + 4 });
 }
 
+function dentroGrata(m, v) {
+  const x0 = Math.floor((v.x - v.w / 2) / T), x1 = Math.floor((v.x + v.w / 2 - 0.01) / T), y0 = Math.floor((v.y - v.h) / T), y1 = Math.floor((v.y - 0.01) / T);
+  for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) if (m.grezzo(cx, cy) === 4) return true;
+  return false;
+}
 /* I piedi del tuffo (per rimbalzare sulle teste): null se Vito non si sta tuffando */
 export function areaTuffo(v) {
   return v.tuffo && v.vy > 0 ? { x0: v.x - 4, x1: v.x + 4, y0: v.y - 2, y1: v.y + 3 } : null;

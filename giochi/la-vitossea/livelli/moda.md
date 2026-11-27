@@ -9,11 +9,11 @@ diverso** dalla precedente (orizzontale / verticale / al chiuso / all'aperto / c
 
 | Cosa | Dove si impara | Dove si mette alla prova |
 | --- | --- | --- |
-| Banner magenta: col tuffo si rimbalza (come i teloni) | 1 | 5, 7 |
-| Semafori: col verde passano macchine, buseta, moto (solo a livello della strada) | 2 | 8 |
-| Saracinesche: mezze su sono appoggi; alcune salgono e scendono a tempo | 2 | 5 |
-| **Dash-ombra** (si sblocca qui): passa attraverso le grate dei negozi e le persone | 4 | 5, 7, 8, 9 |
-| Le lame della taglierina e i rotoli che scorrono (laboratorio) | 4 | – |
+| Pendones magenta tesi sopra l'avenida: col tuffo si rimbalza (come i teloni) | 1 | 5, 7 |
+| Il traffico: l'avenida veloce senza semaforo (1); col verde passano macchine, buseta, moto (solo giù in strada: marciapiedi e spartitraffico sono al sicuro, le macchine ci passano dietro) | 1, 2 | 8 |
+| Saracinesche: alcune salgono e scendono a tempo | 5 | – |
+| **Dash-ombra** (lo dà il sarto): passa attraverso le rejas del parque e dei negozi | 4 | 5, 7, 8, 9 |
+| I ferri dei lavori del viadotto | 4 | – |
 | Tapis roulant che portano, sacchi da boxe che oscillano | 6 | – |
 | La pioggia: tutto bagnato, i riflessi, l'acqua dalle grondaie che spinge giù | 7 | 8, 9 |
 
@@ -23,17 +23,18 @@ cala nel vicolo (9) → al parco esce il sole sulle pozzanghere, con l'arcobalen
 
 ## Le stanze
 
-1. **La Torre — zona de comidas** (al chiuso, orizzontale). Si esce dal portico del livello 1 e si attraversa il
-   centro commerciale: corridoi di negozi, manichini, la food court, la scala mobile (un nastro in salita).
-   Si imparano i banner. Musica da centro commerciale. *Segreto:* un camerino (probador) col muro finto → GoGoldBar 1.
+1. **La 52 de las comidas** (all'aperto, orizzontale, caotica). Fuori dal portico del Centro de la Moda: due plazoletas
+   piene di carritos (salchipapas, perros, hamburguesas), tavolini di plastica, alberi, lucine, i fili della luce;
+   dietro il **D1**. In mezzo l'avenida dove le macchine corrono forte: si passa di sopra, sul mango, sui pendones,
+   sullo spartitraffico col parquecito. *Segreto:* dietro il banco del kiosco delle hamburguesas → GoGoldBar 1.
 2. **Carrera 52D** (strada, orizzontale). Il primo semaforo: si aspetta il rosso per attraversare; il conto alla
    rovescia del pedonale dice quanto manca. Un camion che scarica scatoloni (appoggi), saracinesche mezze su.
    Ogni negozio ha la sua cassa col reggaeton: più forte passandoci davanti.
-3. **El sótano** (giù, verticale). La rampa del parcheggio sotterraneo: pilastri, tubi gialli, neon che
-   sfarfallano; una macchina che esce dal suo posto (ostacolo che si muove). Si scende al laboratorio.
-4. **El taller** (al chiuso, orizzontale). Il laboratorio di denim: tavoli da taglio, macchine da cucire, pile di
-   jeans, la taglierina a nastro (pericolo). **El sastre** stringe a Vito una giacca di jeans nera: **il dash-ombra**.
-   Subito le grate dei negozi da attraversare d'ombra. *Musicanti 1* nascosti nel retro (provano coi loro strumenti).
+3. **La quebrada** (giù, verticale). In fondo alla Carrera 52D il parque della quebrada: il ponte pedonale sopra, giù
+   le scale, le chiome degli alberi (si rimbalza), le guaduas, la cascatella, il carrito delle salchipapas.
+4. **Bajo el puente** (orizzontale). Il parquecito sotto il viadotto: l'altalena, lo scivolo, il carrito delle
+   hamburguesas. **El sastre** degli arreglos de ropa stringe a Vito una giacca di jeans nera: **il dash-ombra**.
+   Subito le rejas del parque da passare d'ombra. *Musicanti 1* (la salsa) sulla mensola di un pilone (dalla scaletta).
 5. **Calle 86 — las vitrinas** (strada, orizzontale). Saracinesche che salgono e scendono a tempo: passarci sotto,
    o d'ombra; vetrine coi manichini (rimbalzi); il cielo si copre. *Segreto:* dietro un'insegna, il tetto di un
    chiosco con un venditore di empanadas (vita).
@@ -56,8 +57,8 @@ cala nel vicolo (9) → al parco esce il sole sulle pozzanghere, con l'arcobalen
     in cima alla pensilina.
 
 ## I pericoli (niente uccelli)
-Il traffico (solo a livello della strada, coi semafori), le saracinesche che scendono, la taglierina, la
-macchina che esce dal parcheggio, i sacchi da boxe, l'acqua delle grondaie. Cadere in strada col verde = investiti.
+Il traffico (solo giù in strada: l'avenida veloce, i semafori), le saracinesche che scendono, i ferri dei lavori,
+i sacchi da boxe. Cadere in strada col verde = investiti.
 
 ## Musica
 Strada: il reggaeton delle casse dei negozi (una sorgente per negozio). Centro commerciale: musica d'ambiente.

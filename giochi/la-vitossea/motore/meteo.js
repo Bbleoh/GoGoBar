@@ -27,7 +27,13 @@ export function creaMeteo(inizio = 0) {
       if (t < p) { m.da = nome; m.a = dopo; m.f = t / p; break; }
       t -= p;
     }
-    const A = STATI[m.da], B = STATI[m.a], f = m.f * m.f * (3 - 2 * m.f);
+    let A = STATI[m.da], B = STATI[m.a], f = m.f * m.f * (3 - 2 * m.f);
+    if (m.fisso) {                                                     // il tempo fissato dal livello
+      const fs = m.fisso; fs.t += dt; const u = Math.min(1, fs.t / fs.durata);
+      m.da = fs.da; m.a = fs.a; m.f = u >= 1 ? 0 : u; if (u >= 1) m.da = fs.a;
+      A = fs.ora; B = STATI[fs.a]; f = u * u * (3 - 2 * u);
+      m.temporale = false;
+    }
     for (const k of ['grandi', 'scure', 'pioggia', 'buio']) m[k] = A[k] + (B[k] - A[k]) * f;
     // il vento soffia verso sinistra (come vanno le nuvole): brezza col sereno, forte e a raffiche quando piove.
     // m.vento è in px/s: la pioggia lo usa così com'è, le piante si piegano e tremano in proporzione.
@@ -61,6 +67,14 @@ export function creaMeteo(inizio = 0) {
     }
     m.tuono = false;
     if (m.tuonoTra > 0 && (m.tuonoTra -= dt) <= 0) m.tuono = true;
+  };
+  /* un livello può fissare il tempo stanza per stanza: da quello di adesso a "nome" in "durata" secondi, poi resta lì
+     (niente più ciclo). nome: sereno, nuvoloso, pioggia */
+  m.fisso = null;
+  m.fissa = (nome, durata = 6) => {
+    if (m.fisso && m.fisso.a === nome) return;
+    const ora = { grandi: m.grandi, scure: m.scure, pioggia: m.pioggia, buio: m.buio };
+    m.fisso = { da: m.fisso ? m.fisso.a : m.a, a: nome, t: 0, durata, ora };
   };
   /* per provarlo: salta a uno stato (sereno, nuvoloso, pioggia; 'temporale' = pioggia coi fulmini) */
   m.vai = (nome) => {

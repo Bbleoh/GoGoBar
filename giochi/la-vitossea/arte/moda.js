@@ -12,20 +12,22 @@
      laboratorio: tavolo da taglio col rotolo di denim, macchina da cucire, pila di jeans, neon; il muro del parcheggio
    Ogni funzione restituisce un canvas col contorno già fatto.
 ════════════════════════════════════════════════════════════════ */
-const CONTORNO = '#1b1426';
-const tela = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
-const R = (ctx, x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
-const h2 = (a, b) => { let n = (a * 374761393 + b * 668265263) | 0; n = (n ^ (n >>> 13)) * 1274126177; return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
-function scrivi(ctx, t, x, y, col) {                               // il micro font 3×5 del gioco (solo le lettere che servono qui)
+export const CONTORNO = '#1b1426';
+export const tela = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
+export const R = (ctx, x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+export const h2 = (a, b) => { let n = (a * 374761393 + b * 668265263) | 0; n = (n ^ (n >>> 13)) * 1274126177; return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
+export function scrivi(ctx, t, x, y, col) {                               // il micro font 3×5 del gioco (solo le lettere che servono qui)
   const F = { A: '010101111101101', B: '110101110101110', D: '110101101101110', E: '111100110100111', G: '011100101101011', H: '101101111101101', I: '111010010010111',
     J: '001001001101010', L: '100100100100111', M: '101111111101101', N: '110101101101101', O: '010101101101010', P: '110101110100100', R: '110101110101101',
     S: '011100010001110', T: '111010010010010', U: '101101101101111', Y: '101101010010010', Z: '111001010100111', C: '011100100100011', '%': '101001010100101',
-    5: '111100110001110', 0: '111101101101111', 1: '010110010010111', '-': '000000111000000', ' ': '000000000000000', '!': '010010010000010' };
+    0: '111101101101111', 1: '010110010010111', 2: '110001010100111', 3: '110001010001110', 4: '101101111001001', 5: '111100110001110',
+    6: '011100111101111', 7: '111001010010010', 8: '111101111101111', 9: '111101111001110', '-': '000000111000000', ' ': '000000000000000', '!': '010010010000010',
+    F: '111100110100100', K: '101101110101101', Q: '010101101110011', V: '101101101101010', W: '101101111111101', X: '101101010101101', '.': '000000000000010', ':': '000010000010000' };
   let cx = x;
   for (const ch of t) { const g = F[ch] || F[' ']; for (let i = 0; i < 15; i++) if (g[i] === '1') R(ctx, cx + (i % 3), y + Math.floor(i / 3), 1, 1, col); cx += 4; }
 }
 /* il contorno scuro di 1 px tutto intorno a quel che è pieno (come i personaggi e le cose del gioco) */
-function contorna(c) {
+export function contorna(c) {
   const x = c.getContext('2d'), w = c.width, h = c.height, d = x.getImageData(0, 0, w, h).data;
   const pieno = (i, j) => i >= 0 && j >= 0 && i < w && j < h && d[(j * w + i) * 4 + 3] > 60;
   x.fillStyle = CONTORNO;
@@ -44,7 +46,7 @@ export const COL = {
 };
 
 /* ── un muro di mattoni a vista: file di 3 px, giunti sfalsati, tono per mattone; luce in alto, ombra in basso ── */
-function mattoni(ctx, x, y, w, h, seme = 1, scuro = 0) {
+export function mattoni(ctx, x, y, w, h, seme = 1, scuro = 0) {
   R(ctx, x, y, w, h, COL.malta);
   for (let r = 0, yy = y; yy < y + h; r++, yy += 4) {
     const off = (r % 2) * 4;
@@ -161,7 +163,7 @@ export function palma() {
 }
 
 /* ── il semaforo: palo, braccio sulla strada, le tre luci; il pedonale col conto alla rovescia. 48 × 62 ── */
-export function semaforo(stato = 'rosso') {
+export function semaforo(stato = 'rosso', secondi = 15) {
   const W = 48, H = 62, [c, x] = tela(W, H), A = COL.acciaio;
   R(x, 4, 6, 3, H - 6, A[1]); R(x, 4, 6, 1, H - 6, A[3]);             // il palo
   R(x, 4, 6, 40, 2, A[1]); R(x, 4, 6, 40, 1, A[3]);                   // il braccio sopra la strada
@@ -179,7 +181,7 @@ export function semaforo(stato = 'rosso') {
   R(x, 8, 46, 7, 10, '#16181e');
   if (stato === 'verde') { R(x, 10, 47, 3, 2, pv); R(x, 10, 49, 3, 3, pv); R(x, 10, 52, 1, 3, pv); R(x, 12, 52, 1, 3, pv); }
   else { R(x, 11, 47, 2, 2, pv); R(x, 10, 49, 3, 3, pv); R(x, 9, 52, 1, 3, pv); R(x, 13, 51, 1, 3, pv); }
-  R(x, 16, 46, 9, 7, '#16181e'); scrivi(x, '15', 17, 47, stato === 'verde' ? '#ff5a40' : '#5aff7a');
+  const n = String(secondi); R(x, 16, 46, Math.max(9, n.length * 4 + 1), 7, '#16181e'); scrivi(x, n, 17, 47, stato === 'verde' ? '#ff5a40' : '#5aff7a');
   return contorna(c);
 }
 
@@ -238,7 +240,7 @@ export function strada(W = 160, bagnata = false, marciapiede = 64) {
   }
   return contorna(c);
 }
-const tono = (h, k) => '#' + [1, 3, 5].map((i) => Math.max(0, Math.min(255, Math.round(parseInt(h.slice(i, i + 2), 16) * k))).toString(16).padStart(2, '0')).join('');
+export const tono = (h, k) => '#' + [1, 3, 5].map((i) => Math.max(0, Math.min(255, Math.round(parseInt(h.slice(i, i + 2), 16) * k))).toString(16).padStart(2, '0')).join('');
 
 /* ── il laboratorio di confezione sotto il complesso e il parcheggio ── */
 export function tavoloTaglio() {

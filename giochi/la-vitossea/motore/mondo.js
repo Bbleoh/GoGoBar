@@ -9,16 +9,22 @@
      G  una GoGoldBar dentro un muro finto (il muro resta chiuso intorno: non si vede da fuori)
      &  pieno, ma disegnato dal fondale della sua stanza (il pavimento del vagone, la banchina): niente mattoni
      ^  spine          .  vuoto
+   Livello 2 (la Vía de la Moda):
+     n  banner teso tra due pali: piattaforma morbida (il tuffo ci rimbalza)
+     l  il piano di legno di un tavolo da taglio: piattaforma rigida
+     x  grata di un negozio: piena, ma l'ombra (Vito nel dash) ci passa attraverso
+     w W  tapis roulant (pieni): portano a sinistra (w) o a destra (W) chi ci sta sopra
+     S A B C  pieni disegnati dal livello: S marciapiede, A asfalto, B mattone a vista, C cemento del sotterraneo
    Le entità hanno x al centro, y ai piedi, larghezza w e altezza h. */
 export const T = 8;
 
 /* opz.quotaMuri: y (px) sopra la quale non ci si aggrappa ai muri (i bordi del livello sono pieni fino in cielo) */
 export function creaMondo(righe, oggettiLegenda = {}, opz = {}) {
   const a = righe.length, l = Math.max(...righe.map((r) => r.length));
-  const tipi = new Uint8Array(l * a);           // 0 vuoto, 1 pieno, 2 piattaforma, 3 spine
+  const tipi = new Uint8Array(l * a);           // 0 vuoto, 1 pieno, 2 piattaforma, 3 spine, 4 grata (piena tranne che per l'ombra)
   const finto = new Uint8Array(l * a);          // 1 dove c'è un muro finto (per il gioco è vuoto)
   const oggetti = [];
-  const CODICI = { '#': 1, '&': 1, '=': 2, 't': 2, 'k': 2, 'r': 2, 'h': 2, '^': 3 };
+  const CODICI = { '#': 1, '&': 1, '=': 2, 't': 2, 'k': 2, 'r': 2, 'h': 2, 'n': 2, 'l': 2, '^': 3, 'x': 4, 'w': 1, 'W': 1, 'S': 1, 'A': 1, 'B': 1, 'C': 1 };
   righe.forEach((r, y) => {
     for (let x = 0; x < l; x++) {
       const c = r[x] || '.';
@@ -29,12 +35,19 @@ export function creaMondo(righe, oggettiLegenda = {}, opz = {}) {
     }
   });
   // fuori dalla mappa: muri ai lati, vuoto sopra e sotto (sotto si cade)
-  const tipo = (cx, cy) => (cx < 0 || cx >= l ? 1 : cy < 0 || cy >= a ? 0 : tipi[cy * l + cx]);
+  const ombra = { attiva: false };              // Vito nel dash è un'ombra: le grate (4) per lui sono vuote
+  const grezzo = (cx, cy) => (cx < 0 || cx >= l ? 1 : cy < 0 || cy >= a ? 0 : tipi[cy * l + cx]);
+  const tipo = (cx, cy) => { const t = grezzo(cx, cy); return t === 4 ? (ombra.attiva ? 0 : 1) : t; };
   const eFinto = (cx, cy) => cx >= 0 && cy >= 0 && cx < l && cy < a && finto[cy * l + cx] === 1;
   // le piattaforme morbide (teloni, chiome): il tuffo ci rimbalza; quelle rigide (balconi, tetti, grate) no
-  const elastico = (cx, cy) => cy >= 0 && cy < a && (righe[cy][cx] === 't' || righe[cy][cx] === 'k');
-  const eProprio = (cx, cy) => cy >= 0 && cy < a && righe[cy][cx] === '&';
-  return { l, a, larghezza: l * T, altezza: a * T, tipi, tipo, eFinto, elastico, eProprio, oggetti, righe, quotaMuri: opz.quotaMuri ?? -Infinity };
+  const elastico = (cx, cy) => cy >= 0 && cy < a && (righe[cy][cx] === 't' || righe[cy][cx] === 'k' || righe[cy][cx] === 'n');
+  // i pieni che non dipinge muri.js (li dipinge il fondale della stanza o il livello): &, S, A, B, C, le grate, i tapis
+  const eProprio = (cx, cy) => cy >= 0 && cy < a && '&SABCxwW'.includes(righe[cy][cx] || '.');
+  const nastro = (cx, cy) => (cy >= 0 && cy < a ? (righe[cy][cx] === 'w' ? -1 : righe[cy][cx] === 'W' ? 1 : 0) : 0);
+  const codice = (cx, cy) => (cy >= 0 && cy < a ? righe[cy][cx] || '.' : '.');
+  // cambiare un tile mentre si gioca (le saracinesche che si chiudono: 4, o si aprono: 0)
+  const imposta = (cx, cy, t) => { if (cx >= 0 && cy >= 0 && cx < l && cy < a) tipi[cy * l + cx] = t; };
+  return { l, a, larghezza: l * T, altezza: a * T, tipi, tipo, grezzo, ombra, eFinto, elastico, eProprio, nastro, codice, imposta, oggetti, righe, quotaMuri: opz.quotaMuri ?? -Infinity, fintiDipinti: !!opz.fintiDipinti };
 }
 
 /* Muove un'entità di (dx, dy) a piccoli passi, fermandola contro i tile.

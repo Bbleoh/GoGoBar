@@ -3,6 +3,10 @@
      decembrina  la papayera di dicembre: cumbia/porro, due trombe a terze, tambora, guacharaca, bombardino
      pasillo     il trio di cuerdas antioqueño: chitarra (basso e accordi), tiple, bandola che canta, in 3/4
      parranda    la parranda con la fisarmonica: fisarmonica col tremolo, caja, guacharaca, basso
+   e quelle del livello 2 (Itagüí, la Vía de la Moda):
+     salsa       la salsa dura: piano montuno, due trombe a terze in la minore, il tumbao del basso, congas, campana e clave 3-2
+     tango       il tango marcato in re minore: bandoneón in ottava, chitarra e basso su tutti e quattro i tempi, l'arrastre
+     carrilera   la música de carrilera delle cantinas: chitarra che fa bordón e rasgueo, requinto a terze in sol maggiore, maracas
    Ogni banda suona sempre (anche quando non la si sente: così avvicinandosi la si trova a metà pezzo);
    il gioco le dà volume e panorama secondo dove sta Vito (più vicino = più forte, a destra = a destra).
    creaMusica() → { avvia(), banda(stile) → { vol, pan }, aggiorna() }
@@ -40,6 +44,35 @@ const STILI = {
     bpm: 124, passiBattuta: 4,
     melodia: [72, 74, 76, 79, 77, 76, 74, 72, 74, 76, 77, 74, 76, '-', 72, null, 72, 74, 76, 79, 81, 79, 77, 76, 74, 77, 76, 74, 72, '-', '-', null],
     accordi: [36, 41, 43, 36, 36, 41, 43, 36],
+  },
+  // la salsa dura (a 180, una battuta = 8 ottavi, la clave 3-2 su due battute): Am Dm E7 Am | F Dm E7 Am.
+  // Le trombe attaccano in levare e anticipano l'accordo dopo; voci = le note del montuno, montuno = quale suona a ogni ottavo
+  salsa: {
+    bpm: 180, passiBattuta: 8,
+    melodia: [null, 76, null, 76, 77, 76, 74, 72, 74, null, 69, null, 74, 77, '-', 76, '-', null, 74, 71, null, 68, 71, 74, 72, '-', '-', 71, 69, null, null, null,
+              null, 81, null, 81, 79, 77, 76, 77, 81, '-', 77, 74, null, 77, 76, 74, 76, null, 80, '-', 83, '-', 80, 76, 81, '-', '-', '-', null, null, 69, 72],
+    accordi: [45, 38, 40, 45, 41, 38, 40, 45],
+    voci: [[57, 60, 64], [57, 62, 65], [56, 59, 62], [57, 60, 64], [57, 60, 65], [57, 62, 65], [56, 59, 62], [57, 60, 64]],
+    montuno: [null, 2, 1, 0, 1, 2, 1, 0],                    // l'ultimo (0) è già dell'accordo dopo
+    scala: [69, 71, 72, 74, 76, 77, 80],                     // la minore armonica: per la seconda tromba a terze
+  },
+  // il tango a 124, in 4: il marcato (quattro tempi tutti forti), Dm Dm A7 A7 Gm Dm A7 Dm; voci = l'accordo della chitarra
+  tango: {
+    bpm: 124, passiBattuta: 8,
+    melodia: [74, null, 74, null, 74, 76, 77, 74, 81, '-', '-', 77, 76, '-', 74, null, 73, null, 73, null, 73, 74, 76, 73, 79, '-', '-', 76, 77, '-', 76, null,
+              79, '-', 82, '-', 81, '-', 79, 77, 77, '-', 76, 74, 81, '-', '-', 77, 76, '-', 73, 76, 79, '-', 77, 76, 74, '-', '-', '-', null, null, null, null],
+    accordi: [38, 38, 45, 45, 43, 38, 45, 38],
+    voci: [[62, 65, 69], [62, 65, 69], [61, 64, 67], [61, 64, 67], [62, 67, 70], [62, 65, 69], [61, 64, 67], [62, 65, 69]],
+  },
+  // la música de carrilera a 116, in 2/4 (bordón e rasgueo): G G D7 D7 D7 D7 G G | G7 C C G Em D7 D7 G
+  carrilera: {
+    bpm: 116, passiBattuta: 4,
+    melodia: [67, 71, 74, '-', 76, 74, 71, 74, 72, '-', 69, 66, 69, '-', '-', null, 66, 69, 72, '-', 74, 72, 69, 72, 71, '-', 67, 71, 74, '-', '-', null,
+              77, '-', 76, 74, 76, '-', 72, 76, 79, '-', 76, 72, 74, '-', '-', 71, 76, '-', 74, 71, 69, 71, 72, 74, 72, '-', 69, 66, 67, '-', '-', null],
+    accordi: [43, 43, 38, 38, 38, 38, 43, 43, 43, 36, 36, 43, 40, 38, 38, 43],
+    voci: [[55, 59, 62, 67], [55, 59, 62, 67], [54, 57, 60, 62], [54, 57, 60, 62], [54, 57, 60, 62], [54, 57, 60, 62], [55, 59, 62, 67], [55, 59, 62, 67],
+           [55, 59, 62, 65], [55, 60, 64, 67], [55, 60, 64, 67], [55, 59, 62, 67], [55, 59, 64, 67], [54, 57, 60, 62], [54, 57, 60, 62], [55, 59, 62, 67]],
+    scala: [67, 69, 71, 72, 74, 76, 78],                     // sol maggiore: per la seconda voce del requinto
   },
 };
 
@@ -83,6 +116,21 @@ export function creaMusica() {
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.02); g.gain.setValueAtTime(vol, t + dur * 0.85); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     for (const c of [-9, 9]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = nota(n); o.detune.value = c; o.connect(f); o.start(t); o.stop(t + dur + 0.05); }
     f.connect(g).connect(out); tr.start(t); tr.stop(t + dur + 0.05);
+  }
+  function piano(n, t, out, vol = 0.05, dur = 0.5) {             // il piano del montuno: il martelletto brillante, gli armonici che si spengono subito
+    const o = ctx.createOscillator(), o2 = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain(), g2 = ctx.createGain();
+    o.type = 'triangle'; o.frequency.value = nota(n); o2.type = 'sawtooth'; o2.frequency.value = nota(n) * 2.003;
+    f.type = 'lowpass'; f.frequency.setValueAtTime(6000, t); f.frequency.exponentialRampToValueAtTime(1100, t + 0.12);
+    inviluppo(g, t, 0.002, vol, dur); inviluppo(g2, t, 0.002, vol * 0.4, dur * 0.4);
+    o.connect(g).connect(out); o2.connect(f).connect(g2).connect(out); o.start(t); o2.start(t); o.stop(t + dur + 0.05); o2.stop(t + dur + 0.05);
+  }
+  function bandoneon(n, t, dur, out, vol = 0.06, att = 0.025) {  // le ance del bandoneón: più scure e nasali della fisarmonica, niente tremolo; il mantice spinge sull'attacco e poi cala
+    const g = ctx.createGain(), f = ctx.createBiquadFilter(), naso = ctx.createBiquadFilter(), cala = Math.max(att + 0.01, Math.min(dur * 0.5, 0.22));
+    f.type = 'lowpass'; f.frequency.value = 1700; naso.type = 'peaking'; naso.frequency.value = 1150; naso.Q.value = 2.5; naso.gain.value = 7;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + att); g.gain.exponentialRampToValueAtTime(vol * 0.65, t + cala);
+    g.gain.setValueAtTime(vol * 0.65, t + Math.max(cala, dur * 0.85)); g.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(cala + 0.02, dur));
+    for (const [tipo, c] of [['sawtooth', -4], ['square', 4]]) { const o = ctx.createOscillator(); o.type = tipo; o.frequency.value = nota(n); o.detune.value = c; o.connect(f); o.start(t); o.stop(t + dur + 0.08); }
+    f.connect(naso).connect(g).connect(out);
   }
   function colpo(t, out, { freq = 1200, tipo = 'bandpass', q = 1, vol = 0.1, dur = 0.06 } = {}) {   // rumore filtrato: guacharaca, maracas, caja
     const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
@@ -138,7 +186,57 @@ export function creaMusica() {
       tamburo(t, out, { da: p === 0 ? 170 : 240, a: p === 0 ? 70 : 150, vol: p === 0 ? 0.3 : 0.14, dur: 0.14 });   // la caja
       colpo(t, out, { freq: 3800, q: 2.5, vol: 0.055, dur: d * 0.6 }); colpo(t + d / 2, out, { freq: 4500, q: 2.5, vol: 0.04, dur: d * 0.3 });
     },
+    salsa(s, i, t, d, out) {
+      const m = s.melodia, n = m[i % m.length], b = Math.floor(i / 8) % s.accordi.length, p = i % 8, r = s.accordi[b], dopo = (b + 1) % s.accordi.length;
+      if (typeof n === 'number') {                                            // le trombe: corte e secche, la seconda una terza sotto
+        const dur = lunghezza(m, i) * d * 0.8;
+        tromba(n, t, dur, out, 0.145);
+        const h = terzaSotto(s.scala, n); if (h) tromba(h, t, dur, out, 0.095);
+      }
+      const q = s.montuno[p];                                                 // il montuno: in ottave, l'ultimo ottavo è già dell'accordo dopo
+      if (q !== null) { const x = s.voci[p === 7 ? dopo : b][q]; piano(x, t, out, 0.08, d * 1.8); piano(x + 12, t, out, 0.07, d * 1.6); }
+      if (p === 3) basso(r + 7, t, d * 2.8, out, 0.25);                       // il tumbao: niente sull'uno, il "e" del due...
+      if (p === 6) basso(s.accordi[dopo], t, d * 4.5, out, 0.28);             // ...e il quattro, che anticipa l'accordo dopo
+      if (p === 2) { colpo(t, out, { freq: 2600, q: 1.4, vol: 0.09, dur: 0.05 }); tamburo(t, out, { da: 480, a: 420, vol: 0.07, dur: 0.05 }); }   // le congas: lo slap sul due
+      else if (p === 6) tamburo(t, out, { da: 370, a: 340, vol: 0.2, dur: 0.18 });                                // i due aperti sul quattro: conga...
+      else if (p === 7) tamburo(t, out, b % 2 ? { da: 270, a: 245, vol: 0.22, dur: 0.22 } : { da: 370, a: 340, vol: 0.17, dur: 0.18 });   // ...e la tumbadora, una battuta sì e una no
+      else tamburo(t, out, { da: 200, a: 180, vol: 0.03, dur: 0.04 });        // tacco e punta, appena
+      if (p % 2 === 0) colpo(t, out, { freq: p % 4 ? 1150 : 780, q: 14, vol: p % 4 ? 0.45 : 0.55, dur: 0.07 });   // la campana sui tempi: bocca e collo
+      if ([0, 3, 6, 10, 12].includes(i % 16)) colpo(t, out, { freq: 2500, q: 18, vol: 0.6, dur: 0.05 });       // la clave 3-2
+    },
+    tango(s, i, t, d, out) {
+      const m = s.melodia, n = m[i % m.length], b = Math.floor(i / 8) % s.accordi.length, p = i % 8, r = s.accordi[b], dopo = s.accordi[(b + 1) % s.accordi.length];
+      if (typeof n === 'number') {                                            // il bandoneón in ottava: le note corte staccate, le lunghe legate
+        const k = lunghezza(m, i), dur = k * d * (k > 1 ? 0.95 : 0.6);
+        bandoneon(n, t, dur, out, 0.075); bandoneon(n - 12, t, dur, out, 0.038);
+      }
+      const arrastre = b % 4 === 3;                                           // in fondo a ogni quattro battute: l'arrastre
+      if (p % 2 === 0 && !(arrastre && p === 6)) {                           // il marcato: i quattro tempi, tutti forti
+        basso(p % 4 ? r + 7 : r, t, d * 0.9, out, p === 0 ? 0.3 : 0.24);
+        s.voci[b].forEach((x, k) => corda(x, t + k * 0.008, out, p % 4 ? 0.06 : 0.08, 0.2, 1500));   // la chitarra, corta e secca
+      }
+      if (arrastre && p === 6) for (let k = 0; k < 4; k++) {                   // la scaletta che sale e si trascina fino all'uno dopo, crescendo
+        const x = dopo + 12 + [-5, -4, -3, -1][k], tt = t + k * d / 2;
+        bandoneon(x, tt, d * 0.55, out, 0.025 + 0.012 * k, 0.01); basso(x - 12, tt, d * 0.5, out, 0.1 + 0.04 * k);
+      }
+    },
+    carrilera(s, i, t, d, out) {
+      const m = s.melodia, n = m[i % m.length], b = Math.floor(i / 4) % s.accordi.length, p = i % 4, r = s.accordi[b], dopo = s.accordi[(b + 1) % s.accordi.length];
+      if (typeof n === 'number') {                                            // il requinto: brillante, la seconda voce una terza sotto
+        const dur = Math.max(0.45, lunghezza(m, i) * d * 1.2);
+        corda(n, t, out, 0.11, dur, 4800);
+        const h = terzaSotto(s.scala, n); if (h) corda(h, t + 0.01, out, 0.075, dur, 4200);
+      }
+      if (p === 0) corda(r, t, out, 0.24, 0.55, 900);                         // il bordón: la fondamentale...
+      if (p === 2) corda(dopo !== r ? (dopo < r ? dopo + 2 : dopo - 1) : r - 5 < 36 ? r + 7 : r - 5, t, out, 0.2, 0.5, 900);   // ...poi la quinta, o un passo verso l'accordo dopo
+      if (p % 2) s.voci[b].forEach((x, k) => corda(x, t + k * 0.012, out, 0.045, 0.24, 2200));   // il rasgueo in levare
+      colpo(t, out, { freq: 6500, tipo: 'highpass', q: 0.8, vol: p % 2 ? 0.05 : 0.035, dur: d * 0.45 }); colpo(t + d / 2, out, { freq: 7000, tipo: 'highpass', q: 0.8, vol: 0.025, dur: d * 0.3 });   // le maracas
+    },
   };
+  function terzaSotto(scala, n) {                                         // la nota una terza sotto nella scala (null se la nota non c'è)
+    const j = scala.findIndex((x) => x % 12 === n % 12); if (j < 0) return null;
+    const pc = scala[(j + 5) % 7] % 12; let h = n - 1; while (h % 12 !== pc) h--; return h;
+  }
 
   /* per le prove: suona `sec` secondi di uno stile in un contesto offline e dice il picco e il volume medio */
   async function prova(stile, sec = 8) {

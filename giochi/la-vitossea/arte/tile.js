@@ -33,6 +33,45 @@ function piattaforma(ctx, ox, oy, cx) {
   }
 }
 
+/* ── livello 2 ──
+   il banner magenta teso tra due pali (col tuffo ci si rimbalza): la tela col bordo, le scritte a righe chiare */
+function banner(ctx, ox, oy, cx, cy, m) {
+  const prima = m.codice(cx - 1, cy) !== 'n', ultima = m.codice(cx + 1, cy) !== 'n';
+  px(ctx, ox, oy, '#c84a92', T, 1); px(ctx, ox, oy + 1, '#9a2a6e', T, 4); px(ctx, ox, oy + 5, '#5a1038', T, 1);
+  if (cx % 3 === 1) px(ctx, ox + 1, oy + 2, '#ec86ba', 5, 1); if (cx % 3 === 2) px(ctx, ox + 2, oy + 3, '#ffffff', 4, 1);
+  if (prima) { px(ctx, ox, oy - 2, '#5a606c', 1, T * 3); px(ctx, ox + 1, oy - 2, '#8a909c', 1, T * 3); }   // i pali
+  if (ultima) { px(ctx, ox + T - 2, oy - 2, '#5a606c', 1, T * 3); px(ctx, ox + T - 1, oy - 2, '#3a3e48', 1, T * 3); }
+}
+/* il piano del tavolo da taglio: legno chiaro con la carta del modello sopra (le gambe le dipinge il fondale) */
+function tavolo(ctx, ox, oy, cx, cy, m) {
+  px(ctx, ox, oy, '#e8d4ac', T, 1); px(ctx, ox, oy + 1, '#c8b088', T, 3); px(ctx, ox, oy + 4, '#8a6a4a', T, 1);
+  if (cx % 3 === 1) px(ctx, ox + 1, oy, '#f4f0e6', 6, 1);
+  if (m.codice(cx - 1, cy) !== 'l') px(ctx, ox, oy, '#a88a62', 1, 5); if (m.codice(cx + 1, cy) !== 'l') px(ctx, ox + T - 1, oy, '#6a4a2a', 1, 5);
+}
+/* la grata di un negozio: sbarre verticali d'acciaio con due traverse; l'ombra ci passa (il dash) */
+function grata(ctx, ox, oy, cx, cy, m) {
+  // la reja a rombi dei negozi (come le saracinesche di sicurezza): dietro, il buio
+  px(ctx, ox, oy, 'rgba(14,12,22,0.6)', T, T);
+  for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
+    const gx = ox + x, gy = oy + y;
+    if ((gx + gy) % 6 === 0) px(ctx, gx, gy, '#c8ced8'); else if ((gx - gy + 6000) % 6 === 0) px(ctx, gx, gy, '#7a808c');
+  }
+  if (m.codice(cx - 1, cy) !== 'x') px(ctx, ox, oy, '#8a909c', 1, T);                 // i montanti ai lati
+  if (m.codice(cx + 1, cy) !== 'x') px(ctx, ox + T - 1, oy, '#3a3e48', 1, T);
+  if (m.codice(cx, cy - 1) !== 'x') { px(ctx, ox, oy, '#b8bec8', T, 2); px(ctx, ox, oy + 2, '#5a606c', T, 1); }   // la cassa in cima
+}
+/* il tapis roulant: il nastro nero di gomma sul telaio verde slime (le righe che scorrono le disegna il gioco) */
+function tapis(ctx, ox, oy) {
+  px(ctx, ox, oy, '#2a2a2e', T, 3); px(ctx, ox, oy, '#4a4a52', T, 1);
+  px(ctx, ox, oy + 3, '#7cff3a', T, 1); px(ctx, ox, oy + 4, '#3a8a1a', T, 4); px(ctx, ox, oy + 7, '#16181c', T, 1);
+}
+/* la lama della taglierina a nastro (al posto delle spine nel laboratorio): il nastro d'acciaio coi denti */
+function lama(ctx, ox, oy, cx) {
+  px(ctx, ox, oy + T - 2, '#3a3e48', T, 2); px(ctx, ox, oy + T - 2, '#5a606c', T, 1);
+  px(ctx, ox + 3, oy, '#c8ccd4', 2, T - 2); px(ctx, ox + 3, oy, '#eef0f4', 1, T - 2);
+  for (let y = 0; y < T - 2; y += 2) px(ctx, ox + 5, oy + y, '#8a909c', 1, 1);
+}
+
 /* Spine: ferri d'armatura arrugginiti che spuntano dal cemento rotto */
 function spine(ctx, ox, oy, cx, rnd) {
   for (let x = 0; x < T; x++) { px(ctx, ox + x, oy + T - 3, C.cemento[1]); px(ctx, ox + x, oy + T - 2, C.cemento[0]); px(ctx, ox + x, oy + T - 1, C.cemento[0]); }
@@ -161,6 +200,7 @@ const TINTE = {
   metro: { pannello: '#1f5fa8', luce: '#3d7fd0', ombra: '#174a86', bordo: '#10213a', tasto: '#1f5fa8', fondoTasto: '#b8c8e0' },
   via:   { pannello: '#24784a', luce: '#3e9a62', ombra: '#1a5a36', bordo: '#0c2416', tasto: '#24784a', fondoTasto: '#b8dcc4' },
   moda:  { pannello: '#a8327a', luce: '#d0559c', ombra: '#7e2058', bordo: '#2a0c20', tasto: '#a8327a', fondoTasto: '#e8b8d4' },
+  palestra: { pannello: '#101214', luce: '#7cff3a', ombra: '#3a8a1a', bordo: '#060708', tasto: '#101214', fondoTasto: '#7cff3a', testo: '#7cff3a' },
 };
 const FRECCE = {
   '←': ['00100', '01000', '11111', '01000', '00100'], '→': ['00100', '00010', '11111', '00010', '00100'],
@@ -210,7 +250,7 @@ function cartello(ctx, c, m = null) {
         px(ctx, x, y - 2, '#ffffff', tw, 9); px(ctx, x, y + 6, tt.fondoTasto, tw, 1);
         let gx = x + 2; for (const ch of p.tasto) gx += glifo(ctx, ch, gx, y, tt.tasto);
         x += tw + 2;
-      } else { for (const ch of p.testo) x += glifo(ctx, ch, x, y, '#ffffff'); }
+      } else { for (const ch of p.testo) x += glifo(ctx, ch, x, y, tt.testo || '#ffffff'); }
     }
   });
 }
@@ -245,7 +285,7 @@ function estraiFinti(ctx, m) {
 /* fondali: [{ x0, y0, x1, y1, disegna(ctx, rettangolo, m), sopra? }] in px: le stanze dipinte a mano (il vagone, la banchina),
    disegnate prima di tutto; i loro pieni '&' li dipingono loro (i muri di mattoni no). sopra() disegna dopo il contorno
    e solo dove è ancora vuoto: i fili sottili, che col contorno diventerebbero grossi */
-export function disegnaLivello(m, { seme = 7, graffiti = [], cartelli = [], fondali = [] } = {}) {
+export function disegnaLivello(m, { seme = 7, graffiti = [], cartelli = [], fondali = [], spine: pelle = 'ferri' } = {}) {
   const tela = document.createElement('canvas');
   tela.width = m.larghezza; tela.height = m.altezza;
   const ctx = tela.getContext('2d');
@@ -254,8 +294,11 @@ export function disegnaLivello(m, { seme = 7, graffiti = [], cartelli = [], fond
   const decora = dipingiMuri(ctx, m, { seme, graffiti });
   for (let cy = 0; cy < m.a; cy++) for (let cx = 0; cx < m.l; cx++) {
     const t = m.tipo(cx, cy), ox = cx * T, oy = cy * T;
-    if (t === 2) ({ t: telone, k: chioma, r: balcone, h: taquilla }[m.righe[cy][cx]] || piattaforma)(ctx, ox, oy, cx, cy, m);
-    else if (t === 3) spine(ctx, ox, oy, cx, rnd);
+    const cod = m.righe[cy][cx];
+    if (t === 2) ({ t: telone, k: chioma, r: balcone, h: taquilla, n: banner, l: tavolo }[cod] || piattaforma)(ctx, ox, oy, cx, cy, m);
+    else if (t === 3) (pelle === 'lama' ? lama(ctx, ox, oy, cx) : spine(ctx, ox, oy, cx, rnd));
+    else if (cod === 'x') grata(ctx, ox, oy, cx, cy, m);
+    else if (cod === 'w' || cod === 'W') tapis(ctx, ox, oy);
   }
   // contorno scuro di 1 px attorno alle masse piene (come i personaggi)
   const img = ctx.getImageData(0, 0, tela.width, tela.height), d = img.data, w = tela.width;
@@ -274,5 +317,12 @@ export function disegnaLivello(m, { seme = 7, graffiti = [], cartelli = [], fond
   }
   for (const c of cartelli) cartello(ctx, c, m);
   const finti = estraiFinti(ctx, m);
+  // dietro i muri finti (tolti dalla tela): quel che ci dipinge il fondale della stanza, se no resta il vuoto
+  for (const f of fondali) if (f.dietro) {
+    ctx.save(); ctx.beginPath(); let c = 0;
+    for (let cy = f.y0 / T; cy < f.y1 / T; cy++) for (let cx = f.x0 / T; cx < f.x1 / T; cx++) if (m.eFinto(cx, cy)) { ctx.rect(cx * T, cy * T, T, T); c++; }
+    if (c) { ctx.clip(); f.dietro(ctx, f, m); }
+    ctx.restore();
+  }
   return { tela, finti };
 }
