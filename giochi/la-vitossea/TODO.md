@@ -6,25 +6,30 @@ When a task is done it moves to "Done" with the commit. (Kept up to date by Clau
 ## Open
 
 ### Level 1 (Ayurá)
-- [x] The grey birds (palomas) show their whole dive before attacking: they stop to aim for 0.6 s and a dotted line runs from them to a red cross where they'll hit. _Done, to be committed._
+- [x] The grey birds (palomas) show their whole dive before attacking: they stop to aim for 0.6 s and a dotted line runs from them to a red cross where they'll hit. _Done (commit below)._
 - [x] The tintero asks for **3 photos of birds** taken with the flash ("¿Me toma tres foticos de pájaros, mijo?") before giving the tinto; the phone is now a **small camera**. _Done and tested, to be committed._
 - [x] If Vito doesn't have the camera yet, the tintero hints **subtly** where to find it: after asking for the photos, "¿Y camarita no tiene? A un turista se le cayó una allá abajo por el río... donde tocan la papayera de diciembre. Qué cosa" (the camera is on the quay under the bridge). _Done and tested, to be committed._
 
-- [x] The "FOTO DI UCCELLI n/3" counter appears (and photos count) only after Vito has talked to the tintero. _Done, to be committed._
+- [x] The "FOTO DI UCCELLI n/3" counter appears (and photos count) only after Vito has talked to the tintero. _Done (commit below)._
 
 ### Level 2 (La Vía de la Moda)
 - [ ] The tailor (old man at the paradero) says hello and, in a Medellín tone, asks for an arepa ("¡Hola! ¿Tiene una arepita, mijo?"); he gives the shadow-dash jacket after receiving **two arepas** (not hungry, just asking).
   _Written (thrown arepas count, caught or landing next to him; an arepa pickup by the grill on the first sidewalk), test pending._
 - [ ] Fix props that look floating or sunk all over the level (the salchipapa cart at the start, many trees, concrete pillars...).
   _In progress: a helper agent is checking the whole level._
-- [x] When Vito walks into the gym Pauli greets him: "HOLIIIIIIII!" (every time he comes in). _Done, to be committed._
+- [x] The gym's mini trampoline always bounces (higher holding jump); the punching bags (they looked like red curtains: now drawn as real boxing bags) bounce you when you land on top, and push you away from the side. _Done (commit below)._
+- [x] Arepa cooldown 1 s, flash cooldown 2 s. _Done (commit below)._
+- [x] Level-2 obstacles readable: the ride background is desaturated and hazier, every obstacle has a drop shadow; one language: DUCK under what hangs from above (with a fringe marking the danger line: flower garland, tassels, chains, red-white band), JUMP over what rises from below (street vendors' umbrellas replace the hanging shop signs). _Done (commit below)._
+- [x] When Vito walks into the gym Pauli greets him: "HOLIIIIIIII!" (every time he comes in). _Done (commit below)._
 - [x] The **gym circuit** is now a **race against Pauli** (↑ on the mat, "¡A QUE NO ME GANA, FLACO!", 3-2-1): up on the rack, a held bounce on the mini-trampoline to ring the boxing bell in the ceiling recess (a floor jump can't reach it), past the treadmill to the end, back over the tire to the mat between the punching bags. She runs the same course on her own timing; beat her for the protein shake (+1 max life). _Done and tested, to be committed; tune her speed after playtesting._
 - [ ] The **glorieta** as a second rooftop ride, in the rain (more traffic, more vehicle changes).
 - [ ] **Remake the park** (Parque de las Chimeneas: "the park is horrible").
 - [ ] Review the **alley** (callejón) and the **rooftops** (techos) so they match the new style and the "clear obstacles" rule.
 - [ ] More color, cables, plants and "stuff" on the houses (partly done) — keep it in mind for the remaining rooms.
-- [x] Vehicles hurt only when Vito is **above an asphalt column** (never over a sidewalk, platform, hatch, shaft or manhole), only with their **front**, and only if Vito was **in front** of them the moment before (walking from behind along a vehicle and reaching its front does nothing). _Done, to be committed._
-- [x] The sewer shortcut's exit is hidden and one-way: inside the Metroplús platform the shaft is a fake wall (seen only from inside), and on top a hatch painted like the sidewalk lets you through from below only (you can stand on it, not drop into it). _Done, to be committed._
+- [x] The "small shop" jump obstacle (the vendor umbrella) no longer floats or clips with buses: it's now a mango-biche stall (cart with wheels, fruit display, flag-coloured panel) on the far sidewalk, drawn behind the traffic, with its pole visible between the roof and the umbrella, which sits a few px higher above the roofs. _Done (commit below)._
+- [ ] The tailor (shadow jacket) and the mazamorra vendor (level 1) lock Vito in the conversation: it can't be walked past or ignored.
+- [x] Vehicles hurt only when Vito is **above an asphalt column** (never over a sidewalk, platform, hatch, shaft or manhole), only with their **front**, and only if Vito was **in front** of them the moment before (walking from behind along a vehicle and reaching its front does nothing). _Done (commit below)._
+- [x] The sewer shortcut's exit is hidden and one-way: inside the Metroplús platform the shaft is a fake wall (seen only from inside), and on top a hatch painted like the sidewalk lets you through from below only (you can stand on it, not drop into it). _Done (commit below)._
 
 ### General
 - [ ] The user must paste `firebase/regole.json` into the Firebase console (GoGoldBar storage rules are not deployed automatically).

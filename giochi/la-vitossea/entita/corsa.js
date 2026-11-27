@@ -18,7 +18,10 @@
      linea     { specie, colori?, verso, vel, ogni, fase, corsia (dy), corsia2? (la corsia per chi sta dietro a chi, se
                due linee hanno quasi lo stesso dy), fermate: [{ x, sosta }], fine: x (il capolinea) }
      semaforo  { x (la riga di stop), ciclo: { verde, giallo, rosso }, fase, testa: { x, basso } }
-     ostacolo  { tipo: 'silleta' | 'pasacalle' | 'puente' | 'galibo' | 'aviso' | 'valla', x0, x1, basso, alto, testo?, icona? }
+     ostacolo  { tipo: 'silleta' | 'pasacalle' | 'puente' | 'galibo' | 'sombrilla' | 'aviso' | 'valla', x0, x1, basso, alto, testo?, icona? }
+   Un solo linguaggio: GIÙ sotto quel che PENDE dall'alto (corde, cavi, il ponte, il portale), e ha sempre una frangia sul
+   bordo di sotto (fiori, nappe, catenelle, la fascia bianca e rossa) che segna la riga del pericolo; SALTO sopra quel che
+   SALE DA SOTTO (la sombrilla dei venditori, sul suo palo). Ogni ostacolo ha la sua ombra, che lo stacca dal fondale
                (basso/alto: px sopra l'asfalto)
    creaCorsa(L, mondo) → { aggiorna(dt, g), disegna(ctx, v, tempo, fondo), veicoli, semafori, ostacoli } | null
 ════════════════════════════════════════════════════════════════ */
@@ -177,7 +180,7 @@ export function creaCorsa(L, mondo) {
         ctx.fillStyle = '#3a3e48'; ctx.fillRect(Math.min(px, Math.round(s.testa.x - v.x)), cima, Math.abs(px - Math.round(s.testa.x - v.x)) + 3, 2);
       }
       // i sostegni degli ostacoli (pali, piloni, corde): stanno dall'altra parte della strada, dietro i veicoli
-      for (const o of ostacoli) if (DIETRO[o.tipo] && vis(o.x0 - 60, o.x1 + 60)) DIETRO[o.tipo](ctx, o, v, C);
+      for (const o of ostacoli) if (DIETRO[o.tipo] && vis(o.x0 - 60, o.x1 + 60)) DIETRO[o.tipo](ctx, o, v, C, tempo);
       // i veicoli, dal fondo al davanti, solo dentro la strada
       ctx.save(); ctx.beginPath(); ctx.rect(C.x0 - v.x, C.y - 100 - v.y, C.x1 - C.x0, 120); ctx.clip();
       for (const q of [...veicoli].sort((a, b) => a.y - b.y)) {
@@ -202,7 +205,10 @@ export function creaCorsa(L, mondo) {
         ctx.fillStyle = col; for (let i = 0; i < 15; i++) if (CIFRE[n][i] === '1') ctx.fillRect(tx - 1 + (i % 3), ty - 8 + Math.floor(i / 3), 1, 1);
       }
       // gli ostacoli
-      for (const o of ostacoli) if (vis(o.x0 - 40, o.x1 + 40)) DISEGNA[o.tipo](ctx, o, v, C, tempo);
+      for (const o of ostacoli) if (DISEGNA[o.tipo] && vis(o.x0 - 40, o.x1 + 40)) {
+        ctx.fillStyle = 'rgba(10,8,22,0.3)'; ctx.fillRect(Math.round(o.x0 + 2 - v.x), Math.round(o.y0 + 2 - v.y), o.x1 - o.x0, o.y1 - o.y0);   // l'ombra
+        DISEGNA[o.tipo](ctx, o, v, C, tempo);
+      }
     },
   };
 }
@@ -246,6 +252,38 @@ const DIETRO = {
   aviso(ctx, o, v, C) {
     palo(ctx, o.x0 - 26, C.y - o.alto - 6, C, v, '#5a606c');
   },
+  /* la chaza del mango biche, tutta qui dietro: la carretilla sul marciapiede di là (più bassa dei tetti, sparisce dietro
+     una buseta), il palo e la sombrilla, che spunta qualche px sopra il tetto. Dietro i veicoli, così un bus le passa
+     davanti senza tagliarla, e tra il tetto e la cupola si vede sempre il palo: non galleggia */
+  sombrilla(ctx, o, v, C, tempo) {
+    const cx = Math.round((o.x0 + o.x1) / 2), ya = C.y - o.alto, yb = C.y - o.basso, h = yb - ya, piede = C.y - PIEDE;
+    const c0 = cx - 10, cw = 20, yv = piede - 14, yp = piede - 9;                 // la carretilla: vetrina da yv, pannello da yp
+    px(ctx, c0 - 2 - v.x, piede - 1 - v.y, cw + 4, 2, 'rgba(10,8,22,0.3)');                                       // l'ombra a terra
+    // il palo, dalla cupola giù fino dentro la carretilla
+    px(ctx, cx - 2 - v.x, yb - v.y, 4, yv - yb, '#1b1426'); px(ctx, cx - 1 - v.x, yb - v.y, 2, yv - yb, '#8a909c'); px(ctx, cx - 1 - v.x, yb - v.y, 1, yv - yb, '#d8dce4');
+    // le ruote e il manico
+    for (const x of [c0 + 2, c0 + cw - 6]) { px(ctx, x - v.x, piede - 4 - v.y, 4, 4, '#1b1426'); px(ctx, x + 1 - v.x, piede - 3 - v.y, 2, 2, '#8a909c'); }
+    px(ctx, c0 + cw - v.x, yp + 1 - v.y, 4, 1, '#1b1426'); px(ctx, c0 + cw + 3 - v.x, yp - 1 - v.y, 1, 3, '#1b1426');
+    // il pannello coi colori della bandiera, e la scritta
+    contorno(ctx, c0, yp, cw, 5, v); px(ctx, c0 - v.x, yp - v.y, cw, 5, '#f0c020'); px(ctx, c0 - v.x, yp + 3 - v.y, cw, 1, '#2f6ad0'); px(ctx, c0 - v.x, yp + 4 - v.y, cw, 1, '#d8352c');
+    px(ctx, c0 - v.x, yp - v.y, cw, 1, '#fff0a0');
+    // la vetrina: i vasitos di mango biche, papaya e sandía
+    contorno(ctx, c0 + 1, yv, cw - 2, 5, v); px(ctx, c0 + 1 - v.x, yv - v.y, cw - 2, 5, '#bfe4ee'); px(ctx, c0 + 1 - v.x, yv - v.y, cw - 2, 1, '#f4f0ea');
+    ['#8ac040', '#f0a020', '#e8476a', '#8ac040', '#f0a020', '#8ac040'].forEach((col, k) => { px(ctx, c0 + 2 + k * 3 - v.x, yv + 2 - v.y, 2, 3, '#f4f0ea'); px(ctx, c0 + 2 + k * 3 - v.x, yv + 2 - v.y, 2, 2, col); });
+    // la cupola: spicchi rossi e bianchi che convergono sul pomo, contorno scuro, orlo a festoni
+    const R = Math.round((o.x1 - o.x0) / 2) + 3;
+    for (let y = 0; y < h; y++) {
+      const u = (y + 1) / h, mezza = Math.max(1, Math.round(R * Math.sqrt(1 - (1 - u) * (1 - u))));
+      px(ctx, cx - mezza - 1 - v.x, ya + y - v.y, mezza * 2 + 2, 1, '#1b1426');
+      for (let x = -mezza; x < mezza; x++) {
+        const k = Math.floor(((x + 0.5) / mezza) * 3 + 3), bianco = k % 2 === 1, luce = y < h / 2 && x < 0;
+        px(ctx, cx + x - v.x, ya + y - v.y, 1, 1, bianco ? (luce ? '#ffffff' : '#ece4d8') : (luce ? '#f05a48' : '#d8352c'));
+      }
+    }
+    px(ctx, cx - R - 1 - v.x, yb - v.y, R * 2 + 2, 1, '#1b1426');
+    for (let k = 0; k < 6; k++) px(ctx, cx - R + Math.round(k * R / 3) + 1 - v.x, yb - v.y, Math.round(R / 3) - 2, 1, k % 2 ? '#ece4d8' : '#b02a22');   // i festoni
+    px(ctx, cx - 1 - v.x, ya - 3 - v.y, 2, 3, '#1b1426'); px(ctx, cx - v.x, ya - 3 - v.y, 1, 2, '#d8dce4');                           // il pomo
+  },
 };
 /* i corpi degli ostacoli, davanti */
 const DISEGNA = {
@@ -258,9 +296,13 @@ const DISEGNA = {
       const q = h1(x, y);
       px(ctx, x - v.x, y - v.y, 1, 1, q < 0.5 ? FIORI[Math.floor(h1(x >> 1, y >> 1) * FIORI.length)] : q < 0.8 ? '#3a8a2a' : '#2a6a2a');
     }
-    const t = o.testo || '', tx = Math.round(o.x0 + w / 2 - (t.length * 4 - 1) / 2), ty = yt + 4;
+    const t = o.testo || '', tx = Math.round(o.x0 + w / 2 - (t.length * 4 - 1) / 2), ty = yt + 3;
     px(ctx, tx - 2 - v.x, ty - 1 - v.y, t.length * 4 + 3, 7, '#5a3a24');                     // la fascia della scritta, di fiori bianchi su legno scuro
     scrivi5(ctx, t, tx, ty, '#ffffff', v);
+    for (let x = o.x0 + 1; x < o.x1 - 1; x += 3) {                                             // la ghirlanda che pende: la riga del pericolo
+      const col = FIORI[Math.floor(h1(x, 11) * FIORI.length)];
+      px(ctx, x - v.x, yb - v.y, 1, 1, '#3a8a2a'); px(ctx, x - 1 - v.x, yb + 1 - v.y, 3, 2, '#1b1426'); px(ctx, x - v.x, yb + 1 - v.y, 1, 1, col);
+    }
     for (const x of [o.x0, o.x1 - 2]) { contorno(ctx, x, yt - 6, 2, 18, v); px(ctx, x - v.x, yt - 6 - v.y, 2, 18, '#6a4a2a'); }   // i due bastoni della silleta (non scendono sotto il telaio)
     for (let x = o.x0; x < o.x1; x += 3) {                                                     // la corona di fiori che trabocca
       const hgt = 3 + Math.floor(h1(x, 7) * 5), col = FIORI[Math.floor(h1(x, 3) * FIORI.length)];
@@ -277,6 +319,7 @@ const DISEGNA = {
       px(ctx, o.x0 + x - v.x, y0 - v.y, 1, giu, fondo); px(ctx, o.x0 + x - v.x, y0 + giu - v.y, 1, 1, '#1b1426');
     }
     px(ctx, o.x0 - v.x, y0 - v.y, w, 1, '#ffffff88'); px(ctx, o.x0 - v.x, y0 + 2 - v.y, w, 1, '#ffffff55');
+    for (let x = o.x0 + 2; x < o.x1 - 1; x += 4) { px(ctx, x - v.x, y0 + h - v.y, 1, 3, '#1b1426'); px(ctx, x - 1 - v.x, y0 + h + 2 - v.y, 3, 2, '#f0c040'); }   // le nappe: la riga del pericolo
     scrivi5(ctx, o.testo || '', Math.round(o.x0 + w / 2 - ((o.testo || '').length * 4 - 1) / 2), y0 + Math.round(h / 2) - 2, scritta, v);
   },
   /* il puente vehicular visto di fianco: la soletta di cemento, la fascia bianca e rossa del limite d'altezza, la ringhiera sopra */

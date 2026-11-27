@@ -24,7 +24,7 @@ export const PARAMETRI = {
   tuffoVel: 232,         // velocità del tuffo a piedi in giù
   rotola: 0.36, rotolaVel: 165, rotolaAttesa: 0.22, rotolaH: 10,   // la capriola: veloce, bassa, intoccabile (non attraversa niente)
   accovacciatoH: 10, accovacciatoVel: 24,                 // accovacciati (giù a terra): bassi come la capriola, si va piano
-  attesaArepa: 3, attesaFlash: 4,     // gli oggetti non finiscono: dopo ogni uso c'è il conto alla rovescia (secondi)
+  attesaArepa: 1, attesaFlash: 2,     // gli oggetti non finiscono: dopo ogni uso c'è il conto alla rovescia (secondi)
   tuffoDopo: 0.18,       // il tuffo (salto premuto in aria) solo un attimo dopo essersi staccati: niente tuffi per un doppio tocco o un salto in ritardo da un bordo
   pogo: 239,             // rimbalzo del tuffo sulle cose elastiche (toldos, tetti, teste)
   invulnColpito: 1.0,
@@ -180,7 +180,11 @@ export function aggiornaVito(v, input, m, dt, ev) {
     if (bordo < 4 && !toccaTipo(m, v.x - v.w / 2 + 1, p.y - v.h, v.x + v.w / 2 - 1, p.y - 1, 1)) { v.y = p.y; v.piano = p; v.trasporto = p.vx; break; }
   }
   if (ent.soffitto) v.tagliato = true;
-  if (v.aTerra && !eraATerra) {
+  if (v.aTerra && !eraATerra && suTrampolino(m, v)) {                // il mini trampolino della palestra: rimbalza sempre (tenendo il salto, più in alto)
+    const alto = input.tenuto('salto');
+    v.vy = -(alto ? P.salto * 1.25 : P.salto * 0.85); v.aTerra = false; v.tuffo = false; v.tagliato = !alto; v.dashAria = true; v.coyote = 0; v.inAriaT = 0;
+    ev('rimbalzo', { x: v.x, y: v.y + 4 });
+  } else if (v.aTerra && !eraATerra) {
     if (v.tuffo && ((soloPiattaforma(m, v) && suElastico(m, v)) || (v.piano && v.piano.elastico))) {   // teloni, chiome, tetti delle busetas: si rimbalza
       if (v.piano) v.trasporto = v.piano.vx;                        // (dal tetto che va, con la sua velocità)
       rimbalza(v, ev, input.tenuto('salto'));
@@ -211,6 +215,11 @@ function suElastico(m, v) {
   const cy = Math.floor((v.y + 0.5) / T);
   const x0 = Math.floor((v.x - v.w / 2 + 0.01) / T), x1 = Math.floor((v.x + v.w / 2 - 0.01) / T);
   for (let cx = x0; cx <= x1; cx++) if (m.tipo(cx, cy) === 2 && m.elastico && m.elastico(cx, cy)) return true;
+  return false;
+}
+function suTrampolino(m, v) {
+  const cy = Math.floor((v.y + 0.5) / T), x0 = Math.floor((v.x - v.w / 2 + 0.01) / T), x1 = Math.floor((v.x + v.w / 2 - 0.01) / T);
+  for (let cx = x0; cx <= x1; cx++) if (m.codice && m.codice(cx, cy) === 'm') return true;
   return false;
 }
 function soloPiattaforma(m, v) {

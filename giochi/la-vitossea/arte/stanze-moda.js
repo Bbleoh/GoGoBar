@@ -17,7 +17,7 @@ import { VEICOLI } from './traffico.js';
 const A = COL.acciaio;
 const BAGNATE = new Set(['techos', 'glorieta', 'callejon', 'chimeneas']);
 // il velo sul fondale: la foschia del mattino, il grigio della pioggia, la penombra di dentro
-const VELO = { la52: 'rgba(150,175,210,0.26)', alcantarilla: 'rgba(8,10,16,0.5)', gimnasio: 'rgba(10,14,30,0.12)', techos: 'rgba(70,84,104,0.36)', glorieta: 'rgba(66,78,98,0.38)',
+const VELO = { la52: 'rgba(160,182,214,0.3)', alcantarilla: 'rgba(8,10,16,0.5)', gimnasio: 'rgba(10,14,30,0.12)', techos: 'rgba(70,84,104,0.36)', glorieta: 'rgba(66,78,98,0.38)',
   callejon: 'rgba(80,90,110,0.3)', chimeneas: 'rgba(150,170,200,0.2)' };
 // i materiali dei pieni, stanza per stanza (se no: S lastra, A asfalto, B mattone, C cemento)
 const MATERIALI = {
@@ -817,8 +817,14 @@ function graffiti(ctx, r, nome) {
     [...t].forEach((ch, k) => { scrivi(ctx, ch, x + 3, y + 2 + k * 7, bordo); scrivi(ctx, ch, x + 2, y + 1 + k * 7, col); });
   }
 }
+const CORSE = new Set(['la52', 'glorieta']);                          // le stanze della corsa sui tetti: il fondale più calmo
 export function dipingiModa(ctx, r, m, nome) {
   if (FONDI[nome]) FONDI[nome](ctx, r, m);
+  if (CORSE.has(nome)) {                                               // meno saturo e meno contrastato: gli ostacoli devono staccarsi
+    const W = r.x1 - r.x0, H = r.y1 - r.y0, t = document.createElement('canvas'); t.width = W; t.height = H;
+    const tx = t.getContext('2d'); tx.filter = 'saturate(0.6) contrast(0.82) brightness(1.04)'; tx.drawImage(ctx.canvas, r.x0, r.y0, W, H, 0, 0, W, H);
+    ctx.clearRect(r.x0, r.y0, W, H); ctx.drawImage(t, r.x0, r.y0);
+  }
   ctx.save(); ctx.globalCompositeOperation = 'source-atop'; fili(ctx, r, nome); ctx.restore();      // i fili davanti alle case
   ctx.save(); ctx.globalCompositeOperation = 'source-atop'; R(ctx, r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0, VELO[nome] || 'rgba(80,90,120,0.2)'); ctx.restore();
   contornoPieni(ctx, r, m);

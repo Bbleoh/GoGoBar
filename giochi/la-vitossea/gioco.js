@@ -1144,7 +1144,7 @@ function disegnaFine() {
 /* ── ciclo ── */
 let ultimo = performance.now(), resto = 0;
 function ciclo(ora) {
-  resto += Math.min(0.25, (ora - ultimo) / 1000); ultimo = ora;
+  resto = Math.max(0, resto + Math.min(0.25, (ora - ultimo) / 1000)); ultimo = ora;   // (mai sotto zero: dopo il caricamento lungo il primo fotogramma può arrivare "prima")
   if (intro && !intro.finita) {                               // prima la scena iniziale; finita, il gioco si accende dal nero
     while (resto >= TICK && !intro.finita) { intro.aggiorna(TICK); resto -= TICK; }
     intro.disegna(ctx);
@@ -1165,4 +1165,5 @@ addEventListener('keydown', (e) => { if (e.code === 'F3') { DEBUG.attivo = !DEBU
 // per i test automatici e per tarare dalla console
 window.__vitossea = { strada2, corsa, intro, vito, input, mondo, manichini, cam, PARAMETRI, DEBUG, meteo, arepas, raccogli, canne: musicanti, musicanti, musica, radio, ambiente, lingotti, loquitos, uccelli, STANZE, traffico, porte,
   get investito() { return investito; }, get alba() { return albaVista; }, forzaAlba(k) { alba = albaVista = k; }, get nelFiume() { return nelFiume; }, get regalo() { return regalo; }, get battuta() { return battuta; }, get seduto() { return seduto; }, venditore, usciteLivello, personaggi,
+  get tempo() { return tempo; }, get resto() { return resto; }, get ultimo() { return ultimo; },
   get stanza() { return stanza; }, get finito() { return finito; }, get passaggio() { return passaggio; }, finti, LIVELLO, fondoLivello };

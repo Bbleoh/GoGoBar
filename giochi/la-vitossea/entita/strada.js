@@ -107,8 +107,12 @@ export function creaStrada(L, mondo) {
         s.bx = s.x + Math.sin(s.ang) * s.lungo; s.by = s.y + Math.cos(s.ang) * s.lungo;
         if (s.attesa > 0) { s.attesa -= dt; continue; }
         if (sovrapposti(corpo, { x0: s.bx - 4, x1: s.bx + 4, y0: s.by - 7, y1: s.by + 9 })) {
-          const via = Math.sign(v.x - s.bx) || Math.sign(Math.cos(s.ang + Math.PI / 2)) || 1;
-          v.vx = via * 210; v.vy = -170; v.aTerra = false; v.tuffo = false; s.attesa = 0.5; g.ev('sacco', { x: s.bx, y: s.by });
+          if (v.vy > 0 && v.y < s.by - 2) {                              // da sopra: ci si rimbalza (è un sacco: morbido)
+            v.vy = -310; v.aTerra = false; v.tuffo = false; v.tagliato = true; v.dashAria = true; s.attesa = 0.25; g.ev('sacco', { x: s.bx, y: s.by - 8 });
+          } else {                                                       // di lato: spinge via
+            const via = Math.sign(v.x - s.bx) || Math.sign(Math.cos(s.ang + Math.PI / 2)) || 1;
+            v.vx = via * 210; v.vy = -170; v.aTerra = false; v.tuffo = false; s.attesa = 0.5; g.ev('sacco', { x: s.bx, y: s.by });
+          }
         }
       }
     },
@@ -124,10 +128,14 @@ export function creaStrada(L, mondo) {
       for (const s of sacchi) {
         const x0 = s.x - v.x, y0 = s.y - v.y, x1 = s.bx - v.x, y1 = s.by - v.y;
         ctx.fillStyle = '#8a909c'; for (let k = 0; k <= 10; k++) ctx.fillRect(Math.round(x0 + (x1 - x0) * k / 10), Math.round(y0 + (y1 - y0) * k / 10) - 7, 1, 1);
-        ctx.fillStyle = '#1b1426'; ctx.fillRect(Math.round(x1) - 5, Math.round(y1) - 8, 10, 18);
-        ctx.fillStyle = '#c0282e'; ctx.fillRect(Math.round(x1) - 4, Math.round(y1) - 7, 8, 16);
-        ctx.fillStyle = '#e04a4a'; ctx.fillRect(Math.round(x1) - 4, Math.round(y1) - 7, 2, 16);
-        ctx.fillStyle = '#16181c'; ctx.fillRect(Math.round(x1) - 4, Math.round(y1) - 2, 8, 2);
+        // il sacco da boxe: cuoio rosso, le estremità arrotondate e scure, le fasce, le cinghie che salgono alla catena
+        const bx = Math.round(x1), by = Math.round(y1);
+        ctx.fillStyle = '#1b1426'; ctx.fillRect(bx - 5, by - 7, 10, 16); ctx.fillRect(bx - 4, by - 8, 8, 18);
+        ctx.fillStyle = '#b8242a'; ctx.fillRect(bx - 4, by - 7, 8, 16); ctx.fillRect(bx - 3, by - 8, 6, 18);
+        ctx.fillStyle = '#e04a4a'; ctx.fillRect(bx - 3, by - 6, 2, 14);
+        ctx.fillStyle = '#7a1418'; ctx.fillRect(bx + 2, by - 6, 2, 14);
+        ctx.fillStyle = '#16181c'; ctx.fillRect(bx - 3, by - 8, 6, 2); ctx.fillRect(bx - 3, by + 8, 6, 2); ctx.fillRect(bx - 4, by - 1, 8, 2);
+        ctx.fillStyle = '#c8ccd4'; ctx.fillRect(bx - 3, by - 10, 1, 2); ctx.fillRect(bx + 2, by - 10, 1, 2); ctx.fillRect(bx - 1, by - 12, 2, 2);
       }
       // i semafori (col loro conto alla rovescia) e i veicoli
       for (const c of incroci) if (c.semaforo) {

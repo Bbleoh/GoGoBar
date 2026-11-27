@@ -15,7 +15,7 @@ const px = (tile) => tile * T;
 
 const STANZE = [
   /* 1 · La 52: dal Centro de la Moda al Wellness center sopra il traffico. Si prendono le arepas all'asador, si sale sul
-     tetto della buseta al paradero e si va: giù sotto la silleta e la testa del semaforo, su sopra l'aviso; al secondo
+     tetto della buseta al paradero e si va: giù sotto la silleta e la testa del semaforo, su sopra la sombrilla; al secondo
      paradero il sarto (gli si lanciano due arepas: il dash-ombra) e la salsa; al rosso tutto si ferma; il puente peatonal da cui si sale (la GoGoldBar); la buseta
      finisce la corsa alla estación del Metroplús (FIN DE RUTA): si cambia; sotto il viadotto del Metro, la valla da
      passare d'ombra, il gálibo; il Metroplús arriva al capolinea davanti alla palestra: giù. L'asfalto non perdona. */
@@ -165,10 +165,10 @@ export const LIVELLO = {
     ostacoli: [
       // sulla buseta. Prima si va un po' (dal paradero alla 50), per sentire la corsa
       { tipo: 'silleta', x0: px(50), x1: px(62), basso: 45, alto: 64, testo: 'FERIA DE LAS FLORES' },
-      { tipo: 'aviso', icona: 'drogueria', x0: px(72), x1: px(74), basso: 28, alto: 38 },
+      { tipo: 'sombrilla', x0: px(72), x1: px(74), basso: 30, alto: 39 },              // salto: la sombrilla sale da sotto
       // sul Metroplús
       { tipo: 'puente', x0: px(176), x1: px(188), basso: 45, alto: 70 },
-      { tipo: 'aviso', icona: 'minutos', x0: px(208), x1: px(210), basso: 30, alto: 40 },
+      { tipo: 'sombrilla', x0: px(208), x1: px(210), basso: 33, alto: 42 },
       { tipo: 'valla', x0: px(225), x1: px(227), basso: 30, alto: 96 },                 // solo d'ombra (il dash)
       { tipo: 'pasacalle', x0: px(241), x1: px(252), basso: 45, alto: 55, testo: 'VIVA EL VERDE', colori: ['#2a9a5a', '#ffffff'] },
       { tipo: 'galibo', x0: px(263), x1: px(268), basso: 45, alto: 56 },
