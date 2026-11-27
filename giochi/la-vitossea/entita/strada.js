@@ -80,8 +80,9 @@ export function creaStrada(L, mondo) {
         const muso = { x0: q.x - q.w / 2 + 2, x1: q.x + q.w / 2 - 2, y0: q.y - q.h + 3, y1: q.y + 2 };
         if (!q.suonato && v.aTerra && Math.abs(v.y - q.y) < 6 && (v.x - q.x) * q.verso > 0 && (v.x - q.x) * q.verso < 90) { q.suonato = true; g.ev('clacson', q); }
         if (v.y > q.y - 8 && sovrapposti(corpo, muso) && v.invuln <= 0 && v.feritoT <= 0) {   // solo chi è giù in strada
+          const vitaPrima = v.vita;
           g.ferisci(v, 1, g.ev, false, q.x);
-          if (v.vita > 0) { v.vx = q.verso * 230; v.vy = -250; v.aTerra = false; }
+          if (vitaPrima > 1) { v.vx = q.verso * 230; v.vy = -250; v.aTerra = false; }   // l'ultimo colpo riporta alla ripresa: lì niente spinta
           g.ev('investitoStrada', { x: v.x, y: v.y - 10 });
         }
       }
@@ -130,18 +131,17 @@ export function creaStrada(L, mondo) {
         const img = semSprite(c.stato, Math.min(99, Math.ceil(c.resta || 0)));
         ctx.drawImage(img, Math.round(c.semaforo.x - 5 - v.x), Math.round(c.semaforo.y - img.height + 1 - v.y));
       }
-      for (const c of incroci) {                       // ogni tratto per sé: i veicoli non escono dalla loro strada
-        if (c.x1 < v.x - 40 || c.x0 > v.x + 360) continue;
-        ctx.save(); ctx.beginPath(); ctx.rect(c.x0 - v.x, c.y - 60 - v.y, c.x1 - c.x0, 80); ctx.clip();
-        for (const q of veicoli.filter((k) => k.c === c).sort((a, b) => a.y - b.y)) {
-          const sx = Math.round(q.x - q.w / 2 - v.x), sy = Math.round(q.y - q.h - v.y + (Math.sin(tempo * 18 + q.x) > 0.7 ? -1 : 0));
-          if (sx > 340 || sx + q.w < -20) continue;
-          ctx.drawImage(q.img, sx, sy);
-        }
-        ctx.restore();
-        if (fondo) for (const [x, y] of c.davanti) {   // davanti ai veicoli: i marciapiedi e gli spartitraffico
-          const sx = x - v.x, sy = y - v.y;
-          if (sx > -T && sx < 330 && sy > -T && sy < 190) ctx.drawImage(fondo, x, y, T, T, sx, sy, T, T);
+      for (const q of [...veicoli].sort((a, b) => a.y - b.y)) {   // dal fondo al davanti; ognuno solo nel suo tratto
+        const c = q.c, sx = Math.round(q.x - q.w / 2 - v.x), sy = Math.round(q.y - q.h - v.y + (Math.sin(tempo * 18 + q.x) > 0.7 ? -1 : 0));
+        if (sx > 340 || sx + q.w < -20) continue;
+        ctx.save(); ctx.beginPath(); ctx.rect(c.x0 - v.x, c.y - 60 - v.y, c.x1 - c.x0, 80); ctx.clip(); ctx.drawImage(q.img, sx, sy); ctx.restore();
+      }
+      if (fondo) {                                     // davanti ai veicoli: i marciapiedi e gli spartitraffico (una volta sola)
+        const fatti = new Set();
+        for (const c of incroci) for (const [x, y] of c.davanti) {
+          const sx = x - v.x, sy = y - v.y, k = x * 7919 + y;
+          if (fatti.has(k) || sx <= -T || sx >= 330 || sy <= -T || sy >= 190) continue;
+          fatti.add(k); ctx.drawImage(fondo, x, y, T, T, sx, sy, T, T);
         }
       }
     },

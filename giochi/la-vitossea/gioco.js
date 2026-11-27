@@ -36,6 +36,7 @@ import { creaPersonaggio, aggiornaPersonaggio } from './entita/personaggi.js';
 import { creaMusica } from './motore/musica.js';
 import { creaAmbiente } from './motore/ambiente.js';
 import { creaStrada } from './entita/strada.js';
+import { creaCorsa } from './entita/corsa.js';
 import { creaMeteo } from './motore/meteo.js';
 import { Entita } from './entita/entita.js';
 
@@ -90,6 +91,8 @@ const fondali = (LIVELLO.fondali || []).map((f) => ({ ...STANZE.find((r) => r.no
 const disegnato = disegnaLivello(mondo, { graffiti: LIVELLO.graffiti || [], cartelli: LIVELLO.cartelli || [], fondali, spine: LIVELLO.spine });
 // la strada del livello 2: i semafori coi veicoli, le saracinesche, i sacchi da boxe
 const strada2 = creaStrada(LIVELLO, mondo);
+// la corsa sui tetti del livello 2: il traffico a copione, i tetti che si muovono, gli ostacoli sopra la strada
+const corsa = creaCorsa(LIVELLO, mondo);
 const fondoLivello = disegnato.tela, finti = disegnato.finti;
 // le strade col traffico (l'Autopista sotto la passerella): l'asfalto dietro a tutto il resto del livello
 const STRADE = (LIVELLO.strade || []).map((s) => { const k = STANZE.findIndex((r) => r.nome === s.stanza); return { ...s, k, x0: STANZE[k].x0, x1: STANZE[k].x1 }; });
@@ -165,7 +168,7 @@ const pronto = { arepa: 0, flash: 0 };                   // l'oggetto si è appe
 let stanza = Math.max(0, stanzaDi(STANZE, vito.x, vito.y - 8));
 let passaggio = null;          // la camera che scivola da una stanza all'altra (il gioco si ferma un attimo)
 // dopo una ripresa (o un salto lontano): la stanza giusta e la camera subito lì
-const rimettiCamera = () => { stanza = Math.max(0, stanzaDi(STANZE, vito.x, vito.y - 8)); cam.segui(vito, mondo, 0, true, STANZE[stanza]); };
+const rimettiCamera = () => { const prima = stanza; stanza = Math.max(0, stanzaDi(STANZE, vito.x, vito.y - 8)); cam.segui(vito, mondo, 0, true, STANZE[stanza]); if (stanza !== prima && typeof tempoDellaStanza === 'function') tempoDellaStanza(); };
 // i musicanti: i punti di ripresa. Suonano sempre, e la loro musica si sente più forte avvicinandosi (si trovano anche
 // a orecchio); arrivandoci si accendono le loro luci di Natale, diventano la ripresa e ridanno la vita.
 // Vicino a loro gli uccelli non attaccano. Lo stile di ognuno (in ordine) lo dà il livello: LIVELLO.musicanti
@@ -326,6 +329,7 @@ function ev(nome, d) {
     case 'vuoto': audio.suona('vuoto', 0.3); break;
     case 'clacson': ambiente.clacson(0.7, Math.max(-1, Math.min(1, (d.x - vito.x) / 160))); break;
     case 'investitoStrada': audio.suona('pesante', 0.7, 1.2); cam.trema(3, 0.25); scintille(d.x, d.y, 12, 0, ['#ffffff', '#ffe066', '#f4efe2']); break;
+    case 'ostacolo': audio.suona('pesante', 0.45, 1.5); cam.trema(2, 0.15); scintille(d.x, d.y, 8, 0, ['#ffffff', '#ffd678']); break;
     case 'sacco': audio.suona('rimbalzo', 0.7, 0.7); cam.trema(1.5, 0.1); break;
     case 'pronto': pronto[d.ogg] = 0.4; audio.suona('raccogli', 0.25, 1.6); break;   // l'oggetto si è ricaricato
     case 'acqua': audio.schizzo(d.piccolo ? 0.4 : 0.8); if (!d.piccolo) cam.trema(2, 0.15);   // lo splash: gocce in alto, che ricadono nell'acqua
@@ -411,6 +415,7 @@ function aggiorna(dt) {
   if (nelFiume) nuota(dt);                                   // nel río Medellín si nuota (niente danno): la corrente porta verso la banchina
   else aggiornaVito(vito, regalo || seduto || lancio ? FERMO : input, mondo, dt, ev);
   strada2.aggiorna(dt, { vito, ferisci, ev, tempo });
+  if (corsa) corsa.aggiorna(dt, { vito, ferisci, ev, tempo });
   if (vito.aTerra) { const n = mondo.nastro(Math.floor(vito.x / T), Math.floor((vito.y + 1) / T)); if (n) muovi(mondo, vito, n * 55 * dt, 0); }   // il tapis porta
   // seduti in panchina davanti alla strada viene l'ora di punta: più traffico, e le moto che lo scartano
   for (const s of STRADE) { const meta = seduto && s.k === stanza && seduto.t > 1.2 ? 1 : 0; s.denso = (s.denso || 0) + Math.sign(meta - (s.denso || 0)) * Math.min(Math.abs(meta - (s.denso || 0)), dt / 4); }
@@ -606,7 +611,8 @@ const LUCINE = ['#ff4a4a', '#5ad25a', '#ffd84a', '#5aa8ff', '#ff8ad8'];
 function disegnaMusicanti(c, v) {
   const x = Math.round(c.x - v.x), y = Math.round(c.y - v.y);
   if (x < -60 || x > L + 60 || y < -20 || y > A + 60) return;
-  const battito = musica.battito(c.voce), passo = Math.floor(battito);
+  // un passo a ogni ottavo; la salsa (veloce) ogni quarto, se no le pose cambiano 6 volte al secondo
+  const battito = musica.battito(c.voce), passo = Math.floor(battito / (c.stile === 'salsa' ? 2 : 1));
   ctx.fillStyle = '#3a3040'; ctx.fillRect(x - 27, y - 38, 1, 38); ctx.fillRect(x + 26, y - 38, 1, 38);   // i pali
   for (let i = -26; i <= 26; i++) {                                         // il filo che pende, con le lampadine ogni 4 px
     const yy = y - 37 + Math.round(Math.sin((i + 26) / 52 * Math.PI) * 4);
@@ -676,15 +682,16 @@ function aggiornaPauli(dt) {
                           tuffo: false, sulMuro: false, azione: null, invuln: Math.max(vito.invuln, 0.3) });
     if (lancio.t > 0.9) {
       lancio = null; pauli.posa = 'lancia'; pauli.posaT = 0.7;
-      Object.assign(vito, { x: P.lucernario ?? pauli.x, vy: -(P.spinta || 575), tagliato: true, dashAria: true, coyote: 0, giroLancio: 0.6 });
+      Object.assign(vito, { x: P.lucernario ?? pauli.x, vy: -(P.spinta || 575), tagliato: true, dashAria: true, coyote: 0, giroLancio: 0.6, inAriaT: 0 });
+      input.consuma('salto');                      // un salto premuto mentre lei lo teneva non diventa un tuffo
       audio.suona('salto', 0.7, 0.75); scintille(vito.x, vito.y, 10, 0, ['#7cff3a', '#ffffff', '#3a8a1a']);
     }
   }
   if (!c || vito.trovati.batido) { circuito = null; return; }
   const su = (q, r) => Math.abs(vito.x - q.x) < r && Math.abs(vito.y - q.y) < 8;
-  if (!su(c.inizio, 8)) c.fuori = true;            // per ripartire si scende dal tappetino e ci si risale
-  if (!circuito && !lancio && c.fuori !== false && vito.aTerra && su(c.inizio, 8)) {
-    circuito = { t: c.tempo, k: 0 }; c.fuori = false;
+  c.davanti = !circuito && !lancio && vito.aTerra && su(c.inizio, 8);   // sul tappetino: ↑ per cominciare (passarci sopra non conta)
+  if (c.davanti && input.appena('su')) {
+    circuito = { t: c.tempo, k: 0 }; c.davanti = false;
     pauli.voce = { testo: `DALE DALE! ${c.tempo} SEGUNDOS`, t: 1.6 }; pauli.posa = 'fa'; pauli.posaT = 0.8; audio.suona('raccogli', 0.5, 1.2);
   }
   if (!circuito) return;
@@ -793,6 +800,7 @@ function disegna() {
   }
   traffico.disegna(ctx, v, tempo);
   strada2.disegna(ctx, v, tempo, fondoLivello);
+  if (corsa) corsa.disegna(ctx, v, tempo, fondoLivello);
   // i tapis roulant: le righe del nastro che scorrono
   for (let cy = Math.floor(v.y / T); cy <= Math.floor((v.y + A) / T); cy++) for (let cx = Math.floor(v.x / T); cx <= Math.floor((v.x + L) / T); cx++) {
     const n = mondo.nastro(cx, cy); if (!n) continue;
@@ -1020,7 +1028,7 @@ function disegna() {
     ctx.globalAlpha = 1;
   });
   // davanti a una porta aperta (o a un'uscita verso l'altro livello): la freccia ↑
-  for (const p of [...porte, ...usciteLivello, ...panchine, ...(pauli ? [pauli] : [])]) if (p.davanti && Math.floor(tempo * 3) % 2 === 0) {
+  for (const p of [...porte, ...usciteLivello, ...panchine, ...(pauli ? [pauli] : []), ...(LIVELLO.pauli && LIVELLO.pauli.circuito ? [LIVELLO.pauli.circuito] : [])]) if (p.davanti && Math.floor(tempo * 3) % 2 === 0) {
     const fx = Math.round(vito.x - v.x), fy = Math.round(vito.y - v.y - 30);
     for (const [dx, dy] of [[0, 0], [-1, 1], [1, 1], [-2, 2], [2, 2], [0, 1], [0, 2], [0, 3], [0, 4]]) { ctx.fillStyle = '#1b1426'; ctx.fillRect(fx + dx + 1, fy + dy + 1, 1, 1); }
     for (const [dx, dy] of [[0, 0], [-1, 1], [1, 1], [-2, 2], [2, 2], [0, 1], [0, 2], [0, 3], [0, 4]]) { ctx.fillStyle = '#ffffff'; ctx.fillRect(fx + dx, fy + dy, 1, 1); }
@@ -1078,6 +1086,6 @@ addEventListener('keydown', (e) => { if (e.code === 'F3') { DEBUG.attivo = !DEBU
 // i comandi spariscono alla prima mossa
 
 // per i test automatici e per tarare dalla console
-window.__vitossea = { strada2, intro, vito, input, mondo, manichini, cam, PARAMETRI, DEBUG, meteo, arepas, raccogli, canne: musicanti, musicanti, musica, radio, ambiente, lingotti, loquitos, uccelli, STANZE, traffico, porte,
+window.__vitossea = { strada2, corsa, intro, vito, input, mondo, manichini, cam, PARAMETRI, DEBUG, meteo, arepas, raccogli, canne: musicanti, musicanti, musica, radio, ambiente, lingotti, loquitos, uccelli, STANZE, traffico, porte,
   get investito() { return investito; }, get alba() { return albaVista; }, forzaAlba(k) { alba = albaVista = k; }, get nelFiume() { return nelFiume; }, get regalo() { return regalo; }, get battuta() { return battuta; }, get seduto() { return seduto; }, venditore, usciteLivello, personaggi,
   get stanza() { return stanza; }, get finito() { return finito; }, get passaggio() { return passaggio; }, finti, LIVELLO, fondoLivello };

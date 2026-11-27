@@ -23,6 +23,7 @@ export const PARAMETRI = {
   muroScivola: 60, muroSaltoX: 106, muroSaltoY: 271, muroBlocco: 0.07, muroCoyote: 0.08,   // dopo il salto dal muro: un attimo solo di controllo ridotto
   tuffoVel: 232,         // velocità del tuffo a piedi in giù
   rotola: 0.36, rotolaVel: 165, rotolaAttesa: 0.22, rotolaH: 10,   // la capriola: veloce, bassa, intoccabile (non attraversa niente)
+  accovacciatoH: 10, accovacciatoVel: 24,                 // accovacciati (giù a terra): bassi come la capriola, si va piano
   attesaArepa: 3, attesaFlash: 4,     // gli oggetti non finiscono: dopo ogni uso c'è il conto alla rovescia (secondi)
   tuffoDopo: 0.18,       // il tuffo (salto premuto in aria) solo un attimo dopo essersi staccati: niente tuffi per un doppio tocco o un salto in ritardo da un bordo
   pogo: 239,             // rimbalzo del tuffo sulle cose elastiche (toldos, tetti, teste)
@@ -105,8 +106,12 @@ export function aggiornaVito(v, input, m, dt, ev) {
     }
     if (v.dashT <= 0 && v.vy === 0) v.vx = v.dir * P.corsa;
   } else {
+    // ── giù a terra: accovacciati (si passa sotto le cose basse), si va piano; ci si rialza se sopra c'è posto
+    const giu = v.aTerra && input.tenuto('giu') && !v.azione && v.rotolaT <= 0;
+    if (giu && !v.accovacciato) { v.accovacciato = true; v.h = P.accovacciatoH; }
+    else if (!giu && v.accovacciato && !toccaTipo(m, v.x - v.w / 2 + 1, v.y - 17, v.x + v.w / 2 - 1, v.y - 1, 1)) { v.accovacciato = false; v.h = 17; }
     // ── corsa
-    const voluto = asse * P.corsa * (v.caffe > 0 ? 1.3 : 1);       // col tinto si corre più veloci
+    const voluto = asse * (v.accovacciato ? P.accovacciatoVel : P.corsa * (v.caffe > 0 ? 1.3 : 1));       // col tinto si corre più veloci
     let acc;
     if (v.aTerra) acc = asse && Math.sign(asse) !== -Math.sign(v.vx) ? P.accTerra : P.frenaTerra;
     else acc = asse ? P.accAria : P.frenaAria;
@@ -158,12 +163,16 @@ export function aggiornaVito(v, input, m, dt, ev) {
   aggiornaAzione(v, input, dt, ev, asse);
 
   // ── movimento e collisioni
+  // sopra un veicolo ci si muove con lui; saltando via la sua velocità resta (finché non si tocca terra ferma)
+  if (v.piano && v.aTerra) v.trasporto = v.piano.vx; else if (v.aTerra) v.trasporto = 0;
   const ent = { ...v };
-  muovi(m, ent, v.vx * dt, v.vy * dt);
-  v.x = ent.x; v.y = ent.y; v.vx = ent.vx; v.vy = ent.vy; v.aTerra = ent.aTerra; v.muro = ent.muro;
+  muovi(m, ent, (v.vx + (v.dashT > 0 ? 0 : v.trasporto || 0)) * dt, v.vy * dt);   // il dash va alla sua velocità rispetto alla strada (sul tetto si sposta poco)
+  if (ent.muro && Math.sign(v.trasporto || 0) === ent.muro) v.trasporto = 0;        // contro un muro il trasporto si perde
+  v.x = ent.x; v.y = ent.y; v.vx = ent.vx; v.vy = ent.vy; v.aTerra = ent.aTerra; v.muro = ent.muro; v.piano = ent.piano;
+  if (v.aTerra && !v.piano) v.trasporto = 0;
   if (ent.soffitto) v.tagliato = true;
   if (v.aTerra && !eraATerra) {
-    if (v.tuffo && soloPiattaforma(m, v) && suElastico(m, v)) rimbalza(v, ev, input.tenuto('salto'));   // teloni e chiome: si rimbalza
+    if (v.tuffo && ((soloPiattaforma(m, v) && suElastico(m, v)) || (v.piano && v.piano.elastico))) rimbalza(v, ev, input.tenuto('salto'));   // teloni, chiome, tetti delle busetas: si rimbalza
     else {
       const forza = v.tuffo ? 1 : Math.min(1, vyPrima / P.cadutaMax);
       ev('atterra', { x: v.x, y: v.y, forza });
@@ -176,7 +185,7 @@ export function aggiornaVito(v, input, m, dt, ev) {
   const corpo = { x0: v.x - v.w / 2 + 1, y0: v.y - v.h + 2, x1: v.x + v.w / 2 - 1, y1: v.y };
   if (v.graziaT <= 0 && toccaTipo(m, corpo.x0, corpo.y0, corpo.x1, corpo.y1, 3)) ferisci(v, 1, ev, true);
   else if (v.y > m.altezza + 120) ferisci(v, 1, ev, true);
-  else if (v.aTerra && !toccaTipo(m, v.x - 8, v.y - v.h - 3, v.x + 8, v.y + 2, 3) && !vicinoAlBordo(m, v)) v.sicuro = { x: v.x, y: v.y };
+  else if (v.aTerra && !v.piano && !toccaTipo(m, v.x - 8, v.y - v.h - 3, v.x + 8, v.y + 2, 3) && !vicinoAlBordo(m, v) && !(m.letale && m.letale(v))) v.sicuro = { x: v.x, y: v.y };   // (sui veicoli no: si muovono)
 
   // ── scie del dash
   for (const s of v.scie) s.vita -= dt;
@@ -212,6 +221,7 @@ function terraVicina(m, v) {
   // quanto si cade nel tempo del buffer del salto, gravità compresa (più un filo di margine)
   const b = P.bufferSalto, margine = Math.min(P.cadutaMax * b, Math.max(0, v.vy) * b + 0.5 * P.gravitaCaduta * b * b) + 3;
   const x0 = Math.floor((v.x - v.w / 2 + 0.01) / T), x1 = Math.floor((v.x + v.w / 2 - 0.01) / T);
+  if ((m.piani || []).some((p) => p.y >= v.y + 1 && p.y <= v.y + margine && v.x + v.w / 2 > p.x0 && v.x - v.w / 2 < p.x1)) return true;
   for (let y = v.y + 1; y <= v.y + margine; y += 1) {
     const cy = Math.floor(y / T);
     for (let cx = x0; cx <= x1; cx++) { const t = m.tipo(cx, cy); if (t === 1 || t === 2) return true; }
@@ -286,6 +296,7 @@ function scegliAnimazione(v, dt) {
   else if (v.dashT > 0) nome = 'dash';
   else if (v.azione) nome = v.azione.nome;
   else if (v.tuffo) nome = 'tuffo';
+  else if (v.accovacciato && v.aTerra) nome = 'accovacciato';
   else if (!v.aTerra) nome = v.vy < -36 ? 'salita' : v.vy < 42 ? 'apice' : 'caduta';
   else if (v.atterraT > 0 && Math.abs(v.vx) < 26) nome = 'atterra';
   else nome = Math.abs(v.vx) > 10 ? 'corsa' : 'fermo';

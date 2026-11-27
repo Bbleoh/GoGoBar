@@ -264,6 +264,7 @@ function corsa(t) {
 
 const SALITA = { lean: 3, y: -1, anca: 35, ginocchio: 70, anca2: -15, ginocchio2: 40, spalla: -30, gomito: 60, spalla2: 30, gomito2: 40, orlo: 20, chioma: -1 };
 const APICE = { lean: 5, anca: 50, ginocchio: 95, anca2: 22, ginocchio2: 85, piede: 10, piede2: 10, spalla: 25, gomito: 70, spalla2: -25, gomito2: 60, orlo: -10, chioma: 0.5 };
+const ACCOVACCIATO = piatto({ lean: 26, y: 8, anca: 95, ginocchio: 150, anca2: 70, ginocchio2: 140, spalla: 45, gomito: 55, spalla2: 25, gomito2: 60, orlo: 25, chioma: 1 });
 const CADUTA = { lean: 2, anca: 15, ginocchio: 25, anca2: -20, ginocchio2: 35, piede: -10, spalla: 65, gomito: 20, spalla2: -55, gomito2: 10, orlo: -40, chioma: 2 };
 const DASH = { lean: 48, y: 3, anca: -40, ginocchio: 30, anca2: -72, ginocchio2: 15, piede: 30, piede2: 30, spalla: -100, gomito: 10, spalla2: -115, gomito2: 5, orlo: -50, chioma: 2.5 };
 /* atterraggio pesante: piedi piatti a terra, uno avanti e uno dietro, il bacino scende sulle ginocchia,
@@ -307,6 +308,9 @@ export const ANIMAZIONI = {
   lancia:  { frames: 7, fps: 24, posa: (t) => campiona(LANCIA, t), rilascio: 0.5 },
   flash:   { frames: 6, fps: 18, posa: (t) => campiona(FLASH, t), rilascio: 0.5 },
   tuffo:   { frames: 2, fps: 12, loop: true, posa: (t) => ({ ...B, ...TUFFO, orlo: 40 + 6 * Math.sin(t * Math.PI * 2) }) },
+  // accovacciato (giù, sui tetti dei veicoli: sotto i cavi e i semafori): il bacino basso sui talloni, il busto avanti,
+  // le mani sulle ginocchia; respira piano
+  accovacciato: { frames: 2, fps: 3, loop: true, posa: (t) => ({ ...B, ...ACCOVACCIATO, y: ACCOVACCIATO.y + (t < 0.5 ? 0 : 1), spalla: ACCOVACCIATO.spalla + (t < 0.5 ? 0 : 4) }) },
   // la capriola: raccolto a palla (ginocchia al petto, braccia intorno); il gioco la disegna girandola
   rotola:  { frames: 1, fps: 1, posa: () => ({ ...B, lean: 40, y: 10, anca: 110, ginocchio: 150, piede: 20, anca2: 100, ginocchio2: 150, piede2: 20,
                                                spalla: 60, gomito: 110, spalla2: 40, gomito2: 110, chioma: 1 }) },

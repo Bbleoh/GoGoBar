@@ -15,6 +15,8 @@
      x  grata di un negozio: piena, ma l'ombra (Vito nel dash) ci passa attraverso
      w W  tapis roulant (pieni): portano a sinistra (w) o a destra (W) chi ci sta sopra
      S A B C  pieni disegnati dal livello: S marciapiede, A asfalto, B mattone a vista, C cemento del sotterraneo
+   I piani mobili (m.piani: i tetti dei veicoli, li aggiorna entita/corsa.js): { x0, x1, y, vx, elastico }, piattaforme
+   attraversabili da sotto; chi ci atterra se lo segna in e.piano.
    Le entità hanno x al centro, y ai piedi, larghezza w e altezza h. */
 export const T = 8;
 
@@ -47,7 +49,7 @@ export function creaMondo(righe, oggettiLegenda = {}, opz = {}) {
   const codice = (cx, cy) => (cy >= 0 && cy < a ? righe[cy][cx] || '.' : '.');
   // cambiare un tile mentre si gioca (le saracinesche che si chiudono: 4, o si aprono: 0)
   const imposta = (cx, cy, t) => { if (cx >= 0 && cy >= 0 && cx < l && cy < a) tipi[cy * l + cx] = t; };
-  return { l, a, larghezza: l * T, altezza: a * T, tipi, tipo, grezzo, ombra, eFinto, elastico, eProprio, nastro, codice, imposta, oggetti, righe, quotaMuri: opz.quotaMuri ?? -Infinity, fintiDipinti: !!opz.fintiDipinti };
+  return { l, a, larghezza: l * T, altezza: a * T, tipi, tipo, grezzo, ombra, eFinto, elastico, eProprio, nastro, codice, imposta, oggetti, righe, quotaMuri: opz.quotaMuri ?? -Infinity, fintiDipinti: !!opz.fintiDipinti, piani: [] };
 }
 
 /* Muove un'entità di (dx, dy) a piccoli passi, fermandola contro i tile.
@@ -81,7 +83,10 @@ export function muovi(m, e, dx, dy) {
           const t = m.tipo(cx, cy);
           if (t === 1 || (t === 2 && e.attraversa !== cy && e.y <= cy * T + 0.01)) { colpito = true; break; }
         }
-        if (colpito) { e.y = cy * T; e.vy = 0; aTerra = true; } else e.y = ny;
+        let piano = null;                                   // un tetto che passa, più in alto della terra che si toccherebbe
+        if (m.piani) for (const p of m.piani) if (e.x + e.w / 2 > p.x0 && e.x - e.w / 2 < p.x1 && e.y <= p.y + 0.01 && ny >= p.y && (!colpito || p.y < cy * T) && (!piano || p.y < piano.y)) piano = p;
+        if (piano) { e.y = piano.y; e.vy = 0; aTerra = true; e.piano = piano; }
+        else if (colpito) { e.y = cy * T; e.vy = 0; aTerra = true; e.piano = null; } else { e.y = ny; e.piano = null; }
       } else {
         const cy = Math.floor((ny - e.h) / T);
         let colpito = false;
@@ -91,11 +96,14 @@ export function muovi(m, e, dx, dy) {
     }
   }
   e.aTerra = aTerra || (dy === 0 && suTerra(m, e));
+  if (dy === 0 && !aTerra) e.piano = e.aTerra ? pianoSotto(m, e) : null;
   return e;
 }
 
 /* C'è qualcosa sotto i piedi? (pieno o piattaforma) */
+const pianoSotto = (m, e) => (m.piani || []).find((p) => Math.abs(e.y - p.y) < 0.6 && e.x + e.w / 2 > p.x0 && e.x - e.w / 2 < p.x1) || null;
 export function suTerra(m, e) {
+  if (pianoSotto(m, e)) return true;
   const cy = Math.floor((e.y + 0.5) / T);
   if (Math.abs(e.y - cy * T) > 0.6) return false;
   const x0 = Math.floor((e.x - e.w / 2 + 0.01) / T), x1 = Math.floor((e.x + e.w / 2 - 0.01) / T);

@@ -17,7 +17,9 @@ export function creaCamera() {
     return { x: stringi(e.x + c.avanti - L / 2, lim.x0, lim.x1), y: stringi(e.y - 16 - A * 0.55, lim.y0, lim.y1) };
   };
   c.segui = (e, m, dt, subito = false, r = null) => {
-    const voluto = e.dir * Math.min(24, 10 + Math.abs(e.vx) * 0.22);
+    // sopra un veicolo (o saltando da uno) la camera guarda molto più avanti, verso dove si va: gli ostacoli arrivano da lì
+    const tr = e.trasporto || 0;
+    const voluto = Math.abs(tr) > 30 ? Math.sign(tr) * Math.min(96, 40 + Math.abs(tr) * 0.45) : e.dir * Math.min(24, 10 + Math.abs(e.vx) * 0.22);
     c.avanti += (voluto - c.avanti) * Math.min(1, dt * 2.5);
     let tx = e.x + c.avanti - L / 2;
     // verticale: Vito sta nel terzo basso; se è a terra la camera lo raggiunge, in aria tollera un margine
