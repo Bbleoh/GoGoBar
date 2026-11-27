@@ -32,7 +32,7 @@ import { SPRITE_MAZAMORRERO, CARRETTO, MANO_OFFRE } from './sprite/mazamorrero.j
 import { BANDE } from './sprite/musicanti.js';
 import { SPRITE_PERSONAGGI, SPRITE_PERRO, FRAME_PAULI, FRAME_EMPANADAS } from './sprite/personaggi.js';
 import { passeggero, SEDUTO } from './sprite/passeggeri.js';
-import { creaPersonaggio, aggiornaPersonaggio, riceviArepa } from './entita/personaggi.js';
+import { creaPersonaggio, aggiornaPersonaggio, riceviArepa, daiGiacca, BATTUTE } from './entita/personaggi.js';
 import { creaMusica } from './motore/musica.js';
 import { creaAmbiente } from './motore/ambiente.js';
 import { creaStrada } from './entita/strada.js';
@@ -124,6 +124,10 @@ const panchine = (LIVELLO.panchine || []).map((b) => ({ ...b, davanti: false }))
 let seduto = null;
 const VITO_SEDUTO = (() => { const c = passeggero({}, SEDUTO); const s = document.createElement('canvas'); s.width = c.width; s.height = c.height; const x = s.getContext('2d'); x.translate(c.width, 0); x.scale(-1, 1); x.drawImage(c, 0, 0); return { 1: c, '-1': s }; })();
 let regalo = null;             // { t } mentre il venditore porge la mazamorra (Vito si ferma)
+/* i colloqui che non si saltano (il sarto della giacca, il mazamorrero): Vito si ferma, il mondo aspetta (anche il
+   traffico), le bande del cinema, e ogni riga resta finché non si preme salto (o ↑). { chi, righe: [{ testo | vito, fa? }],
+   k, t, tot, fine? }: testo lo dice chi, vito lo dice Vito; fa() parte quando la riga compare */
+let colloquio = null;
 let vitaNuova = 0;             // il rombo nuovo che si accende nell'HUD
 const FERMO = { asse: () => 0, tenuto: () => false, inBuffer: () => false, consuma: () => {}, eta: () => Infinity };   // Vito senza comandi
 const sfondo = creaSfondo(11, { alba: !!LIVELLO.alba });
@@ -419,6 +423,7 @@ function aggiorna(dt) {
     aggiornaParticelle(dt); pioggia.aggiorna(dt, meteo, cam, mondo);
     return;
   }
+  if (colloquio) { aggiornaColloquio(dt); aggiornaParticelle(dt); pioggia.aggiorna(dt, meteo, cam, mondo); return; }   // si parla: il mondo aspetta
   tempoGioco += dt;
   aggiornaAlba(dt);
   const xPrima = vito.x, yPrima = vito.y;
@@ -438,19 +443,28 @@ function aggiorna(dt) {
     if (b.davanti && input.appena('su')) { seduto = { b, t: 0 }; b.davanti = false; vito.rotolaT = 0; vito.h = 17; vito.accovacciato = false; }
   }
   // il mazamorrero: Vito gli passa davanti (a terra) e lui gli porge un bicchiere: +1 alla vita massima, piena
-  if (venditore && !venditore.dato && !regalo && vito.aTerra && Math.abs(vito.x - venditore.x) < 14 && Math.abs(vito.y - venditore.y) < 6) {
-    regalo = { t: 0, bevuto: false }; venditore.dato = true; Object.assign(vito, { vx: 0, rotolaT: 0, h: 17, accovacciato: false, dashT: 0, tuffo: false });   // un lancio a metà si finisce vito.dir = Math.sign(venditore.x - vito.x) || 1; vito.invuln = 2.2;
-    audio.suona('raccogli', 0.5, 0.9);
+  if (venditore && !venditore.dato && !regalo && !colloquio && vito.aTerra && Math.abs(vito.x - venditore.x) < 14 && Math.abs(vito.y - venditore.y) < 6) {
+    venditore.dato = true;
+    parla(venditore, [{ testo: 'QUIUBO MIJO! UNA\nMAZAMORRITA?' }, { vito: 'HAGALE PUES, DON' },
+      { testo: 'CON PANELITA, PA QUE\nCOJA FUERZAS', fa: () => { regalo = { t: 0, bevuto: false }; audio.suona('raccogli', 0.5, 0.9); } }, { testo: 'BUEN VIAJE MIJO!' }]);
+    return;
   }
-  if (regalo) {
-    regalo.t += dt; vito.vx = 0; vito.invuln = Math.max(vito.invuln, 0.3);
-    if (!regalo.bevuto && regalo.t > 0.75) {
-      regalo.bevuto = true; vito.vitaMax += 1; vito.vita = vito.vitaMax; vitaNuova = 1.6;
-      audio.suona('mangia', 0.6); avvisa('MAZAMORRA: +1 VITA', 3);
-      scintille(vito.x, vito.y - 14, 12, 0, ['#fff7e0', '#ffe066', '#ffffff']);
+  // il sarto: la prima volta che Vito gli arriva vicino si presenta; con le due arepas, la giacca (appena Vito tocca terra)
+  for (const p of personaggi) if (p.tipo === 'sastre' && !colloquio && vito.aTerra) {
+    const tasti = gp();
+    if (p.pronto) {
+      parla(p, BATTUTE.sastre.giacca.map((r) => ({ ...r, fa: r.fa && (() => daiGiacca(p, gp())) })), () => avvisa(`DASH-OMBRA (${tasti.tastoDash}): PASSA LE GRATE`, 5));
+      return;
     }
-    if (regalo.t > 1.5) regalo = null;
+    if (!p.salutato && !p.dato && Math.abs(vito.x - p.x) < 40 && Math.abs(vito.y - p.y) < 34) {
+      p.salutato = true;
+      parla(p, [...BATTUTE.sastre.saluto, ...(vito.trovati.arepa ? [] : [BATTUTE.sastre.senzaArepe])],
+            () => vito.trovati.arepa && avvisa(`AREPAS: ${tasti.tastoArepa} PER LANCIARGLIELE`, 4));
+      return;
+    }
   }
+  if (regalo) aggiornaRegalo(dt);
+
   if (vitaNuova > 0) vitaNuova -= dt;
   if (pensieri && !battuta && vito.aTerra && pensieri.detti < pensieri.testi.length && !personaggi.some((p) => p.voce)) {   // aspetta che gli altri abbiano finito di parlare
     // ogni pensiero ha il suo posto, e si dice solo dopo quelli prima (il secondo solo se si è già detto il primo)
@@ -682,6 +696,41 @@ function disegnaArcobaleno() {
     for (let a = Math.PI * 1.08; a < Math.PI * 1.92; a += 1 / raggio) ctx.fillRect(Math.round(cx + Math.cos(a) * raggio), Math.round(cy + Math.sin(a) * raggio), 2, 3);
   });
   ctx.restore();
+}
+/* la mazamorra: il bicchiere passa dalla mano del venditore a Vito, e a 0,75 s la vita massima sale di 1 */
+function aggiornaRegalo(dt) {
+  regalo.t += dt; vito.vx = 0; vito.invuln = Math.max(vito.invuln, 0.3);
+  if (!regalo.bevuto && regalo.t > 0.75) {
+    regalo.bevuto = true; vito.vitaMax += 1; vito.vita = vito.vitaMax; vitaNuova = 1.6;
+    audio.suona('mangia', 0.6); avvisa('MAZAMORRA: +1 VITA', 3);
+    scintille(vito.x, vito.y - 14, 12, 0, ['#fff7e0', '#ffe066', '#ffffff']);
+  }
+  if (regalo.t > 1.5) regalo = null;
+}
+/* comincia un colloquio che non si salta: Vito si ferma e si gira verso chi parla */
+function parla(chi, righe, fine = null) {
+  colloquio = { chi, righe, k: 0, t: 0, tot: 0, fine };
+  Object.assign(vito, { vx: 0, rotolaT: 0, h: 17, accovacciato: false, dashT: 0, tuffo: false });
+  vito.dir = Math.sign(chi.x - vito.x) || vito.dir;
+  chi.voce = null; if (battuta && !battuta.pensiero) battuta = null;
+  rigaColloquio();
+}
+function rigaColloquio() {
+  const c = colloquio, r = c.righe[c.k];
+  if (r.testo) c.chi.fa = Math.max(c.chi.fa || 0, 0.7);
+  audio.suona('passo', 0.25, r.vito ? 1.1 : 0.8);
+  if (r.fa) r.fa();
+}
+function aggiornaColloquio(dt) {
+  const c = colloquio; c.t += dt; c.tot += dt;
+  if (c.chi.fa > 0) c.chi.fa -= dt;
+  if (regalo) aggiornaRegalo(dt);
+  vito.invuln = Math.max(vito.invuln, 0.6);
+  if (c.t > 0.45 && (input.appena('salto') || input.appena('su'))) {
+    input.consuma('salto'); c.k++; c.t = 0;
+    if (c.k >= c.righe.length) { colloquio = null; if (c.fine) c.fine(); return; }
+    rigaColloquio();
+  }
 }
 /* quel che i personaggi sanno del gioco (entita/personaggi.js) */
 function gp() {
@@ -975,7 +1024,7 @@ function disegna() {
     }
     // la nuvoletta: chiama i clienti quando Vito si avvicina; dopo, gli augura buon viaggio
     const vicino = Math.abs(vito.x - venditore.x) < 90 && Math.abs(vito.y - venditore.y) < 40;
-    if (vicino || (regalo && regalo.t > 0.9)) nuvoletta(venditore.dato ? 'BUEN VIAJE MIJO!' : 'MAZAMORRA PUES!', venditore.x - 2 - v.x, venditore.y - 31 - v.y, -1);   // a sinistra: a destra c'è l'ombrellone
+    if (!colloquio && (vicino || (regalo && regalo.t > 0.9))) nuvoletta(venditore.dato ? 'BUEN VIAJE MIJO!' : 'MAZAMORRA PUES!', venditore.x - 2 - v.x, venditore.y - 31 - v.y, -1);   // a sinistra: a destra c'è l'ombrellone
   }
   // scie del dash: ombre viola che svaniscono
   for (const s of vito.scie) {
@@ -1052,6 +1101,15 @@ function disegna() {
     ctx.fillStyle = '#05030a'; ctx.fillRect(0, 0, L, h); ctx.fillRect(0, A - h, L, h);
     if (seduto.t > 1.2 && seduto.b.nome) { ctx.globalAlpha = Math.min(1, (seduto.t - 1.2) / 1.5); scrivi(ctx, seduto.b.nome, 8, A - 11, '#e8e0d0'); ctx.globalAlpha = 1; }
     if (seduto.t > 4 && Math.floor(tempo * 1.2) % 2 === 0) { ctx.globalAlpha = 0.6; scrivi(ctx, 'SU PER ALZARSI', L - 64, A - 11, '#a8a0b8'); ctx.globalAlpha = 1; }
+  }
+  // il colloquio: le bande del cinema, la riga di chi parla, il tasto per andare avanti
+  if (colloquio) {
+    const c = colloquio, k = Math.min(1, c.tot / 0.3), h = Math.round(12 * k * k * (3 - 2 * k)), r = c.righe[c.k];
+    ctx.fillStyle = '#05030a'; ctx.fillRect(0, 0, L, h); ctx.fillRect(0, A - h, L, h);
+    if (r.vito) nuvoletta(r.vito, vito.x - v.x, vito.y - 27 - v.y);
+    else if (c.chi === venditore) nuvoletta(r.testo, venditore.x - 2 - v.x, venditore.y - 31 - v.y, -1);
+    else nuvoletta(r.testo, c.chi.x - v.x, c.chi.y - 32 - v.y);
+    if (c.t > 0.45 && Math.floor(tempo * 2.5) % 2 === 0) { const t = `${input.padUsato ? 'A' : 'SPAZIO'}: AVANTI`; scrivi(ctx, t, L - t.length * 4 - 4, A - 9, '#e8e0d0'); }
   }
   if (!seduto) {
   // vita: piccoli rombi in alto a sinistra
@@ -1164,6 +1222,6 @@ addEventListener('keydown', (e) => { if (e.code === 'F3') { DEBUG.attivo = !DEBU
 
 // per i test automatici e per tarare dalla console
 window.__vitossea = { strada2, corsa, intro, vito, input, mondo, manichini, cam, PARAMETRI, DEBUG, meteo, arepas, raccogli, canne: musicanti, musicanti, musica, radio, ambiente, lingotti, loquitos, uccelli, STANZE, traffico, porte,
-  get investito() { return investito; }, get alba() { return albaVista; }, forzaAlba(k) { alba = albaVista = k; }, get nelFiume() { return nelFiume; }, get regalo() { return regalo; }, get battuta() { return battuta; }, get seduto() { return seduto; }, venditore, usciteLivello, personaggi,
+  get investito() { return investito; }, get alba() { return albaVista; }, forzaAlba(k) { alba = albaVista = k; }, get nelFiume() { return nelFiume; }, get regalo() { return regalo; }, get colloquio() { return colloquio; }, get battuta() { return battuta; }, get seduto() { return seduto; }, venditore, usciteLivello, personaggi,
   get tempo() { return tempo; }, get resto() { return resto; }, get ultimo() { return ultimo; },
   get stanza() { return stanza; }, get finito() { return finito; }, get passaggio() { return passaggio; }, finti, LIVELLO, fondoLivello };

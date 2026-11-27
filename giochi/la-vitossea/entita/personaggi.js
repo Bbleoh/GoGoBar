@@ -6,8 +6,9 @@
      perro    al parquecito, accanto alla panchina: dorme; arrivando si sveglia, scodinzola seduto e abbaia contento
               (un incontro: resta lì)
    Livello 2:
-     sastre    il sarto degli arreglos al paradero: saluta e chiede un'arepa; con due arepas (lanciate: le prende al volo
-               o da terra lì accanto) stringe a Vito la giacca di jeans nera → il dash-ombra
+     sastre    il sarto degli arreglos al paradero: la prima volta si presenta e chiede un'arepa (un colloquio che ferma
+               Vito); con due arepas (lanciate: le prende al volo o da terra lì accanto) un altro colloquio, e stringe a
+               Vito la giacca di jeans nera → il dash-ombra
      pauli     la padrona del Wellness center: chiama; il lancio sui tetti e il circuito li fa gioco.js (↑ davanti a lei)
      radio     il signore del vicolo con la radio: ascolta la partita, e ogni tanto il gol
      empanadas la venditrice sul tetto del chiosco: un'empanada, +1 vita (una volta)
@@ -21,7 +22,13 @@ export const BATTUTE = {
              // senza la macchinetta: un accenno, non la strada (è sulla banchina sotto il ponte, dove suona la papayera)
              senza: ['Y CAMARITA NO TIENE?', 'A UN TURISTA SE LE CAYO UNA\nALLA ABAJO POR EL RIO...', '...DONDE TOCAN LA PAPAYERA\nDE DICIEMBRE. QUE COSA'] },
   abuela: { chiama: 'AY MIJITO...', fa: 'COMA ALGO QUE ESTA MUY FLACO', dopo: 'CUIDESE MIJO' },
-  sastre: { chiama: 'HOLA! TIENE UNA AREPITA MIJO?', grazie: 'GRACIAS MIJO! Y OTRA?', fa: 'QUE RICO! TOME ESTA\nPA QUE NO LO VEAN', dopo: 'LE QUEDO DE MAQUINA' },
+  sastre: { chiama: 'HOLA! TIENE UNA AREPITA MIJO?', grazie: 'GRACIAS MIJO! Y OTRA?', dopo: 'LE QUEDO DE MAQUINA',
+            // i due colloqui che non si saltano (gioco.js: parla): la prima volta che Vito gli arriva vicino, e con la seconda arepa
+            saluto: [{ testo: 'HOLA MIJO! QUE MAS PUES?' }, { vito: 'BIEN, Y USTED DON?' }, { testo: 'AQUI CAMELLANDO...\nTIENE UNA AREPITA MIJO?' },
+                     { testo: 'SI ME REGALA DOS, LE TENGO\nUNA SORPRESITA' }],
+            senzaArepe: { testo: 'EN EL ASADOR DEL OTRO\nPARADERO HAY AREPAS' },
+            giacca: [{ testo: 'QUE RICO! GRACIAS MIJO' }, { testo: 'TOME ESTA CHAQUETICA,\nLA COSI YO MISMO', fa: 'giacca' }, { testo: 'NEGRITA, PA QUE\nNO LO VEAN' },
+                     { vito: 'QUE CHIMBA!\nGRACIAS DON' }] },
   empanadas: { chiama: 'EMPANADAS CALIENTICAS!', fa: 'TOME MIJO, CON AJICITO', dopo: 'QUE LE APROVECHE' },
   pauli: { chiama: ['QUIUBO PUES! LO TIRO AL TECHO?', 'O HAGA MI CIRCUITO, FLACO'], dopo: ['ESO ES MUSCULO!', 'VUELVA CUANDO QUIERA'] },
   radio: { chiama: ['ATACA EL VERDE...', 'VA POR LA DERECHA...', 'CENTRO AL AREA...'], gol: 'GOOOOOL DEL VERDE!' },
@@ -35,15 +42,19 @@ export function creaPersonaggio(o) {
   return new Entita({ ...o, w: 10, h: 20, alto: 30, dato: false, fa: 0, voce: null, dir: -1 });
 }
 
-/* un'arepa arriva al sarto (presa al volo, o da terra lì accanto): alla seconda, la giacca nera e il dash-ombra */
+/* un'arepa arriva al sarto (presa al volo, o da terra lì accanto): alla seconda è pronto a dare la giacca, che dà a voce
+   (gioco.js apre il colloquio appena Vito tocca terra, e alla riga giusta chiama daiGiacca) */
 export function riceviArepa(p, g) {
-  if (p.tipo !== 'sastre' || p.dato) return false;
+  if (p.tipo !== 'sastre' || p.dato || p.pronto) return false;
   p.arepe = (p.arepe || 0) + 1; p.fa = 0.8; g.suona('mangia');
   if (p.arepe < 2) { p.voce = { testo: BATTUTE.sastre.grazie, t: 2 }; p.zittoT = 3; return true; }
-  p.dato = true; p.fa = 1.6; p.voce = { testo: BATTUTE.sastre.fa, t: 2.8 }; p.zittoT = 4;
-  g.vito.poteri.dash = true; g.giacca();
-  g.avvisa(`DASH-OMBRA (${g.tastoDash}): PASSA LE GRATE`, 5); g.suona('raccogli');
+  p.pronto = true; p.voce = null; p.fa = 1.6;
   return true;
+}
+/* la giacca nera di jeans: il dash-ombra */
+export function daiGiacca(p, g) {
+  p.dato = true; p.pronto = false; p.fa = 1.6;
+  g.vito.poteri.dash = true; g.giacca(); g.suona('raccogli');
 }
 export function aggiornaPersonaggio(p, g, dt) {
   const v = g.vito;
@@ -78,6 +89,7 @@ export function aggiornaPersonaggio(p, g, dt) {
     }
     return;
   }
+  if (p.pronto) return;                                                // il sarto aspetta Vito per la giacca (il colloquio)
   if (!p.dato && tocca && p.tipo === 'tintero' && (v.trovati.foto || 0) < 3) {   // il tintero vuole prima le tre foto
     v.trovati.fotoChieste = true;
     if (!p.voce || p.voce.manca === undefined) {
