@@ -69,22 +69,40 @@ const STANZE = [
     r(41, 17, 46, 17, 'W');                      // il tapis roulant
   }),
 
-  /* 7 · Los techos: sopra la palestra e i portici. I pilastri-ciminiera (si sale tra i muri), i serbatoi, i panni;
-     arriva l'aguacero. In fondo la torre a traliccio; dall'altra parte si scende all'incrocio. Su una terrazza
-     coperta i musicanti del tango. */
+  /* 7 · Los techos: sopra la palestra, e arriva l'aguacero. Si atterra sulla pergola del lucernario (il lancio di Pauli). Poi
+     la columna coi ferri della seconda planta che non s'è mai fatta e la casa di mattoni della terraza: tra le due si sale da
+     un muro all'altro (in fondo la sábana stesa: col tuffo ci si rimbalza). Sulla terraza, sotto il tetto di zinc sui pali di
+     guadua, i musicanti del tango. Di là la obra negra coi ferri che spuntano dalla plancha: le sábanas stese da un muro
+     all'altro, la columna da saltare; la torre a traliccio bianca e rossa sulla casita (ci si entra da sotto, tra i piedi, e
+     si sale da una gamba all'altra); dalla piattaforma in cima il salto lungo fino alla casa rosada. Tra la casa e il
+     palazzo in obra negra si scende all'incrocio. A sinistra il tanque sul tetto: di lì si torna sulla pergola. */
   stanza('techos', 320, 0, 100, 23, (r, p) => {
-    r(0, 19, 19, 22, 'B'); r(25, 19, 49, 22, 'B');    // i tetti (in mezzo il lucernario della palestra)
-    r(18, 10, 26, 10, '=');                      // la pergola sopra il lucernario: ci si atterra dal lancio di Pauli
-    r(8, 12, 9, 18, 'B'); r(14, 12, 15, 18, 'B');     // due pilastri-ciminiera (si sale tra i muri)
-    r(30, 15, 33, 18, 'S'); r(31, 13, 32, 14, 'S');   // un serbatoio
-    r(38, 10, 46, 10, '='); r(46, 11, 46, 18, 'B');   // la terrazza coperta (il tetto della pergola)
-    p(42, 18, 'c');
-    r(50, 16, 63, 22, 'B');                      // il tetto dopo, più basso
-    r(64, 4, 66, 22, 'S');                       // la torre a traliccio
-    r(57, 12, 60, 12, '='); r(60, 8, 63, 8, '=');     // i ballatoi della torre
-    r(67, 4, 74, 4, '=');                        // la passerella in cima
-    r(67, 14, 79, 22, 'B');                      // il tetto sotto la passerella
-    r(82, 14, 99, 22, 'B');                      // il tetto più basso; in mezzo (80-81) si scende all'incrocio
+    r(0, 0, 1, 22, 'B');                         // la culata del palazzo accanto (chiude a sinistra)
+    r(2, 19, 19, 22, 'B'); r(25, 19, 37, 22, 'B');    // il tetto della palestra; in mezzo il lucernario (da lì arriva il lancio di Pauli)
+    r(13, 15, 16, 18, 'S'); r(14, 14, 15, 14, 'S');   // il tanque nero dell'acqua col coperchio: dal tetto ci si risale sulla pergola
+    r(18, 10, 26, 10, '=');                      // la pergola sopra il lucernario (i pali e la buganvilla li dipinge il fondale)
+    r(28, 15, 31, 18, 'B');                      // il cuarto de San Alejo sul tetto (la roba vecchia): di lì si torna sulla pergola, o si salta la columna
+    // 1. il primo camino: tra la columna coi ferri e il muro della casa della terraza si sale saltando da un muro all'altro;
+    //    in fondo la sábana stesa tra i due (col tuffo ci si rimbalza). Ci si arriva saltando la columna (dalla pergola o dal cuarto)
+    r(33, 11, 34, 18, 'C'); r(33, 10, 34, 10, '^');
+    r(35, 16, 37, 16, 'n');
+    // la casa della terraza, col tetto di zinc sui pali di guadua: i musicanti del tango
+    r(38, 9, 49, 22, 'B'); r(39, 3, 49, 3, 'S');
+    p(44, 8, 'c');
+    // 2. la obra negra: la plancha coi ferri che spuntano, e sopra le sábanas stese da un muro all'altro (dalla casa alla
+    //    columna, dalla columna alla casita della torre); in mezzo la columna coi ferri da saltare
+    r(50, 22, 74, 22, 'C'); r(50, 21, 74, 21, '^');
+    r(50, 12, 53, 12, 'n');
+    r(54, 11, 55, 21, 'C'); r(54, 10, 55, 10, '^');
+    r(56, 14, 61, 14, 'n');
+    // 3. la torre a traliccio sulla casita: le gambe aprono i piedi sul tetto, ci si entra da sotto e si sale dentro, da una
+    //    gamba all'altra; dalla piattaforma in cima il salto lungo fino alla casa rosada (sotto, i ferri); di là il buco tra
+    //    le case: si scende all'incrocio
+    r(62, 16, 71, 22, 'B');
+    r(64, 3, 64, 12, 'S'); r(68, 3, 68, 12, 'S');
+    r(64, 2, 68, 2, '=');
+    r(74, 7, 79, 22, 'B');
+    r(82, 1, 99, 22, 'B'); r(82, 0, 99, 0, '^');      // il palazzo in obra negra (chiude a destra: in cima i ferri)
   }),
 
   /* 8 · La glorieta de Santa María: il grande incrocio sotto la pioggia. Più veicoli, più veloci; rifugi rialzati
@@ -100,15 +118,30 @@ const STANZE = [
     r(84, 17, 89, 18, 'S');
   }),
 
-  /* 9 · El callejón: il vicolo, dopo l'incrocio. Calma: le grondaie, i panni, un signore con la radio che ascolta
-     la partita. Dietro un muro finto il cortile con la GoGoldBar; in un garage i musicanti della carrilera. */
+  /* 9 · El callejón: il vicolo, dopo l'incrocio. Calma, pioviggina: le grondaie, i panni, un signore con la radio sotto il
+     toldo della tienda che ascolta la partita. La casa azzurra del zaguán: sotto, il pasaje con la reja chiusa (ci si
+     passa solo d'ombra); o su dal toldo e dal balcone, sui tetti. Tra la casa azzurra e quella di mattoni il camino (da un
+     muro all'altro); sotto la casa di mattoni le moto parcheggiate. Nel tetto della casa di mattoni un buco finto: giù nel
+     patio de ropas nascosto, con la GoGoldBar; si esce dal muro finto di destra. Poi la zanja dei lavori coi ferri, in
+     mezzo il guayacán (col tuffo ci si rimbalza), e la reja del garage: d'ombra, al volo. Dentro, i musicanti della
+     carrilera. Di là il parco. */
   stanza('callejon', 490, 23, 60, 23, (r, p) => {
     r(0, 18, 59, 22, 'S');
-    r(12, 12, 18, 12, '='); r(24, 9, 30, 9, '=');     // i balconcini coi panni
-    r(34, 3, 45, 12, 'B');                       // il palazzo sopra il vicolo (sotto si passa)
-    r(34, 6, 43, 11, '%'); p(41, 11, 'G');            // dentro, dietro un muro finto, il cortile
-    r(48, 12, 55, 12, 'C'); r(48, 13, 48, 14, 'C'); r(55, 13, 55, 14, 'C');   // il garage
-    p(51, 17, 'c');
+    r(5, 13, 10, 13, 't');                       // il toldo della tienda (sotto, il signore con la radio)
+    r(9, 8, 11, 8, 'r');                         // il balcone coi vasi
+    // 1. la casa azzurra: i due piani di sopra (ci si sale dal balcone); sotto il zaguán, tra i due muri dipinti, con la reja
+    //    chiusa (ci si passa solo d'ombra)
+    r(12, 4, 19, 10, 'B'); r(15, 11, 16, 17, 'x');
+    // 2. tra le due case il camino (da un muro all'altro); sui tetti la strada nascosta: nel tetto della casa di mattoni un
+    //    buco finto, giù nel patio de ropas con la GoGoldBar; si esce dal muro finto di destra. Sotto, sulle colonne, le moto
+    r(23, 3, 34, 12, 'B');
+    r(25, 5, 33, 11, '%'); r(28, 3, 29, 4, '%'); r(34, 9, 34, 11, '%'); p(26, 11, 'G');
+    // 3. la zanja dei lavori coi ferri; in mezzo il guayacán (col tuffo ci si rimbalza); di là la reja del garage della casa
+    //    verde: d'ombra, al volo. Dentro, i musicanti della carrilera
+    r(37, 18, 43, 18, '.'); r(37, 19, 43, 19, '^');
+    r(39, 14, 41, 14, 'k');
+    r(44, 2, 55, 10, 'B'); r(44, 11, 45, 17, 'x');
+    p(50, 17, 'c');
   }),
 
   /* 10 · Parque de las Chimeneas: smette di piovere, il sole e l'arcobaleno; i venditori sotto i tendoni, le tre ciminiere
