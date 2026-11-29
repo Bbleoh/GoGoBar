@@ -1,4 +1,4 @@
-# Livello 4 · Las Palmas (a piedi, in salita) — PROPOSTA da approvare
+# Livello 4 · Las Palmas (a piedi, in salita) — APPROVATO (utente, 2026-11-29)
 
 L'ultimo livello a Medellín. **Platform puro**, come il livello 1 ma tutto in salita: niente corse sui tetti, niente
 moto. Si sale la montagna a est della città lungo la Avenida Las Palmas, fino all'**Alto de Las Palmas** (2512 m) e
@@ -54,12 +54,11 @@ il salto dal muro e il tuffo).
 nebbia). **Durata:** 8–10 minuti. **Vita di partenza:** quella con cui si arriva.
 
 ## Pericoli
-Le spine (i rovi), il vuoto, le rocce che si sbriciolano, il vento, la garrucha da prendere al volo. **Uccelli?**
-Proposta: pochi, solo nei punti aperti (qualche perico nelle serre, un gallinazo sulla cresta), coi tempi più facili
-già decisi. Le regole di sempre: niente piattaforme astratte (tutto è una cosa vera della montagna), niente che galleggia,
+Le spine (i rovi), il vuoto, le rocce che si sbriciolano, il vento, la garrucha da prendere al volo. **Uccelli:** pochi
+e facili, **solo pericos** (deciso), nei punti aperti, coi tempi più lenti già decisi. Le regole di sempre: niente piattaforme astratte (tutto è una cosa vera della montagna), niente che galleggia,
 pericoli chiari, Vito non parla.
 
-## Da decidere con l'utente
-- Come Vito lascia la moto (proposta: senza benzina alla prima fonda).
-- Chi gli dà il doppio salto (proposta: le alpargatas della silletera).
-- Gli uccelli: sì (pochi) o no.
+## Deciso (utente, 2026-11-29)
+- La GN resta **senza benzina** alla prima fonda e Vito la parcheggia lì.
+- Il doppio salto: le **alpargatas** della silletera di Santa Elena.
+- Uccelli: pochi e facili, **solo pericos**.

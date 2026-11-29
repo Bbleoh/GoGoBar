@@ -60,7 +60,7 @@ When a task is done it moves to "Done" with the commit. (Kept up to date by Clau
 
 ### After level 3
 - [ ] **No El Poblado level** (user, 2026-11-29): the next level is the bus ride up the Avenida Las Palmas at sunset to the airport; then the airport cutscene and takeoff; then Rome. Plan to propose.
-- [ ] **Level 4 = pure platforming up the mountain toward the airport** (user, 2026-11-29): the last level in Medellín; back to platforming (no rides, no bike), climbing a mountain. **The double jump is unlocked in this level.** Plan: livelli/laspalmas.md (to approve).
+- [ ] **Level 4 = pure platforming up the mountain toward the airport** (user, 2026-11-29): the last level in Medellín; back to platforming (no rides, no bike), climbing a mountain. **The double jump is unlocked in this level.** Plan approved (livelli/laspalmas.md, user 2026-11-29): the GN runs out of petrol at the first fonda; the silletera of Santa Elena gives the alpargatas (double jump, Space in mid-air); only a few easy pericos as birds.
 
 ### General
 - [ ] The user must paste `firebase/regole.json` into the Firebase console (GoGoldBar storage rules are not deployed automatically).
