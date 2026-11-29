@@ -111,13 +111,20 @@ const STANZE = [
     p(51, 17, 'c');
   }),
 
-  /* 10 · Parque de las Chimeneas: smette di piovere, il sole e l'arcobaleno; la pensilina d'acciaio forato sulle
-     colonne nere; le ciminiere di mattoni. L'arrivo; in cima alla pensilina la GoGoldBar. */
+  /* 10 · Parque de las Chimeneas: smette di piovere, il sole e l'arcobaleno; i venditori sotto i tendoni, le tre ciminiere
+     delle vecchie ladrilleras da salire una dopo l'altra, la pensilina d'acciaio forato sui fasci di colonne nere, le letras
+     de ITAGUI. L'arrivo è sotto la pensilina; sopra, la GoGoldBar: dalla cima della ciminiera alta, un salto lungo col dash.
+     Chi lo manca rientra nella ciminiera dalla bocca del forno e risale dentro la canna. */
   stanza('chimeneas', 550, 23, 50, 23, (r, p) => {
-    r(0, 18, 49, 22, 'S');
-    r(6, 14, 9, 17, 'S');                        // l'aiuola
-    r(10, 9, 30, 9, '=');                        // la pensilina d'acciaio forato (le colonne sono dipinte)
-    r(18, 5, 20, 5, '='); p(19, 4, 'g');
+    r(0, 18, 49, 22, 'S');                       // la plaza (dal vicolo si entra alla riga 18)
+    r(2, 14, 5, 14, 't'); r(7, 13, 10, 13, 't');   // i tendoni delle obleas e del mango biche
+    r(12, 12, 14, 17, 'B'); r(18, 8, 20, 17, 'B'); r(24, 3, 26, 17, 'B');   // le tre ciminiere
+    // la alta è vuota: dalla bocca del forno, bassa (ci si entra accovacciati, da destra), si sale dentro la canna
+    // (stretta: un salto a ogni parete) e si esce in cima dalla griglia di ferro. Chi manca il salto alla pensilina riprova da qui
+    r(25, 4, 25, 15, '%'); r(25, 16, 26, 17, '.'); p(25, 3, '=');
+    r(30, 14, 33, 14, 't'); r(35, 15, 38, 15, 't');   // il raspao, la frutería
+    r(38, 7, 49, 7, 'C');                        // la pensilina d'acciaio forato (i fasci di colonne sono dipinti, dietro)
+    p(43, 6, 'g');                               // dalla ciminiera alta: salto, e il dash in aria (senza non ci si arriva)
     p(47, 17, 'F');
   }),
 ];
