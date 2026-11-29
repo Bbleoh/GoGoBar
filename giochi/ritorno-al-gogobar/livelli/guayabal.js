@@ -13,6 +13,11 @@
    all'ultima.
      ostacoli  [tipo, dx, corsia, w?]   hueco (la buca: sbanda e rallenta), tombino (aperto: si cade), parche (il rattoppo:
                niente), cono (salta via: rallenta), conos (la fila di coni: si cade), rampa (si vola)
+     semafori  [{ dx, modo, calle }]   il semaforo col conto alla rovescia (dx della riga di stop; l'incrocio subito dopo):
+               modo giallo (a tutta si passa col giallo), rosso (si arriva che scatta il rosso: il traffico che
+               attraversa, fermarsi o passare tra uno e l'altro o d'ombra), ciclo
+     baie      [[da, a]]   la bahía davanti alle officine: la corsia 3 senza cordolo, con le macchine ferme (traffico in
+               corsia 3 a vel 0) e quelle che escono in retromarcia (fa: { tipo: 'retro' })
      reductores [[dx, calle]]   el reductor gigante di traverso su tutte le corsie all'incrocio con la calle (le strisce
                pedonali subito dopo, il semaforo, i cartelli REDUCTOR DE VELOCIDAD e PELIGRO prima, le righe bianche)
      traffico  { specie, dx, corsia, vel, colore?, fa? }   compare quando Vito arriva a dx - 420 (fuori dallo schermo a
@@ -67,6 +72,17 @@ function flusso(da, a, passo, seme) {
   return out;
 }
 const inchioda = (specie, dx, corsia, vel, colore) => ({ specie, dx, corsia, vel, colore, fa: { tipo: 'inchioda' } });
+const retro = (dx, colore = '#f4f0ea', specie = 'carro') => ({ specie, dx, corsia: 3, vel: 210, colore, fa: { tipo: 'retro' } });
+const tractomula = (dx, corsia, vel, colore = '#c8282e', cassa = '#e8e6de') => ({ specie: 'tractomula', dx, corsia, vel, colore, cassa });
+/* le macchine ferme nella bahía, un posto ogni 52 px (qualcuno vuoto), tranne dove ci sono quelle della retro e i buchi */
+function parcheggio(da, a, seme, liberi = []) {
+  const out = [];
+  for (let x = da, k = 0; x < a; x += 52, k++) {
+    if (dado(k, seme) < 0.22 || liberi.some(([p, q]) => x > p - 30 && x < q + 30)) continue;
+    out.push({ specie: dado(seme, k) < 0.3 ? 'taxi' : 'carro', dx: x, corsia: 3, vel: 0, colore: TINTE[Math.floor(dado(k, seme + 9) * TINTE.length)] });
+  }
+  return out;
+}
 const daDietro = (dx, colore = '#2a2e3a') => ({ specie: 'carro', dx, corsia: 0, vel: 560, colore, fa: { tipo: 'daDietro' } });
 
 /* 1 · La salida (~65 s): viale largo. Gas, freno, corsie; huecos e rattoppi; la camioneta c'è. Una cosa nuova alla volta,
@@ -144,22 +160,84 @@ const SALIDA = {
           cruce: [[1880, 'CALLE 2 SUR']], tienda: 26000 },
 };
 
-const SEZIONI_DATI = [SALIDA];
+/* 2 · Los talleres (~60 s): officine e ricambi di là (AUTOMOTRIZ, BATERÍAS, RECTIFICADORA...), di qua la bahía dove i
+   mecánicos lasciano le macchine. Le cose nuove, una alla volta e poi insieme:
+     la macchina che esce in retromarcia dalla bahía (le luci bianche e il bip prima: resta ferma un momento nella corsia
+     2) · la tractomula verso la Mayorista, lunga e lenta, da sorpassare al momento giusto (due affiancate sfalsate, e
+     quella da dietro che arriva nella corsia libera) · il reductor con la tractomula che rallenta davanti · il primo
+     semaforo col conto alla rovescia (a tutta si passa col giallo) · la retro accanto alla tractomula, la retro con quella
+     che inchioda · il secondo semaforo, che scatta rosso quando si arriva: le macchine ferme alla riga, il traffico che
+     attraversa (fermarsi, passare tra uno e l'altro, o d'ombra) · il tratto fitto · l'ultimo reductor.
+   La GoGoldBar nella bahía, in un buco tra le macchine ferme (ci si entra dalla corsia 2 e se ne esce prima della
+   prossima) */
+const TALLERES = {
+  nome: 'talleres', lungo: 24000,
+  ostacoli: [
+    ...sparsi(300, 1400, 240, 21, 0.2),
+    ['hueco', 2700, 0, 18], ['hueco', 2900, 1, 16], ['parche', 3500, 0, 22], ['hueco', 4200, 0, 16], ['parche', 4300, 1, 20],
+    ...sparsi(5000, 7300, 300, 22, 0.25),
+    ['hueco', 8600, 2, 18], ['tombino', 9100, 0, 12],
+    ...sparsi(12400, 13000, 200, 23, 0),
+    ['hueco', 14000, 1, 18], ['parche', 14100, 0, 22], ['hueco', 15800, 2, 16], ['hueco', 16100, 0, 18],
+    ...sparsi(18000, 19000, 220, 24, 0.3),
+    ['hueco', 20500, 0, 18], ['tombino', 20900, 1, 12], ['hueco', 21400, 2, 16],
+    ...sparsi(22600, 23600, 260, 25, 0.2),
+  ],
+  reductores: [[9800, 'CALLE 7A SUR'], [22000, 'CALLE 9A SUR']],
+  semafori: [{ dx: 11800, modo: 'giallo', calle: 'CALLE 8 SUR' }, { dx: 17400, modo: 'rosso', calle: 'CALLE 9 SUR' }],
+  baie: [[400, 6200], [9100, 9500], [10300, 11500], [12100, 16300], [18400, 21600]],
+  traffico: [
+    ...parcheggio(400, 6200, 31, [[1500, 1700], [3200, 3400], [3800, 4000], [4500, 4700]]),
+    retro(1600),                                                                  // la prima che esce in retromarcia: da sola
+    retro(3300, '#2f7bd6'), retro(3900, '#e8473c', 'taxi'), retro(4600, '#3a3e48'),   // tre di fila
+    { specie: 'carro', dx: 2400, corsia: 0, vel: 260, colore: '#3aa85a' },
+    tractomula(5800, 1, 175),                                                    // la prima tractomula: da sola
+    // due tractomulas sfalsate, e quella da dietro nella corsia libera
+    tractomula(7500, 1, 180, '#2f7bd6', '#f4c040'), tractomula(7850, 2, 172, '#3aa85a'),
+    daDietro(8350, '#3a3e48'),
+    tractomula(9300, 1, 185, '#e8742a', '#d8d8d0'),                              // davanti al reductor: rallenta
+    ...parcheggio(10300, 11500, 32, [[10500, 10700]]),
+    retro(10600, '#8a1a2a'), tractomula(10200, 1, 180, '#c8282e', '#2f6ad0'),    // la retro accanto alla tractomula
+    // il primo semaforo (giallo): poco traffico
+    { specie: 'taxi', dx: 11300, corsia: 0, vel: 250 },
+    ...parcheggio(12100, 16300, 33, [[12300, 13000], [13450, 13650], [15100, 15300]]),
+    inchioda('carro', 13200, 0, 245, '#f4f0ea'), retro(13550, '#2f7bd6'),        // la retro con quella che inchioda
+    daDietro(14700, '#c8282e'),
+    retro(15200, '#3a3e48', 'taxi'), tractomula(15000, 0, 178, '#2f7bd6'),
+    // il secondo semaforo (rosso): le macchine che ci arrivano e si fermano alla riga
+    { specie: 'buseta', dx: 16700, corsia: 0, vel: 230, colore: '#e8473c' }, { specie: 'carro', dx: 16760, corsia: 1, vel: 235, colore: '#f4f0ea' },
+    { specie: 'taxi', dx: 16550, corsia: 1, vel: 225 },
+    // il tratto fitto
+    ...parcheggio(18400, 21600, 34, [[19100, 19300], [20700, 20900]]),
+    tractomula(18900, 0, 176, '#c8282e', '#f4c040'), retro(19200, '#e8473c'),
+    inchioda('carro', 20100, 1, 240, '#3a3e48'), retro(20800, '#f4f0ea', 'taxi'),
+    daDietro(21000, '#1b1b22'), { specie: 'buseta', dx: 21300, corsia: 1, vel: 220, colore: '#2f7bd6' },
+    ...flusso(22400, 23400, 600, 26),
+  ],
+  riprese: [200, 2200, 5200, 7200, 9000, 10900, 12900, 14400, 16300, 18000, 19900, 21800, 23200],
+  ciclovia: [], aperture: [],
+  oro: { dx: 12650, corsia: 3 },                   // la GoGoldBar nella bahía
+  arte: { seme: 5, talleres: true, cartelli: [[600, ['PLAZA MAYORISTA', 'ITAGUI']], [14300, ['CALLE 10', 'EL POBLADO']]] },
+};
+
+const SEZIONI_DATI = [SALIDA, TALLERES];
 
 /* le sezioni nel mondo: una dopo l'altra dal cancello (x assolute) */
 let x0 = CANCELLO;
 const SEZIONI = SEZIONI_DATI.map((s) => {
   const a = x0; x0 += s.lungo;
-  const red = s.reductores || [];
+  const red = s.reductores || [], sem = s.semafori || [];
   return {
     nome: s.nome, x0: a, x1: a + s.lungo,
     ostacoli: [...s.ostacoli.map(([tipo, dx, corsia, w]) => ({ tipo, x: a + dx, corsia, w })), ...red.map(([dx]) => ({ tipo: 'reductor', x: a + dx, corsia: 0 }))],
     traffico: s.traffico.map((q) => ({ ...q, x: a + q.dx, fa: q.fa && { ...q.fa, a: a + q.fa.dx } })),
     riprese: s.riprese.map((dx) => a + dx),
+    semafori: sem.map((q) => ({ x: a + q.dx, modo: q.modo, calle: q.calle })), baie: (s.baie || []).map(([p, q]) => [a + p, a + q]),
+    oro: s.oro && { x: a + s.oro.dx, corsia: s.oro.corsia },
     ciclovia: s.ciclovia.map(([p, q]) => [a + p, a + q]), aperture: s.aperture.map(([p, q]) => [a + p, a + q]),
     arte: { ...s.arte, cartelli: (s.arte.cartelli || []).map(([dx, t]) => [a + dx, t]),
-            cruce: [...(s.arte.cruce || []), ...red.map(([dx, calle]) => [dx + 34, calle])].map(([dx, t]) => [a + dx, t]),   // (le strisce pedonali subito dopo il reductor)
-            reductores: red.map(([dx]) => a + dx), tienda: s.arte.tienda && a + s.arte.tienda },
+            cruce: [...(s.arte.cruce || []), ...red.map(([dx, calle]) => [dx + 34, calle]), ...sem.map((q) => [q.dx + 30, q.calle])].map(([dx, t]) => [a + dx, t]),   // (le strisce pedonali subito dopo il reductor, dopo la riga di stop)
+            reductores: red.map(([dx]) => a + dx), semafori: sem.map((q) => a + q.dx), tienda: s.arte.tienda && a + s.arte.tienda },
     loma: s.loma && (() => { const i = a + s.loma.dx, h = s.loma.alto; return { inizio: i, cima0: i + h, cima1: i + h + s.loma.piano, fine: i + 2 * h + s.loma.piano, alto: h }; })(),
   };
 });
@@ -167,11 +245,12 @@ const FINE = x0;
 const LOME = SEZIONI.map((s) => s.loma).filter(Boolean);
 
 export const LIVELLO = {
-  id: 'guayabal', nome: 'Avenida Guayabal', arrivo: 'Avenida Guayabal', riepilogo: true,     // (per ora l'arrivo è in fondo alla sezione 1)
+  id: 'guayabal', nome: 'Avenida Guayabal', arrivo: 'Avenida Guayabal', riepilogo: true,     // (per ora l'arrivo è in fondo all'ultima sezione fatta)
   stanze: STANZE,
   stanzeVirtuali: SEZIONI.map((s) => ({ nome: s.nome, x0: s.x0, y0: -330, x1: s.x1, y1: px(23) })),   // (alte: la camera sale sulla loma)
   // i musicanti e l'arrivo dell'avenida (fuori dal mondo a tile): in px
-  oggetti: [{ tipo: 'musicanti', x: SEZIONI[0].arte.tienda, y: 79 }, { tipo: 'arrivo', x: FINE - 100, y: Y + CORSIE[3] }],
+  oggetti: [{ tipo: 'musicanti', x: SEZIONI[0].arte.tienda, y: 79 }, { tipo: 'arrivo', x: FINE - 100, y: Y + CORSIE[3] },
+            ...SEZIONI.filter((s) => s.oro).map((s) => ({ tipo: 'gogoldbar', x: s.oro.x, y: Y + CORSIE[s.oro.corsia] }))],   // (le GoGoldBar: una per sezione, fuori dalla linea veloce)
   quotaMuri: px(1),
   vita: 4,                                       // quella con cui si arriva dal livello 2
   poteri: { dash: true },                        // la giacca del sarto
@@ -180,7 +259,7 @@ export const LIVELLO = {
   arrivi: { moda: { x: px(7) + 4, y: Y, dir: 1 } },
   musica: 'reggaeton',
   musicanti: ['vallenato'],                     // fuori dalla tienda in fondo alla sezione 1
-  meteoStanze: { parqueadero: 'sereno', salida: 'sereno' },
+  meteoStanze: { parqueadero: 'sereno', salida: 'sereno', talleres: 'sereno' },
   moto: {
     y: Y, corsie: CORSIE,
     parcheggio: { x: 330 },                      // la GN rossa, nella corsia 0

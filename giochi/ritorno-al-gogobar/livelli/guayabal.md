@@ -91,9 +91,21 @@ corsie in profondità** (come nelle corse del livello 2) più la **ciclovia blu*
    basso con la sua strada in ombra). Dalla cresta, a tutta, si vola oltre la discesa sopra i tetti e si atterra in
    piano (la livella lo mostra). Di qua il muro di contenimento con la ringhiera. In fondo il vallenato fuori dalla
    tienda.
-2. **Los talleres.** Officine e ricambi (AUTOMOTRIZ, BATERÍAS, RECTIFICADORA): macchine che escono in retromarcia
-   (luci bianche e bip, si vede prima), tractomulas verso la Mayorista da sorpassare al momento giusto, il primo
-   semaforo col conto alla rovescia (passare col giallo o fermarsi).
+2. **Los talleres** (~60 s, 24 000 px). Di là officine e ricambi una dopo l'altra (AUTOMOTRIZ, BATERÍAS, LLANTAS,
+   RECTIFICADORA...), di qua **la bahía** davanti alle officine: la corsia 3 con le macchine ferme dei mecánicos, le
+   gomme impilate e i bidoni sul marciapiede. Le cose nuove, prima una alla volta: **la macchina che esce in
+   retromarcia** dalla bahía (quando Vito ci arriverebbe in 2,6 s: le luci bianche della retro e il bip-bip-bip, esce
+   piano all'indietro nella corsia 2 e ci resta ferma con le quattro frecce finché Vito arriva, poi parte; sul bordo
+   destro il triangolo rosso dei veicoli fermi), tre di fila; **la tractomula** verso la Mayorista (lunga 122 px, alta,
+   a ~175 px/s: non si salta, la si sorpassa), poi due affiancate sfalsate con quella da dietro che arriva nella corsia
+   libera; il reductor con la tractomula che rallenta davanti; **il semaforo col conto alla rovescia** (il palo giallo,
+   le due lanterne, i secondi nella scatola nera; il cartello SEMAFORO prima, le strisce, lo spartitraffico aperto): il
+   primo, a tutta, si passa col giallo. Poi insieme: la retro accanto alla tractomula, la retro con quella che inchioda;
+   **il secondo semaforo scatta rosso quando si arriva**: le macchine ferme alla riga, dalla calle il traffico che
+   attraversa (macchine, taxi, moto viste di fronte, giù lungo le strisce: prese in pieno si cade; d'ombra si passa).
+   Aspettare il verde costa (la camioneta passa il rosso piano, con la sirena, ma arriva): passare tra uno e l'altro, o
+   d'ombra. Il tratto fitto, l'ultimo reductor. **La GoGoldBar** nella bahía, in un buco tra le macchine ferme: ci si
+   entra dalla corsia 2 e se ne esce prima della prossima.
 3. **Las obras del Metroplús.** Coni e barriere che stringono la strada a una corsia (la camioneta, larga, rallenta),
    le rampe di terra dei lavori: i primi salti veri, da far atterrare dritti; pozzanghere di fango che frenano.
 4. **El puente de la Calle 10.** Il bivio: **sopra** (la rampa del cavalcavia, il salto lungo con le Ande davanti,

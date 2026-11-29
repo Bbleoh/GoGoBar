@@ -190,13 +190,14 @@ function semaforoGiallo() {
 }
 /* il cartello del reductor (sullo spartitraffico): il rombo giallo col bordo nero e la gobba, sotto la tabella bianca
    REDUCTOR / DE VELOCIDAD; o (peligro) la tabella rossa PELIGRO col rombo e il punto esclamativo */
-function cartelloReductor(peligro = false) {
-  const righe = peligro ? ['PELIGRO'] : ['REDUCTOR', 'DE VELOCIDAD'], tw = Math.max(...righe.map(largo)) + 6, th = righe.length * 7 + 3;
+function cartelloReductor(peligro = false, semaforo = false) {
+  const righe = semaforo ? ['SEMAFORO'] : peligro ? ['PELIGRO'] : ['REDUCTOR', 'DE VELOCIDAD'], tw = Math.max(...righe.map(largo)) + 6, th = righe.length * 7 + 3;
   const W = Math.max(tw, 21) + 2, Hh = 74, [c, x] = tela(W, Hh), A = COL.acciaio, cx = Math.floor(W / 2);
   R(x, cx - 1, 18, 3, Hh - 18, A[2]); R(x, cx - 1, 18, 1, Hh - 18, A[3]); R(x, cx - 3, Hh - 3, 7, 3, A[1]);     // il palo
   for (let j = -9; j <= 9; j++) { const w = 9 - Math.abs(j); R(x, cx - w, 10 + j, w * 2 + 1, 1, '#1b1426'); }   // il rombo: il bordo nero
   for (let j = -7; j <= 7; j++) { const w = 7 - Math.abs(j); R(x, cx - w, 10 + j, w * 2 + 1, 1, '#ffd21a'); }   // giallo
-  if (peligro) { R(x, cx, 5, 1, 6, '#1b1426'); R(x, cx, 13, 1, 2, '#1b1426'); }                                   // il punto esclamativo
+  if (semaforo) { R(x, cx - 2, 3, 5, 14, '#1b1426'); for (const [k, cc] of [[0, '#ff3a30'], [1, '#ffd21a'], [2, '#3aff6a']]) R(x, cx - 1, 4 + k * 4, 3, 3, cc); }   // il semaforo
+  else if (peligro) { R(x, cx, 5, 1, 6, '#1b1426'); R(x, cx, 13, 1, 2, '#1b1426'); }                              // il punto esclamativo
   else { R(x, cx - 4, 13, 9, 1, '#1b1426'); R(x, cx - 3, 12, 7, 1, '#1b1426'); R(x, cx - 2, 11, 5, 1, '#1b1426'); }   // la gobba
   const ty = 22, fondo = peligro ? '#c8282e' : '#f4f0ea', lett = peligro ? '#ffffff' : '#1b1426';
   R(x, Math.round(cx - tw / 2), ty, tw, th, fondo); R(x, Math.round(cx - tw / 2), ty, tw, 1, peligro ? '#e85a50' : '#ffffff');
@@ -235,6 +236,7 @@ export function creaScenario(LV) {
   const sezioni = M.sezioni;
   const ciclovie = sezioni.flatMap((s) => s.ciclovia), aperture = sezioni.flatMap((s) => s.aperture);
   const inCiclo = (x) => ciclovie.some(([p, q]) => x >= p && x < q), aperta = (x) => aperture.some(([p, q]) => x >= p && x < q);
+  const baie = sezioni.flatMap((s) => s.baie || []), inBaia = (x) => baie.some(([p, q]) => x >= p && x < q);   // la bahía davanti alle officine (corsia 3)
   const lontano = [], vicino = [], dietro = [];                             // dietro: per terra giù in strada, dietro la strada che sale (si dipinge prima di lei)
   const { quota } = profilo(M.quote || []);
   const lome = M.lome || [];                                                 // [{ inizio, cima0, cima1, fine, alto }]
@@ -269,8 +271,13 @@ export function creaScenario(LV) {
       if (w >= 12) pezzo(lontano, palazzo(w, 9 + Math.floor(h2(n, 4) * 3), n, NEGOZI[n % NEGOZI.length]), x, PIEDI);
       x += w; continue;
     }
-    const s = h2(n, 77), zona = x < GATE ? 'barrio' : 'avenida';
+    const s = h2(n, 77), zona = x < GATE ? 'barrio' : sezioni.some((q) => q.arte.talleres && x >= q.x0 && x < q.x1) ? 'talleres' : 'avenida';
     let c;
+    if (zona === 'talleres') {                                                // los talleres: officine una dopo l'altra, qualche bodega e palazzo
+      if (s < 0.68) { const nome = TALLERES[n % TALLERES.length]; c = taller(Math.max(56, largo(nome) + 14, 50 + Math.floor(h2(n, 2) * 30)), 30 + Math.floor(h2(n, 3) * 8), n, nome); }
+      else if (s < 0.84) c = bodega(90 + Math.floor(h2(n, 2) * 50), 30 + Math.floor(h2(n, 3) * 12), n, BODEGAS[n % BODEGAS.length]);
+      else c = palazzo(50 + Math.floor(h2(n, 3) * 20), 3 + Math.floor(h2(n, 4) * 2), n, NEGOZI[n % NEGOZI.length]);
+    } else
     if (zona === 'barrio') c = s < 0.5 ? casa(44 + Math.floor(h2(n, 2) * 24), n, TINTE[n % TINTE.length], NEGOZI[n % NEGOZI.length]) : palazzo(48 + Math.floor(h2(n, 3) * 20), 2 + Math.floor(h2(n, 4) * 2), n, NEGOZI[(n + 3) % NEGOZI.length]);
     else if (s < 0.3) c = bodega(90 + Math.floor(h2(n, 2) * 70), 30 + Math.floor(h2(n, 3) * 14), n, BODEGAS[n % BODEGAS.length]);
     else if (s < 0.6) { const nome = TALLERES[n % TALLERES.length]; c = taller(Math.max(56, largo(nome) + 14, 50 + Math.floor(h2(n, 2) * 30)), 30 + Math.floor(h2(n, 3) * 8), n, nome); }
@@ -389,7 +396,8 @@ export function creaScenario(LV) {
 
   // ── lo spartitraffico (sull'avenida): gli alberi, le palme, i lampioni a doppio braccio, i cartelli verdi, i semafori
   const cartelli = sezioni.flatMap((s) => s.arte.cartelli || []);
-  const segnali = sezioni.flatMap((s) => (s.arte.reductores || []).flatMap((x) => [x - 460, x - 250]));       // i cartelli dei reductores
+  const semafori = sezioni.flatMap((s) => s.arte.semafori || []);           // [x della riga di stop] dei semafori col conto alla rovescia
+  const segnali = [...sezioni.flatMap((s) => (s.arte.reductores || []).flatMap((x) => [x - 460, x - 250])), ...semafori.flatMap((x) => [x - 480, x - 40, x, x + 40, x + 70])];   // i cartelli, le aperture degli incroci
   const liberi = (cx, r) => !tienda0.some((t) => Math.abs(t - cx) < r) && !cartelli.some(([q]) => Math.abs(q - cx) < r * 0.6) && !segnali.some((q) => Math.abs(q - cx) < r * 0.5);
   for (let p = GATE + 60, k = 0; p < FINE + 300; p += 70 + Math.floor(h2(k, 31) * 60), k++) {
     if (!liberi(p, 60) || aperto(p - 36, p + 36)) continue;
@@ -398,12 +406,23 @@ export function creaScenario(LV) {
   }
   for (let p = GATE + 130; p < FINE + 300; p += 190) if (liberi(p, 30) && !aperto(p - 22, p + 22)) { const c = lampioneDoppio(); pezzo(vicino, c, p - 22, 108); }
   for (const [cx, righe] of cartelli) { const c = cartelloVerde(righe); pezzo(vicino, c, cx - 8, 108); }
-  for (const [cx] of cruci) { const c = semaforoGiallo(); pezzo(vicino, c, cx - 8 - 40, 108); }
+  for (const [cx] of cruci) { if (semafori.some((x) => Math.abs(x + 30 - cx) < 4)) continue; const c = semaforoGiallo(); pezzo(vicino, c, cx - 8 - 40, 108); }   // (quello col conto alla rovescia lo disegna la moto)
+  for (const x of semafori) { const c = cartelloReductor(false, true); pezzo(vicino, c, x - 480 - (c.width >> 1), 108); }
   for (const s of sezioni) for (const x of s.arte.reductores || []) {
     const c1 = cartelloReductor(false), c2 = cartelloReductor(true);
     pezzo(vicino, c1, x - 460 - (c1.width >> 1), 108); pezzo(vicino, c2, x - 250 - (c2.width >> 1), 108);
   }
 
+  // ── davanti alle officine, sul marciapiede di qua: le gomme impilate, i bidoni, il cerchione del montallantas
+  for (const [p, q] of baie) for (let xx = p + 30, k = 0; xx < q - 20; xx += 70 + Math.floor(h2(k, 91) * 90), k++) {
+    const r = h2(k, 92), x0 = xx;
+    metti(vicino, x0 - 8, x0 + 16, (ctx) => {
+      const y = GIU + 12;
+      if (r < 0.45) for (let j = 0; j < 2 + (k % 3); j++) { R(ctx, x0 - 1, y - 4 - j * 3, 10, 4, CONTORNO); R(ctx, x0, y - 3 - j * 3, 8, 3, '#1e1e24'); R(ctx, x0 + 2, y - 3 - j * 3, 4, 1, '#4a4a52'); }
+      else if (r < 0.7) { R(ctx, x0 - 1, y - 9, 7, 10, CONTORNO); R(ctx, x0, y - 8, 5, 8, '#2f6ad0'); R(ctx, x0, y - 6, 5, 1, '#1f4a90'); R(ctx, x0 + 7, y - 7, 6, 8, CONTORNO); R(ctx, x0 + 8, y - 6, 4, 6, '#c8282e'); }
+      else { R(ctx, x0 + 3, y - 14, 1, 14, '#5a606c'); for (let a2 = 0; a2 < 16; a2++) { const an = a2 / 16 * Math.PI * 2; R(ctx, x0 + 3 + Math.round(Math.cos(an) * 4), y - 16 + Math.round(Math.sin(an) * 4), 1, 1, '#1e1e24'); } R(ctx, x0 + 2, y - 17, 3, 3, '#c8c8d0'); }
+    }, null);
+  }
   // ── il parqueadero: il recinto di rete coi cartelli, la fila di dietro (macchine e moto), la caseta, i lampioni
   const parcheggiate = [];
   for (let p = PARCO + 60, k = 0; p < GATE - 120; p += 54 + Math.floor(h2(k, 41) * 30), k++) {
@@ -502,6 +521,11 @@ export function creaScenario(LV) {
         R(ctx, xx, yC(2) + 3, 1, GIU - yC(2) - 3, '#2e6fd0'); R(ctx, xx, yC(2) + 3, 1, 1, '#5a8ae0');            // la ciclovia blu
         if (!aperta(xx)) { R(ctx, xx, yC(2) + 2, 1, 2, Math.floor(xx / 4) % 2 ? '#f2c200' : '#1e1e24'); }       // il cordolo giallo e nero
         else if (xx % 6 < 3) R(ctx, xx, yC(2) + 2, 1, 1, '#f4f0ea');                                            // l'apertura: la riga tratteggiata
+      } else if (inBaia(xx)) {
+        R(ctx, xx, yC(2) + 3, 1, GIU - yC(2) - 3, h2(xx >> 2, 3) < 0.5 ? '#6e6e6a' : '#72726e');                // la bahía: asfalto più chiaro
+        if (xx % 6 < 3) R(ctx, xx, yC(2) + 3, 1, 1, '#f4f0ea');                                                  // la riga tratteggiata
+        if (xx % 52 === 0) R(ctx, xx, yC(2) + 5, 1, GIU - yC(2) - 7, '#e8e4d8');                                // i posti
+        if (h2(xx, 41) < 0.05) R(ctx, xx, GIU - 4, 3, 1, '#3a3a40');                                             // le macchie d'olio
       } else R(ctx, xx, GIU - 2, 1, 1, '#e8e4d8');                                                              // la riga continua di qua
     }
     for (let o = Math.floor((a - 20) / 700) * 700 + 350; o < x1 + 20; o += 700) if (o > GATE && !cruci.some(([q]) => Math.abs(q - o) < 80) && !sullaLoma(o - 12, o + 12)) ovale(ctx, o, yC(1) - 3);   // il 09 dipinto nella corsia di mezzo
@@ -518,6 +542,17 @@ export function creaScenario(LV) {
     for (let xx = a - (a % 46); xx < x1 + 46; xx += 46) { const q = h2(xx, 23); if (q < 0.45) cespuglio(ctx, xx + Math.floor(q * 30), H - 1, xx); }
     for (let xx = a - (a % 200); xx < x1; xx += 200) { if (h2(xx, 5) < 0.5) { R(ctx, xx + 40, GIU + 16, 10, 4, '#5a5a5e'); for (let k = 0; k < 10; k += 2) R(ctx, xx + 40 + k, GIU + 16, 1, 4, '#2a2a30'); } }   // le griglie dei tombini (chiusi)
     for (let xx = a - (a % 340); xx < x1; xx += 340) if (xx > GATE) { R(ctx, xx + 120, GIU + 14, 5, 9, CONTORNO); R(ctx, xx + 121, GIU + 15, 3, 7, '#f2c200'); R(ctx, xx + 120, GIU + 17, 5, 1, '#c89a00'); }   // l'idrante giallo
+    // gli incroci col semaforo: lo spartitraffico aperto (asfalto), la calle che continua di qua giù dal marciapiede
+    for (const sx of semafori) {
+      const cx = sx + 30;
+      if (cx + 70 < a || cx - 40 > x1) continue;
+      for (let yy = MEZZO_SU; yy < H; yy++) {
+        if (yy >= SU && yy < GIU + 3) continue;
+        const x0r = Math.round(cx - 8 + (GIU - yy) * 0.4), toni = yy < SU ? ['#5e5e5c', '#6a6a66', '#787874'] : ['#5a5a58', '#666662', '#747470'];
+        for (let xx = Math.max(a, x0r); xx < Math.min(x1, x0r + 32); xx++) R(ctx, xx, yy, 1, 1, h2(xx, yy) < 0.15 ? toni[0] : h2(yy, xx) > 0.88 ? toni[2] : toni[1]);
+      }
+      for (let yy = MEZZO_SU; yy < SU; yy++) if (((yy - SU) >> 1) % 2 === 0) R(ctx, Math.round(cx + (GIU - yy) * 0.4), yy, 14, 1, '#ece8dc');   // le strisce attraverso lo spartitraffico
+    }
     // le strisce pedonali degli incroci (un po' in tralice: di là sono più a destra)
     for (const [cx] of cruci) if (cx + 40 > a && cx - 20 < x1) for (let yy = SU; yy < GIU; yy++) if (((yy - SU) >> 1) % 2 === 0) R(ctx, Math.round(cx + (GIU - yy) * 0.4), yy, 14, 1, '#ece8dc');
   }

@@ -56,8 +56,8 @@ export const PARAMETRI_MOTO = {
   dash: 0.36, dashVel: 140, dashAttesa: 1.0,    // il dash-ombra: quanto dura, la spinta, la ricarica (e se finisce dentro un veicolo, l'ombra resta finché non ne è uscito)
   caduta: 1.15,                   // quanto dura la caduta prima di ripartire
   // la camioneta
-  vCaccia: 360, accP: 320, frenoP: 640, corsiaP: 3.2,
-  elastico: 220, kElastico: 0.45, elasticoMax: 130,   // oltre 220 px di distanza accelera (0,45 px/s per px, al massimo +130): col gas sempre giù la distanza resta ~350; chi prende tutte le spinte se ne va
+  vCaccia: 340, accP: 320, frenoP: 640, corsiaP: 3.2,
+  elastico: 220, kElastico: 0.45, elasticoMax: 150,   // oltre 220 px di distanza accelera (0,45 px/s per px, al massimo +150): col gas sempre giù la distanza resta ~400; chi prende tutte le spinte se ne va
   fuoriVista: 620,                // più lontana di così (fuori dallo schermo) il traffico non la ferma più: passa, e torna a farsi sentire
   slancio: [110, 3.0, 15, 6, 6],  // ogni tanto l'autista dà gas: +110 px/s per 3 s, ogni 15-21 s (la prima volta 6 s dopo la partenza): si avvicina, poi ricade
   salitaP: 0.4,                   // in salita (45°) la camioneta va il 40% più piano
@@ -208,7 +208,7 @@ export function creaMoto(LV, g) {
   const xIncrocio = (s, y) => s.x + 30 + 7 + (GIU_ - y) * 0.4;           // (dove passa chi attraversa, alla y)
   function aggiornaSemafori(dt) {
     for (const s of semafori) {
-      if (!s.armato && inSella && tut.finito && s.x - b.x < 1150 && s.x > b.x - 60) { s.armato = true; s.fase = 'verde'; s.t = s.modo === 'rosso' ? 0.3 : s.modo === 'giallo' ? 1.4 : 4; }
+      if (!s.armato && inSella && tut.finito && s.x - b.x < 1150 && s.x > b.x - 60) { s.armato = true; s.fase = s.modo === 'rosso' ? 'giallo' : 'verde'; s.t = s.modo === 'rosso' ? 1.4 : s.modo === 'giallo' ? 1.4 : 4; }   // (rosso: quando si arriva a tutta attraversano già da un secondo)
       if (s.armato) {
         s.t -= dt;
         if (s.t <= 0) { s.fase = s.fase === 'verde' ? 'giallo' : s.fase === 'giallo' ? 'rosso' : 'verde'; s.t = FASI[s.fase]; if (s.fase === 'rosso') s.prossimo = 0.3; }
@@ -762,7 +762,7 @@ export function creaMoto(LV, g) {
           q.nato = true; const vel = Math.max(q.vel, b.v + P.daDietro[2]);
           nuovoVeicolo({ ...q, vel }, b.x - stringi((vel - b.v) * P.daDietro[0], 260, 640), Math.min(2, corsiaMoto()), { investe: true, fa: null });
         }
-      } else if (b.x > q.x - 420) { q.nato = true; if (q.x > g.cam.x + L + 30) nuovoVeicolo(q, q.x, q.corsia, q.fa && q.fa.tipo === 'retro' ? { v: 0 } : {}); }   // (quella della retro parte ferma)
+      } else if (b.x > q.x - (q.vel === 0 || (q.fa && q.fa.tipo === 'retro') ? 1300 : 420)) { q.nato = true; if (q.x > g.cam.x + L + 30) nuovoVeicolo(q, q.x, q.corsia, q.fa && q.fa.tipo === 'retro' ? { v: 0 } : {}); }   // (quelle ferme nella bahía ci sono già da prima; quella della retro parte ferma)
     }
     // le moto da dietro, veloci, nelle corsie dove non sta né Vito né la camioneta
     if (inSella && tut.finito && !caduta && !presa && (prossimaMoto -= dt) <= 0) {
