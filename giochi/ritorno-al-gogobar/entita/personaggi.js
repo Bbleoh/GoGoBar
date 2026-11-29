@@ -32,15 +32,14 @@ export const BATTUTE = {
   sastre: { chiama: D("CIAO! MI DA UN'AREPITA,\nFIGLIOLO?", 'HOLA! TIENE UNA AREPITA MIJO?'), grazie: D("GRAZIE FIGLIOLO!\nE UN'ALTRA?", 'GRACIAS MIJO! Y OTRA?'),
             dopo: D('LE STA A PENNELLO', 'LE QUEDO DE MAQUINA'),
             // i due colloqui che non si saltano (gioco.js: parla): la prima volta che Vito gli arriva vicino, e con la seconda arepa
-            saluto: [{ testo: D('CIAO FIGLIOLO! CHE SI DICE?', 'HOLA MIJO! QUE MAS PUES?') }, { vito: D('TUTTO BENE, E LEI?', 'BIEN, Y USTED DON?') },
-                     { testo: D("QUI, A SGOBBARE...\nCE L'HA UN'AREPITA?", 'AQUI CAMELLANDO...\nTIENE UNA AREPITA MIJO?') },
+            // (subito l'arepa, senza chiacchiere; Vito nei colloqui non risponde: parla solo l'altro)
+            saluto: [{ testo: D("CIAO FIGLIOLO! MI DA\nUN'AREPITA?", 'HOLA MIJO! ME REGALA\nUNA AREPITA?') },
                      { testo: D('SE ME NE REGALA DUE, HO\nUNA SORPRESINA PER LEI', 'SI ME REGALA DOS, LE TENGO\nUNA SORPRESITA') }],
             senzaArepe: { testo: D("ALLA GRIGLIA DELL'ALTRA\nFERMATA FANNO LE AREPAS", 'EN EL ASADOR DEL OTRO\nPARADERO HAY AREPAS') },
             giacca: [{ testo: D('CHE BUONA! GRAZIE FIGLIOLO', 'QUE RICO! GRACIAS MIJO') },
                      { testo: D("TENGA QUESTA GIACCHETTA,\nL'HO CUCITA IO", 'TOME ESTA CHAQUETICA,\nLA COSI YO MISMO'), fa: 'giacca' },
                      { testo: D('NERA NERA, COSI\nNON LA VEDE NESSUNO', 'NEGRITA, PA QUE\nNO LO VEAN') },
-                     { testo: D("CON QUESTA PASSA LE GRATE\nCOME UN'OMBRA", 'CON ESTA PASA LAS REJAS\nCOMO UNA SOMBRA') },
-                     { vito: D('CHE FIGATA!\nGRAZIE MILLE', 'QUE CHIMBA!\nGRACIAS DON') }] },
+                     { testo: D("CON QUESTA PASSA LE GRATE\nCOME UN'OMBRA", 'CON ESTA PASA LAS REJAS\nCOMO UNA SOMBRA') }] },
   empanadas: { chiama: D('EMPANADAS CALDE CALDE!', 'EMPANADAS CALIENTICAS!'), fa: D("TENGA, CON L'AJICITO", 'TOME MIJO, CON AJICITO'), dopo: D('BUON APPETITO', 'QUE LE APROVECHE') },
   pauli: { chiama: [D('EHI! TI LANCIO SUL TETTO?', 'QUIUBO PUES! LO TIRO AL TECHO?'), D('O FAI IL MIO CIRCUITO, SECCO', 'O HAGA MI CIRCUITO, FLACO')],
            dopo: [D("QUESTO E' MUSCOLO!", 'ESO ES MUSCULO!'), D('TORNA QUANDO VUOI', 'VUELVA CUANDO QUIERA')] },

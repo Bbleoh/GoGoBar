@@ -471,7 +471,7 @@ function aggiorna(dt) {
   // il mazamorrero: Vito gli passa davanti (a terra) e lui gli porge un bicchiere: +1 alla vita massima, piena
   if (venditore && !venditore.dato && !regalo && !colloquio && vito.aTerra && Math.abs(vito.x - venditore.x) < 14 && Math.abs(vito.y - venditore.y) < 6) {
     venditore.dato = true;
-    parla(venditore, [{ testo: D('EHI FIGLIOLO! UNA\nMAZAMORRITA?', 'QUIUBO MIJO! UNA\nMAZAMORRITA?') }, { vito: D('VOLENTIERI, GRAZIE', 'HAGALE PUES, DON') },
+    parla(venditore, [{ testo: D('EHI FIGLIOLO! UNA\nMAZAMORRITA?', 'QUIUBO MIJO! UNA\nMAZAMORRITA?') },
       { testo: D('CON LA PANELITA,\nCOSI PRENDE FORZA', 'CON PANELITA, PA QUE\nCOJA FUERZAS'), fa: () => { regalo = { t: 0, bevuto: false }; audio.suona('raccogli', 0.5, 0.9); } }, { testo: D('BUON VIAGGIO, FIGLIOLO!', 'BUEN VIAJE MIJO!') }]);
     return;
   }
@@ -802,7 +802,7 @@ function aggiornaPauli(dt) {
       audio.suona('salto', 0.7, 0.75); scintille(vito.x, vito.y, 10, 0, ['#7cff3a', '#ffffff', '#3a8a1a']);
     }
   }
-  if (!c || vito.trovati.batido) { circuito = null; return; }
+  if (!c || vito.trovati.batido) { circuito = null; tornaPauli(dt); return; }   // (anche dopo che Vito l'ha battuta torna al suo posto)
   // la gara: ↑ sul tappetino; Pauli salta al tappetino, il conto alla rovescia, poi tutti e due il giro
   const su = (q, r) => Math.abs(vito.x - q.x) < r && Math.abs(vito.y - q.y) < 8;
   c.davanti = !circuito && !lancio && vito.aTerra && su(c.inizio, 8);   // sul tappetino: ↑ per cominciare (passarci sopra non conta)

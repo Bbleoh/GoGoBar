@@ -95,16 +95,23 @@ function lama(ctx, ox, oy, cx) {
   for (let y = 0; y < T - 2; y += 2) px(ctx, ox + 5, oy + y, '#8a909c', 1, 1);
 }
 
-/* Spine: ferri d'armatura arrugginiti che spuntano dal cemento rotto */
+/* Spine: i ferri d'armatura che spuntano dal cemento rotto. Devono leggersi subito, tra tutto il resto (come le spine di
+   Celeste): ferri chiari d'acciaio spessi due px col contorno scuro, la punta rossa col lampo bianco, la base di
+   cemento chiara con le crepe */
 function spine(ctx, ox, oy, cx, rnd) {
-  for (let x = 0; x < T; x++) { px(ctx, ox + x, oy + T - 3, C.cemento[1]); px(ctx, ox + x, oy + T - 2, C.cemento[0]); px(ctx, ox + x, oy + T - 1, C.cemento[0]); }
-  for (let i = 0; i < 4; i++) {
-    const x = 1 + i * 4 + Math.floor(rnd() * 2), alto = 7 + Math.floor(rnd() * 5), piega = rnd() < 0.5 ? -1 : 1;
+  const B = oy + T - 3;
+  for (let x = 0; x < T; x++) { px(ctx, ox + x, B, '#c8c4bc'); px(ctx, ox + x, B + 1, '#9a968e'); px(ctx, ox + x, B + 2, '#5e5a54'); }
+  if ((cx & 1) === 0) px(ctx, ox + 2 + Math.floor(rnd() * 4), B + 1, '#3a3632', 2, 1);                 // una crepa
+  for (let i = 0; i < 3; i++) {
+    const x = ox + 1 + i * 3, alto = 6 + Math.floor(rnd() * 3), piega = i === 1 ? 0 : (rnd() < 0.5 ? -1 : 1);
     for (let y = 0; y < alto; y++) {
-      const xx = x + (y > alto - 3 ? piega : 0);
-      px(ctx, ox + xx, oy + T - 3 - y, y > alto - 2 ? C.ferro[2] : C.ferro[1]);
-      px(ctx, ox + xx + 1, oy + T - 3 - y, C.ferro[0]);
+      const top = y >= alto - 2, xx = x + (y >= alto - 2 ? piega : 0), yy = B - 1 - y;
+      px(ctx, xx - 1, yy, '#1b1426'); px(ctx, xx + 2, yy, '#1b1426');                                // il contorno
+      px(ctx, xx, yy, top ? '#ff4a3a' : '#e8eef6'); px(ctx, xx + 1, yy, top ? '#b8221a' : '#7a8496');   // il ferro, la punta rossa
     }
+    const xt = x + piega, yt = B - 1 - alto;
+    px(ctx, xt, yt, '#1b1426', 2, 1);                                                               // il contorno sopra la punta
+    px(ctx, xt, yt + 1, '#ffffff');                                                                 // il lampo sulla punta
   }
 }
 

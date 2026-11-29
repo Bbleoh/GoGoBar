@@ -40,6 +40,13 @@ When a task is done it moves to "Done" with the commit. (Kept up to date by Clau
 - [x] **Diegetic explanations of the items** (user, 2026-11-29): explain each item inside the world (who gives it and what they say, signs, graffiti), not with pop-up text, in line with the "no pop-up help" rule. _Done (463ea1e): no item pop-ups left. Finding the camera or the arepas, Vito says what they're for; the abuela says the arepitas distract the loquitos; the tailor says the jacket goes through grilles like a shadow; the tintero says the tinto makes you run like a shot; the food sellers' lines already said it. The keys stay in the level-1 graffiti (Q AREPA, E FLASH) and on the HUD keycaps._
 - [x] **Rename the game** (user, 2026-11-29): **"Ritorno al GoGoBar"** instead of "La Vitossea", everywhere (the game was not published yet). _Done: the title screen, the page title, texts, docs; the folder and URL are now giochi/ritorno-al-gogobar/; the internal GoGoldBar ids (ritorno_…), the browser storage keys and the test hook (window.__ritorno) are renamed too; the git branch is now ritorno-al-gogobar. (c9fb6fd)_
 - [x] **The prologue's Metro signs switch language too** (user, 2026-11-29): they are the tutorial, so in ITA they are in Italian (an exception to "signs stay in Spanish"). _Done (9facf14): CAMMINA / SPAZIO SALTA / ESCI in the car, SHIFT ROTOLA / USCITA on the platform; the station name AYURA stays. They switch live too._
+- [ ] **Spikes are hard to see** (user, 2026-11-29): make the rebar spikes clearly readable everywhere.
+- [ ] **Pauli goes back to her place after the race** (user, 2026-11-29).
+- [ ] **The tailor asks for an arepa right away** (user, 2026-11-29): his first line is the request, no small talk first.
+- [ ] **Vito doesn't answer in conversations** (user, 2026-11-29): only the other person speaks.
+- [ ] **Buses leave as soon as Vito lands on them** (user, 2026-11-29): with Vito landing on a stopped bus, it leaves after a short beat wherever he lands (instead of its 3.5 s timer); without Vito, or with Vito already riding when it reaches a stop, the stop works as before.
+- [ ] **More cars when Vito walks on the street** (user, 2026-11-29): when he's down on the asphalt, the traffic gets denser.
+- [ ] **A pop-up screen for each new item** (user, 2026-11-29): when an item is discovered, a screen explains how to use it (its key) and what it does. (This replaces the earlier "no pop-up help" rule for items.)
 
 ## Rules the user gave (keep applying them)
 - Obstacles must be **clear** among the visual noise, natural for Medellín, and never the same color as the vehicles (no yellow on yellow); hitboxes match what's drawn.

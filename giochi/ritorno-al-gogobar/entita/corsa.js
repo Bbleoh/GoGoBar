@@ -122,12 +122,16 @@ function unaCorsa(C, mondo, tutte) {
 
   let codaOmbra = 0;                                                    // un attimo d'ombra dopo il dash (per finire di passare la valla)
   const corsa = {
-    C, veicoli, semafori, ostacoli, scatole, tetto, letale, piani: [],
+    C, veicoli, semafori, ostacoli, scatole, tetto, letale, piani: [], aPiedi: 0,
     aggiorna(dt, g) {
       for (const s of semafori) { s.t += dt; const lu = luce(s); s.stato = lu.stato; s.resta = lu.resta; }
+      // Vito a piedi in strada (sull'asfalto, non sopra un veicolo): passano più macchine. Sale piano (1,5 s) e piano
+      // torna com'era; solo le linee che passano e basta (taxi, carros, moto): quelle col capolinea ci lascerebbero la fila
+      const v0 = g.vito, aPiedi = !v0.piano && v0.x > C.x0 && v0.x < C.x1 && strada.has(Math.floor(v0.x / T)) && v0.y > C.y - 24 && v0.y <= C.y + 2;
+      corsa.aPiedi = Math.max(0, Math.min(1, corsa.aPiedi + (aPiedi ? dt / 1.5 : -dt / 3)));
       // le linee mandano i loro veicoli a tempo (se all'inizio c'è posto)
       for (const l of linee) {
-        l.t += dt;
+        l.t += dt * (l.fine == null ? 1 + 2 * corsa.aPiedi : 1);
         if (l.t < l.prossimo) continue;
         const w = sprite(l.specie, (l.colori || COLORI[l.specie] || ['#e8473c'])[0], l.verso, true).width, x = partenza(l, w);
         if (veicoli.some((q) => (q.l.corsia2 ?? q.l.corsia) === (l.corsia2 ?? l.corsia) && Math.abs(q.x - x) < (q.w + w) / 2 + 24)) { l.prossimo = l.t + 0.4; continue; }
@@ -153,6 +157,9 @@ function unaCorsa(C, mondo, tutte) {
             if (dist < 1.5) { q.finito = true; q.v = 0; }
           }
           if (q === sopra) { const dist = (d > 0 ? C.x1 - q.w / 2 - 8 : C.x0 + q.w / 2 + 8) - q.x; meta = Math.min(meta, Math.sqrt(2 * FRENO * 0.6 * Math.max(0, dist * d))); }   // con Vito sopra non esce dalla strada
+          // Vito ci salta sopra mentre è fermo alla fermata: riparte subito (se c'era già sopra arrivando, la fermata è normale)
+          const salito = q === sopra && !q.conVito && g.vito.aTerra; q.conVito = q === sopra;
+          if (salito && q.sosta > 0.35) q.sosta = 0.35;
           if (q.sosta > 0) { q.sosta -= dt; meta = 0; }
           else for (const f of l.fermate) {
             if (q.fatte.has(f)) continue;
