@@ -36,6 +36,9 @@ When a task is done it moves to "Done" with the commit. (Kept up to date by Clau
 - [x] Vehicles hurt only when Vito is **above an asphalt column** (never over a sidewalk, platform, hatch, shaft or manhole), only with their **front**, and only if Vito was **in front** of them the moment before (walking from behind along a vehicle and reaching its front does nothing). _Done (18ea59c)._
 - [x] The sewer shortcut's exit is hidden and one-way: inside the Metroplús platform the shaft is a fake wall (seen only from inside), and on top a hatch painted like the sidewalk lets you through from below only (you can stand on it, not drop into it). _Done (18ea59c)._
 
+### Level 3 (Avenida Guayabal)
+- [ ] **A motorbike level** (user, 2026-11-29): Vito rides a **red Suzuki GN 125** along the Avenida Guayabal. The user loves the idea but doesn't know yet how to make it fun: propose the design and get it approved before building.
+
 ### General
 - [ ] The user must paste `firebase/regole.json` into the Firebase console (GoGoldBar storage rules are not deployed automatically).
 - [x] **Language selector (ITA / ESP)** (user, 2026-11-29): the player picks Italian or Spanish. Decided: the HUD, notices, menus, Vito's lines and the NPC dialogue switch (NPCs get an Italian translation in ITA); signs, graffiti and shop names stay in Medellín Spanish. _Done (42e4734): on the title screen ←/→ (or the d-pad) picks ITALIANO / ESPAÑOL; the page has an ITA/ESP switch next to ← GoGoBar; the choice is saved, and switching changes even the lines already on screen._
