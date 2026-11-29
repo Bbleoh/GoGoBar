@@ -123,7 +123,7 @@ COMPORTAMENTI.retro = (q, dt, f, api) => {
   f.t += dt;
   if (f.stato === 'luci') { if (f.t > 0.5) { f.stato = 'esce'; f.t = 0; } return 0; }
   if (f.stato === 'esce') {                                          // all'indietro, dalla bahía alla corsia 2
-    q.cv = 3 - Math.min(1, f.t / 0.8); if (q.cv < 2.6) q.c = 2;
+    q.cv = 3 - Math.min(1, f.t / 0.8); if (q.cv < 2.5) q.c = 2;   // (la corsia dell'urto è quella più vicina a dove la si disegna)
     if (f.t > 0.8) { f.stato = 'aspetta'; f.t = 0; q.cv = 2; q.c = 2; }
     return -60;
   }
@@ -1172,14 +1172,15 @@ export function creaMoto(LV, g) {
     const lista = [];
     const vis = (x, w) => x + w / 2 > v.x - 20 && x - w / 2 < v.x + L + 20;
     for (const q of veicoli) if (vis(q.x, q.w + (q.investe ? 80 : 0))) lista.push({ y: yCorsia(q.cv ?? q.c), f: () => disegnaVeicolo(ctx, v, t, q) });
-    for (const s of semafori) for (const q of s.incrocio) { const xq = xIncrocio(s, q.y); if (vis(xq, 30)) lista.push({ y: q.y, f: () => { ombraTerra(ctx, v, xq, q.y - quota(xq), q.moto ? 8 : 20, 0.3); ctx.drawImage(q.img, Math.round(xq - q.img.width / 2 - v.x), Math.round(q.y - quota(xq) - q.img.height + 1 - v.y)); } }); }
+    for (const s of semafori) for (const q of s.incrocio) { const xq = xIncrocio(s, q.y); if (vis(xq, q.img.width + 20)) lista.push({ y: q.y, f: () => { ombraTerra(ctx, v, xq, q.y - quota(xq), q.moto ? 8 : 20, 0.3); ctx.drawImage(q.img, Math.round(xq - q.img.width / 2 - v.x), Math.round(q.y - quota(xq) - q.img.height + 1 - v.y)); } }); }
     if (pk.stato !== 'via' && vis(pk.x, 64)) lista.push({ y: yCorsia(pk.c), f: () => disegnaCamioneta(ctx, v, t) });
-    for (const o of cose) if (!o.morta && vis(o.x, 30)) lista.push({ y: yCorsia(o.c) + 0.1, f: () => {
+    // (le cose si disegnano se ne entra un pezzo qualsiasi: per la larghezza vera, le file di barriere e di coni sono lunghe)
+    for (const o of cose) if (!o.morta && vis(o.x, Math.max(30, o.w) + 30)) lista.push({ y: yCorsia(o.c) + 0.1, f: () => {
       const yt = terra(o.c, o.x), sx = Math.round(o.x - v.x), sy = Math.round(yt - v.y);
       if (o.tipo === 'rampa') { ombraTerra(ctx, v, o.x, yt, 22, 0.25); ctx.drawImage(RAMPA, sx - 12, sy - 10); return; }
       if (o.tipo === 'rampaT') { ctx.drawImage(RAMPA_T, sx - 22, sy - 15); return; }
       if (o.tipo === 'pilone') { disegnaPilone(ctx, v, o, sx, sy); return; }
-      if (o.tipo === 'barrera') { ombraTerra(ctx, v, o.x, yt, o.w, 0.3); for (let k = 0; k < o.w - 2; k += 24) ctx.drawImage(BARRERA, sx - Math.round(o.w / 2) + k, sy - 12, Math.min(25, o.w - k), 13, ); return; }
+      if (o.tipo === 'barrera') { ombraTerra(ctx, v, o.x, yt, o.w, 0.3); for (let k = 0; k < o.w - 2; k += 24) { const w = Math.min(25, o.w - k); ctx.drawImage(BARRERA, 0, 0, w, 13, sx - Math.round(o.w / 2) + k, sy - 12, w, 13); } return; }   // (l'ultimo pezzo tagliato, non schiacciato)
       if (o.volo) {
         ctx.save(); ctx.translate(sx, sy - 4 - Math.round(o.volo.z)); ctx.rotate(o.volo.giro); ctx.drawImage(CONO, -4, -6); ctx.restore(); return;
       }
