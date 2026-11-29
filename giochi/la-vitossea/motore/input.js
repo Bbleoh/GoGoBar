@@ -30,6 +30,7 @@ export function creaInput() {
 
   addEventListener('keydown', (e) => {
     if (!codiceAzione[e.code]) return;
+    if (e.target && e.target.closest && e.target.closest('button, a, input')) return;   // i bottoni della pagina (la lingua) si usano anche da tastiera
     e.preventDefault(); if (!e.repeat) latch.add(e.code); giu.add(e.code); padUsato = false;
   });
   addEventListener('keyup', (e) => { giu.delete(e.code); });

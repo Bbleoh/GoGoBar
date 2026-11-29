@@ -70,6 +70,9 @@ export function daiGiacca(p, g) {
   p.dato = true; p.pronto = false; p.fa = 1.6;
   g.vito.poteri.dash = true; g.giacca(); g.suona('raccogli');
 }
+/* il buñuelo dell'abuela (se le arepas le ha già) e l'empanada si danno una volta sola: con la vita piena si tengono per
+   quando servono (intanto chiamano e basta) */
+const regaloInutile = (p, v) => v.vita >= v.vitaMax && ((p.tipo === 'abuela' && v.trovati.arepa) || p.tipo === 'empanadas');
 export function aggiornaPersonaggio(p, g, dt) {
   const v = g.vito;
   if (p.voce && (p.voce.t -= dt) <= 0) { p.voce = null; p.zittoT = 4 + Math.random() * 3; }   // dopo aver parlato sta un po' zitto
@@ -110,16 +113,16 @@ export function aggiornaPersonaggio(p, g, dt) {
       const S = BATTUTE.tintero.senza;
       p.voce = { testo: v.trovati.flash ? BATTUTE.tintero.manca(v.trovati.foto || 0) : S[(p.accenno = ((p.accenno ?? -1) + 1) % S.length)], t: 2.6, manca: true };
     }
-  } else if (!p.dato && tocca && p.tipo !== 'sastre') {                // il sarto non regala niente toccandolo: vuole due arepas
+  } else if (!p.dato && tocca && p.tipo !== 'sastre' && !regaloInutile(p, v)) {   // il sarto non regala niente toccandolo: vuole due arepas
     p.dato = true; p.fa = 1.2; p.voce = { testo: BATTUTE[p.tipo].fa, t: 2.6 };
     if (p.tipo === 'tintero') { const n = v.vitaMax - v.vita; v.vita = v.vitaMax; v.caffe = 8; g.suona('mangia'); if (n > 0) g.fluttua(n); }
     if (p.tipo === 'abuela') {
       if (!v.trovati.arepa) { v.trovati.arepa = true; v.attesa.arepa = 0; p.voce = { testo: BATTUTE.abuela.faArepe, t: 3.6 }; g.nuovo('arepa'); }
-      else if (v.vita < v.vitaMax) { v.vita += 1; g.fluttua(1); }
+      else { v.vita += 1; g.fluttua(1); }
       g.suona('mangia');
     }
     if (p.tipo === 'empanadas') {
-      if (!v.trovati.empanada) { v.trovati.empanada = true; if (v.vita < v.vitaMax) { v.vita += 1; g.fluttua(1); } }
+      if (!v.trovati.empanada) { v.trovati.empanada = true; v.vita += 1; g.fluttua(1); }
       g.suona('mangia');
     }
   } else if (!p.voce && vicino && !g.zitti && !(p.zittoT > 0)) {   // zitti mentre Vito pensa ad alta voce

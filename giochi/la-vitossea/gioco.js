@@ -50,6 +50,14 @@ const { LIVELLO } = await import(LIVELLI[nomeLivello] || LIVELLI.metro);
 
 const tela = document.getElementById('gioco');
 const { ctx } = creaSchermo(tela);
+// il selettore della lingua nella pagina (ITA / ESP): cambia subito, anche quel che è già sullo schermo
+{
+  const bottoni = [...document.querySelectorAll('.lingue button')];
+  const segna = (l) => { for (const b of bottoni) b.setAttribute('aria-pressed', String(b.dataset.lingua === l)); };
+  for (const b of bottoni) b.addEventListener('click', (e) => { cambiaLingua(b.dataset.lingua); b.blur(); e.stopPropagation(); });
+  quandoCambia(segna); segna(LINGUA);
+}
+
 // la scena iniziale (il Metro nella valle all'alba) prima del prologo; ?nointro la salta (per i test)
 const intro = LIVELLO.intro === 'metro' && !DA && !/[?&]nointro\b/.test(location.search)
   ? await import('./scena/intro.js').then((m) => m.creaIntro()).catch((e) => { console.warn('scena iniziale saltata:', e); return null; })   // se non si carica, si gioca e basta
@@ -184,7 +192,11 @@ const fluttuanti = [];
 let ricarica = null;                                     // { da, a, t }: i rombi dell'HUD appena riempiti lampeggiano
 const fluttua = (n, col = '#ffe066') => { fluttuanti.push({ n, col, t: 0 }); ricarica = { da: vito.vita - n, a: vito.vita, t: 1.2 }; };
 /* Vito dice quel che ha trovato e a cosa serve (le spiegazioni dentro il mondo: niente avvisi) */
-const pensa = (testo, dura = 4) => { battuta = { testo, t: 0, dopo: 0.25, dura, pensiero: true }; };
+let pensaDopo = null;                                    // (se Vito sta già pensando ad alta voce, aspetta il suo turno)
+const pensa = (testo, dura = 4) => {
+  if (battuta && battuta.pensiero) { pensaDopo = { testo, dura }; return; }
+  battuta = { testo, t: 0, dopo: 0.25, dura, pensiero: true };
+};
 let stanza = Math.max(0, stanzaDi(STANZE, vito.x, vito.y - 8));
 let passaggio = null;          // la camera che scivola da una stanza all'altra (il gioco si ferma un attimo)
 // dopo una ripresa (o un salto lontano): la stanza giusta e la camera subito lì
@@ -479,6 +491,7 @@ function aggiorna(dt) {
   if (regalo) aggiornaRegalo(dt);
 
   if (vitaNuova > 0) vitaNuova -= dt;
+  if (!battuta && pensaDopo) { const q = pensaDopo; pensaDopo = null; pensa(q.testo, q.dura); }
   if (pensieri && !battuta && vito.aTerra && pensieri.detti < pensieri.testi.length && !personaggi.some((p) => p.voce)) {   // aspetta che gli altri abbiano finito di parlare
     // ogni pensiero ha il suo posto, e si dice solo dopo quelli prima (il secondo solo se si è già detto il primo)
     const k = pensieri.detti, q = pensieri.posti[k];
@@ -490,10 +503,7 @@ function aggiorna(dt) {
     if (battuta.t > battuta.dopo + battuta.dura || (altri && !battuta.pensiero) || (battuta.x0 !== undefined && Math.abs(vito.x - battuta.x0) > (battuta.pensiero ? 140 : 80))) battuta = null;
   }
   for (const k in pronto) if (pronto[k] > 0) pronto[k] -= dt;
-  for (const k in nuovoOgg) if (nuovoOgg[k] > 0) nuovoOgg[k] -= dt;
-  if (fotoPulse > 0) fotoPulse -= dt;
-  for (let i = fluttuanti.length - 1; i >= 0; i--) if ((fluttuanti[i].t += dt) > 1.4) fluttuanti.splice(i, 1);
-  if (ricarica && (ricarica.t -= dt) <= 0) ricarica = null;      // il lampo della casella dell'oggetto appena ricaricato
+  aggiornaSegni(dt);      // il lampo della casella dell'oggetto appena ricaricato
   // le stanze: passare in un'altra, cadere sotto (si torna all'ultimo punto sicuro), essere rimessi altrove
   const s = stanzaDi(STANZE, vito.x, vito.y - 8);
   if (Math.hypot(vito.x - xPrima, vito.y - yPrima) > 40) rimettiCamera();
@@ -733,6 +743,7 @@ function aggiornaRegalo(dt) {
 }
 /* comincia un colloquio che non si salta: Vito si ferma e si gira verso chi parla */
 function parla(chi, righe, fine = null) {
+  if (stanzaDi(STANZE, vito.x, vito.y - 8) !== stanza) rimettiCamera();   // (la stanza giusta per la camera, anche se ci si arriva di colpo)
   colloquio = { chi, righe, k: 0, t: 0, tot: 0, fine };
   Object.assign(vito, { vx: 0, rotolaT: 0, h: 17, accovacciato: false, dashT: 0, tuffo: false, azione: null, atterraT: 0 });
   vito.dir = Math.sign(chi.x - vito.x) || vito.dir;
@@ -745,7 +756,15 @@ function rigaColloquio() {
   audio.suona('passo', 0.25, r.vito ? 1.1 : 0.8);
   if (r.fa) r.fa();
 }
+/* i segni dell'HUD e sopra Vito (la casella nuova, le foto, il +1, i rombi riempiti): corrono anche mentre si parla */
+function aggiornaSegni(dt) {
+  for (const k in nuovoOgg) if (nuovoOgg[k] > 0) nuovoOgg[k] -= dt;
+  if (fotoPulse > 0) fotoPulse -= dt;
+  for (let i = fluttuanti.length - 1; i >= 0; i--) if ((fluttuanti[i].t += dt) > 1.4) fluttuanti.splice(i, 1);
+  if (ricarica && (ricarica.t -= dt) <= 0) ricarica = null;
+}
 function aggiornaColloquio(dt) {
+  aggiornaSegni(dt);
   const c = colloquio; c.t += dt; c.tot += dt;
   if (c.chi.fa > 0) c.chi.fa -= dt;
   if (regalo) aggiornaRegalo(dt);
@@ -1059,7 +1078,7 @@ function disegna() {
   }
   // quel che si guadagna: +1 e i rombi, accanto alla testa (sotto le nuvolette di chi parla), che salgono e svaniscono
   fluttuanti.forEach((f, k) => {
-    const u = f.t / 1.4, y = Math.round(vito.y - v.y - 20 - u * 8 - k * 8), x = Math.round(vito.x - v.x + 6);
+    const u = f.t / 1.4, y = Math.round(vito.y - v.y - 20 - u * 8 - k * 8), w = 6 + f.n * 6, x = Math.round(vito.x - v.x + (vito.dir > 0 ? -7 - w : 7));   // dalla parte dove non guarda
     ctx.globalAlpha = u < 0.75 ? 1 : (1 - u) / 0.25;
     scrivi(ctx, '+', x + 1, y + 1, '#1b1426'); scrivi(ctx, '+', x, y, f.col);
     for (let i = 0; i < f.n; i++) { const rx = x + 6 + i * 6; ctx.fillStyle = '#1b1426'; ctx.fillRect(rx - 1, y - 1, 7, 7); ctx.fillStyle = '#e4b33c'; ctx.fillRect(rx, y, 5, 5); ctx.fillStyle = '#f6d77a'; ctx.fillRect(rx, y, 5, 1); }
@@ -1179,7 +1198,7 @@ function disegna() {
   const Q = 14;                                               // il lato della casella
   for (const c of caselle) {
     const nu = nuovoOgg[c.k] || 0, kw = tasti[c.k].length * 4 + 3, slot = Math.max(Q, kw), bx = hx + ((slot - Q) >> 1);
-    const by = 13 - (nu > 0 ? Math.round(Math.abs(Math.sin(nu * 6)) * Math.min(1, nu) * 2) : 0);
+    const by = 15 - (nu > 0 ? Math.round(Math.abs(Math.sin(nu * 6)) * Math.min(1, nu) * 2) : 0);
     ctx.fillStyle = '#1b1426'; ctx.fillRect(bx, by, Q, Q);
     ctx.fillStyle = pronto[c.k] > 0 && Math.floor(pronto[c.k] * 15) % 2 ? '#f4efe2' : nu > 0 && Math.floor(nu * 4) % 2 ? '#4a3a6a' : '#2e2840'; ctx.fillRect(bx + 1, by + 1, Q - 2, Q - 2);
     const ix = bx + (Q >> 1) - Math.floor(c.img.width / 2), iy = by + (Q >> 1) - Math.floor(c.img.height / 2);
@@ -1190,18 +1209,18 @@ function disegna() {
       const n = String(Math.ceil(c.att)), nx = bx + 8 - n.length * 2;
       scrivi(ctx, n, nx + 1, by + 5, '#1b1426'); scrivi(ctx, n, nx, by + 4, '#ffe066');
     } else ctx.drawImage(c.img, ix, iy);
-    tastino(tasti[c.k], hx + slot / 2, 28, nu > 0 && Math.floor(nu * 4) % 2 === 0);
+    tastino(tasti[c.k], hx + slot / 2, 30, nu > 0 && Math.floor(nu * 4) % 2 === 0);
     // le foto per il tintero, sotto la macchinetta (solo dopo che le ha chieste); pulsano quando se ne fa una
     if (c.k === 'flash' && vito.trovati.fotoChieste && ((vito.trovati.foto || 0) < 3 || fotoPulse > 0)) {
       const t = `${vito.trovati.foto || 0}/3`, tx0 = Math.round(hx + slot / 2 - t.length * 2), col = fotoPulse > 0 && Math.floor(fotoPulse * 8) % 2 ? '#ffffff' : '#ffe066';
-      scrivi(ctx, t, tx0 + 1, 40, '#1b1426'); scrivi(ctx, t, tx0, 39, col);
+      scrivi(ctx, t, tx0 + 1, 42, '#1b1426'); scrivi(ctx, t, tx0, 41, col);
     }
     hx += slot + 3;
   }
   if (vito.caffe > 0) {                                       // il tinto: il bicchierino, e sotto quanto dura ancora
     const img = ICONA.tinto, k = Math.min(1, vito.caffe / 8);
-    ctx.drawImage(img, hx + 1, 15 + (Math.floor(tempo * 6) % 2));
-    ctx.fillStyle = '#1b1426'; ctx.fillRect(hx, 24, img.width + 2, 3); ctx.fillStyle = '#c8783a'; ctx.fillRect(hx + 1, 25, Math.round(img.width * k), 1);
+    ctx.drawImage(img, hx + 1, 17 + (Math.floor(tempo * 6) % 2));
+    ctx.fillStyle = '#1b1426'; ctx.fillRect(hx, 26, img.width + 2, 3); ctx.fillStyle = '#c8783a'; ctx.fillRect(hx + 1, 27, Math.round(img.width * k), 1);
     hx += img.width + 5;
   }
   if (circuito && circuito.via >= 0) {                         // la gara con Pauli: a che punto siete
@@ -1211,9 +1230,9 @@ function disegna() {
   }
   // GoGoldBar trovate in questo livello
   if (lingotti.length) {
-    ctx.drawImage(LINGOTTO.pieno, hx, 15);
+    ctx.drawImage(LINGOTTO.pieno, hx, 17);
     const t = `${lingotti.filter((g) => g.fantasma).length}/${lingotti.length}`;
-    scrivi(ctx, t, hx + 12, 17, '#1b1426'); scrivi(ctx, t, hx + 11, 16, '#f4efe2');
+    scrivi(ctx, t, hx + 12, 19, '#1b1426'); scrivi(ctx, t, hx + 11, 18, '#f4efe2');
   }
   }
 
@@ -1284,13 +1303,6 @@ addEventListener('keydown', (e) => { if (e.code === 'F3') { DEBUG.attivo = !DEBU
 
 // i comandi spariscono alla prima mossa
 
-// il selettore della lingua nella pagina (ITA / ESP): cambia subito, anche quel che è già sullo schermo
-{
-  const bottoni = [...document.querySelectorAll('.lingue button')];
-  const segna = (l) => { for (const b of bottoni) b.setAttribute('aria-pressed', String(b.dataset.lingua === l)); };
-  for (const b of bottoni) b.addEventListener('click', (e) => { cambiaLingua(b.dataset.lingua); b.blur(); e.stopPropagation(); });
-  quandoCambia(segna); segna(LINGUA);
-}
 
 // per i test automatici e per tarare dalla console
 window.__vitossea = { strada2, corsa, intro, vito, input, mondo, manichini, cam, PARAMETRI, DEBUG, meteo, arepas, raccogli, canne: musicanti, musicanti, musica, radio, ambiente, lingotti, loquitos, uccelli, STANZE, traffico, porte,
