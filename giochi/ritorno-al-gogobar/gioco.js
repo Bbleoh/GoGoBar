@@ -188,6 +188,25 @@ const usciteLivello = (LIVELLO.uscite || []).map((u) => ({ ...u, davanti: false 
 const pronto = { arepa: 0, flash: 0 };                   // l'oggetto si è appena ricaricato: la casella lampeggia
 const nuovoOgg = { arepa: 0, flash: 0, giacca: 0 };      // appena avuto: la casella nuova nell'HUD salta e il suo tasto lampeggia
 let fotoPulse = 0;                                       // una foto in più: il contatore accanto alla macchinetta pulsa
+/* la scheda di un oggetto appena scoperto: il gioco si ferma, la scheda dice come si usa (il tasto) e cosa fa; col salto
+   (o ↑) si chiude. Una volta sola per oggetto (vito.trovati.schede) */
+let scheda = null;                                       // { k, t }
+const SCHEDE = {
+  arepa: { img: () => OGGETTO.arepa, nome: () => 'AREPAS', tasto: () => (input.padUsato ? 'X' : 'Q'), azione: () => tr('LANCIA', 'LANZAR'),
+           testo: () => tr(`LANCIANE UNA: CHI HA FAME\nSI FERMA A MANGIARLA.\nDI NUOVO PRONTA IN ${PARAMETRI.attesaArepa} S.`,
+                           `TIRA UNA: EL QUE TENGA HAMBRE\nSE PARA A COMERLA.\nLISTA OTRA VEZ EN ${PARAMETRI.attesaArepa} S.`) },
+  flash: { img: () => OGGETTO.telefono, nome: () => tr('MACCHINETTA', 'CAMARITA'), tasto: () => (input.padUsato ? 'Y' : 'E'), azione: () => 'FLASH',
+           testo: () => tr(`UN LAMPO: GLI UCCELLI SCAPPANO\nE I LOQUITOS RESTANO STORDITI.\nDI NUOVO PRONTA IN ${PARAMETRI.attesaFlash} S.`,
+                           `UN FLASH: LOS PAJAROS HUYEN\nY LOS LOQUITOS SE ATURDEN.\nLISTA OTRA VEZ EN ${PARAMETRI.attesaFlash} S.`) },
+  giacca: { img: () => ICONA.giacca, nome: () => tr('GIACCA NERA', 'CHAQUETA NEGRA'), tasto: () => (input.padUsato ? 'B' : 'SHIFT'), azione: () => tr('DASH-OMBRA', 'DASH-SOMBRA'),
+            testo: () => tr("UNO SCATTO D'OMBRA: PASSI\nLE GRATE E LE COSE SOTTILI.\nFUNZIONA ANCHE IN ARIA.",
+                            'UN IMPULSO DE SOMBRA: PASAS\nREJAS Y COSAS DELGADAS.\nFUNCIONA EN EL AIRE.') },
+};
+function mostraScheda(k) {
+  vito.trovati.schede = vito.trovati.schede || {};
+  if (vito.trovati.schede[k]) return;
+  vito.trovati.schede[k] = true; scheda = { k, t: 0 }; audio.suona('raccogli', 0.5, 1.5);
+}
 /* quel che si guadagna, sopra la testa di Vito: +1 coi rombi della vita, che sale e svanisce (al posto degli avvisi) */
 const fluttuanti = [];
 let ricarica = null;                                     // { da, a, t }: i rombi dell'HUD appena riempiti lampeggiano
@@ -446,6 +465,11 @@ function aggiorna(dt) {
     aggiornaParticelle(dt); pioggia.aggiorna(dt, meteo, cam, mondo);
     return;
   }
+  if (scheda) {                                               // la scheda di un oggetto nuovo: il mondo aspetta
+    scheda.t += dt; aggiornaSegni(dt); scegliAnimazione(vito, dt);
+    if (scheda.t > 0.5 && (input.appena('salto') || input.appena('su'))) { input.consuma('salto'); scheda = null; }
+    return;
+  }
   if (colloquio) {                                            // si parla: il mondo aspetta (la camera finisce di raggiungere Vito)
     aggiornaColloquio(dt); cam.segui(vito, mondo, dt, false, STANZE[stanza]); aggiornaParticelle(dt); pioggia.aggiorna(dt, meteo, cam, mondo);
     return;
@@ -479,7 +503,7 @@ function aggiorna(dt) {
   for (const p of personaggi) if (p.tipo === 'sastre' && !colloquio && vito.aTerra) {
     const tasti = gp();
     if (p.pronto) {
-      parla(p, BATTUTE.sastre.giacca.map((r) => ({ ...r, fa: r.fa && (() => daiGiacca(p, gp())) })), () => { nuovoOgg.giacca = 6; });
+      parla(p, BATTUTE.sastre.giacca.map((r) => ({ ...r, fa: r.fa && (() => daiGiacca(p, gp())) })), () => { nuovoOgg.giacca = 6; mostraScheda('giacca'); });
       return;
     }
     if (!p.salutato && !p.dato && Math.abs(vito.x - p.x) < 40 && Math.abs(vito.y - p.y) < 34) {
@@ -641,7 +665,7 @@ function aggiorna(dt) {
       if (!vito.trovati[ogg]) {                                   // la prima volta Vito dice a cosa serve; la casella nuova lampeggia col suo tasto
         pensa(ogg === 'arepa' ? D('AREPAS! SE LE LANCIO, CHI\nHA FAME SI FERMA A MANGIARE', 'AREPAS! SI LAS TIRO, EL QUE\nTENGA HAMBRE SE PARA A COMER')
           : D('UNA MACCHINETTA! COL FLASH\nGLI UCCELLI SCAPPANO', 'UNA CAMARITA! CON EL FLASH\nLOS PAJAROS SE ESPANTAN'));
-        nuovoOgg[ogg] = 5;
+        nuovoOgg[ogg] = 5; mostraScheda(ogg);
       }
       vito.trovati[ogg] = true; vito.attesa[ogg] = 0; pronto[ogg] = 0.4;
       if (o.tipo === 'telefono') o.presoT = Infinity;            // il telefono è uno solo
@@ -776,9 +800,34 @@ function aggiornaColloquio(dt) {
     rigaColloquio();
   }
 }
+/* la scheda dell'oggetto nuovo: il velo, il pannello, l'oggetto grande, il nome, il tasto col suo nome, cosa fa */
+function disegnaScheda() {
+  const s = SCHEDE[scheda.k], k = Math.min(1, scheda.t / 0.25), e = k * k * (3 - 2 * k);
+  ctx.fillStyle = `rgba(8,5,16,${(0.6 * e).toFixed(2)})`; ctx.fillRect(0, 0, L, A);
+  const W = 176, H = 96, x0 = Math.round(L / 2 - W / 2), y0 = Math.round(A / 2 - H / 2 + (1 - e) * 12);
+  ctx.globalAlpha = e;
+  ctx.fillStyle = '#1b1426'; ctx.fillRect(x0 - 2, y0 - 2, W + 4, H + 4);
+  ctx.fillStyle = '#2e2840'; ctx.fillRect(x0, y0, W, H); ctx.fillStyle = '#4a4262'; ctx.fillRect(x0, y0, W, 1); ctx.fillRect(x0, y0, 1, H);
+  ctx.fillStyle = '#e4b33c'; ctx.fillRect(x0 + 4, y0 + 15, W - 8, 1);
+  const titolo = tr('OGGETTO NUOVO', 'OBJETO NUEVO'); scrivi(ctx, titolo, Math.round(L / 2 - titolo.length * 2), y0 + 5, '#e4b33c');
+  // l'oggetto, tre volte più grande, su un tondo di luce
+  const img = s.img(), S3 = 3, iw = img.width * S3, ih = img.height * S3, cx = x0 + 28, cy = y0 + 42;
+  ctx.fillStyle = 'rgba(255,236,160,0.18)'; ctx.fillRect(cx - 18, cy - 14, 36, 28); ctx.fillRect(cx - 14, cy - 18, 28, 36);
+  ctx.imageSmoothingEnabled = false; ctx.drawImage(img, Math.round(cx - iw / 2), Math.round(cy - ih / 2 + Math.sin(tempo * 3) * 1.5), iw, ih);
+  // il nome, il tasto e l'azione
+  const tx = x0 + 56; testoGrande(s.nome(), tx + s.nome().length * 4, y0 + 22, '#fff2c0', 2);
+  const t = s.tasto(), kw = t.length * 4 + 3, ky = y0 + 37;
+  ctx.fillStyle = '#1b1426'; ctx.fillRect(tx, ky, kw, 9); ctx.fillStyle = '#ffe066'; ctx.fillRect(tx + 1, ky, kw - 2, 7); ctx.fillStyle = '#fff6c0'; ctx.fillRect(tx + 1, ky, kw - 2, 1);
+  ctx.fillStyle = '#b08a20'; ctx.fillRect(tx + 1, ky + 7, kw - 2, 1); scrivi(ctx, t, tx + 2, ky + 1, '#1b1426');
+  scrivi(ctx, s.azione(), tx + kw + 5, ky + 1, '#7cff3a');
+  // cosa fa
+  s.testo().split('\n').forEach((r, i) => scrivi(ctx, r, x0 + 8, y0 + 56 + i * 8, '#f4efe2'));
+  if (scheda.t > 0.5 && Math.floor(tempo * 2.5) % 2 === 0) { const ok = input.padUsato ? 'A: OK' : tr('SPAZIO: OK', 'ESPACIO: OK'); scrivi(ctx, ok, x0 + W - ok.length * 4 - 5, y0 + H - 9, '#b9b2cc'); }
+  ctx.globalAlpha = 1;
+}
 /* quel che i personaggi sanno del gioco (entita/personaggi.js) */
 function gp() {
-  return { vito, mondo, uccelli, avvisa, fluttua, nuovo: (k, s = 5) => { nuovoOgg[k] = s; }, stanzaDi, STANZE, tastoArepa: input.padUsato ? 'X' : 'Q', tastoDash: input.padUsato ? 'B' : 'SHIFT', zitti: !!(battuta && battuta.pensiero),
+  return { vito, mondo, uccelli, avvisa, fluttua, nuovo: (k, s = 5) => { nuovoOgg[k] = s; }, scopri: (k) => { nuovoOgg[k] = 5; mostraScheda(k); }, stanzaDi, STANZE, tastoArepa: input.padUsato ? 'X' : 'Q', tastoDash: input.padUsato ? 'B' : 'SHIFT', zitti: !!(battuta && battuta.pensiero),
            batido: !!vito.trovati.batido, giacca: () => cuociVito(!!LIVELLO.giacca),
            suona: (n) => (n === 'abbaia' ? audio.abbaia(0.6) : n === 'gol' ? null : audio.suona(n, 0.5)) };
 }
@@ -1251,6 +1300,7 @@ function disegna() {
     for (const [dx, dy] of [[0, 0], [-1, 1], [1, 1], [-2, 2], [2, 2], [0, 1], [0, 2], [0, 3], [0, 4]]) { ctx.fillStyle = '#1b1426'; ctx.fillRect(fx + dx + 1, fy + dy + 1, 1, 1); }
     for (const [dx, dy] of [[0, 0], [-1, 1], [1, 1], [-2, 2], [2, 2], [0, 1], [0, 2], [0, 3], [0, 4]]) { ctx.fillStyle = '#ffffff'; ctx.fillRect(fx + dx, fy + dy, 1, 1); }
   }
+  if (scheda) disegnaScheda();
   if (finito) disegnaFine();
   if (velo > 0) { ctx.fillStyle = `rgba(6,4,12,${velo})`; ctx.fillRect(0, 0, L, A); }
   if (DEBUG.attivo) {
@@ -1307,6 +1357,6 @@ addEventListener('keydown', (e) => { if (e.code === 'F3') { DEBUG.attivo = !DEBU
 
 // per i test automatici e per tarare dalla console
 window.__ritorno = { strada2, corsa, corse, intro, vito, input, mondo, manichini, cam, PARAMETRI, DEBUG, meteo, arepas, raccogli, canne: musicanti, musicanti, musica, radio, ambiente, lingotti, loquitos, uccelli, STANZE, traffico, porte,
-  get investito() { return investito; }, get alba() { return albaVista; }, forzaAlba(k) { alba = albaVista = k; }, get nelFiume() { return nelFiume; }, get regalo() { return regalo; }, get colloquio() { return colloquio; }, get lingua() { return LINGUA; }, cambiaLingua, get battuta() { return battuta; }, get seduto() { return seduto; }, venditore, usciteLivello, personaggi,
+  get investito() { return investito; }, get alba() { return albaVista; }, forzaAlba(k) { alba = albaVista = k; }, get nelFiume() { return nelFiume; }, get regalo() { return regalo; }, get colloquio() { return colloquio; }, get scheda() { return scheda; }, get lingua() { return LINGUA; }, cambiaLingua, get battuta() { return battuta; }, get seduto() { return seduto; }, venditore, usciteLivello, personaggi,
   get tempo() { return tempo; }, get resto() { return resto; }, get ultimo() { return ultimo; },
   get stanza() { return stanza; }, get finito() { return finito; }, get passaggio() { return passaggio; }, finti, LIVELLO, fondoLivello };

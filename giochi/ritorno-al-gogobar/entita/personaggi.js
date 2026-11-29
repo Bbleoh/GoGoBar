@@ -116,7 +116,7 @@ export function aggiornaPersonaggio(p, g, dt) {
     p.dato = true; p.fa = 1.2; p.voce = { testo: BATTUTE[p.tipo].fa, t: 2.6 };
     if (p.tipo === 'tintero') { const n = v.vitaMax - v.vita; v.vita = v.vitaMax; v.caffe = 8; g.suona('mangia'); if (n > 0) g.fluttua(n); }
     if (p.tipo === 'abuela') {
-      if (!v.trovati.arepa) { v.trovati.arepa = true; v.attesa.arepa = 0; p.voce = { testo: BATTUTE.abuela.faArepe, t: 3.6 }; g.nuovo('arepa'); }
+      if (!v.trovati.arepa) { v.trovati.arepa = true; v.attesa.arepa = 0; p.voce = { testo: BATTUTE.abuela.faArepe, t: 3.6 }; g.scopri('arepa'); }
       else { v.vita += 1; g.fluttua(1); }
       g.suona('mangia');
     }
