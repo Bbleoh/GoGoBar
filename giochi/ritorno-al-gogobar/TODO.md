@@ -63,7 +63,8 @@ When a task is done it moves to "Done" with the commit. (Kept up to date by Clau
 - [ ] **No El Poblado level** (user, 2026-11-29): the next level is the bus ride up the Avenida Las Palmas at sunset to the airport; then the airport cutscene and takeoff; then Rome. Plan to propose.
 - [ ] **Level 4 = pure platforming up the mountain toward the airport** (user, 2026-11-29): the last level in Medellín; back to platforming (no rides, no bike), climbing a mountain. **The double jump is unlocked in this level.** Plan approved (livelli/laspalmas.md, user 2026-11-29): the GN runs out of petrol at the first fonda; the silletera of Santa Elena gives the alpargatas (double jump, Space in mid-air); only a few easy pericos as birds.
   _Being built (user, 2026-11-30: "resume everything and finish the plan"): agent "l4-basso" (rooms 1–6, the level file, the sunset-to-night progression, the double jump + the alpargatas card, the garrucha) and agent "l4-alto" (rooms 7–12, the crumbling rocks, the wind gusts, the fog, the trova and parranda musicians, the arrival at the airport)._
-- [ ] **The airport cutscene and takeoff, then Rome**: not planned yet; proposal to write and get approved (livelli/decollo.md, livelli/roma.md).
+- [ ] **The airport cutscene and takeoff** (livelli/decollo.md): **just a cutscene** (user, 2026-11-30), no playable terminal. _Being built by agent "decollo"._
+- [ ] **Rome (level 5)**: proposal in livelli/roma.md; the user will deal with it **after the Medellín part is done** (user, 2026-11-30).
 
 ### General
 - [ ] The user must paste `firebase/regole.json` into the Firebase console (GoGoldBar storage rules are not deployed automatically).

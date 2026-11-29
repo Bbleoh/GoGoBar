@@ -1,4 +1,4 @@
-# Scena · L'aeroporto e il decollo — PROPOSTA (da approvare)
+# Scena · L'aeroporto e il decollo — APPROVATA (utente, 2026-11-30: "solo una scena")
 
 Tra il livello 4 (Las Palmas, che finisce alla recinzione dell'aeroporto José María Córdova, di notte) e Roma.
 Una scena come quella iniziale (`scena/intro.js`): 320×180, i pixel del gioco, le bande nere del cinema, il salto
@@ -33,8 +33,9 @@ uno stornello romano mentre appare Roma.
 ## Durata
 ~45–60 s (saltabile).
 
-## Da decidere (utente)
-- Solo scena, oppure **una corsa giocabile nel terminal** prima dell'aereo (la fila al controllo passaporti, i
-  funzionari di Migración da evitare un'ultima volta, il gate che chiude: una stanza, 1 minuto)?
-- La gag della camioneta che arriva tardi: va bene?
-- Il nome e i colori della compagnia inventata.
+## Deciso
+- **Solo scena** (utente, 2026-11-30): niente corsa giocabile nel terminal.
+- La gag della camioneta che arriva tardi e la compagnia inventata AEROCÓNDOR: proposte di Claude, da far vedere con
+  le immagini.
+- Il livello 5 (Roma) si fa dopo, finita la parte di Medellín: per ora la scena finisce sulla scritta ROMA e sul
+  riepilogo del viaggio.
