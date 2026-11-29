@@ -10,7 +10,11 @@
               bracci), le nostre tre corsie con le strisce, la ciclovia blu col cordolo giallo e nero, le strisce pedonali
               degli incroci, il marciapiede di qua. Nel parqueadero: il parco a sinistra, il recinto con i cartelli, le
               macchine e le moto nella fila di dietro, le righe dei posti, la caseta della talanquera
-   creaScenario(L) → { disegna(ctx, v, strato, tempo), cancello(ctx, v, k, tempo) }
+   Dove la strada sale (la loma: L.moto.quote, la quota lungo la x) tutto sale con lei: la terra si dipinge piatta e poi
+   la si sposta su colonna per colonna; sotto, il muro di contenimento con la ringhiera di qua; di là le casette a gradini
+   sulle loro fondamenta nella parte bassa delle salite, e in alto il mirador aperto: le Ande e i tetti dell'avenida giù.
+   creaScenario(L) → { disegna(ctx, v, strato, tempo), cancello(ctx, v, k, tempo), xCancello(y) }
+   profilo(quote) → { quota(x), pend(x), angolo(x) }: la strada che sale e scende (quote = [[x, quota], ...] in px)
    Le y (px nel mondo): i palazzi coi piedi a 79; l'altra carreggiata da 86 a 101; lo spartitraffico da 101 a 111; le
    nostre corsie da 111 (la 0 per terra a 120, la 1 a 131, la 2 a 142); la ciclovia a 154; il marciapiede da 157.
 ════════════════════════════════════════════════════════════════ */
@@ -19,8 +23,9 @@ import { scrivi } from './scena.js';
 import { L } from '../motore/schermo.js';
 import { VEICOLI } from './traffico.js';
 import { motoSola } from '../sprite/moto.js';
+import { passeggero, IN_PIEDI, SIGNORA, STUDENTE, NONNO } from '../sprite/passeggeri.js';
 
-const CH = 256, H = 184;
+const CH = 256, H = 184, YT = -190, HC = H - YT;     // i pezzi: larghi 256, dalla y -190 (la loma sale) a 184
 const tela = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
 const CONTORNO = '#1b1426';
 const scritta = (ctx, t, x, y, col, ombra = null) => { if (ombra) scrivi(ctx, t, x + 1, y + 1, ombra); scrivi(ctx, t, x, y, col); };
@@ -195,6 +200,15 @@ const filo = (ctx, x0, y0, x1, y1, cala, col) => {
   for (let k = 0; k <= n; k++) { const u = k / n; ctx.fillRect(Math.round(x0 + (x1 - x0) * u), Math.round(y0 + (y1 - y0) * u + Math.sin(u * Math.PI) * cala), 1, 1); }
 };
 
+/* la strada che sale e scende: la quota (px in su) per tratti dritti tra i punti [x, quota]; fuori dai punti, 0 */
+export function profilo(quote) {
+  const Q = [...quote].sort((a, b) => a[0] - b[0]);
+  const tratto = (x) => { for (let i = 0; i < Q.length - 1; i++) if (x >= Q[i][0] && x < Q[i + 1][0]) return i; return -1; };
+  const quota = (x) => { const i = tratto(x); if (i < 0) return 0; const [a, ha] = Q[i], [b, hb] = Q[i + 1]; return ha + (hb - ha) * (x - a) / (b - a); };
+  const pend = (x) => { const i = tratto(x); if (i < 0) return 0; const [a, ha] = Q[i], [b, hb] = Q[i + 1]; return (hb - ha) / (b - a); };
+  return { quota, pend, angolo: (x) => Math.atan(pend(x)) * 180 / Math.PI };
+}
+
 export function creaScenario(LV) {
   const M = LV.moto, Y0 = M.y, GATE = M.cancello, FINE = M.fine, PARCO = M.parco;
   const yC = (k) => Y0 + M.corsie[k];
@@ -204,8 +218,12 @@ export function creaScenario(LV) {
   const ciclovie = sezioni.flatMap((s) => s.ciclovia), aperture = sezioni.flatMap((s) => s.aperture);
   const inCiclo = (x) => ciclovie.some(([p, q]) => x >= p && x < q), aperta = (x) => aperture.some(([p, q]) => x >= p && x < q);
   const lontano = [], vicino = [];
-  const metti = (lista, x0, x1, f) => lista.push({ x0, x1, f });
-  const pezzo = (lista, c, x, terra) => metti(lista, x, x + c.width, (ctx) => ctx.drawImage(c, x, terra - c.height));
+  const { quota } = profilo(M.quote || []);
+  const lome = M.lome || [];                                                 // [{ inizio, cima0, cima1, fine, alto }]
+  const sullaLoma = (a, b) => lome.some((l) => b > l.inizio - 6 && a < l.fine + 6);
+  // un pezzo nella lista: ancora = la x dove poggia (si alza con la strada lì); null = si arrangia da solo con le quote
+  const metti = (lista, x0, x1, f, ancora = (x0 + x1) / 2) => lista.push({ x0, x1, f, ancora });
+  const pezzo = (lista, c, x, terra, ancora) => metti(lista, x, x + c.width, (ctx) => ctx.drawImage(c, x, terra - c.height), ancora ?? x + c.width / 2);
 
   // ── i palazzi di là: dal parco in fondo all'avenida, una facciata accanto all'altra
   const TALLERES = ['TALLER AUTOMOTRIZ', 'MECANICA', 'BATERIAS', 'LLANTAS', 'LUJOS', 'RECTIFICADORA', 'AUTOPARTES', 'LUBRICANTES', 'PINTUEXPRESS', 'SINCRONIZACION'];
@@ -221,6 +239,8 @@ export function creaScenario(LV) {
     if (t) { const c = tienda(84); pezzo(lontano, c, t - 42, PIEDI); x = t + 46; continue; }
     const cr = cruci.find(([q]) => q - 30 >= x - 30 && q < x + 90);
     if (cr) { cartelloCalle(cr[0], cr[1]); x = cr[0] + 44; continue; }
+    const lm = lome.find((l) => x + 70 > l.inizio - 4 && x < l.fine + 4);
+    if (lm) { x = lm.fine + 6; continue; }                                   // (sulla loma: le sue casette, più sotto)
     const s = h2(n, 77), zona = x < GATE ? 'barrio' : 'avenida';
     let c;
     if (zona === 'barrio') c = s < 0.5 ? casa(44 + Math.floor(h2(n, 2) * 24), n, TINTE[n % TINTE.length], NEGOZI[n % NEGOZI.length]) : palazzo(48 + Math.floor(h2(n, 3) * 20), 2 + Math.floor(h2(n, 4) * 2), n, NEGOZI[(n + 3) % NEGOZI.length]);
@@ -229,29 +249,115 @@ export function creaScenario(LV) {
     else if (s < 0.82) c = palazzo(50 + Math.floor(h2(n, 3) * 26), 3 + Math.floor(h2(n, 4) * 3), n, NEGOZI[n % NEGOZI.length]);
     else if (s < 0.92) c = casa(46 + Math.floor(h2(n, 2) * 20), n, TINTE[n % TINTE.length], NEGOZI[(n + 1) % NEGOZI.length]);
     else c = lotto(40 + Math.floor(h2(n, 2) * 30), n);
+    const lm2 = lome.find((l) => x + c.width > l.inizio - 4 && x < l.fine + 4);
+    if (lm2) { x = lm2.fine + 6; continue; }
     pezzo(lontano, c, x, PIEDI);
     x += c.width + (h2(n, 9) < 0.3 ? 2 + Math.floor(h2(n, 10) * 8) : 0);
   }
   // l'incrocio: la calle che entra di là (il palazzo all'angolo, la targa della calle)
   function cartelloCalle(cx, nome) {
-    metti(lontano, cx - 30, cx + 40, (ctx) => {
+    metti(lontano, cx - 30, cx + 30 + largo(nome) + 12, (ctx) => {
       R(ctx, cx - 30, PIEDI - 6, 70, 6, '#8a8a86');                                                             // la calle che va via, di là
       for (let k = 0; k < 70; k += 8) R(ctx, cx - 30 + k, PIEDI - 3, 4, 1, '#e8e4d8');
       R(ctx, cx + 30, PIEDI - 40, 2, 40, '#5a606c'); R(ctx, cx + 22, PIEDI - 44, largo(nome) + 6, 7, '#1f4fae'); scrivi(ctx, nome, cx + 25, PIEDI - 43, '#ffffff');
     });
+  }
+  // la gente sul marciapiede di là (davanti ai negozi, alla fermata, col carrito della fruta): piccola, lontana, viva
+  const GENTE = [SIGNORA, STUDENTE, NONNO,
+    { ...STUDENTE, colori: { ...STUDENTE.colori, maglia: '#e8742a', magliaOmbra: '#b85a1a' }, rampe: { ...STUDENTE.rampe, maglia: ['#7a3a0a', '#b85a1a', '#e8742a', '#ffa860'] } },
+    { ...SIGNORA, colori: { ...SIGNORA.colori, maglia: '#2f7bd6', magliaOmbra: '#1f5aa6' }, rampe: { ...SIGNORA.rampe, maglia: ['#0f2a66', '#1f5aa6', '#2f7bd6', '#6aa8ff'] } }];
+  const FERMO = { ...IN_PIEDI, spalla: 6, gomito: 18 };
+  const POSE_GENTE = [FERMO, { ...FERMO, lean: 4, spalla: -10, gomito: 40, spalla2: 20, gomito2: 30 }, { ...FERMO, spalla: 30, gomito: 90 }, IN_PIEDI];   // fermi, col telefono, il braccio alzato (chiama un taxi)
+  const carrito = (() => {                                                                                   // il carrito della fruta: l'ombrellone, la vetrina coi bicchieri di frutta
+    const [c, xx] = tela(26, 30);
+    R(xx, 12, 6, 2, 16, '#8a909c');
+    for (let k = 0; k < 24; k++) { const h = Math.round(Math.sin((k + 0.5) / 24 * Math.PI) * 5); R(xx, 1 + k, 6 - h, 1, h + 1, Math.floor(k / 4) % 2 ? '#f4f0ea' : '#e8302a'); }
+    R(xx, 4, 18, 18, 7, '#3aa85a'); R(xx, 5, 15, 16, 4, '#d8f0f8'); for (let k = 0; k < 5; k++) R(xx, 6 + k * 3, 16, 2, 3, ['#f0a020', '#e8476a', '#8ac040', '#f0a020', '#e8476a'][k]);
+    R(xx, 5, 25, 3, 3, '#1b1b22'); R(xx, 18, 25, 3, 3, '#1b1b22');
+    return contorna(c);
+  })();
+  for (let p = PARCO + 40, k = 0; p < FINE + 300; p += 60 + Math.floor(h2(k, 61) * 140), k++) {
+    if (cruci.some(([q]) => Math.abs(q - p) < 40) || tienda0.some((q) => Math.abs(q - p) < 70) || sullaLoma(p - 16, p + 24)) continue;   // (non davanti ai musicanti, non sulla loma)
+    if (h2(k, 62) < 0.15) { pezzo(lontano, carrito, p - 13, PIEDI + 2); continue; }
+    const pg = GENTE[Math.floor(h2(k, 63) * GENTE.length)], c = passeggero(pg, POSE_GENTE[Math.floor(h2(k, 64) * POSE_GENTE.length)], h2(k, 65) < 0.5);
+    metti(lontano, p - 16, p + 16, (ctx) => ctx.drawImage(c, p - 16, PIEDI + 2 - 30));
+    if (h2(k, 66) < 0.3) { const c2 = passeggero(GENTE[(Math.floor(h2(k, 67) * GENTE.length) + 1) % GENTE.length], FERMO, h2(k, 65) >= 0.5); metti(lontano, p - 8, p + 24, (ctx) => ctx.drawImage(c2, p - 8, PIEDI + 2 - 30)); }   // a due a due: chiacchierano
   }
   // i pali di cemento sul marciapiede di là, coi cavi da uno all'altro (a mazzi, storti) e verso i palazzi
   const pali = []; for (let p = PARCO + 60, k = 0; p < FINE + 300; p += 104 + Math.floor(h2(k, 21) * 30), k++) pali.push(p);
   for (let k = 0; k < pali.length; k++) {
     const p = pali[k], q = pali[k + 1] || p + 120;
     metti(lontano, p - 12, q + 12, (ctx) => {
-      poste(ctx, p, PIEDI + 3, k);
-      for (const [dy, cala, col] of [[3, 7, '#1b1b22'], [5, 9, '#2a2a30'], [9, 6, '#1b1b22'], [12, 11, '#3a2a2a'], [20, 8, '#2a2a30']]) filo(ctx, p + 1, PIEDI + 3 - 70 + dy, q + 1, PIEDI + 3 - 70 + dy + (k % 2), cala, col);
-      if (k % 3 === 1) filo(ctx, p + 2, PIEDI - 50, p + 30, PIEDI - 28, 3, '#2a2a30');                         // verso un palazzo
-      if (k % 4 === 2) { const sx = Math.round((p + q) / 2); R(ctx, sx, PIEDI - 60, 1, 6, '#2a2a30'); R(ctx, sx + 3, PIEDI - 60, 1, 8, '#2a2a30'); R(ctx, sx - 2, PIEDI - 54, 4, 2, '#f4f0ea'); R(ctx, sx + 2, PIEDI - 52, 4, 2, '#e8473c'); }   // le scarpe appese
-    });
+      const qa = Math.round(quota(p)), qb = Math.round(quota(q)), qm = Math.round(quota((p + q) / 2));
+      poste(ctx, p, PIEDI + 3 - qa, k);
+      for (const [dy, cala, col] of [[3, 7, '#1b1b22'], [5, 9, '#2a2a30'], [9, 6, '#1b1b22'], [12, 11, '#3a2a2a'], [20, 8, '#2a2a30']]) filo(ctx, p + 1, PIEDI + 3 - 70 + dy - qa, q + 1, PIEDI + 3 - 70 + dy + (k % 2) - qb, cala, col);
+      if (k % 3 === 1 && !sullaLoma(p, p + 30)) filo(ctx, p + 2, PIEDI - 50, p + 30, PIEDI - 28, 3, '#2a2a30');   // verso un palazzo
+      if (k % 4 === 2) { const sx = Math.round((p + q) / 2); R(ctx, sx, PIEDI - 60 - qm, 1, 6, '#2a2a30'); R(ctx, sx + 3, PIEDI - 60 - qm, 1, 8, '#2a2a30'); R(ctx, sx - 2, PIEDI - 54 - qm, 4, 2, '#f4f0ea'); R(ctx, sx + 2, PIEDI - 52 - qm, 4, 2, '#e8473c'); }   // le scarpe appese
+    }, null);
   }
 
+  // ── la loma: di là le casette a gradini sulle fondamenta (nella parte bassa delle salite), in alto il mirador aperto (il
+  //    muretto con la ringhiera, i lampioni, la panchina: le Ande e i tetti dell'avenida giù); di qua la ringhiera sul muro
+  for (const l of lome) {
+    const basso = Math.round((l.cima0 - l.inizio) * 0.48);
+    casette(l.inizio + 4, l.inizio + basso, 1, 11); casette(l.fine - basso, l.fine - 4, -1, 23);
+    mirador(l.inizio + basso, l.fine - basso);
+    metti(vicino, l.inizio - 4, l.fine + 4, (ctx) => ringhiera(ctx, l.inizio - 2, l.fine + 2, GIU + 14), null);
+    metti(vicino, l.inizio - 4, l.fine + 4, (ctx) => ringhiera(ctx, l.inizio - 2, l.fine + 2, MEZZO_SU + 1, true), null);   // la ringhiera bassa dello spartitraffico
+  }
+  /* le casette lungo la salita: il pavimento all'altezza della strada dalla parte alta, sotto le fondamenta di mattoni e
+     cemento fino al marciapiede (niente che galleggia); il tetto di zinc, la porta, la finestra con la reja */
+  function casette(a, b, verso, seme) {
+    let xa = a, k = 0;
+    while (xa < b - 12) {
+      const w = Math.min(b - xa, 22 + Math.floor(h2(seme, k) * 12)), xb = xa + w, h = 24 + Math.floor(h2(k, seme) * 10), col = TINTE[(seme + k) % TINTE.length];
+      const alta = verso > 0 ? xb : xa, x0c = xa, kk = k;
+      metti(lontano, xa - 2, xb + 2, (ctx) => {
+        const piano = Math.round(PIEDI - quota(alta));
+        for (let xx = x0c; xx < x0c + w; xx++) {                                // le fondamenta: dal pavimento giù fino al marciapiede, colonna per colonna
+          const fondo = Math.round(PIEDI - quota(xx)) + 1;
+          if (fondo > piano) { R(ctx, xx, piano, 1, fondo - piano, (xx + Math.floor((piano + xx) / 3)) % 7 === 0 ? '#7a6a5a' : '#a89480'); if ((xx - x0c) % 5 === 0) R(ctx, xx, piano + 2, 1, fondo - piano - 2, '#8a7a6a'); }
+          R(ctx, xx, fondo - 1, 1, 1, '#5a4a40');
+        }
+        R(ctx, x0c - 1, piano - h - 1, w + 2, h + 2, CONTORNO);
+        R(ctx, x0c, piano - h, w, h, col); R(ctx, x0c, piano - h, w, 1, tono(col, 1.12)); R(ctx, x0c, piano - 2, w, 2, tono(col, 0.75));
+        for (let xx = x0c - 2; xx < x0c + w + 2; xx++) R(ctx, xx, piano - h - 3 + (((xx - x0c) * verso) > w / 2 ? 0 : 0), 1, 3, (xx & 1) ? '#9aa0aa' : '#7a808c');   // il tetto di zinc
+        R(ctx, x0c - 2, piano - h - 4, w + 4, 1, CONTORNO);
+        const px = verso > 0 ? x0c + w - 8 : x0c + 2;
+        R(ctx, px, piano - 12, 6, 12, '#5a3a24'); R(ctx, px + 1, piano - 11, 4, 11, '#7a4a2a'); R(ctx, px + 4, piano - 6, 1, 1, '#e8c060');   // la porta
+        const fx = verso > 0 ? x0c + 3 : x0c + w - 10;
+        if (w > 24) { R(ctx, fx, piano - h + 6, 7, 7, '#e8e4dc'); R(ctx, fx + 1, piano - h + 7, 5, 5, '#3a4a5a'); for (let j = fx + 1; j < fx + 6; j += 2) R(ctx, j, piano - h + 7, 1, 5, '#1e1e24'); }
+        if (h2(kk, seme + 3) < 0.6) { R(ctx, fx + 1, piano - h + 14, 5, 2, '#b0582d'); R(ctx, fx + 1, piano - h + 12, 5, 2, '#3a8a2a'); R(ctx, fx + 3, piano - h + 12, 1, 1, '#e8473c'); }   // la matera
+      }, null);
+      xa = xb + (h2(k, seme + 9) < 0.3 ? 3 : 0); k++;
+    }
+  }
+  /* il mirador in cima: il muretto col corrimano lungo il marciapiede di là, i lampioni, la panchina sul piano */
+  function mirador(a, b) {
+    metti(lontano, a - 2, b + 2, (ctx) => {
+      for (let xx = a; xx < b; xx++) {
+        const y = Math.round(PIEDI - quota(xx));
+        R(ctx, xx, y - 6, 1, 6, (xx % 9) ? '#d8d0c0' : '#b8b0a0'); R(ctx, xx, y - 6, 1, 1, '#f0e8d8'); R(ctx, xx, y - 1, 1, 1, '#9a9282');   // il muretto
+        R(ctx, xx, y - 11, 1, 1, '#5a606c');                                                                    // il corrimano
+        if (xx % 6 === 0) R(ctx, xx, y - 11, 1, 5, '#5a606c');
+      }
+      for (const lx of [a + 10, b - 10]) { const y = Math.round(PIEDI - quota(lx)); R(ctx, lx, y - 40, 2, 34, '#3a3e48'); R(ctx, lx - 3, y - 42, 8, 3, '#3a3e48'); R(ctx, lx - 2, y - 40, 6, 1, '#fff4c8'); }   // i lampioni
+      const cima = lome.find((l) => l.cima0 >= a && l.cima1 <= b);
+      if (cima) {                                                                                              // la panchina sul piano, a guardare la valle
+        const bx = Math.round((cima.cima0 + cima.cima1) / 2) - 9, y = Math.round(PIEDI - quota(bx + 9));
+        R(ctx, bx, y - 7, 18, 2, '#8a5a34'); R(ctx, bx, y - 7, 18, 1, '#b07a4a'); R(ctx, bx + 1, y - 5, 1, 5, '#3a3e48'); R(ctx, bx + 16, y - 5, 1, 5, '#3a3e48'); R(ctx, bx, y - 11, 18, 2, '#8a5a34');
+      }
+    }, null);
+  }
+  /* una ringhiera di ferro che segue la strada (alla y del bordo, prima di salire con la loma) */
+  function ringhiera(ctx, a, b, yBordo, bassa = false) {
+    const alto = bassa ? 4 : 7;
+    for (let xx = a; xx < b; xx++) {
+      const y = Math.round(yBordo - quota(xx));
+      R(ctx, xx, y - alto, 1, 1, '#2a2e38'); R(ctx, xx, y - alto - 1, 1, 1, '#8a909c');
+      if (xx % 5 === 0) R(ctx, xx, y - alto, 1, alto, '#3a3e48');
+    }
+  }
   // ── lo spartitraffico (sull'avenida): gli alberi, le palme, i lampioni a doppio braccio, i cartelli verdi, i semafori
   const cartelli = sezioni.flatMap((s) => s.arte.cartelli || []);
   const liberi = (cx, r) => !tienda0.some((t) => Math.abs(t - cx) < r) && !cartelli.some(([q]) => Math.abs(q - cx) < r * 0.6);
@@ -285,7 +391,7 @@ export function creaScenario(LV) {
     pezzo(vicino, c, p - (c.width >> 1), 110);
   }
   // i cartelli del parqueadero, sul recinto
-  const cartelloP = (cx, righe, fondo, testo) => metti(vicino, cx - 30, cx + 30, (ctx) => {
+  const cartelloP = (cx, righe, fondo, testo) => metti(vicino, cx - 50, cx + 50, (ctx) => {
     const w = Math.max(...righe.map(largo)) + 8, hh = righe.length * 7 + 4;
     R(ctx, cx - (w >> 1) - 1, 70, w + 2, hh + 2, CONTORNO); R(ctx, cx - (w >> 1), 71, w, hh, fondo);
     righe.forEach((t, k) => scrivi(ctx, t, cx - (largo(t) >> 1), 73 + k * 7, testo));
@@ -357,7 +463,6 @@ export function creaScenario(LV) {
         continue;
       }
       R(ctx, xx, SU + 1, 1, 1, '#e8e4d8');                                                                      // la riga continua di là
-      if (xx % 700 === 350 && !cruci.some(([q]) => Math.abs(q - xx) < 80)) ovale(ctx, xx, yC(1) - 3);           // il 09 dipinto nella corsia di mezzo
       if (Math.floor(xx / 12) % 2 === 0) { R(ctx, xx, Math.round((yC(0) + yC(1)) / 2) - 1, 1, 1, '#e8e4d8'); R(ctx, xx, Math.round((yC(1) + yC(2)) / 2) - 1, 1, 1, '#e8e4d8'); }   // le strisce tratteggiate
       if (inCiclo(xx)) {
         R(ctx, xx, yC(2) + 3, 1, GIU - yC(2) - 3, '#2e6fd0'); R(ctx, xx, yC(2) + 3, 1, 1, '#5a8ae0');            // la ciclovia blu
@@ -365,6 +470,7 @@ export function creaScenario(LV) {
         else if (xx % 6 < 3) R(ctx, xx, yC(2) + 2, 1, 1, '#f4f0ea');                                            // l'apertura: la riga tratteggiata
       } else R(ctx, xx, GIU - 2, 1, 1, '#e8e4d8');                                                              // la riga continua di qua
     }
+    for (let o = Math.floor((a - 20) / 700) * 700 + 350; o < x1 + 20; o += 700) if (o > GATE && !cruci.some(([q]) => Math.abs(q - o) < 80) && !sullaLoma(o - 12, o + 12)) ovale(ctx, o, yC(1) - 3);   // il 09 dipinto nella corsia di mezzo
     // i bolardi della ciclovia (sul cordolo) e la bici dipinta
     for (const [p, q] of ciclovie) for (let xx = Math.ceil(p / 16) * 16; xx < q; xx += 16) if (xx >= a && xx < x1 && !aperta(xx)) { R(ctx, xx, yC(2) - 3, 2, 6, CONTORNO); R(ctx, xx, yC(2) - 2, 2, 2, '#f2c200'); R(ctx, xx, yC(2), 2, 2, '#1e1e24'); }
     for (const [p, q] of ciclovie) for (let xx = p + 60; xx < q - 30; xx += 150) if (xx >= a - 20 && xx < x1) bici(ctx, xx, yC(3) - 2);
@@ -400,19 +506,43 @@ export function creaScenario(LV) {
 
   // ── i pezzi: dipinti la prima volta che servono, e tenuti (gli ultimi 12)
   const cache = { lontano: new Map(), vicino: new Map() };
+  const piatta = tela(CH, HC);
   function dipingi(strato, k) {
     const m = cache[strato];
     if (m.has(k)) { const c = m.get(k); m.delete(k); m.set(k, c); return c; }
-    const [c, ctx] = tela(CH, H), x0 = k * CH, x1 = x0 + CH;
-    ctx.translate(-x0, 0);
-    if (strato === 'lontano') { terraLontana(ctx, x0, x1); for (const e of lontano) if (e.x1 > x0 && e.x0 < x1) e.f(ctx); }
-    else { fondoParq(ctx, x0, x1); terraVicina(ctx, x0, x1); for (const e of vicino) if (e.x1 > x0 && e.x0 < x1) e.f(ctx); }
+    const [c, ctx] = tela(CH, HC), x0 = k * CH, x1 = x0 + CH;
+    // la terra, piatta, su una tela a parte; poi colonna per colonna alla sua quota
+    const [fc, fx] = piatta; fx.setTransform(1, 0, 0, 1, 0, 0); fx.clearRect(0, 0, CH, HC); fx.translate(-x0, -YT);
+    if (strato === 'lontano') terraLontana(fx, x0, x1); else { fondoParq(fx, x0, x1); terraVicina(fx, x0, x1); }
+    let su = 0; for (let i = 0; i < CH; i += 4) su = Math.max(su, quota(x0 + i));
+    if (su <= 0 && quota(x1 - 1) <= 0) ctx.drawImage(fc, 0, 0);
+    else for (let i = 0; i < CH; i++) {
+      const q = Math.round(quota(x0 + i));
+      ctx.drawImage(fc, i, 0, 1, HC, i, -q, 1, HC);
+      if (strato === 'vicino' && q > 0) muro(ctx, i, x0 + i, HC - q, HC);                          // sotto: il muro di contenimento
+    }
+    ctx.translate(-x0, -YT);
+    for (const e of strato === 'lontano' ? lontano : vicino) if (e.x1 > x0 - 2 && e.x0 < x1 + 2) {
+      if (e.ancora === null) { e.f(ctx); continue; }
+      const q = Math.round(quota(e.ancora));
+      if (q) { ctx.save(); ctx.translate(0, -q); e.f(ctx); ctx.restore(); } else e.f(ctx);
+    }
     m.set(k, c); if (m.size > 12) m.delete(m.keys().next().value);
     return c;
   }
+  /* il muro di contenimento sotto il marciapiede di qua, sulla loma: pietre di cemento, le fughe, i buchi di scolo */
+  function muro(ctx, i, x, y0, y1) {
+    for (let y = Math.max(0, y0); y < y1; y++) {
+      const fila = Math.floor((y + 1000) / 6), giunto = (y % 6) === 5 || ((x + (fila % 2) * 7) % 14) === 0;
+      ctx.fillStyle = giunto ? '#8a8478' : h2(Math.floor((x + (fila % 2) * 7) / 14), fila) < 0.5 ? '#bab2a2' : '#aaa292';
+      ctx.fillRect(i, y, 1, 1);
+    }
+    if (x % 40 === 20) { ctx.fillStyle = '#2a2a30'; ctx.fillRect(i, y0 + 12, 1, 3); }
+    ctx.fillStyle = '#6a6458'; ctx.fillRect(i, y0, 1, 1);
+  }
   return {
     disegna(ctx, v, strato) {
-      for (let k = Math.floor(v.x / CH); k <= Math.floor((v.x + L) / CH); k++) if (k >= 0) ctx.drawImage(dipingi(strato, k), k * CH - v.x, -v.y);
+      for (let k = Math.floor(v.x / CH); k <= Math.floor((v.x + L) / CH); k++) if (k >= 0) ctx.drawImage(dipingi(strato, k), k * CH - v.x, YT - v.y);
     },
     /* la talanquera: il palo bianco e rosso dal pilastro di qua; giù sta di traverso sulle corsie, su punta al cielo */
     cancello(ctx, v, k) {

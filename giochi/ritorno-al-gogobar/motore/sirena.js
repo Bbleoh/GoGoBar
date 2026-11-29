@@ -1,22 +1,26 @@
 /* ════════════════════════════════════════════════════════════════
    I SUONI IN MOTO (livello 3), sintetizzati come i rumori del posto (motore/ambiente.js):
-     sirena  la camioneta di Migración: il lamento che sale e scende (più forte, più acuto e più svelto quando è
-             vicina; lontana è ovattata), da sinistra, dove sta lei
-     motore  la GN 125: il monocilindrico che batte basso al minimo e sale coi giri; col gas il filtro si apre
-   creaSuoniMoto() → { avvia(), aggiorna({ sirena 0..1, vicino 0..1, motore 0..1, giri 0..1+, gas, aria }) }
+     sirena   la camioneta di Migración: il lamento che sale e scende (più forte, più acuto e più svelto quando è
+              vicina; lontana è ovattata), da sinistra, dove sta lei
+     motore   la GN 125: il monocilindrico che batte basso al minimo e sale coi giri; col gas il filtro si apre
+     rombo    la macchina che arriva da dietro a tutta: il motore che cresce e sale di tono avvicinandosi (niente sirena:
+              si distingue dalla camioneta), da sinistra
+     stridio  le gomme che stridono: la macchina davanti che inchioda
+   creaSuoniMoto() → { avvia(), aggiorna({ sirena 0..1, vicino 0..1, motore 0..1, giri 0..1+, gas, aria, rombo 0..1 }), stridio(vol) }
 ════════════════════════════════════════════════════════════════ */
 export function creaSuoniMoto() {
-  let ctx = null, master = null, s = null, m = null, fase = 0, prima = 0;
+  let ctx = null, master = null, s = null, m = null, r = null, rumore = null, fase = 0, prima = 0;
   function avvia() {
     if (ctx) { if (ctx.state === 'suspended' && !document.hidden) ctx.resume(); return; }
     try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
     master = ctx.createGain(); master.gain.value = 0.55; master.connect(ctx.destination);
+    const pan = (v) => { if (!ctx.createStereoPanner) return null; const p = ctx.createStereoPanner(); p.pan.value = v; return p; };
     // la sirena: due oscillatori (dente di sega e quadra) nel passabasso, col panorama a sinistra
-    s = { a: ctx.createOscillator(), b: ctx.createOscillator(), f: ctx.createBiquadFilter(), g: ctx.createGain(), p: ctx.createStereoPanner ? ctx.createStereoPanner() : null };
+    s = { a: ctx.createOscillator(), b: ctx.createOscillator(), f: ctx.createBiquadFilter(), g: ctx.createGain(), p: pan(-0.6) };
     s.a.type = 'sawtooth'; s.b.type = 'square'; s.f.type = 'lowpass'; s.f.Q.value = 2; s.g.gain.value = 0;
     const gb = ctx.createGain(); gb.gain.value = 0.35;
     s.a.connect(s.f); s.b.connect(gb).connect(s.f);
-    if (s.p) { s.p.pan.value = -0.6; s.f.connect(s.g).connect(s.p).connect(master); } else s.f.connect(s.g).connect(master);
+    if (s.p) s.f.connect(s.g).connect(s.p).connect(master); else s.f.connect(s.g).connect(master);
     s.a.start(); s.b.start();
     // il motore: il battito basso (dente di sega), una sub-ottava quadra, il passabasso che si apre col gas
     m = { a: ctx.createOscillator(), b: ctx.createOscillator(), f: ctx.createBiquadFilter(), g: ctx.createGain(), lfo: ctx.createOscillator(), lg: ctx.createGain() };
@@ -26,6 +30,13 @@ export function creaSuoniMoto() {
     m.lfo.connect(m.lg).connect(m.g.gain);
     m.a.connect(m.f); m.b.connect(mb).connect(m.f); m.f.connect(m.g).connect(master);
     m.a.start(); m.b.start(); m.lfo.start();
+    // il rombo della macchina da dietro: due denti di sega un po' stonati, il passabasso, da sinistra
+    r = { a: ctx.createOscillator(), b: ctx.createOscillator(), f: ctx.createBiquadFilter(), g: ctx.createGain(), p: pan(-0.5) };
+    r.a.type = 'sawtooth'; r.b.type = 'sawtooth'; r.b.detune.value = 14; r.f.type = 'lowpass'; r.f.Q.value = 1.5; r.g.gain.value = 0;
+    r.a.connect(r.f); r.b.connect(r.f);
+    if (r.p) r.f.connect(r.g).connect(r.p).connect(master); else r.f.connect(r.g).connect(master);
+    r.a.start(); r.b.start();
+    rumore = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = rumore.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     addEventListener('visibilitychange', () => { if (document.hidden) ctx.suspend(); else ctx.resume(); });
   }
   ['pointerdown', 'keydown', 'touchend'].forEach((e) => addEventListener(e, avvia, { passive: true }));
@@ -51,6 +62,19 @@ export function creaSuoniMoto() {
       m.f.frequency.setTargetAtTime(180 + giri * 380 + (gas ? 320 : 0), t, 0.08);
       const vol = acceso ? 0.05 + (gas ? 0.035 : 0) + giri * 0.02 : 0;
       m.g.gain.setTargetAtTime(vol, t, 0.12); m.lg.gain.setTargetAtTime(vol * 0.6, t, 0.12);
+      // il rombo: più forte e più acuto avvicinandosi
+      const rr = Math.max(0, Math.min(1, o.rombo || 0)), fr = 55 + rr * 70;
+      r.a.frequency.setTargetAtTime(fr, t, 0.05); r.b.frequency.setTargetAtTime(fr * 1.5, t, 0.05);
+      r.f.frequency.setTargetAtTime(300 + rr * 1500, t, 0.08);
+      r.g.gain.setTargetAtTime(0.09 * rr * rr, t, 0.1);
+    },
+    /* le gomme che stridono: rumore in un passabanda stretto e acuto che scende un po' */
+    stridio(vol = 0.5) {
+      if (!ctx || ctx.state !== 'running') return;
+      const t = ctx.currentTime, src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      src.buffer = rumore; f.type = 'bandpass'; f.Q.value = 18; f.frequency.setValueAtTime(3200, t); f.frequency.exponentialRampToValueAtTime(2300, t + 0.55);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.03); g.gain.setValueAtTime(vol * 0.8, t + 0.4); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);
+      src.connect(f).connect(g).connect(master); src.start(t, Math.random() * 0.3); src.stop(t + 0.65);
     },
   };
 }

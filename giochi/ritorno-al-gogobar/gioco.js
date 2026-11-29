@@ -325,7 +325,7 @@ const uccelli = [
 const uscite = mondo.oggetti.filter((o) => o.tipo === 'uscitaPorta');
 const porte = mondo.oggetti.filter((o) => o.tipo === 'porta').map((o, k) => ({ ...o, a: uscite[k] || null, apertura: 0, suonata: false }));
 let velo = 0, cambio = null;       // il nero dei passaggi: cambio = { t, fase: 'giu'|'su', poi() }
-const dissolvi = (poi) => { if (!cambio) cambio = { t: 0, fase: 'giu', poi }; };
+const dissolvi = (poi) => { if (cambio) return false; cambio = { t: 0, fase: 'giu', poi }; return true; };   // (false: c'era già un nero in corso)
 let tempoGioco = 0, finito = null, cadute = 0;
 const avvisi = [];             // scritte in basso per qualche secondo: { testo, t }
 const avvisa = (testo, durata = 3) => { avvisi.push({ testo, t: durata }); if (avvisi.length > 2) avvisi.shift(); };
@@ -612,7 +612,7 @@ function aggiorna(dt) {
     }
   }
   // arrivo
-  for (const a of arrivi) if (!finito && !(LIVELLO.prossimo && !LIVELLO.riepilogo) && sovrapposti(corpo, { x0: a.x - 8, x1: a.x + 8, y0: a.y - 40, y1: a.y })) {
+  for (const a of arrivi) if (!finito && !(LIVELLO.prossimo && !LIVELLO.riepilogo) && (sovrapposti(corpo, { x0: a.x - 8, x1: a.x + 8, y0: a.y - 40, y1: a.y }) || (moto && moto.inSella && xPrima < a.x && vito.x >= a.x))) {   // (in moto: passandoci, anche in aria)
     finito = { t: 0, tempo: tempoGioco, lingotti: lingotti.filter((g) => g.fantasma).length, totale: lingotti.length,
                canne: musicanti.filter((c) => c.accesa).length, totaleCanne: musicanti.length, cadute };
     ev('arrivo', a);

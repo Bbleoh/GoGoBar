@@ -3,7 +3,7 @@
      la GN 125 rossa di Vito: il serbatoio a goccia rosso, il faro tondo cromato, la sella nera a gradino, il manubrio
        alto, lo scarico cromato, le ruote a raggi, la targa gialla delle moto colombiane; Vito in sella senza casco, con
        la giacca nera del sarto e i capelli al vento. Tre pose (dritto, indietro, avanti: in aria ←/→, la frenata), due
-       frame (i raggi che girano e i capelli che sventolano), inclinata da -30° a +30° ogni 5°, e d'ombra (il dash)
+       frame (i raggi che girano e i capelli che sventolano), inclinata da -45° a +45° ogni 5° (le salite della loma), e d'ombra (il dash)
      la camioneta di Migración: doppia cabina bianca, la fascia verde con MIGRACION, la barra delle luci (le accende il
        gioco), i due funzionari caricaturali: il passeggero sporto dal finestrino col megafono, l'autista coi baffi
      il cuidador del parqueadero col gilet arancione, che sventola lo straccio rosso; le moto parcheggiate; il cono;
@@ -115,7 +115,7 @@ function posaSella(nome, pedana, manopola) {
 }
 
 /* ── Vito in sella: la moto, Vito sopra (luce dipinta, la giacca), i capelli al vento ── */
-const W = 48, H = 44, CX = 24, CY = 40;              // la tela: (CX, CY) = per terra sotto il centro della moto
+const W = 56, H = 56, CX = 28, CY = 44;              // la tela: (CX, CY) = per terra sotto il centro della moto (larga: inclinata fino a 45°)
 export const SELLA = { w: W, h: H, cx: CX, cy: CY, perno: 4 };   // (si inclina attorno al centro, all'altezza dei mozzi)
 const CAPELLI = ['#22151f', '#35211d', '#4a2c1c', '#7f4f2e'];
 function vitoInSella(nome, giro, pg) {
@@ -161,7 +161,7 @@ function ombra(src) {                                  // d'ombra (il dash): la 
   x.fillStyle = 'rgba(138,107,255,0.25)'; x.fillRect(0, 0, c.width, Math.round(c.height * 0.55));
   return c;
 }
-export const ANGOLI = []; for (let a = -30; a <= 30; a += 5) ANGOLI.push(a);
+export const ANGOLI = []; for (let a = -45; a <= 45; a += 5) ANGOLI.push(a);   // (fino a 45°: le salite e le discese della loma)
 /* tutte le versioni: SPRITE_SELLA[posa][giro][angolo] = { vero, ombra } */
 export function cuociSella(pg) {
   const out = {};

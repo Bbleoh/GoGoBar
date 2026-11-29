@@ -16,7 +16,11 @@ corsie in profondità** (come nelle corse del livello 2) più la **ciclovia blu*
 - **↑ / ↓ cambia corsia** (anche la ciclovia, quando c'è).
 - **Spazio: un saltello** (la GN scavalca huecos, tombini aperti, cordoli).
 - **In aria ← / →: si inclina la moto.** Atterrare dritti tiene la velocità e dà una piccola spinta; atterrare di muso
-  o di coda fa sbandare e rallentare (non si cade).
+  o di coda fa sbandare e rallentare (non si cade). In aria, sopra Vito, **la livella**: la lancetta è la moto rispetto
+  alla strada dove atterrerà (verde dentro la finestra buona, rossa fuori). La moto torna piano dritta da sola; il gas
+  tenuto dal salto la porta fino a dritta, non oltre (chi tiene → per andare non atterra di muso). Nel tutorial: "←
+  ALZA IL MUSO, → ABBASSA IL MUSO", la finestra più larga, il fantasma bianco della moto dritta, e dopo un atterraggio
+  storto il consiglio col tasto giusto ("IL MUSO ERA SU: PREMI → PER ABBASSARLO").
 - **Shift: il dash-ombra** (la giacca del livello 2): si passa d'ombra nello spazio tra due veicoli.
 - **Cadere** (il muso di un veicolo, un tombino aperto, una fila di coni presa in pieno) costa una vita e si riparte
   dagli ultimi musicanti.
@@ -42,7 +46,17 @@ corsie in profondità** (come nelle corse del livello 2) più la **ciclovia blu*
    **Si salta:** chi riparte dopo essere stato preso o caduto ricomincia al cancello; tornando al livello un'altra volta
    il tutorial si salta con ↑.
 1. **La salida.** Viale largo, poco traffico: gas, freno, corsie; huecos e rattoppi da saltare o evitare. Qui si impara
-   che la camioneta c'è.
+   che la camioneta c'è. Le due cose da schivare, prima una alla volta e poi insieme: la **macchina che inchioda**
+   davanti (gli stop lampeggiano prima, lo stridio; la si schiva frenando o cambiando corsia, tamponarla è cadere) e la
+   **macchina che arriva da dietro** a tutta nella corsia di Vito (i fari, il clacson, la freccia bianca e gialla sul
+   bordo sinistro all'altezza della corsia, il rombo che cresce: niente sirena, non è la camioneta; investiti si cade).
+   Il finale: **la loma** (richiesta dell'utente, 2026-11-29): la strada sale a 45° di ~110 px con tutte le corsie, un
+   piano in cima, e riscende a 45°. In salita si perde velocità (col gas si sale a ~140 px/s), in discesa se ne prende;
+   la camioneta in salita rallenta, il traffico lì si dirada. Dalla metà della salita la vista si apre (di là niente
+   palazzi: il mirador col muretto e la ringhiera, la panchina): le Ande riempiono lo schermo sopra i tetti
+   dell'avenida, giù. Dalla cresta chi va forte vola e deve atterrare parallelo alla discesa (la livella lo mostra).
+   Di qua il muro di contenimento con la ringhiera; di là, nella parte bassa delle salite, le casette a gradini sulle
+   loro fondamenta.
 2. **Los talleres.** Officine e ricambi (AUTOMOTRIZ, BATERÍAS, RECTIFICADORA): macchine che escono in retromarcia
    (luci bianche e bip, si vede prima), tractomulas verso la Mayorista da sorpassare al momento giusto, il primo
    semaforo col conto alla rovescia (passare col giallo o fermarsi).
