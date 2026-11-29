@@ -11,8 +11,8 @@ When a task is done it moves to "Done" with the commit. (Kept up to date by Clau
 - [x] If Vito doesn't have the camera yet, the tintero hints **subtly** where to find it: after asking for the photos, "¿Y camarita no tiene? A un turista se le cayó una allá abajo por el río... donde tocan la papayera de diciembre. Qué cosa" (the camera is on the quay under the bridge). _Done (464f85b)._
 
 - [x] The "FOTO DI UCCELLI n/3" counter appears (and photos count) only after Vito has talked to the tintero. _Done (18ea59c)._
-- [ ] **The market awnings (tents) are bouncy** (user, 2026-11-29): landing on one bounces Vito up.
-- [ ] **Vito doesn't talk** (user, 2026-11-29): no speech or thought bubbles from Vito anywhere.
+- [x] **The market awnings (tents) are bouncy** (user, 2026-11-29): landing on one bounces Vito up. _Done (9493fd1): in level 1, landing on an awning from a fall bounces Vito (up to 3/4 of a jump; holding jump, a bit more than a jump); a small step down doesn't, so he can still stand and walk on them. Level 2's awnings are unchanged._
+- [x] **Vito doesn't talk** (user, 2026-11-29): no speech or thought bubbles from Vito anywhere. _Done (9493fd1): removed the level-1 opening line (JUEPUTA UN GALLINAZO), the two Cele thoughts, and the item lines (the item cards explain them now); his replies in conversations were already gone (732e431)._
 
 ### Level 2 (La Vía de la Moda)
 - [x] The tailor (old man at the paradero) says hello and, in a Medellín tone, asks for an arepa ("¡Hola! ¿Tiene una arepita, mijo?"); he gives the shadow-dash jacket after receiving **two arepas** (not hungry, just asking).
