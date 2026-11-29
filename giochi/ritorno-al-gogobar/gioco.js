@@ -110,7 +110,14 @@ const gCorsa = { get vito() { return vito; }, ferisci, ev, tempo: 0, investi(q) 
   Object.assign(vito, { vx: q.verso * 240, vy: -250, invuln: 2, accovacciato: false, h: 17 }); ev('investito', { x: vito.x, y: vito.y - 8 });
 } };
 const fondoLivello = disegnato.tela, finti = disegnato.finti;
-quandoCambia(() => disegnato.ridipingiCartelli());   // i cartelli del tutorial (il Metro del prologo) nella lingua scelta
+// cambiando lingua: i cartelli del tutorial (il Metro del prologo) si ridipingono al loro posto; i graffiti del tutorial (il
+// livello 1) passano per il muro dipinto, e allora si ridipinge la tela del livello (una volta, al cambio)
+const graffitiBilingui = (LIVELLO.graffiti || []).some((g) => g.testo && typeof g.testo === 'object');
+quandoCambia(() => {
+  if (!graffitiBilingui) { disegnato.ridipingiCartelli(); return; }
+  const nuovo = disegnaLivello(mondo, { graffiti: LIVELLO.graffiti || [], cartelli: LIVELLO.cartelli || [], fondali, spine: LIVELLO.spine });
+  const c = fondoLivello.getContext('2d'); c.clearRect(0, 0, fondoLivello.width, fondoLivello.height); c.drawImage(nuovo.tela, 0, 0);
+});
 // le strade col traffico (l'Autopista sotto la passerella): l'asfalto dietro a tutto il resto del livello
 const STRADE = (LIVELLO.strade || []).map((s) => { const k = STANZE.findIndex((r) => r.nome === s.stanza); return { ...s, k, x0: STANZE[k].x0, x1: STANZE[k].x1 }; });
 if (STRADE.length) {                                         // la strada su una tela a parte, poi dietro al livello

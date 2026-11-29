@@ -13,6 +13,7 @@
    Tutto deterministico (stesso livello = stessi pixel), fatto una volta quando si carica il livello.
 ════════════════════════════════════════════════════════════════ */
 import { T } from '../motore/mondo.js';
+import { tx } from '../motore/lingua.js';
 
 const SOLE = [-0.55, -0.6, 0.58];
 const RIFLESSO = [70, 120, 210];                      // il cielo che si specchia nelle ombre
@@ -281,7 +282,7 @@ function mascheraLettere(testo, altezza, seme) {
 function disegnaGraffito(g, { W, H, pieno, luce, col }) {
   const [cFill, cFill2, cFuori] = (g.colori || ['#ff4fa3', '#ffd23f', '#2ec4ff']).map(hex);
   const SCURO = [26, 18, 34];
-  const { w: gw, h: gh, m: mask, pad } = mascheraLettere(g.testo.toUpperCase(), (g.scala || 3) * 5, g.x + g.y);
+  const { w: gw, h: gh, m: mask, pad } = mascheraLettere(tx(g.testo).toUpperCase(), (g.scala || 3) * 5, g.x + g.y);   // (i graffiti del tutorial: nelle due lingue)
   const dentro = (x, y) => x >= 0 && y >= 0 && x < gw && y < gh && mask[y * gw + x] === 1;
   const vicino = (x, y, r) => { for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) if (Math.abs(a) + Math.abs(b) <= r && dentro(x + a, y + b)) return true; return false; };
   const metti = (x, y, c, alfa = 1) => {
