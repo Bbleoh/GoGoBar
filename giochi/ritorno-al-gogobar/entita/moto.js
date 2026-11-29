@@ -25,6 +25,8 @@
    ferma (non passa dove passa una moto: né la ciclovia né d'ombra), la salita la rallenta. Si sente senza misure: la
    sirena (più forte e più acuta quando è vicina), il rosso e blu sul bordo sinistro, il megafono; vicinissima entra
    nell'inquadratura. Presi: ¡DEPORTADO!, e si torna agli ultimi musicanti con la camioneta di nuovo lontana.
+   La fuga (M.uscita, in fondo all'avenida): la moto va da sola nella corsia 3, l'uscita per Las Palmas, la camioneta resta
+   in coda al semaforo rosso dietro una buseta col megafono, la camera si ferma sull'incrocio e Vito esce giù dallo schermo.
    Tutti i numeri da tarare stanno in PARAMETRI_MOTO (px, secondi).
    creaMoto(L, g) → { inSella, aggiorna(dt) (true se ha mosso lui Vito), camera(dt, subito), disegnaFondo, disegnaStrada,
                       disegnaSopra, disegnaHUD, muto(), stato }
@@ -32,7 +34,7 @@
 ════════════════════════════════════════════════════════════════ */
 import { cuociSella, SELLA, motoSola, vitoInVolo, camioneta, CAMIONETA, SPRITE_CUIDADOR, cono as spriteCono, rampa as spriteRampa, contorno, tractomula, ALTO_TRACTOMULA, frontale, rampaTerra, barrera } from '../sprite/moto.js';
 import { VEICOLI } from '../arte/traffico.js';
-import { creaScenario, profilo } from '../arte/guayabal.js';
+import { creaScenario, profilo, casetaParadero } from '../arte/guayabal.js';
 import { creaSuoniMoto } from '../motore/sirena.js';
 import { tr, D, tx } from '../motore/lingua.js';
 import { scrivi } from '../arte/scena.js';
@@ -91,10 +93,13 @@ const ALTO = { buseta: 27, taxi: 19, carro: 19, camion: 31, moto: 22, metroplus:
      retro { avviso? }      la macchina parcheggiata nella bahía (corsia 3) davanti a un'officina che esce in
                             retromarcia nella corsia 2 quando Vito ci arriverebbe in avviso s (2,6 se no): le luci bianche
                             della retro e il bip, esce piano all'indietro, resta lì ferma con le luci un momento, poi parte
+     esce { avviso? }       la buseta ferma al paradero (corsia 3) con la freccia già accesa (si vede da lontano che sta
+                            per partire, e sul bordo destro il triangolo giallo nella corsia 2): quando Vito ci arriverebbe
+                            in avviso s (1,3 se no) lo sbuffo nero del diesel e il clacson, ed entra piano nella corsia 2
+                            davanti a lui, poi prende la sua velocità (lenta)
+     coda                   ferma in coda al semaforo rosso dell'ora di punta, con gli stop accesi
    E un tipo di voce a parte: daDietro, la macchina che arriva da dietro a tutta nella corsia dove sta Vito (e non frena per
-   lui): i fari, il clacson, la freccia bianca sul bordo sinistro all'altezza della sua corsia, il rombo che cresce.
-   (Per le sezioni dopo: retro, la macchina che esce in retromarcia da un'officina; esce, la buseta che lascia la fermata;
-   lenta, la tractomula che va piano e lunga) */
+   lui): i fari, il clacson, la freccia bianca sul bordo sinistro all'altezza della sua corsia, il rombo che cresce. */
 const COMPORTAMENTI = {
   passeggero(q, dt, f) {
     const d = f.a - q.x;
@@ -131,6 +136,25 @@ COMPORTAMENTI.retro = (q, dt, f, api) => {
   if (f.stato === 'aspetta') { if (f.t > (f.ferma || 1.5)) { f.stato = 'va'; q.retroLuci = false; } return 0; }
   return Infinity;
 };
+COMPORTAMENTI.esce = (q, dt, f, api) => {
+  if (!f.stato) {                                                    // ferma al paradero, la freccia accesa: aspetta che Vito arrivi
+    q.freccia = true;
+    const d = q.x - q.w / 2 - api.muso;
+    const ora = (d > 40 && d / Math.max(140, api.v) < (f.avviso || 1.3)) || d < -q.w - 40;   // (o Vito le è già passato davanti: parte dietro di lui)
+    if (ora && api.libera(2, q.x - q.w / 2 - 34, q.x + q.w / 2 + 8, q)) { f.stato = 'parte'; f.t = 0; api.parte(q); }   // (non addosso a chi passa nella corsia 2)
+    return 0;
+  }
+  f.t += dt;
+  if (f.stato === 'parte') { if (f.t > 0.35) { f.stato = 'esce'; f.t = 0; } return 0; }
+  if (f.stato === 'esce') {                                          // in avanti, dalla fermata alla corsia 2
+    q.cv = 3 - Math.min(1, f.t / 1.1); if (q.cv < 2.5) q.c = 2;
+    if (f.t > 1.1) { f.stato = 'va'; q.cv = 2; q.c = 2; q.freccia = false; }
+    return 50 + f.t * 80;
+  }
+  return Infinity;
+};
+COMPORTAMENTI.coda = (q) => { q.stopCoda = true; return 0; };
+const FERME = ['retro', 'esce', 'coda'];                             // (ci sono già, ferme, prima che Vito arrivi)
 const SALVA = 'ritorno.guayabal.tutorial.v1';
 const fatto = () => { try { return localStorage.getItem(SALVA) === '1'; } catch (e) { return false; } };
 const segnaFatto = () => { try { localStorage.setItem(SALVA, '1'); } catch (e) {} };
@@ -142,6 +166,7 @@ function velato(c, col) { const s = tela(c.width, c.height), x = s.getContext('2
 const FRASI = [D('FERMA LA MOTO!', 'PARE LA MOTO!'), D('I DOCUMENTI, FIGLIOLO!', 'SUS PAPELES, MIJO!'), D('ACCOSTA!', 'ORILLESE!'),
   D('NON SCAPPARE, AMICO!', 'NO SE ME VUELE, PARCE!'), D('FERMO, IN NOME DELLA LEGGE!', 'ALTO, EN NOMBRE DE LA LEY!')];
 const ALTO_LI = D('ALTO AHI!', 'ALTO AHI!'), DEPORTADO = D('DEPORTADO!', 'DEPORTADO!');   // (gridati in spagnolo anche in italiano: si capiscono, e sono di lì)
+const INCASTRATA = [D('SPOSTA QUELLA BUSETA!', 'MUEVA ESA BUSETA!'), D('TORNA QUI, FIGLIOLO!', 'VUELVA ACA, MIJO!'), D('CE NE SCAPPA!', 'SE NOS VOLO!')];   // (in coda dietro la buseta, mentre Vito se ne va)
 
 export function creaMoto(LV, g) {
   const M = LV.moto, Y0 = M.y, DY = M.corsie, vito = g.vito, input = g.input;
@@ -152,7 +177,11 @@ export function creaMoto(LV, g) {
   // le 2 e 3 restano giù e passano sotto (sul piano, sopra di loro, il ponte; i piloni). La quota della strada per corsia:
   const PONTI = M.ponti || [];
   const { quota: qPonte, pend: pPonte } = profilo(M.quotePonte || []);
-  const quotaC = (c, x) => quota(x) + (c < 1.5 ? qPonte(x) : 0);
+  // l'uscita verso Las Palmas, in fondo all'avenida (M.uscita): dalla nariz (x0) la corsia 3 si stacca dalla Guayabal e
+  // viene verso di noi (scende sullo schermo di k px per px, fino a max), la strada che gira e se ne va
+  const US = M.uscita || null;
+  const scendeUscita = (c, x) => (US && c > 2.5 && x > US.x0 ? Math.min(US.max, (x - US.x0) * US.k) : 0);
+  const quotaC = (c, x) => quota(x) + (c < 1.5 ? qPonte(x) : 0) - scendeUscita(c, x);
   const pendC = (c, x) => pend(x) + (c < 1.5 ? pPonte(x) : 0);
   const angoloC = (c, x) => Math.atan(pendC(c, x)) * GRADI;
   const sulPonte = (x) => PONTI.some((p) => x > p.inizio - 4 && x < p.fine + 4);
@@ -184,6 +213,10 @@ export function creaMoto(LV, g) {
               marcia: 0, giri: 0, cambioT: 0, fragile: 0, grazia: null, fumoT: 0 };
   let inSella = false, tempo = 0, accensione = 0;
   let caduta = null, presa = null;
+  // la fuga (in fondo all'avenida): da US.fuga la moto va da sola nella corsia 3, l'uscita per Las Palmas (non c'è più
+  // niente che faccia cadere), la camioneta resta in coda al semaforo dietro la buseta; dalla nariz la camera si ferma
+  // sull'incrocio e Vito se ne va giù per l'uscita
+  const fuga = { attiva: false, hold: null, megaT: 0.6, frase: 0 };
   let ultimaRipresa = GATE + 40;
   const riprese = SEZ.flatMap((s) => s.riprese).sort((p, q) => p - q);
   const ciclovie = SEZ.flatMap((s) => s.ciclovia), aperture = SEZ.flatMap((s) => s.aperture);
@@ -192,7 +225,9 @@ export function creaMoto(LV, g) {
   const baie = SEZ.flatMap((s) => s.baie || []);                      // la bahía davanti alle officine: la corsia 3 senza cordolo, con le macchine ferme
   const baia = (x) => baie.some(([p, q]) => x > p && x < q);
   const larghe = SEZ.flatMap((s) => s.larghe || []);                  // dove la corsia 3 c'è e basta (sotto il ponte)
-  const corsia3 = (x) => ciclovia(x) || baia(x) || larghe.some(([p, q]) => x > p && x < q);
+  const paraderi = SEZ.flatMap((s) => s.paraderi || []);              // le fermate delle busetas: la corsia 3 per la buseta ferma
+  const casete = paraderi.map(([p, q], k) => ({ x: q - 110, img: casetaParadero(k + 1) }));   // (la caseta dove si ferma la buseta)
+  const corsia3 = (x) => ciclovia(x) || baia(x) || paraderi.some(([p, q]) => x > p && x < q) || larghe.some(([p, q]) => x > p && x < q);
   const nCorsie = (x) => (corsia3(x) ? 4 : 3);
   // gli ostacoli per terra (le buche, i tombini, i rattoppi), e le cose che si muovono (i coni, le rampe del tutorial)
   const COSE_TIPI = ['cono', 'rampa', 'conos', 'barrera', 'rampaT', 'pilone'];
@@ -273,6 +308,10 @@ export function creaMoto(LV, g) {
   for (const o of COSE_SEZ) mettiCosa(o.tipo, o.x, o.corsia, { ...(o.w ? { w: o.w } : {}), fisso: true, x0: o.x });
   // ── il traffico: le voci delle sezioni compaiono quando Vito ci arriva vicino
   const voci = SEZ.flatMap((s) => s.traffico).map((q) => ({ ...q, nato: false }));
+  // i blocchi (el trancón): le voci di un blocco si muovono insieme da quando compare la prima, così quelle che compaiono
+  // dopo sono già andate avanti quanto le altre (se no, comparendo una dopo l'altra, si ammucchierebbero)
+  const blocchi = {};
+  const xNascita = (q) => (q.blocco && blocchi[q.blocco] !== undefined ? q.x + q.vel * (tempo - blocchi[q.blocco]) : q.x);
   const veicoli = [];
   function nuovoVeicolo(q, x, corsia, extra = {}) {
     const img = sprite(q.specie, q.colore, 1, q.cassa);
@@ -330,7 +369,7 @@ export function creaMoto(LV, g) {
     sincronizza();
   }
   function sincronizza() {
-    vito.x = b.x; vito.y = yCorsia(b.c + (b.dashT > 0 ? b.dashLato * dashK() * 0.5 : 0)) - b.alt;
+    vito.x = b.x; vito.y = Math.min(Y0 + 66, yCorsia(b.c + (b.dashT > 0 ? b.dashLato * dashK() * 0.5 : 0)) - b.alt);   // (giù per l'uscita esce dallo schermo: per il gioco resta nella stanza)
     vito.vx = b.v; vito.vy = -b.vz; vito.aTerra = !b.aria; vito.dir = 1; vito.anim = 'fermo'; vito.frame = 0;
     vito.invuln = Math.max(vito.invuln, 0.2); vito.h = 17; vito.accovacciato = false; vito.azione = null; vito.tuffo = false;
   }
@@ -381,6 +420,8 @@ export function creaMoto(LV, g) {
       if ((b.fumoT -= dt) <= 0) { b.fumoT = 0.08; fumi.push({ x: b.x + 2 + Math.random() * 4, y: terra(b.c, b.x) - b.z - 10, t: 0.7, r: 1, scuro: true }); }
     }
     aggiornaVento(dt);
+    if (US && !fuga.attiva && tut.finito && !caduta && !presa && b.x > US.fuga) iniziaFuga();
+    if (fuga.attiva && fuga.hold === null && b.x > US.x0) fuga.hold = US.hold;   // dalla nariz: la camera resta sull'incrocio
     if (presa) aggiornaPresa(dt);
     else if (caduta) aggiornaCaduta(dt);
     else { guida(dt); urti(); if (!tut.finito) tutorial(dt); }
@@ -446,13 +487,15 @@ export function creaMoto(LV, g) {
     if (voglio) {
       input.consuma(voglio < 0 ? 'su' : 'giu');
       const meta = b.meta + voglio, n = nCorsie(b.x);
-      if (meta >= 0 && meta < n) {
+      if (meta >= 0 && meta < n && !fuga.attiva) {                     // (nella fuga la corsia la sceglie la moto: l'uscita)
         const chi = b.dashT > 0 ? null : occupata(meta, coda() - 6, muso() + 3);   // (chi è davvero accanto: la moto e un filo dietro, come si vede)
         const muro = ((meta === 3 || b.meta === 3) && cordolo(b.x) && b.z < 4) || (Math.min(meta, b.meta) === 1 && Math.max(meta, b.meta) === 2 && qPonte(b.x) > 1);   // (il cordolo della ciclovia; il ponte e la strada sotto)
         if (chi || muro) colpetto(chi);
         else { b.meta = meta; if (voglio < 0) tut.su = true; else tut.giu = true; g.audio.suona('dash', 0.12, 1.6); }
       }
     }
+    if (fuga.attiva && b.meta < 3 && Math.abs(b.c - b.meta) < 0.1) b.meta++;   // la fuga: da sola verso l'uscita, una corsia alla volta
+    if (fuga.hold !== null && b.v > 330) b.v = Math.max(330, b.v - 420 * dt);   // (l'uscita gira: un po' più piano)
     if (b.meta === 3 && !corsia3(b.x + 20)) {                 // finisce la ciclovia (o la bahía): si rientra (se c'è qualcuno accanto, si rallenta e si aspetta)
       const chi = occupata(2, b.x - MEZZA - 14, b.x + MEZZA + 3);
       if (!chi) b.meta = 2; else if (b.dashT <= 0) b.v = Math.min(b.v, Math.max(20, (chi.v || 0) - 30));
@@ -589,7 +632,7 @@ export function creaMoto(LV, g) {
   /* ── gli urti: i veicoli nella propria corsia, le buche, i tombini, i coni ── */
   function urti() {
     const c = corsiaMoto(), x0 = coda(), x1 = muso();
-    const ombra = b.dashT > 0 || b.dentro;
+    const ombra = b.dashT > 0 || b.dentro || fuga.attiva;            // (nella fuga la moto va da sola verso l'uscita: niente la ferma)
     if (b.dentro && !veicoli.some((q) => q.c === c && x1 > q.x - mezzaQ(q) && x0 < q.x + mezzaQ(q)) && !(pk.stato !== 'via' && Math.round(pk.c) === c && x1 > pk.x - mezzaP() + 2 && x0 < pk.x + mezzaP() - 2)) b.dentro = false;   // uscito: l'ombra finisce
     if (!ombra) {
       for (const q of veicoli) if (q.c === c && b.z < q.alto && x1 > q.x - mezzaQ(q) && x0 < q.x + mezzaQ(q)) {
@@ -715,18 +758,21 @@ export function creaMoto(LV, g) {
       presa.rip = g.dissolvi(() => { vito.vita = vito.vitaMax; g.ev('morto', {}); riparti(vito.partenza.x, P.gapRipresa); }) !== false;
     }
   }
-  /* si riparte da x, fermi nella corsia di mezzo, con la camioneta a gap px dietro; il traffico davanti torna com'era */
+  /* si riparte da x, fermi nella corsia di mezzo (dentro una ciclovia nella ciclovia), con la camioneta a gap px dietro; il
+     traffico davanti torna com'era */
   function riparti(x, gap) {
     caduta = null; presa = null;
-    posa(x, 1);
+    posa(x, ciclovia(x) ? 3 : 1);                                  // (dentro una ciclovia si riparte nella ciclovia)
     veicoli.length = 0;
     for (const q of voci) q.nato = q.fa && q.fa.tipo === 'daDietro' ? q.x < x : q.x < x + 260;   // quelli già sullo schermo no (spunterebbero dal nulla)
+    for (const k in blocchi) delete blocchi[k];                    // (i blocchi ripartono da dove erano scritti)
     for (const o of buche) if (o.x > x - 40) o.colpito = false;
     for (const r of reductores) if (r.x > x - 60) { r.preso = false; r.pulito = false; }
     for (const s of semafori) if (s.x > x - 60) { s.armato = false; s.fase = 'verde'; s.t = 9; s.incrocio = []; }
     for (let i = cose.length - 1; i >= 0; i--) { const o = cose[i]; if (o.fisso) { o.volo = null; o.colpito = false; o.sopra = false; o.x = o.x0; } else cose.splice(i, 1); }
     segni.length = 0;
     ultimaRipresa = x;
+    if (US && x < US.fuga) { fuga.attiva = false; fuga.hold = null; }
     if (pk.stato !== 'via' && pk.stato !== 'reten') { pk.stato = 'caccia'; pk.x = x - CODA - gap - MEZZA_P; pk.v = 0; pk.c = pk.meta = 1; pk.attesa = 0.9; pk.voce = null; pk.slancio = 0; pk.prossimo = Math.max(pk.prossimo, 8); }
     prossimaMoto = 3;
     camera(0, true);
@@ -795,7 +841,13 @@ export function creaMoto(LV, g) {
   }
 
   /* ── il traffico ── */
-  const api = { muso: 0, corsia: 0, v: 0, vista: 250, bip: (q) => suoni.bip(Math.abs(q.x - b.x) < 400 ? 0.3 : 0.15), stridio: (q) => { suoni.stridio(Math.abs(q.x - b.x) < 300 ? 0.45 : 0.2); g.polvere(q.x - q.w / 2 + 6, terra(q.c, q.x), 4, 0.5, ['#3a3a40', '#5a5a5e']); } };
+  const api = { muso: 0, corsia: 0, v: 0, vista: 250, bip: (q) => suoni.bip(Math.abs(q.x - b.x) < 400 ? 0.3 : 0.15), stridio: (q) => { suoni.stridio(Math.abs(q.x - b.x) < 300 ? 0.45 : 0.2); g.polvere(q.x - q.w / 2 + 6, terra(q.c, q.x), 4, 0.5, ['#3a3a40', '#5a5a5e']); },
+                libera: (c, x0, x1, q) => !occupata(c, x0, x1, q),
+                parte: (q) => {                                      // la buseta che lascia il paradero: lo sbuffo nero del diesel, il clacson
+                  const y = terra(q.c, q.x) - 4, k = stringi(1 - Math.abs(q.x - b.x) / 700, 0.15, 1);
+                  for (let n = 0; n < 7; n++) fumi.push({ x: q.x - q.w / 2 - 2 - n * 2, y: y - Math.random() * 4, t: 0.9 + n * 0.08, r: 1 + n * 0.4, scuro: true });
+                  g.ambiente.clacson(0.7 * k, stringi((q.x - b.x) / 300, -1, 1));
+                } };
   function aggiornaTraffico(dt) {
     api.muso = b.x + MEZZA; api.corsia = corsiaMoto(); api.v = b.v; api.vista = g.cam.x + L - api.muso - 6;
     // nascono le voci quando Vito arriva a 420 px (fuori dallo schermo a destra); quelle da dietro quando Vito passa da lì:
@@ -803,14 +855,19 @@ export function creaMoto(LV, g) {
     if (inSella) for (const q of voci) {
       if (q.nato) continue;
       if (q.fa && q.fa.tipo === 'daDietro') {
-        if (b.x > q.x && tut.finito && !caduta && !presa) {
+        if (b.x > q.x && tut.finito && !caduta && !presa && !fuga.attiva) {
           q.nato = true; const vel = Math.max(q.vel, b.v + P.daDietro[2]);
           nuovoVeicolo({ ...q, vel }, b.x - stringi((vel - b.v) * P.daDietro[0], 260, 640), Math.min(2, corsiaMoto()), { investe: true, fa: null });
         }
-      } else if (b.x > q.x - (q.vel === 0 || (q.fa && q.fa.tipo === 'retro') ? 1300 : 420)) { q.nato = true; if (q.x > g.cam.x + L + 30) nuovoVeicolo(q, q.x, q.corsia, q.fa && q.fa.tipo === 'retro' ? { v: 0 } : {}); }   // (quelle ferme nella bahía ci sono già da prima; quella della retro parte ferma)
+      } else if (b.x > xNascita(q) - (q.vel === 0 || (q.fa && FERME.includes(q.fa.tipo)) ? 1300 : 420)) {   // (quelle ferme nella bahía e al paradero ci sono già da prima; quella della retro e la buseta partono ferme)
+        q.nato = true;
+        if (q.blocco && blocchi[q.blocco] === undefined) blocchi[q.blocco] = tempo;
+        const x = xNascita(q);
+        if (x > g.cam.x + L + 30) nuovoVeicolo(q, x, q.corsia, q.fa && FERME.includes(q.fa.tipo) ? { v: 0 } : {});
+      }
     }
     // le moto da dietro, veloci, nelle corsie dove non sta né Vito né la camioneta
-    if (inSella && tut.finito && !caduta && !presa && (prossimaMoto -= dt) <= 0) {
+    if (inSella && tut.finito && !caduta && !presa && !fuga.attiva && (prossimaMoto -= dt) <= 0) {
       prossimaMoto = 4 + Math.random() * 4;
       const libere = [0, 1, 2].filter((c) => c !== corsiaMoto() && c !== Math.round(pk.c) && !occupata(c, b.x - 300, b.x - 100));
       if (libere.length && b.v > 60) nuovoVeicolo({ specie: 'moto', vel: Math.max(300, b.v + 90 + Math.random() * 40), colore: ['#e8473c', '#2f7bd6', '#1b1b22'][Math.floor(Math.random() * 3)] }, b.x - 230, libere[Math.floor(Math.random() * libere.length)]);
@@ -887,6 +944,13 @@ export function creaMoto(LV, g) {
 
   /* ── la camioneta: dietro, a elastico; il traffico la ferma; cambia corsia per stare dietro a Vito ── */
   function distanza() { return coda() - (pk.x + mezzaP()); }   // (dal fanalino della moto al muso della camioneta, lungo la x)
+  /* la fuga comincia: la moto va da sola verso l'uscita; la camioneta, se era rimasta molto indietro (fuori dallo schermo),
+     si riavvicina di colpo, così arriva in coda all'incrocio mentre Vito se ne va */
+  function iniziaFuga() {
+    fuga.attiva = true; fuga.megaT = 0.6; fuga.frase = 0;
+    if (pk.stato === 'caccia' && distanza() > US.gap) pk.x = b.x - CODA - US.gap - MEZZA_P;
+    pk.slancio = 0; pk.prossimo = 99;
+  }
   function aggiornaCamioneta(dt) {
     pk.luce += dt;
     if (pk.stato === 'via') return;
@@ -896,8 +960,9 @@ export function creaMoto(LV, g) {
       return;
     }
     const gap = distanza();
-    let vT = P.vCaccia;
-    if (gap > P.elastico) vT += Math.min(P.elasticoMax, (gap - P.elastico) * P.kElastico);
+    const sz = SEZ.find((s) => pk.x >= s.x0 && pk.x < s.x1), cc = (sz && sz.caccia) || {};   // (l'ora di punta: la camioneta più vicina)
+    let vT = cc.vCaccia ?? P.vCaccia; const el = cc.elastico ?? P.elastico;
+    if (gap > el) vT += Math.min(P.elasticoMax, (gap - el) * P.kElastico);
     // lo slancio: l'autista dà gas per un po' (e il megafono lo dice); poi l'elastico la riporta dov'era
     if (!caduta && !presa && pk.attesa <= 0) {
       if (pk.slancio > 0) { pk.slancio -= dt; vT += P.slancio[0]; }
@@ -911,13 +976,15 @@ export function creaMoto(LV, g) {
     const c = Math.round(pk.c);
     let davanti = null, dg = Infinity;
     for (const q of veicoli) if (q.c === c && q.x > pk.x) { const d = q.x - q.w / 2 - (pk.x + MEZZA_P); if (d > -10 && d < dg) { dg = d; davanti = q; } }
-    if (gap > P.fuoriVista) davanti = null;                          // fuori dallo schermo: si fa largo
-    if (davanti && dg < 140) vT = Math.min(vT, Math.max(0, davanti.v + (dg - 12) * 3));
+    if (gap > P.fuoriVista && !fuga.attiva) davanti = null;          // fuori dallo schermo: si fa largo (nella fuga no: resta in coda)
+    if (davanti && fuga.attiva) vT = Math.min(vT, davanti.v + Math.sqrt(2 * 560 * Math.max(0, dg - 8)));   // (in coda: frena per tempo e si ferma dietro)
+    else if (davanti && dg < 140) vT = Math.min(vT, Math.max(0, davanti.v + (dg - 12) * 3));
     vT = Math.min(vT, aPasso(pk.x + MEZZA_P, Math.round(pk.c), P.frenoP * 0.9, 2 * MEZZA_P));   // i reductores: frena e ci passa a passo
     if (strette.some(([p, q]) => pk.x + MEZZA_P > p - 60 && pk.x - MEZZA_P < q)) vT = Math.min(vT, P.strettaP);   // nella strettoia, larga, va piano
     for (const s of semafori) if (s.fase === 'rosso') { const d = xStop(s, Math.round(pk.c)) - (pk.x + MEZZA_P); if (d > -2 * MEZZA_P - 40 && d < 320) vT = Math.min(vT, Math.max(P.semaforoP, Math.sqrt(P.semaforoP ** 2 + 2 * P.frenoP * Math.max(0, d)))); }   // col rosso: piano, con la sirena
     // la corsia: quella di Vito (la ciclovia no: lì resta accanto); se è chiusa davanti, un'altra libera
-    if ((pk.cambioT -= dt) <= 0 && Math.abs(pk.c - pk.meta) < 0.05) {
+    if (fuga.attiva) { if (Math.abs(pk.c - pk.meta) < 0.05 && pk.meta !== 2) pk.meta += Math.sign(2 - pk.meta); }   // la fuga: va verso l'uscita dietro a Vito (nella corsia 2), e lì resta in coda
+    else if ((pk.cambioT -= dt) <= 0 && Math.abs(pk.c - pk.meta) < 0.05) {
       const voluta = PONTI.some((p) => pk.x > p.inizio - 400 && pk.x < p.fine) ? Math.min(1, corsiaMoto()) : Math.min(2, corsiaMoto());   // (sul ponte va sempre)
       const libera = (k) => !occupata(k, pk.x - MEZZA_P - 16, pk.x + MEZZA_P + 80, pk);
       let meta = pk.meta;
@@ -928,11 +995,12 @@ export function creaMoto(LV, g) {
     }
     pk.c += Math.sign(pk.meta - pk.c) * Math.min(Math.abs(pk.meta - pk.c), P.corsiaP * dt);
     pk.v += stringi(vT - pk.v, -P.frenoP * dt, P.accP * dt); pk.x += pk.v * dt;
-    // il megafono, quando è vicina
-    if ((pk.megaT -= dt) <= 0 && gap < 260 && !caduta) { pk.megaT = 3.6 + Math.random(); parlaCamioneta(FRASI[pk.frase++ % FRASI.length]); }
+    // il megafono, quando è vicina (nella fuga: ferma in coda dietro la buseta, mentre Vito se ne va)
+    if (fuga.attiva) { if (pk.v < 40 && fuga.hold !== null && (fuga.megaT -= dt) <= 0) { fuga.megaT = 1.6; parlaCamioneta(INCASTRATA[fuga.frase++ % INCASTRATA.length], 1.4); if (fuga.frase === 1) g.ambiente.clacson(0.5, -0.3); } }
+    else if ((pk.megaT -= dt) <= 0 && gap < 260 && !caduta) { pk.megaT = 3.6 + Math.random(); parlaCamioneta(FRASI[pk.frase++ % FRASI.length]); }
     // presa: la raggiunge (d'ombra no)
     const separati = qPonte(b.x) > 4 && (Math.round(pk.c) <= 1) !== (corsiaMoto() <= 1);   // uno sul ponte, l'altro sotto
-    if (gap <= 0 && gap > -2 * MEZZA_P && pk.attesa <= 0 && b.dashT <= 0 && !b.dentro && !caduta && tut.finito && !separati) prendi();
+    if (gap <= 0 && gap > -2 * MEZZA_P && pk.attesa <= 0 && b.dashT <= 0 && !b.dentro && !caduta && tut.finito && !separati && !fuga.attiva) prendi();
   }
 
   /* ── i suoni: la sirena (forte e acuta quando è vicina), il motore della GN, il rombo di quella da dietro ── */
@@ -971,6 +1039,8 @@ export function creaMoto(LV, g) {
     quotaCam = subito ? qv : quotaCam + (qv - quotaCam) * Math.min(1, dt * 8);
     if (!caduta) quotaCam = stringi(quotaCam, b.alt - (b.aria ? 95 : 60), Math.max(su, b.alt - 60));
     g.cam.x = stringi(cx + avanti - L / 2, U.x0, U.x1 - L);
+    if (fuga.hold !== null) { fuga.camX = subito || fuga.camX === undefined ? g.cam.x : fuga.camX + (fuga.hold - fuga.camX) * Math.min(1, dt * 3); g.cam.x = fuga.camX; quotaCam = 0; }   // l'uscita: la camera resta sull'incrocio, Vito se ne va
+    else fuga.camX = undefined;
     g.cam.y = stringi(Y0 - 16 - A * 0.55 - quotaCam - panorama() * 22, U.y0, U.y1 - A);
     if (g.cam.scossaT > 0) g.cam.scossaT -= dt;
   }
@@ -1216,6 +1286,8 @@ export function creaMoto(LV, g) {
       if (o.tipo === 'conos') { const n = Math.max(1, Math.ceil((o.w - 6) / 9)); for (let i = 0; i <= n; i++) ctx.drawImage(CONO, sx - Math.round(o.w / 2) + Math.round(i * (o.w - 6) / n) - 1, sy - 9); }   // (la fila tutta dentro la sua hitbox: l'ultimo cono non sporge)
       else ctx.drawImage(CONO, sx - 4, sy - 9);
     } });
+    // le casete dei paraderi, sul marciapiede di qua: davanti alla buseta ferma (e a chi passa nella corsia 3)
+    for (const c of casete) if (vis(c.x, 60)) lista.push({ y: GIU_ + 11, f: () => ctx.drawImage(c.img, Math.round(c.x - 26 - v.x), Math.round(GIU_ + 11 - c.img.height - v.y)) });
     // il cuidador (dietro la prima fila) e la GN parcheggiata
     if (vis(cuidador.x, 30)) lista.push({ y: Y0 - 2, f: () => {
       const s = SPRITE_CUIDADOR[cuidador.saluto > 0 || !inSella ? Math.floor(t * 4) % 2 : 2];
@@ -1253,7 +1325,7 @@ export function creaMoto(LV, g) {
       if (Math.floor(t * 4) % 2 === 0) { ctx.fillStyle = '#ffa020'; ctx.fillRect(sx + q.w - 4, gy, 3, 2); ctx.fillRect(sx + 3, gy - 3, 2, 2); }
     }
     if (q.freccia && Math.floor(t * 4) % 2 === 0) { ctx.fillStyle = '#ffa020'; ctx.fillRect(sx + 1, sy + q.h - 9, 3, 2); ctx.fillRect(sx + q.w - 4, sy + q.h - 9, 3, 2); ctx.globalAlpha = 0.3; ctx.fillRect(sx - 2, sy + q.h - 11, 7, 6); ctx.globalAlpha = 1; }   // la freccia
-    const stop = q.stopFisso || (q.lampoStop && Math.floor(t * 10) % 2 === 0) || (q.v < q.vMax - 40 && q.v > 2 && !q.parcheggiata);
+    const stop = q.stopFisso || q.stopCoda || (q.lampoStop && Math.floor(t * 10) % 2 === 0) || (q.v < q.vMax - 40 && q.v > 2 && !q.parcheggiata);
     if (stop) {                                                       // gli stop: accesi quando frena, che lampeggiano prima di inchiodare
       const forte = q.stopFisso || q.lampoStop;
       ctx.fillStyle = '#ff2a1a'; ctx.fillRect(sx, sy + q.h - 10, forte ? 3 : 2, forte ? 3 : 2);
@@ -1354,12 +1426,13 @@ export function creaMoto(LV, g) {
      buche (ambra) e dei tombini e dei coni (rosso), che lampeggia più svelto avvicinandosi; il reductor, su tutte le corsie,
      la barra gialla e nera col rombo giallo */
   function avvisiDestra(ctx, v, t) {
-    if (!inSella || caduta || presa || !tut.finito) return;
+    if (!inSella || caduta || presa || !tut.finito || fuga.attiva) return;   // (nella fuga la moto va da sola: niente avvisi)
     const xd = v.x + L, lim = b.x + Math.max(b.v, 160) * P.avvisi, per = [];
     const metti = (c, x, rosso) => { if (x > xd - 2 && x < lim && (!per[c] || x < per[c].x)) per[c] = { x, rosso }; };
     for (const o of buche) if (o.tipo !== 'parche' && !o.colpito) metti(o.corsia, o.x0, o.tipo === 'tombino' || o.tipo === 'zanja');
     for (const o of cose) if (o.fisso && !o.volo && !o.morta) metti(o.c, o.x - o.w / 2, true);
     for (const q of veicoli) if (q.v < 60 && !q.investe && !q.parcheggiata && (q.c < 3 || b.meta === 3)) metti(q.c, q.x - q.w / 2, true);   // fermi (o all'indietro) in una corsia
+    for (const q of veicoli) if (q.fa && q.fa.tipo === 'esce' && !q.fa.stato) metti(2, q.x - q.w / 2, false);   // la buseta al paradero con la freccia: sta per entrare nella corsia 2
     for (const s of semafori) {                                          // il semaforo: piccolo in alto a destra, la luce accesa e i secondi
       if (s.x <= xd - 30 || (s.x - b.x) / Math.max(b.v, 160) > P.avvisi + 0.3 || !s.armato) continue;
       const x = L - 11, y = 34, col = { verde: '#3aff6a', giallo: '#ffd21a', rosso: '#ff3a30' }[s.fase];

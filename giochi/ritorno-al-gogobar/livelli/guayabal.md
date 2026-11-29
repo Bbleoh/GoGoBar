@@ -1,7 +1,8 @@
 # Livello 3 · La Avenida Guayabal (in moto)
 
-Dal **Parque de las Chimeneas** (dove finisce il livello 2) verso nord lungo l'Avenida Guayabal, fino a dove comincia
-**El Poblado** (il livello 4). Mezzogiorno, sole forte. Niente uccelli. Vita di partenza: quella con cui si arriva.
+Dal **Parque de las Chimeneas** (dove finisce il livello 2) verso nord lungo l'Avenida Guayabal, fino all'uscita per
+**Las Palmas** (il livello 4: su per la montagna verso l'aeroporto, a piedi; il livello El Poblado non c'è più). Mezzogiorno,
+sole forte. Niente uccelli. Vita di partenza: quella con cui si arriva.
 **Approvato** (utente, 2026-11-29: "un livello in moto, una Suzuki GN 125 rossa sull'Avenida Guayabal"; la moto è di
 Vito, parcheggiata vicino al parco; la camioneta di Migración lo insegue per tutto il livello; niente flash contro la
 camioneta, niente casco; prima un tutorial vuoto e facile, che si può saltare dopo).
@@ -149,12 +150,37 @@ corsie in profondità** (come nelle corse del livello 2) più la **ciclovia blu*
    si prende la foto col flash e **la GoGoldBar**, che vola da Vito; ma rallentare costa, la camioneta si avvicina. Poi tornano i
    palazzi e il traffico cresce (si arriva all'ora di punta); in fondo **la chirimía** in piedi fuori dal CAFE LA
    CHIRIMIA (clarinetto, redoblante a tracolla, bombardino; camicie bianche e pañuelo rosso), la terza ripresa grossa.
-6. **Hora pico / la fuga.** L'ora di punta: traffico fitto, busetas che escono dalle fermate, taxi che inchiodano per un
-   passeggero, i semafori; la camioneta è vicinissima. La fuga: la ciclovia e lo spazio tra due bus (col dash) dove lei
-   non passa; resta incastrata dietro una buseta. Vito gira verso El Poblado. Fine.
+6. **Hora pico / la fuga** (~60 s, 24 000 px). L'ora di punta: traffico fitto e più lento (180–230 px/s), la camioneta
+   vicinissima (l'elastico più corto: col gas sempre giù resta a ~300 px invece di ~400). Le cose nuove, prima una alla
+   volta: **la buseta che lascia il paradero** (la fermata: la caseta col cartello PARADERO e il pannello delle rutas sul
+   marciapiede di qua, la corsia 3 più chiara con la riga gialla e BUS dipinto; la buseta ferma con la freccia già accesa e
+   sul bordo destro il triangolo giallo nella corsia 2; quando Vito ci arriverebbe in 1,3 s lo sbuffo nero del diesel e il
+   clacson, ed entra piano nella corsia 2 davanti a lui, poi va lenta), da sola con le corsie 0 e 1 libere; poi col
+   traffico nella corsia accanto (si scappa nell'altra, o si frena); poi **il paradero con due busetas e la GoGoldBar** in
+   mezzo: quando la prima esce ci si infila nella fermata dietro di lei, si prende la GoGoldBar e se ne esce prima della
+   seconda, che resta ferma (la gente che sale). **El trancón**: le tre corsie quasi ferme (45–55 px/s, macchine, taxi,
+   busetas e camion quasi attaccati, che si muovono in blocco) e accanto **la ciclovia**, dove la camioneta non entra: la
+   prima fuga (nella ciclovia le buche e un tombino da saltare). Poi i remix: il taxi del cliente, quella che inchioda, la
+   buseta che esce prima del semaforo col conto alla rovescia (in ciclo), il reductor della CALLE 34. **El lote**: il
+   terreno vuoto (la terra rossa con le erbacce, la rete rotta coi paletti storti, le macerie, le platanere, il cartello SE
+   VENDE ESTE LOTE; niente pali, alberi né lampioni davanti) e dietro lo sfondo del gioco, le Ande e la città come sono;
+   poco traffico, quella da dietro. Poi la buseta che esce con quella da dietro che arriva, e con quella che inchioda.
+   **Los dos buses**: il muro di due busetas e una tractomula affiancate, piano (160 px/s), su tutte le corsie: si passa
+   solo d'ombra, nello spazio tra le due busetas, e la camioneta resta dietro (la seconda fuga); poi il secondo muro (un
+   camion e due busetas, un po' sfalsati).
+   **Il finale:** il cartello verde annuncia LAS PALMAS / AEROPUERTO JMC; all'incrocio la coda è ferma al semaforo rosso
+   nelle corsie 0–2 (gli stop accesi, in fondo alla corsia 2 una buseta), la corsia 3 è l'uscita (LAS PALMAS dipinto e le
+   frecce). Da lì la moto va da sola nella corsia dell'uscita (niente più la fa cadere); la camioneta va dietro a Vito
+   verso l'uscita ma resta **incastrata in coda dietro la buseta**, col megafono ("¡MUEVA ESA BUSETA!", "¡VUELVA ACÁ,
+   MIJO!", "¡SE NOS VOLÓ!"). Sotto il cartello verde LAS PALMAS / AEROPUERTO JMC con la freccia piegata e la targhetta
+   gialla SALIDA, dalla nariz zebrata l'uscita si stacca dalla Guayabal e viene verso di noi (col suo cordolo e il suo
+   marciapiede, l'aiuola in mezzo); la camera resta ferma sull'incrocio, la camioneta in coda e il cartello, e Vito se ne
+   va giù per l'uscita, fuori dallo schermo. Il riepilogo dice LAS PALMAS; con lo spazio si passa al livello 4 (vita e
+   giacca si portano dietro), dove la GN resta senza benzina alla prima fonda.
 
 **Musicanti** (punti di ripresa): tre, sul bordo della strada tra una sezione e l'altra (stili da decidere: vallenato
-fuori da una tienda, un trío, una chirimía). **GoGoldBar:** 3–4, fuori dalla linea veloce. **Durata:** 5–6 minuti.
+fuori da una tienda, un trío, una chirimía). **GoGoldBar:** una per sezione dalla 2 alla 6, fuori dalla linea veloce.
+**Durata:** 5–6 minuti.
 
 ## Arte (dalle note in riferimenti/vito-a-roma/guayabal/NOTE.md)
 - **La GN 125 rossa:** serbatoio a goccia rosso, faro tondo cromato, sella nera a gradino, manubrio alto, scarico cromato.

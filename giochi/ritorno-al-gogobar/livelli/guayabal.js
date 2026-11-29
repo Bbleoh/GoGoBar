@@ -2,15 +2,17 @@
    LIVELLO 3 · La Avenida Guayabal, in moto (il piano approvato: livelli/guayabal.md).
    Mezzogiorno, sole forte, niente uccelli. Dal Parque de las Chimeneas Vito va a piedi al parqueadero dove ha lasciato
    la sua GN 125 rossa; ↑ per salire. Nel parqueadero vuoto il tutorial, un comando alla volta (entita/moto.js); poi la
-   talanquera si apre sull'avenida, la camioneta di Migración lo vede e lo insegue fino alla fine del livello.
+   talanquera si apre sull'avenida, la camioneta di Migración lo vede e lo insegue fino alla fine del livello: in fondo,
+   nell'ora di punta, Vito prende l'uscita per Las Palmas sotto il cartello verde LAS PALMAS / AEROPUERTO JMC e la
+   camioneta resta in coda al semaforo dietro una buseta. Dopo il riepilogo, il livello 4 (livelli/laspalmas.js).
    Il mondo a tile è solo il parqueadero (lì si cammina): l'avenida è una fascia lunga senza tile, fatta di stanze
    "virtuali" una dopo l'altra (una per sezione, per le GoGoldBar e il tempo che fa), dipinta a pezzi da arte/guayabal.js.
    In moto non ci sono passaggi di stanza: la camera scorre su tutta la fascia.
    Le corsie: la 0 (la più lontana, quella dove si cammina) per terra a y = 120, poi 131 e 142; la ciclovia (3) a 154.
    La moto va a 420 px/s in quinta (1 s = 420 px): le sezioni sono lunghe, e tutto quello che va schivato si annuncia
    prima (le buche e i tombini sul bordo destro, i reductores coi cartelli e le righe bianche, le macchine con le luci).
-   Le sezioni si aggiungono in SEZIONI, una dopo l'altra (ognuna da dove finisce quella prima); l'arrivo è in fondo
-   all'ultima.
+   Le sezioni si aggiungono in SEZIONI, una dopo l'altra (ognuna da dove finisce quella prima); l'arrivo è giù per
+   l'uscita dell'ultima (o, senza uscita, in fondo).
      ostacoli  [tipo, dx, corsia, w?]   hueco (la buca: sbanda e rallenta), tombino (aperto: si cade), parche (il rattoppo:
                niente), cono (salta via: rallenta), conos (la fila di coni: si cade), rampa (si vola); i lavori:
                barrera (la fila di barriere: si cade), rampaT (la rampa di terra: il salto vero), zanja (lo scavo: ci si
@@ -29,11 +31,21 @@
                corsia 3 a vel 0) e quelle che escono in retromarcia (fa: { tipo: 'retro' })
      reductores [[dx, calle]]   el reductor gigante di traverso su tutte le corsie all'incrocio con la calle (le strisce
                pedonali subito dopo, il semaforo, i cartelli REDUCTOR DE VELOCIDAD e PELIGRO prima, le righe bianche)
-     traffico  { specie, dx, corsia, vel, colore?, fa? }   compare quando Vito arriva a dx - 420 (fuori dallo schermo a
-               destra), e va alla sua velocità; vel 0 = fermo (un camion che scarica); fa: un comportamento telegrafato
-               (entita/moto.js, COMPORTAMENTI): passeggero { dx } il taxi che inchioda per un cliente; inchioda la macchina
-               che inchioda di colpo quando Vito le arriva dietro (gli stop che lampeggiano prima); e daDietro: quella che
-               parte quando Vito passa da dx, dietro di lui nella sua corsia, a tutta (corsia e x non contano)
+     traffico  { specie, dx, corsia, vel, colore?, fa?, blocco? }   compare quando Vito arriva a dx - 420 (fuori dallo
+               schermo a destra), e va alla sua velocità; vel 0 = fermo (un camion che scarica); fa: un comportamento
+               telegrafato (entita/moto.js, COMPORTAMENTI): passeggero { dx } il taxi che inchioda per un cliente; inchioda
+               la macchina che inchioda di colpo quando Vito le arriva dietro (gli stop che lampeggiano prima); retro;
+               esce la buseta che lascia il paradero; coda ferma al semaforo rosso; e daDietro: quella che parte quando Vito
+               passa da dx, dietro di lui nella sua corsia, a tutta (corsia e x non contano). blocco: le voci con lo stesso
+               blocco si muovono insieme da quando compare la prima (el trancón)
+     paraderi  [[da, a]]   le fermate delle busetas: la corsia 3 (la caseta sul marciapiede, BUS dipinto), con la buseta
+               ferma che esce (fa: { tipo: 'esce' }) o che resta
+     caccia    { elastico?, vCaccia? }   la camioneta in questa sezione (l'ora di punta: più vicina)
+     uscita    { fuga, nariz, k, max, stop, cartello, arrivo, gap, inquadra }   in fondo all'ultima sezione, l'uscita per
+               Las Palmas: da fuga la moto va da sola nella corsia 3 (la camioneta, se era più lontana di gap, si riavvicina
+               e resta in coda nella corsia 2); dalla nariz la corsia 3 si stacca e scende verso di noi (k px per px, fino a
+               max) e la camera resta ferma (cam.x = nariz + inquadra); stop la riga di stop del semaforo rosso, cartello
+               il cartello verde LAS PALMAS / AEROPUERTO JMC, arrivo dove finisce il livello (Vito già fuori dallo schermo)
      loma      { dx, alto, piano }   la strada sale a 45° di alto px, resta su per piano px, riscende a 45° (tutte le
                corsie insieme); in salita si rallenta, in cima il panorama, dalla cresta chi va forte vola
      riprese   [dx]   dove si riparte dopo una caduta (l'ultima passata); i musicanti sono le riprese grosse
@@ -73,13 +85,15 @@ function sparsi(da, a, passo, seme, buche = 0.3) {
   }
   return out;
 }
-/* il traffico che c'è: macchine, taxi, busetas tra da e a, ognuna nella sua corsia a 210-290 px/s (Vito le passa) */
+/* il traffico che c'è: macchine, taxi, busetas tra da e a, ognuna nella sua corsia a 210-290 px/s (Vito le passa); lento:
+   quello dell'ora di punta, a 180-230 */
 const TINTE = ['#f4f0ea', '#e8473c', '#2f7bd6', '#3a3e48', '#8a1a2a', '#3aa85a', '#c8c4b8'];
-function flusso(da, a, passo, seme) {
+function flusso(da, a, passo, seme, lento = false) {
   const out = [];
   for (let x = da, k = 0; x < a; x += passo * (0.7 + dado(k, seme) * 0.6), k++) {
     const r = dado(seme, k), specie = r < 0.35 ? 'taxi' : r < 0.8 ? 'carro' : 'buseta';
-    out.push({ specie, dx: Math.round(x), corsia: Math.floor(dado(k, seme + 1) * 3), vel: Math.round(specie === 'buseta' ? 210 + dado(k, seme + 2) * 30 : 230 + dado(k, seme + 2) * 60), colore: TINTE[Math.floor(dado(k, seme + 4) * TINTE.length)] });
+    const vel = specie === 'buseta' ? (lento ? 180 : 210) + dado(k, seme + 2) * 30 : (lento ? 195 : 230) + dado(k, seme + 2) * (lento ? 40 : 60);
+    out.push({ specie, dx: Math.round(x), corsia: Math.floor(dado(k, seme + 1) * 3), vel: Math.round(vel), colore: TINTE[Math.floor(dado(k, seme + 4) * TINTE.length)] });
   }
   return out;
 }
@@ -371,7 +385,108 @@ const MURAL = {
   arte: { seme: 11, murale: [2400, 9800], aperti: [[450, 2350, 'cancha']], cartelli: [[1500, ['EL POBLADO', 'AV. 80']], [11400, ['CALLE 30', 'EL POBLADO']]], tienda: 15400, insegna: ['CAFE LA CHIRIMIA', '#a8d8c0'] },
 };
 
-const SEZIONI_DATI = [SALIDA, TALLERES, OBRAS, PUENTE, MURAL];
+/* la buseta ferma al paradero (corsia 3) con la freccia accesa: esce nella corsia 2 quando Vito arriva (fa: null, resta
+   ferma: la gente che sale) */
+const buseta = (dx, colore, fa = { tipo: 'esce' }) => ({ specie: 'buseta', dx, corsia: 3, vel: fa ? 175 : 0, colore, fa });
+/* el trancón dell'ora di punta: le tre corsie piene, macchine, taxi, busetas e camion quasi attaccati, quasi fermi (ogni
+   corsia al suo passo). Si muovono in blocco (blocco: quelli che compaiono dopo sono già andati avanti quanto gli altri) */
+function trancon(da, a, seme, vel = [44, 50, 56]) {
+  const out = [];
+  for (let c = 0; c < 3; c++) for (let x = da + c * 23, k = 0; x < a; k++) {
+    const r = dado(k, seme + c), specie = r < 0.3 ? 'taxi' : r < 0.72 ? 'carro' : r < 0.9 ? 'buseta' : 'camion', w = specie === 'buseta' ? 62 : specie === 'camion' ? 78 : 46;
+    out.push({ specie, dx: Math.round(x + w / 2), corsia: c, vel: vel[c], colore: TINTE[Math.floor(dado(k + 3, seme + c) * TINTE.length)], blocco: `trancon${seme}` });
+    x += w + 16 + Math.floor(dado(seme + c, k) * 30);
+  }
+  return out;
+}
+/* la coda ferma al semaforo rosso, nelle corsie 0-2: dalla riga di stop (in tralice: di là più avanti) all'indietro fino a
+   da; in fondo alla corsia 2 la buseta (lì dietro resta la camioneta) */
+function coda(da, stop, seme) {
+  const out = [];
+  for (let c = 0; c < 3; c++) {
+    let fronte = stop + [12, 7, 3][c] - Math.floor(dado(c, seme) * 8), k = 0;
+    const metti = (specie) => { const w = specie === 'buseta' ? 62 : specie === 'camion' ? 78 : 46; out.push({ specie, dx: Math.round(fronte - w / 2), corsia: c, vel: 0, colore: TINTE[Math.floor(dado(k, seme + c + 5) * TINTE.length)], fa: { tipo: 'coda' } }); fronte -= w + 5 + Math.floor(dado(seme + c, k) * 10); k++; };
+    while (fronte - 70 > da) { const r = dado(k, seme + c); metti(r < 0.3 ? 'taxi' : r < 0.72 ? 'carro' : r < 0.86 && c < 2 ? 'buseta' : c < 2 ? 'camion' : 'carro'); }
+    if (c === 2) metti('buseta');
+  }
+  return out;
+}
+
+/* 6 · Hora pico / la fuga (~60 s): l'ora di punta, il traffico fitto e più lento, la camioneta vicinissima (l'elastico
+   più corto). Le cose nuove, una alla volta e poi insieme:
+     la buseta che lascia il paradero (ferma nella fermata con la freccia accesa: quando Vito arriva lo sbuffo nero e il
+     clacson, ed entra piano nella corsia 2) · al paradero col traffico accanto (si scappa nella corsia libera, o si frena)
+     · il paradero con due busetas e la GoGoldBar in mezzo (ci si infila nella fermata quando la prima esce, e se ne esce
+     prima della seconda) · el trancón: le tre corsie quasi ferme, e accanto la ciclovia dove la camioneta non entra (la
+     prima fuga) · il taxi del cliente, quella che inchioda, il semaforo, la buseta che esce prima del semaforo, il
+     reductor · el lote: il terreno vuoto (un tratto aperto), la vista sulle Ande e la città (poco traffico, quella da dietro) · la
+     buseta che esce con quella da dietro che arriva, e con quella che inchioda · los dos buses: il muro di due busetas
+     e una tractomula affiancate, piano, su tutte le corsie: si passa solo d'ombra, nello spazio tra le due busetas, e la
+     camioneta resta dietro (la seconda fuga); poi il secondo muro.
+   Il finale: la coda ferma al semaforo rosso dell'incrocio, nelle corsie 0-2; la corsia 3 è l'uscita per Las Palmas
+   (LAS PALMAS dipinto, il cartello verde LAS PALMAS / AEROPUERTO JMC con la targhetta SALIDA). Da qui la moto va da sola
+   nell'uscita; la camioneta resta in coda dietro la buseta, col megafono; dalla nariz la camera resta sull'incrocio e Vito
+   se ne va giù per l'uscita. Fine del livello */
+const HORAPICO = {
+  nome: 'horapico', lungo: 24000,
+  caccia: { elastico: 150 },                       // la camioneta vicinissima: col gas sempre giù resta a ~300 px (non ~400)
+  paraderi: [[2300, 2900], [3900, 4500], [5200, 6040], [12000, 12500], [15700, 16300], [17000, 17600]],
+  ostacoli: [
+    ...sparsi(200, 1700, 280, 101, 0.2),
+    ['hueco', 3300, 1, 16], ['parche', 4800, 0, 22],
+    ['hueco', 7900, 3, 16], ['tombino', 9100, 3, 12], ['hueco', 10100, 3, 18],    // nella ciclovia del trancón: si saltano
+    ...sparsi(11300, 13800, 300, 102, 0.25),
+    ['parche', 14600, 1, 26], ['hueco', 15200, 2, 16],
+    ...sparsi(16400, 18200, 280, 103, 0.25),
+    ['hueco', 19500, 0, 16], ['parche', 20700, 2, 20],
+    ...sparsi(21000, 21900, 260, 104, 0.15),
+  ],
+  reductores: [[13350, 'CALLE 34']],
+  semafori: [{ dx: 12750, modo: 'ciclo', calle: 'CALLE 33' }],
+  traffico: [
+    ...flusso(300, 1800, 380, 101, true),
+    // la buseta che esce dal paradero: da sola, le corsie 0 e 1 libere
+    { specie: 'carro', dx: 2100, corsia: 0, vel: 230, colore: '#f4f0ea' },
+    buseta(2800, '#3aa85a'),
+    // al paradero col traffico accanto: nella corsia 1 una macchina, si scappa nella 0 (o si frena)
+    { specie: 'carro', dx: 4150, corsia: 1, vel: 225, colore: '#2f7bd6' }, buseta(4400, '#e8473c'),
+    // il paradero con due busetas: la prima esce, la seconda resta (la gente che sale); in mezzo la GoGoldBar
+    buseta(5530, '#f08a24'), buseta(5960, '#2f7bd6', null),
+    { specie: 'taxi', dx: 4700, corsia: 0, vel: 235, fa: { tipo: 'passeggero', dx: 5350 } },
+    ...flusso(6000, 6600, 300, 105, true),
+    // el trancón: le tre corsie quasi ferme; accanto la ciclovia
+    ...trancon(7050, 9800, 106),
+    // il taxi del cliente, quella che inchioda, la buseta che esce prima del semaforo, il semaforo, il reductor
+    ...flusso(11300, 13600, 420, 107, true),
+    { specie: 'taxi', dx: 11500, corsia: 1, vel: 230, fa: { tipo: 'passeggero', dx: 12000 } },
+    inchioda('carro', 11900, 0, 225, '#3a3e48'),
+    buseta(12440, '#e8473c'),
+    // el lote: poco traffico, quella da dietro
+    { specie: 'buseta', dx: 14200, corsia: 0, vel: 205, colore: '#2f7bd6' },
+    daDietro(14700, '#f4f0ea'),
+    // la buseta che esce con quella da dietro che arriva
+    ...flusso(15600, 18000, 460, 108, true),
+    daDietro(15800, '#c8282e'), buseta(16240, '#3aa85a'),
+    inchioda('carro', 17150, 1, 230, '#8a1a2a'), buseta(17540, '#f08a24'),
+    // los dos buses: il muro su tutte le corsie, piano; si passa d'ombra tra le due busetas
+    tractomula(18940, 0, 160, '#c8282e', '#e8e6de'),
+    { specie: 'buseta', dx: 18900, corsia: 1, vel: 160, colore: '#e8473c' }, { specie: 'buseta', dx: 18900, corsia: 2, vel: 160, colore: '#3aa85a' },
+    // il secondo muro (un camion e due busetas, un po' sfalsati)
+    { specie: 'camion', dx: 20100, corsia: 0, vel: 165, colore: '#2f7bd6' },
+    { specie: 'buseta', dx: 20080, corsia: 1, vel: 165, colore: '#f08a24' }, { specie: 'buseta', dx: 20060, corsia: 2, vel: 165, colore: '#2f7bd6' },
+    // il finale: la coda ferma al semaforo rosso dell'incrocio (in fondo alla corsia 2 la buseta)
+    ...flusso(21000, 21700, 350, 109, true),
+    ...coda(22920, 23110, 110),
+  ],
+  riprese: [200, 1900, 3400, 5000, 6100, 6700, 7800, 9200, 10600, 11400, 12500, 13200, 14100, 15200, 15600, 16600, 17400, 18300, 19500, 20600, 21300, 22000],
+  ciclovia: [[6800, 11000]], aperture: [[6800, 6960], [10840, 11000]],
+  larghe: [[22050, 24000]],                        // la corsia 3 dell'uscita
+  oro: { dx: 5650, corsia: 3 },                    // la GoGoldBar nel paradero, tra le due busetas
+  uscita: { fuga: 22300, nariz: 23000, k: 0.22, max: 70, stop: 23110, cartello: 22890, arrivo: 23620, gap: 430, inquadra: -200 },
+  arte: { seme: 13, cartelli: [[700, ['LAS PALMAS', 'AEROPUERTO JMC']], [11250, ['CALLE 33', 'CENTRO']], [20500, ['LAS PALMAS', 'AEROPUERTO JMC']]], aperti: [[14000, 15600, 'lote']] },
+};
+
+const SEZIONI_DATI = [SALIDA, TALLERES, OBRAS, PUENTE, MURAL, HORAPICO];
 
 /* le sezioni nel mondo: una dopo l'altra dal cancello (x assolute) */
 let x0 = CANCELLO;
@@ -386,6 +501,8 @@ const SEZIONI = SEZIONI_DATI.map((s) => {
     semafori: sem.map((q) => ({ x: a + q.dx, modo: q.modo, calle: q.calle })), baie: (s.baie || []).map(([p, q]) => [a + p, a + q]),
     oro: s.oro && { x: a + s.oro.dx, corsia: s.oro.corsia, alto: s.oro.alto || 0 }, strette: (s.strette || []).map(([p, q]) => [a + p, a + q]),
     larghe: (s.larghe || []).map(([p, q]) => [a + p, a + q]), foto: s.foto && { x: a + s.foto.dx },
+    paraderi: (s.paraderi || []).map(([p, q]) => [a + p, a + q]), caccia: s.caccia,
+    uscita: s.uscita && (() => { const u = s.uscita; return { fuga: a + u.fuga, x0: a + u.nariz, k: u.k, max: u.max, stop: a + u.stop, cartello: a + u.cartello, arrivo: a + u.arrivo, gap: u.gap, hold: a + u.nariz + u.inquadra }; })(),
     ponti: (s.ponti || []).map((p) => { const i = a + p.dx; return { inizio: i, cima0: i + p.su, cima1: i + p.su + p.piano, fine: i + 2 * p.su + p.piano, alto: p.alto }; }),
     ciclovia: s.ciclovia.map(([p, q]) => [a + p, a + q]), aperture: s.aperture.map(([p, q]) => [a + p, a + q]),
     arte: { ...s.arte, cartelli: (s.arte.cartelli || []).map(([dx, t]) => [a + dx, t]),
@@ -397,13 +514,15 @@ const SEZIONI = SEZIONI_DATI.map((s) => {
 const FINE = x0;
 const LOME = SEZIONI.map((s) => s.loma).filter(Boolean);
 const PONTI = SEZIONI.flatMap((s) => s.ponti);
+const USCITA = SEZIONI.map((s) => s.uscita).find(Boolean);        // l'uscita per Las Palmas, in fondo all'ultima sezione
 
 export const LIVELLO = {
-  id: 'guayabal', nome: 'Avenida Guayabal', arrivo: 'Avenida Guayabal', riepilogo: true,     // (per ora l'arrivo è in fondo all'ultima sezione fatta)
+  id: 'guayabal', nome: 'Avenida Guayabal', arrivo: 'Las Palmas', riepilogo: true,
+  prossimo: 'laspalmas',                         // dopo il riepilogo, il livello 4: su per Las Palmas, a piedi (la GN resta senza benzina)
   stanze: STANZE,
   stanzeVirtuali: SEZIONI.map((s) => ({ nome: s.nome, x0: s.x0, y0: -330, x1: s.x1, y1: px(23) })),   // (alte: la camera sale sulla loma)
-  // i musicanti e l'arrivo dell'avenida (fuori dal mondo a tile): in px
-  oggetti: [...SEZIONI.filter((s) => s.arte.tienda).map((s) => ({ tipo: 'musicanti', x: s.arte.tienda, y: 79 })), { tipo: 'arrivo', x: FINE - 100, y: Y + CORSIE[3] },
+  // i musicanti e l'arrivo dell'avenida (fuori dal mondo a tile): in px. L'arrivo: giù per l'uscita, quando Vito è già uscito dallo schermo
+  oggetti: [...SEZIONI.filter((s) => s.arte.tienda).map((s) => ({ tipo: 'musicanti', x: s.arte.tienda, y: 79 })), { tipo: 'arrivo', x: USCITA ? USCITA.arrivo : FINE - 100, y: Y + CORSIE[3] },
             ...SEZIONI.filter((s) => s.oro).map((s) => ({ tipo: 'gogoldbar', x: s.oro.x, y: Y + CORSIE[s.oro.corsia] - s.oro.alto }))],   // (le GoGoldBar: una per sezione, fuori dalla linea veloce)
   quotaMuri: px(1),
   vita: 4,                                       // quella con cui si arriva dal livello 2
@@ -413,7 +532,7 @@ export const LIVELLO = {
   arrivi: { moda: { x: px(7) + 4, y: Y, dir: 1 } },
   musica: 'reggaeton',
   musicanti: ['vallenato', 'bambuco', 'chirimia'],   // fuori dalla tienda in fondo alla sezione 1, fuori dall'estadero in fondo alla 3, fuori dal café in fondo alla 5
-  meteoStanze: { parqueadero: 'sereno', salida: 'sereno', talleres: 'sereno', obras: 'sereno', puente: 'sereno', mural: 'sereno' },
+  meteoStanze: { parqueadero: 'sereno', salida: 'sereno', talleres: 'sereno', obras: 'sereno', puente: 'sereno', mural: 'sereno', horapico: 'sereno' },
   moto: {
     y: Y, corsie: CORSIE,
     parcheggio: { x: 330 },                      // la GN rossa, nella corsia 0
@@ -422,7 +541,7 @@ export const LIVELLO = {
     inizioTutorial: 420,                         // se nel parqueadero non c'è più posto per il passo che viene, si riparte da qui
     cancello: CANCELLO,
     reten: { x: CANCELLO + 250, corsia: 2 },     // la camioneta ferma in un retén appena fuori: vede Vito e parte
-    sezioni: SEZIONI, fine: FINE,
+    sezioni: SEZIONI, fine: FINE, uscita: USCITA,
     lome: LOME, quote: LOME.flatMap((l) => [[l.inizio, 0], [l.cima0, l.alto], [l.cima1, l.alto], [l.fine, 0]]),   // la quota della strada lungo la x
     ponti: PONTI, quotePonte: PONTI.flatMap((p) => [[p.inizio, 0], [p.cima0, p.alto], [p.cima1, p.alto], [p.fine, 0]]),   // la quota in più delle corsie 0 e 1 sul ponte
   },

@@ -17,6 +17,9 @@
    chaza; niente pali né alberi): dietro, lo sfondo del gioco, le Ande e la città. Ai piedi della loma le torri alte, e
    accanto alle rampe, giù in strada, le più alte (dietro la strada che sale: salendo se ne vedono i tetti).
    Prima di ogni reductor, sullo spartitraffico: il cartello giallo REDUCTOR DE VELOCIDAD e poi quello rosso PELIGRO.
+   L'ora di punta (sezione 6): i paraderi (la corsia 3 più chiara con la riga gialla e BUS; la caseta la disegna
+   entita/moto.js davanti alla strada), e in fondo l'uscita per Las Palmas (il cartello verde con SALIDA, il semaforo
+   rosso, la riga di stop, la nariz zebrata, la corsia 3 che si stacca e scende verso di noi col suo marciapiede).
    creaScenario(L) → { disegna(ctx, v, strato, tempo), cancello(ctx, v, k, tempo), xCancello(y) }
    profilo(quote) → { quota(x), pend(x), angolo(x) }: la strada che sale e scende (quote = [[x, quota], ...] in px)
    Le y (px nel mondo): i palazzi coi piedi a 79; l'altra carreggiata da 86 a 101; lo spartitraffico da 101 a 111; le
@@ -251,12 +254,56 @@ function cartelloVerde(righe) {
   righe.forEach((t, k) => { scrivi(x, t, tx + 10, ty + 4 + k * 8, '#ffffff'); R(x, tx + 4, ty + 5 + k * 8, 1, 3, '#ffffff'); R(x, tx + 3, ty + 6 + k * 8, 3, 1, '#ffffff'); R(x, tx + 4, ty + 4 + k * 8, 1, 1, '#ffffff'); });   // la freccia in su: dritto
   return contorna(c);
 }
-/* il semaforo giallo sul braccio giallo, dallo spartitraffico sopra le nostre corsie (verde: si passa) */
-function semaforoGiallo() {
-  const [c, x] = tela(70, 96);
+/* il semaforo giallo sul braccio giallo, dallo spartitraffico sopra le nostre corsie (verde: si passa; rosso: la coda
+   dell'ora di punta all'incrocio di Las Palmas, col bagliore) */
+function semaforoGiallo(rosso = false) {
+  const [c, x] = tela(70, 96), k0 = rosso ? 0 : 2, luce = rosso ? '#ff3a30' : '#3aff6a';
   R(x, 6, 4, 4, 92, '#f2c200'); R(x, 6, 4, 1, 92, '#ffe066'); R(x, 4, 92, 8, 4, '#b08a20');
   R(x, 6, 6, 56, 3, '#f2c200'); R(x, 6, 6, 56, 1, '#ffe066');
-  for (const lx of [40, 54]) { R(x, lx - 1, 9, 9, 22, '#f2c200'); R(x, lx, 10, 7, 20, '#16181e'); for (let k = 0; k < 3; k++) R(x, lx + 1, 11 + k * 6, 5, 5, k === 2 ? '#3aff6a' : '#2a2c34'); R(x, lx + 2, 24, 2, 2, '#c8ffd8'); }
+  for (const lx of [40, 54]) {
+    R(x, lx - 1, 9, 9, 22, '#f2c200'); R(x, lx, 10, 7, 20, '#16181e'); for (let k = 0; k < 3; k++) R(x, lx + 1, 11 + k * 6, 5, 5, k === k0 ? luce : '#2a2c34');
+    R(x, lx + 2, 12 + k0 * 6, 2, 2, rosso ? '#ffd0c8' : '#c8ffd8');
+  }
+  contorna(c);
+  if (rosso) { x.globalAlpha = 0.3; for (const lx of [40, 54]) R(x, lx - 2, 9, 11, 9, luce); x.globalAlpha = 1; }   // il bagliore (dopo il contorno: non lo allarga)
+  return c;
+}
+/* il cartello verde dell'uscita (in fondo all'avenida, sul palo a bandiera dallo spartitraffico): la tabella grande con
+   le scritte bianche, l'aeroplanino davanti ad AEROPUERTO, la freccia piegata a destra (l'uscita); sopra, la targhetta
+   gialla SALIDA */
+function cartelloUscita(righe) {
+  const tw = Math.max(...righe.map(largo)) + 34, th = righe.length * 9 + 8, [c, x] = tela(tw + 40, 100), A = COL.acciaio;
+  R(x, 6, 4, 5, 96, A[2]); R(x, 6, 4, 1, 96, A[3]); R(x, 4, 96, 9, 4, A[1]);                                     // il palo, più grosso
+  R(x, 6, 6, tw + 30, 4, A[2]); R(x, 6, 6, tw + 30, 1, A[3]);                                                   // il braccio
+  for (let k = 0; k < 14; k++) R(x, 10 + k, 10 + Math.round(k * 0.6), 2, 1, A[1]);                              // il tirante
+  const tx = 26, ty = 18;
+  R(x, tx + 4, 10, 3, 8, A[1]); R(x, tx + tw - 7, 10, 3, 8, A[1]);                                              // gli attacchi al braccio
+  R(x, tx, ty, tw, th, '#f4f0ea'); R(x, tx + 1, ty + 1, tw - 2, th - 2, '#0e7a4a'); R(x, tx + 1, ty + 1, tw - 2, 1, '#2a9a6a');
+  righe.forEach((t, k) => {
+    const y = ty + 5 + k * 9, aereo = /AEROPUERTO/.test(t);
+    if (aereo) { R(x, tx + 4, y + 2, 7, 1, '#ffffff'); R(x, tx + 7, y, 1, 5, '#ffffff'); R(x, tx + 6, y + 1, 3, 3, '#ffffff'); R(x, tx + 4, y + 1, 1, 3, '#ffffff'); }   // l'aeroplanino
+    scrivi(x, t, tx + (aereo ? 13 : 6), y, '#ffffff');
+  });
+  // la freccia dell'uscita: su, poi piegata a destra
+  const ax = tx + tw - 14, ay = ty + 5;
+  R(x, ax, ay + 4, 2, th - 12, '#ffffff'); for (let k = 0; k < 6; k++) R(x, ax + 1 + k, ay + 4 - k, 2, 2, '#ffffff');
+  R(x, ax + 4, ay - 2, 5, 2, '#ffffff'); R(x, ax + 7, ay - 2, 2, 5, '#ffffff');
+  R(x, tx + 4, ty - 7, 26, 7, '#f2c200'); R(x, tx + 4, ty - 7, 26, 1, '#ffe680'); scrivi(x, 'SALIDA', tx + 5, ty - 6, '#1b1426');   // la targhetta SALIDA
+  return contorna(c);
+}
+/* la caseta del paradero, sul marciapiede di qua (la si vede da dietro, dalla strada: davanti a lei si ferma la buseta):
+   i due montanti, il tetto bianco col bordo verde, il vetro, il pannello con le rutas, la panchina dentro, la tabella
+   PARADERO sul tetto. 52 × 28, i piedi sull'ultima riga */
+export function casetaParadero(seme = 1) {
+  const W = 52, Hh = 28, [c, x] = tela(W, Hh), cols = ['#e8478a', '#f08a24', '#2f9ad6', '#3aa85a'];
+  R(x, 9, 0, 35, 7, '#1f4fae'); R(x, 9, 0, 35, 1, '#4a7ad8'); scrivi(x, 'PARADERO', 11, 1, '#ffffff');            // la tabella
+  R(x, 3, 9, 2, Hh - 9, '#5a606c'); R(x, W - 5, 9, 2, Hh - 9, '#5a606c'); R(x, 3, 9, 1, Hh - 9, '#8a909c'); R(x, W - 5, 9, 1, Hh - 9, '#8a909c');   // i montanti
+  R(x, 0, 7, W, 3, '#f4f0ea'); R(x, 0, 9, W, 1, '#2a9a3a');                                                       // il tetto
+  x.globalAlpha = 0.3; R(x, 5, 10, W - 10, 14, '#bfe4f4'); x.globalAlpha = 1; R(x, 5, 10, W - 10, 1, '#e8f6fc');   // il vetro (si vede dietro)
+  const pc = cols[seme % cols.length]; R(x, W - 21, 10, 15, 14, pc); R(x, W - 21, 10, 15, 1, tono(pc, 1.25));      // il pannello con le rutas
+  scrivi(x, String(100 + (seme * 37) % 200), W - 19, 12, '#ffffff'); scrivi(x, String(300 + (seme * 53) % 90), W - 19, 18, '#ffffff');
+  R(x, 8, 19, 20, 2, '#8a909c'); R(x, 9, 21, 1, 5, '#5a606c'); R(x, 26, 21, 1, 5, '#5a606c');                    // la panchina
+  R(x, 5, Hh - 2, W - 10, 2, '#9a968c');                                                                           // la base
   return contorna(c);
 }
 /* il cartello del reductor (sullo spartitraffico): il rombo giallo col bordo nero e la gobba, sotto la tabella bianca
@@ -466,6 +513,8 @@ export function creaScenario(LV) {
   // Ande e la città di arte/sfondo.js: gli strati approvati, solo scoperti, pixel 1:1); per terra solo cose basse e sottili
   const aperti = sezioni.flatMap((s) => (s.arte.aperti || []).map(([p, q, tipo]) => [s.x0 + p, s.x0 + q, tipo]));
   const inAperto = (x) => aperti.some(([p, q]) => x >= p && x < q);
+  const paraderi = sezioni.flatMap((s) => s.paraderi || []), inParadero = (x) => paraderi.some(([p, q]) => x >= p && x < q);   // le fermate delle busetas (corsia 3)
+  const US = M.uscita || null;                                               // l'uscita verso Las Palmas, in fondo all'avenida
   let x = PARCO + 30, n = 0;
   while (x < FINE + 400) {
     n++;
@@ -810,7 +859,8 @@ export function creaScenario(LV) {
   // ── lo spartitraffico (sull'avenida): gli alberi, le palme, i lampioni a doppio braccio, i cartelli verdi, i semafori
   const cartelli = sezioni.flatMap((s) => s.arte.cartelli || []);
   const semafori = sezioni.flatMap((s) => s.arte.semafori || []);           // [x della riga di stop] dei semafori col conto alla rovescia
-  const segnali = [...sezioni.flatMap((s) => (s.arte.reductores || []).flatMap((x) => [x - 460, x - 250])), ...semafori.flatMap((x) => [x - 480, x - 40, x, x + 40, x + 70])];   // i cartelli, le aperture degli incroci
+  const segnali = [...sezioni.flatMap((s) => (s.arte.reductores || []).flatMap((x) => [x - 460, x - 250])), ...semafori.flatMap((x) => [x - 480, x - 40, x, x + 40, x + 70]),
+    ...(US ? [US.cartello, US.cartello + 30, US.cartello + 60, US.cartello + 90, US.cartello + 120, US.stop - 80, US.stop - 50, US.stop - 20, US.stop + 20] : [])];   // i cartelli, le aperture degli incroci
   const liberi = (cx, r) => !tienda0.some((t) => Math.abs(t - cx) < r) && !cartelli.some(([q]) => Math.abs(q - cx) < r * 0.6) && !segnali.some((q) => Math.abs(q - cx) < r * 0.5);
   for (let p = GATE + 60, k = 0; p < FINE + 300; p += 70 + Math.floor(h2(k, 31) * 60), k++) {
     if (!liberi(p, 60) || aperto(p - 36, p + 36) || inObra(p - 36) || inObra(p + 36) || fotografi.some((f) => Math.abs(f - p) < 90)) continue;   // (davanti al fotografo niente: lo si deve vedere)
@@ -829,6 +879,10 @@ export function creaScenario(LV) {
     for (let xx = p + 120, k = 0; xx < q - 60; xx += 620, k++) { const c = cartelloObra(); pezzo(vicino, c, xx, 109); }
   }
   for (const [cx, righe] of cartelli) { const c = cartelloVerde(righe); pezzo(vicino, c, cx - 8, 108); }
+  if (US) {                                                                 // in fondo: il cartello dell'uscita per Las Palmas, il semaforo rosso dell'incrocio
+    const c = cartelloUscita(['LAS PALMAS', 'AEROPUERTO JMC']); pezzo(vicino, c, US.cartello - 8, 108);
+    const s = semaforoGiallo(true); pezzo(vicino, s, US.stop - 80, 108);       // (le lanterne sopra la coda, prima della riga di stop)
+  }
   for (const [cx] of cruci) { if (semafori.some((x) => Math.abs(x + 30 - cx) < 4)) continue; const c = semaforoGiallo(); pezzo(vicino, c, cx - 8 - 40, 108); }   // (quello col conto alla rovescia lo disegna la moto)
   for (const x of semafori) { const c = cartelloReductor(false, true); pezzo(vicino, c, x - 480 - (c.width >> 1), 108); }
   for (const s of sezioni) for (const x of s.arte.reductores || []) {
@@ -950,6 +1004,11 @@ export function creaScenario(LV) {
         if (xx % 6 < 3) R(ctx, xx, yC(2) + 3, 1, 1, '#f4f0ea');                                                  // la riga tratteggiata
         if (xx % 52 === 0) R(ctx, xx, yC(2) + 5, 1, GIU - yC(2) - 7, '#e8e4d8');                                // i posti
         if (h2(xx, 41) < 0.05) R(ctx, xx, GIU - 4, 3, 1, '#3a3a40');                                             // le macchie d'olio
+      } else if (inParadero(xx)) {
+        R(ctx, xx, yC(2) + 3, 1, GIU - yC(2) - 3, h2(xx >> 2, 4) < 0.5 ? '#70706c' : '#747470');                // il paradero: asfalto più chiaro
+        if (xx % 6 < 3) R(ctx, xx, yC(2) + 3, 1, 1, '#f2c200');                                                  // la riga gialla tratteggiata
+        R(ctx, xx, GIU - 2, 1, 1, '#f2c200');                                                                    // e quella lungo il cordolo
+        if (h2(xx, 43) < 0.04) R(ctx, xx, GIU - 5, 2, 1, '#3a3a40');                                             // le macchie d'olio delle busetas
       } else if (inLarga(xx)) { R(ctx, xx, GIU - 2, 1, 1, '#e8e4d8'); if (Math.floor(xx / 12) % 2 === 0) R(ctx, xx, Math.round((yC(2) + yC(3)) / 2) - 1, 1, 1, '#e8e4d8'); }   // la quarta corsia
       else R(ctx, xx, GIU - 2, 1, 1, '#e8e4d8');                                                              // la riga continua di qua
     }
@@ -980,6 +1039,40 @@ export function creaScenario(LV) {
     }
     // le strisce pedonali degli incroci (un po' in tralice: di là sono più a destra)
     for (const [cx] of cruci) if (cx + 40 > a && cx - 20 < x1) for (let yy = SU; yy < GIU; yy++) if (((yy - SU) >> 1) % 2 === 0) R(ctx, Math.round(cx + (GIU - yy) * 0.4), yy, 14, 1, '#ece8dc');
+    // i paraderi: BUS dipinto in giallo nella fermata
+    for (const [p, q] of paraderi) if (q > a - 20 && q - 80 < x1) { scrivi(ctx, 'BUS', q - 70, yC(3) - 4, '#f2c200'); scrivi(ctx, 'BUS', q - 170, yC(3) - 4, '#f2c200'); }
+    if (US) uscita(ctx, a, x1);
+  }
+  /* l'uscita per Las Palmas, in fondo all'avenida: prima, nella corsia 3, LAS PALMAS dipinto e le frecce; dalla nariz (x0)
+     la corsia 3 si stacca e viene verso di noi (k px giù per px), col suo cordolo e il suo marciapiede; tra lei e la
+     Guayabal la nariz zebrata e poi l'aiuola. Sulle corsie 0-2 la riga di stop e le strisce del semaforo rosso */
+  function uscita(ctx, a, x1) {
+    const Yb = Math.round((yC(2) + yC(3)) / 2) - 1;                          // la riga tra la corsia 2 e la 3
+    for (const dx of [US.x0 - 560, US.x0 - 300]) if (dx + 60 > a && dx - 10 < x1) {
+      scrivi(ctx, 'LAS PALMAS', dx, yC(3) - 4, '#e8e4d8');
+      const fx = dx + 46, fy = yC(3) - 2; R(ctx, fx, fy, 12, 1, '#e8e4d8'); for (let k = 0; k < 4; k++) R(ctx, fx + 12 + k, fy + Math.round(k * 0.5), 1, 1, '#e8e4d8');   // la freccia: avanti, poi verso di noi
+      R(ctx, fx + 13, fy + 2, 4, 1, '#e8e4d8'); R(ctx, fx + 16, fy - 1, 1, 4, '#e8e4d8');
+    }
+    // la riga di stop e le strisce sulle corsie 0-2 (la corsia 3 se n'è già andata)
+    for (let yy = SU; yy < Yb; yy++) {
+      const xs = Math.round(US.stop + (GIU - yy) * 0.4);
+      if (xs + 3 > a && xs < x1) R(ctx, xs, yy, 3, 1, '#ece8dc');
+      if (((yy - SU) >> 1) % 2 === 0 && xs + 22 > a && xs + 6 < x1) R(ctx, xs + 8, yy, 14, 1, '#ece8dc');
+    }
+    for (let xx = Math.max(a, Math.floor(US.x0)); xx < x1; xx++) {
+      const o = Math.round(Math.min(US.max, (xx - US.x0) * US.k));
+      R(ctx, xx, Yb, 1, 1, '#e8e4d8');                                                                         // la riga continua della Guayabal
+      for (let r = 1; r < o; r++) {                                                                            // la nariz: zebrata, poi l'aiuola
+        const y = Yb + r, bordo = r === 1 || r === o - 1;
+        if (o < 16 || r < 4 || r > o - 4) R(ctx, xx, y, 1, 1, bordo || (xx - r * 2 + 1000) % 9 < 3 ? '#e8e4d8' : h2(xx, y) < 0.15 ? '#5e5e5c' : '#6a6a66');
+        else R(ctx, xx, y, 1, 1, r === 4 || r === o - 4 ? '#d8d4c8' : h2(xx, y) < 0.3 ? '#3a7a2a' : h2(y, xx) < 0.3 ? '#7aba4a' : '#5a9a3a');
+      }
+      for (let y = Yb + o; y < GIU + o && y < H; y++) R(ctx, xx, y, 1, 1, y === Yb + o && o > 0 ? '#e8e4d8' : h2(xx, y) < 0.18 ? '#5e5e5c' : h2(y, xx) > 0.86 ? '#787874' : '#6a6a66');   // l'uscita
+      for (let y = GIU + o; y < H; y++) {                                                                      // il suo cordolo, il marciapiede, l'erba
+        const r = y - GIU - o;
+        R(ctx, xx, y, 1, 1, r < 3 ? (r === 0 ? '#f4f0ea' : '#d8d4c8') : r < 13 ? ((xx % 16 === 0 || r === 10) ? COL.cemento[2] : COL.cemento[3]) : r < 15 ? '#a8a498' : h2(xx, y) < 0.25 ? '#3a7a2a' : '#5a9a3a');
+      }
+    }
   }
   function cespuglio(ctx, cx, terra, seme) {                                                                   // le piante basse della zona verde
     if (h2(seme, 3) < 0.5) {                                                                                   // le heliconias: foglie larghe e i becchi rossi e gialli

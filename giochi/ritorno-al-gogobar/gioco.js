@@ -43,7 +43,7 @@ import { Entita } from './entita/entita.js';
 import { creaMoto } from './entita/moto.js';
 
 /* il livello: dall'indirizzo (?livello=...), di default il primo */
-const LIVELLI = { metro: './livelli/metro.js', ayura: './livelli/ayura.js', moda: './livelli/moda.js', guayabal: './livelli/guayabal.js', palestra: './livelli/palestra.js' };
+const LIVELLI = { metro: './livelli/metro.js', ayura: './livelli/ayura.js', moda: './livelli/moda.js', guayabal: './livelli/guayabal.js', laspalmas: './livelli/laspalmas.js', palestra: './livelli/palestra.js' };
 const nomeLivello = new URLSearchParams(location.search).get('livello');
 // da quale livello si arriva (?da=ayura: tornando indietro dal livello 1 si rientra nella stazione, già di giorno)
 const DA = new URLSearchParams(location.search).get('da');
