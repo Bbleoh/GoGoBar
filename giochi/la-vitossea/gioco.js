@@ -33,6 +33,7 @@ import { BANDE } from './sprite/musicanti.js';
 import { SPRITE_PERSONAGGI, SPRITE_PERRO, FRAME_PAULI, FRAME_EMPANADAS } from './sprite/personaggi.js';
 import { passeggero, SEDUTO } from './sprite/passeggeri.js';
 import { creaPersonaggio, aggiornaPersonaggio, riceviArepa, daiGiacca, BATTUTE } from './entita/personaggi.js';
+import { tr, D, tx, LINGUA, cambiaLingua, quandoCambia } from './motore/lingua.js';
 import { creaMusica } from './motore/musica.js';
 import { creaAmbiente } from './motore/ambiente.js';
 import { creaStrada } from './entita/strada.js';
@@ -252,7 +253,7 @@ function aggiornaFantasmi() {
     if (!daIncassare.length) return;
     incassando = true;
     daIncassare.reduce((p, id) => p.then(() => GGB.tesoro(id, VALORE_LINGOTTO).then((nuovo) => {
-      togliOspite(id); if (nuovo) avvisa(`+${VALORE_LINGOTTO} GOGOLDBAR INCASSATE`);
+      togliOspite(id); if (nuovo) avvisa(tr(`+${VALORE_LINGOTTO} GOGOLDBAR INCASSATE`, `+${VALORE_LINGOTTO} GOGOLDBAR COBRADAS`));
     }, () => {})), Promise.resolve()).then(() => { incassando = false; aggiornaFantasmi(); });
   }
 }
@@ -325,11 +326,11 @@ function ev(nome, d) {
       let presi = 0;
       for (const u of uccelli) if (colpito(u.x, u.y)) { spaventa(u, d.x); u.paura = 4; presi++; }
       // la foto: se nel lampo c'è almeno un uccello è una foto buona (il tintero ne vuole tre: contano solo dopo che le ha chieste)
-      if (presi && vito.trovati.fotoChieste && (vito.trovati.foto || 0) < 3) { vito.trovati.foto = (vito.trovati.foto || 0) + 1; avvisa(`FOTO DI UCCELLI: ${vito.trovati.foto}/3`, 2.5); }
+      if (presi && vito.trovati.fotoChieste && (vito.trovati.foto || 0) < 3) { vito.trovati.foto = (vito.trovati.foto || 0) + 1; avvisa(tr(`FOTO DI UCCELLI: ${vito.trovati.foto}/3`, `FOTOS DE PAJAROS: ${vito.trovati.foto}/3`), 2.5); }
       break;
     }
     case 'morto': cadute++; break;
-    case 'banda': audio.suona('raccogli', 0.5, 0.8); scintille(d.x, d.y - 30, 16, 0, ['#ff4a4a', '#5ad25a', '#ffd84a', '#5aa8ff', '#ffffff']); avvisa('PUNTO DI RIPRESA', 2.5); break;
+    case 'banda': audio.suona('raccogli', 0.5, 0.8); scintille(d.x, d.y - 30, 16, 0, ['#ff4a4a', '#5ad25a', '#ffd84a', '#5aa8ff', '#ffffff']); avvisa(tr('PUNTO DI RIPRESA', 'PUNTO DE CONTROL'), 2.5); break;
     case 'lingotto': audio.suona('raccogli', 0.7, 1.5); scintille(d.x, d.y - 4, 18, 0, ['#fff1a0', '#e8b830', '#ffffff']); cam.trema(1, 0.15); break;
     case 'loquitoGrida': audio.suona('sforzo', 0.45, 0.8); break;
     case 'loquitoMangia': audio.suona('mangia', 0.4, 0.9); break;
@@ -448,21 +449,21 @@ function aggiorna(dt) {
   // il mazamorrero: Vito gli passa davanti (a terra) e lui gli porge un bicchiere: +1 alla vita massima, piena
   if (venditore && !venditore.dato && !regalo && !colloquio && vito.aTerra && Math.abs(vito.x - venditore.x) < 14 && Math.abs(vito.y - venditore.y) < 6) {
     venditore.dato = true;
-    parla(venditore, [{ testo: 'QUIUBO MIJO! UNA\nMAZAMORRITA?' }, { vito: 'HAGALE PUES, DON' },
-      { testo: 'CON PANELITA, PA QUE\nCOJA FUERZAS', fa: () => { regalo = { t: 0, bevuto: false }; audio.suona('raccogli', 0.5, 0.9); } }, { testo: 'BUEN VIAJE MIJO!' }]);
+    parla(venditore, [{ testo: D('EHI FIGLIOLO! UNA\nMAZAMORRITA?', 'QUIUBO MIJO! UNA\nMAZAMORRITA?') }, { vito: D('VOLENTIERI, GRAZIE', 'HAGALE PUES, DON') },
+      { testo: D('CON LA PANELITA,\nCOSI PRENDE FORZA', 'CON PANELITA, PA QUE\nCOJA FUERZAS'), fa: () => { regalo = { t: 0, bevuto: false }; audio.suona('raccogli', 0.5, 0.9); } }, { testo: D('BUON VIAGGIO, FIGLIOLO!', 'BUEN VIAJE MIJO!') }]);
     return;
   }
   // il sarto: la prima volta che Vito gli arriva vicino si presenta; con le due arepas, la giacca (appena Vito tocca terra)
   for (const p of personaggi) if (p.tipo === 'sastre' && !colloquio && vito.aTerra) {
     const tasti = gp();
     if (p.pronto) {
-      parla(p, BATTUTE.sastre.giacca.map((r) => ({ ...r, fa: r.fa && (() => daiGiacca(p, gp())) })), () => avvisa(`DASH-OMBRA (${tasti.tastoDash}): PASSA LE GRATE`, 5));
+      parla(p, BATTUTE.sastre.giacca.map((r) => ({ ...r, fa: r.fa && (() => daiGiacca(p, gp())) })), () => avvisa(tr(`DASH-OMBRA (${tasti.tastoDash}): PASSA LE GRATE`, `DASH-SOMBRA (${tasti.tastoDash}): PASA LAS REJAS`), 5));
       return;
     }
     if (!p.salutato && !p.dato && Math.abs(vito.x - p.x) < 40 && Math.abs(vito.y - p.y) < 34) {
       p.salutato = true;
       parla(p, [...BATTUTE.sastre.saluto, ...(vito.trovati.arepa ? [] : [BATTUTE.sastre.senzaArepe])],
-            () => vito.trovati.arepa && avvisa(`AREPAS: ${tasti.tastoArepa} PER LANCIARGLIELE`, 4));
+            () => vito.trovati.arepa && avvisa(tr(`AREPAS: ${tasti.tastoArepa} PER LANCIARGLIELE`, `AREPAS: ${tasti.tastoArepa} PARA LANZARSELAS`), 4));
       return;
     }
   }
@@ -510,7 +511,7 @@ function aggiorna(dt) {
   vito.alRiparo = false;
   for (const c of musicanti) {
     if (sovrapposti(corpo, { x0: c.x - 24, x1: c.x + 24, y0: c.y - 26, y1: c.y + 1 })) {
-      if (!c.accesa) { c.accesa = true; c.dice = { testo: ['EPA!', 'QUE MAS PUES!', 'BIENVENIDO!'][musicanti.indexOf(c) % 3], t: 2.2 }; ev('banda', c); }
+      if (!c.accesa) { c.accesa = true; c.dice = { testo: [D('EPA!', 'EPA!'), D('CHE SI DICE!', 'QUE MAS PUES!'), D('BENVENUTO!', 'BIENVENIDO!')][musicanti.indexOf(c) % 3], t: 2.2 }; ev('banda', c); }
       vito.partenza = { x: c.x, y: c.y }; vito.sicuro = { x: c.x, y: c.y };
       if (vito.vita < vito.vitaMax) { vito.vita = vito.vitaMax; audio.suona('mangia', 0.3, 1.2); }
     }
@@ -529,9 +530,9 @@ function aggiorna(dt) {
   for (const g of lingotti) {
     if (g.fantasma || !sovrapposti(corpo, { x0: g.x - 5, x1: g.x + 5, y0: g.y - 9, y1: g.y })) continue;
     g.fantasma = true; ev('lingotto', g);
-    if (conAccount() && GGB.tesoro) GGB.tesoro(g.id, VALORE_LINGOTTO).then((nuovo) => avvisa(nuovo ? `+${VALORE_LINGOTTO} GOGOLDBAR` : 'GIA TROVATA'),
-      () => { g.fantasma = false; avvisa('NON SALVATA: RIPROVA'); });     // errore vero (offline...): la si può riprendere
-    else { segnaOspite(g.id); avvisa(`+${VALORE_LINGOTTO} GOGOLDBAR`, 2); avvisa('ACCEDI A GOGOBAR PER INCASSARLE', 4); }
+    if (conAccount() && GGB.tesoro) GGB.tesoro(g.id, VALORE_LINGOTTO).then((nuovo) => avvisa(nuovo ? `+${VALORE_LINGOTTO} GOGOLDBAR` : tr('GIA TROVATA', 'YA ENCONTRADA')),
+      () => { g.fantasma = false; avvisa(tr('NON SALVATA: RIPROVA', 'NO GUARDADA: OTRA VEZ')); });     // errore vero (offline...): la si può riprendere
+    else { segnaOspite(g.id); avvisa(`+${VALORE_LINGOTTO} GOGOLDBAR`, 2); avvisa(tr('ACCEDI A GOGOBAR PER INCASSARLE', 'ENTRA EN GOGOBAR PARA COBRARLAS'), 4); }
   }
   // davanti a una porta aperta: ↑ e si esce dalla porta
   for (const p of porte) {
@@ -613,7 +614,8 @@ function aggiorna(dt) {
     if (!sovrapposti(corpoVito, { x0: o.x - 3, x1: o.x + 3, y0: o.y - 7, y1: o.y })) continue;
     if (o.tipo === 'arepa' || o.tipo === 'telefono') {          // trovato: da ora si usa, con la ricarica; ritrovarlo lo ricarica subito
       const ogg = o.tipo === 'arepa' ? 'arepa' : 'flash';
-      if (!vito.trovati[ogg]) avvisa(ogg === 'arepa' ? `AREPAS: ${input.padUsato ? 'X' : 'Q'} PER LANCIARLE` : `MACCHINETTA: ${input.padUsato ? 'Y' : 'E'} PER LE FOTO COL FLASH`, 4);
+      if (!vito.trovati[ogg]) avvisa(ogg === 'arepa' ? tr(`AREPAS: ${input.padUsato ? 'X' : 'Q'} PER LANCIARLE`, `AREPAS: ${input.padUsato ? 'X' : 'Q'} PARA LANZARLAS`)
+        : tr(`MACCHINETTA: ${input.padUsato ? 'Y' : 'E'} PER LE FOTO COL FLASH`, `CAMARITA: ${input.padUsato ? 'Y' : 'E'} PARA FOTOS CON FLASH`), 4);
       vito.trovati[ogg] = true; vito.attesa[ogg] = 0; pronto[ogg] = 0.4;
       if (o.tipo === 'telefono') o.presoT = Infinity;            // il telefono è uno solo
     } else { if (vito.vita >= vito.vitaMax) continue; vito.vita = Math.min(vito.vitaMax, vito.vita + (o.tipo === 'mazamorra' ? 2 : 1)); audio.suona('mangia', 0.5); }
@@ -705,7 +707,7 @@ function aggiornaRegalo(dt) {
   regalo.t += dt; vito.vx = 0; vito.invuln = Math.max(vito.invuln, 0.3);
   if (!regalo.bevuto && regalo.t > 0.75) {
     regalo.bevuto = true; vito.vitaMax += 1; vito.vita = vito.vitaMax; vitaNuova = 1.6;
-    audio.suona('mangia', 0.6); avvisa('MAZAMORRA: +1 VITA', 3);
+    audio.suona('mangia', 0.6); avvisa(tr('MAZAMORRA: +1 VITA', 'MAZAMORRA: +1 VIDA'), 3);
     scintille(vito.x, vito.y - 14, 12, 0, ['#fff7e0', '#ffe066', '#ffffff']);
   }
   if (regalo.t > 1.5) regalo = null;
@@ -747,7 +749,7 @@ function aggiornaPauli(dt) {
   if (pauli.posaT > 0 && (pauli.posaT -= dt) <= 0) pauli.posa = null;
   pauli.davanti = !lancio && !circuito && vito.aTerra && Math.abs(vito.x - pauli.x) < 16 && Math.abs(vito.y - pauli.y) < 6;
   if (pauli.davanti && input.appena('su')) {
-    lancio = { t: 0 }; pauli.posa = 'solleva'; pauli.posaT = 0; pauli.davanti = false; pauli.voce = { testo: 'ARRIBA MIJO!', t: 1.1 };
+    lancio = { t: 0 }; pauli.posa = 'solleva'; pauli.posaT = 0; pauli.davanti = false; pauli.voce = { testo: D('SU, FIGLIOLO!', 'ARRIBA MIJO!'), t: 1.1 };
     audio.suona('raccogli', 0.5, 0.6);
   }
   if (lancio) {                                    // sopra la testa, sdraiato sui pugni; poi su, dritto nel lucernario
@@ -767,7 +769,7 @@ function aggiornaPauli(dt) {
   c.davanti = !circuito && !lancio && vito.aTerra && su(c.inizio, 8);   // sul tappetino: ↑ per cominciare (passarci sopra non conta)
   if (c.davanti && input.appena('su')) {
     circuito = { via: -2, k: 0, pk: 0, pt: 0, da: { x: pauli.x, y: pauli.y } }; c.davanti = false;
-    pauli.voce = { testo: 'A QUE NO ME GANA FLACO!', t: 1.8 }; pauli.posa = 'fa'; pauli.posaT = 2; audio.suona('raccogli', 0.5, 1.2);
+    pauli.voce = { testo: D('SCOMMETTO CHE NON MI BATTI!', 'A QUE NO ME GANA FLACO!'), t: 1.8 }; pauli.posa = 'fa'; pauli.posaT = 2; audio.suona('raccogli', 0.5, 1.2);
   }
   if (campana.t > 0) campana.t -= dt;
   if (!circuito) { tornaPauli(dt); return; }
@@ -798,11 +800,11 @@ function aggiornaPauli(dt) {
   }
   if (g.k >= c.tappe.length) {                     // arrivato prima di lei: il frullato
     circuito = null; vito.trovati.batido = true; vito.vitaMax += 1; vito.vita = vito.vitaMax; vitaNuova = 1.6;
-    pauli.voce = { testo: 'NO PUEDE SER! TOME\nSU BATIDO FLACO', t: 2.6 }; pauli.posa = 'fa'; pauli.posaT = 1.4; pauli.zittoT = 4;
-    avvisa('BATIDO DE PROTEINA: +1 VITA', 3.5); audio.suona('mangia', 0.6);
+    pauli.voce = { testo: D('NON CI CREDO! ECCO\nIL TUO BATIDO, SECCO', 'NO PUEDE SER! TOME\nSU BATIDO FLACO'), t: 2.6 }; pauli.posa = 'fa'; pauli.posaT = 1.4; pauli.zittoT = 4;
+    avvisa(tr('BATIDO DE PROTEINA: +1 VITA', 'BATIDO DE PROTEINA: +1 VIDA'), 3.5); audio.suona('mangia', 0.6);
     scintille(vito.x, vito.y - 14, 14, 0, ['#7cff3a', '#ffffff', '#c8ffa0']);
   } else if (g.pk >= giro.length || STANZE[stanza].nome !== 'gimnasio') {   // ha vinto lei (o Vito è uscito)
-    circuito = null; pauli.voce = { testo: 'GANE! OTRA VEZ FLACO', t: 2 }; pauli.posa = 'lancia'; pauli.posaT = 1; pauli.zittoT = 3;
+    circuito = null; pauli.voce = { testo: D('HO VINTO! RIPROVA, SECCO', 'GANE! OTRA VEZ FLACO'), t: 2 }; pauli.posa = 'lancia'; pauli.posaT = 1; pauli.zittoT = 3;
   }
 }
 /* la campana del pugilato appesa al soffitto: dong, e oscilla */
@@ -831,7 +833,7 @@ function disegnaCircuito(v) {
   const acceso = circuito || Math.floor(tempo * 2) % 2 === 0;
   ctx.fillStyle = '#1b1426'; ctx.fillRect(sx(c.inizio) - 9, sy(c.inizio) - 2, 18, 3);
   ctx.fillStyle = acceso ? '#7cff3a' : '#3a8a1a'; ctx.fillRect(sx(c.inizio) - 8, sy(c.inizio) - 2, 16, 2);
-  if (!circuito) { scrivi(ctx, 'GARA CON PAULI', sx(c.inizio) - 27, sy(c.inizio) - 35, '#1b1426'); scrivi(ctx, 'GARA CON PAULI', sx(c.inizio) - 28, sy(c.inizio) - 36, acceso ? '#7cff3a' : '#3a8a1a'); return; }
+  if (!circuito) { const g = tr('GARA CON PAULI', 'CARRERA CON PAULI'), gx = Math.round(sx(c.inizio) - g.length * 2); scrivi(ctx, g, gx + 1, sy(c.inizio) - 35, '#1b1426'); scrivi(ctx, g, gx, sy(c.inizio) - 36, acceso ? '#7cff3a' : '#3a8a1a'); return; }
   if (circuito.via < 0) { const n = String(Math.ceil(-circuito.via * 1.5)); testoGrande(n, L / 2, 60, '#7cff3a', 2); return; }
   // la prossima tappa di Vito: l'anello che pulsa (la campana: l'anello attorno a lei)
   const q = c.tappe[circuito.k];
@@ -870,6 +872,7 @@ function disegnaPersonaggio(p, v) {
 /* una nuvoletta di fumetto con la punta in basso verso chi parla (cx, piede = la punta, in coordinate di schermo);
    lato = dove sta la nuvoletta rispetto alla punta: 0 centrata, -1 tutta a sinistra (per non coprire quel che c'è a destra) */
 function nuvoletta(testo, cx, piede, lato = 0) {
+  testo = tx(testo);                                          // (una coppia italiano/spagnolo: motore/lingua.js)
   const righe = testo.split('\n'), n = righe.length - 1;
   testo = righe.reduce((a, b) => (b.length > a.length ? b : a), '');
   const w = testo.length * 4 + 5, y = Math.round(piede - 10 - n * 7);
@@ -1027,7 +1030,7 @@ function disegna() {
     }
     // la nuvoletta: chiama i clienti quando Vito si avvicina; dopo, gli augura buon viaggio
     const vicino = Math.abs(vito.x - venditore.x) < 90 && Math.abs(vito.y - venditore.y) < 40;
-    if (!colloquio && (vicino || (regalo && regalo.t > 0.9))) nuvoletta(venditore.dato ? 'BUEN VIAJE MIJO!' : 'MAZAMORRA PUES!', venditore.x - 2 - v.x, venditore.y - 31 - v.y, -1);   // a sinistra: a destra c'è l'ombrellone
+    if (!colloquio && (vicino || (regalo && regalo.t > 0.9))) nuvoletta(venditore.dato ? tr('BUON VIAGGIO, FIGLIOLO!', 'BUEN VIAJE MIJO!') : tr('MAZAMORRA, GENTE!', 'MAZAMORRA PUES!'), venditore.x - 2 - v.x, venditore.y - 31 - v.y, -1);   // a sinistra: a destra c'è l'ombrellone
   }
   // scie del dash: ombre viola che svaniscono
   for (const s of vito.scie) {
@@ -1103,7 +1106,7 @@ function disegna() {
     const k = Math.min(1, seduto.t / 0.8), h = Math.round(16 * k * k * (3 - 2 * k));
     ctx.fillStyle = '#05030a'; ctx.fillRect(0, 0, L, h); ctx.fillRect(0, A - h, L, h);
     if (seduto.t > 1.2 && seduto.b.nome) { ctx.globalAlpha = Math.min(1, (seduto.t - 1.2) / 1.5); scrivi(ctx, seduto.b.nome, 8, A - 11, '#e8e0d0'); ctx.globalAlpha = 1; }
-    if (seduto.t > 4 && Math.floor(tempo * 1.2) % 2 === 0) { ctx.globalAlpha = 0.6; scrivi(ctx, 'SU PER ALZARSI', L - 64, A - 11, '#a8a0b8'); ctx.globalAlpha = 1; }
+    if (seduto.t > 4 && Math.floor(tempo * 1.2) % 2 === 0) { ctx.globalAlpha = 0.6; const t = tr('SU PER ALZARSI', 'ARRIBA: LEVANTARSE'); scrivi(ctx, t, L - t.length * 4 - 8, A - 11, '#a8a0b8'); ctx.globalAlpha = 1; }
   }
   // il colloquio: le bande del cinema, la riga di chi parla, il tasto per andare avanti
   if (colloquio) {
@@ -1112,7 +1115,7 @@ function disegna() {
     if (r.vito) nuvoletta(r.vito, vito.x - v.x, vito.y - 27 - v.y);
     else if (c.chi === venditore) nuvoletta(r.testo, venditore.x - 2 - v.x, venditore.y - 31 - v.y, -1);
     else nuvoletta(r.testo, c.chi.x - v.x, c.chi.y - 32 - v.y);
-    if (c.t > 0.45 && Math.floor(tempo * 2.5) % 2 === 0) { const t = `${input.padUsato ? 'A' : 'SPAZIO'}: AVANTI`; scrivi(ctx, t, L - t.length * 4 - 4, A - 9, '#e8e0d0'); }
+    if (c.t > 0.45 && Math.floor(tempo * 2.5) % 2 === 0) { const t = input.padUsato ? tr('A: AVANTI', 'A: SIGUE') : tr('SPAZIO: AVANTI', 'ESPACIO: SIGUE'); scrivi(ctx, t, L - t.length * 4 - 4, A - 9, '#e8e0d0'); }
   }
   if (!seduto) {
   // vita: piccoli rombi in alto a sinistra
@@ -1193,12 +1196,13 @@ function disegnaFine() {
   const f = finito, a = Math.min(1, f.t * 2.5);
   ctx.globalAlpha = a * 0.85; ctx.fillStyle = '#120d1e'; ctx.fillRect(0, 48, L, 86); ctx.globalAlpha = a;
   ctx.fillStyle = '#e4b33c'; ctx.fillRect(0, 48, L, 1); ctx.fillRect(0, 133, L, 1);
-  testoGrande((LIVELLO.arrivo || 'ARRIVATO').toUpperCase(), L / 2, 58, '#ffe066', 3);
+  testoGrande((LIVELLO.arrivo || tr('ARRIVATO', 'LLEGASTE')).toUpperCase(), L / 2, 58, '#ffe066', 3);
   const min = Math.floor(f.tempo / 60), sec = Math.floor(f.tempo % 60);
-  testoGrande(`TEMPO ${min}:${String(sec).padStart(2, '0')}`, L / 2, 82, '#f4efe2');
+  testoGrande(`${tr('TEMPO', 'TIEMPO')} ${min}:${String(sec).padStart(2, '0')}`, L / 2, 82, '#f4efe2');
   if (f.totale) testoGrande(`GOGOLDBAR ${f.lingotti}/${f.totale}`, L / 2, 96, '#f4efe2');
-  if (f.totaleCanne) testoGrande(`MUSICANTI ${f.canne}/${f.totaleCanne}`, L / 2, 110, '#f4efe2');
-  if (f.t > 1.2 && Math.floor(f.t * 2) % 2 === 0) testoGrande(input.padUsato ? 'A PER RICOMINCIARE' : 'SPAZIO PER RICOMINCIARE', L / 2, 124, '#b9b2cc', 1);
+  if (f.totaleCanne) testoGrande(`${tr('MUSICANTI', 'MUSICOS')} ${f.canne}/${f.totaleCanne}`, L / 2, 110, '#f4efe2');
+  if (f.t > 1.2 && Math.floor(f.t * 2) % 2 === 0) testoGrande(LIVELLO.prossimo ? (input.padUsato ? tr('A PER CONTINUARE', 'A PARA SEGUIR') : tr('SPAZIO PER CONTINUARE', 'ESPACIO PARA SEGUIR'))
+    : (input.padUsato ? tr('A PER RICOMINCIARE', 'A PARA EMPEZAR DE NUEVO') : tr('SPAZIO PER RICOMINCIARE', 'ESPACIO PARA EMPEZAR DE NUEVO')), L / 2, 124, '#b9b2cc', 1);
   ctx.globalAlpha = 1;
 }
 
@@ -1223,8 +1227,16 @@ addEventListener('keydown', (e) => { if (e.code === 'F3') { DEBUG.attivo = !DEBU
 
 // i comandi spariscono alla prima mossa
 
+// il selettore della lingua nella pagina (ITA / ESP): cambia subito, anche quel che è già sullo schermo
+{
+  const bottoni = [...document.querySelectorAll('.lingue button')];
+  const segna = (l) => { for (const b of bottoni) b.setAttribute('aria-pressed', String(b.dataset.lingua === l)); };
+  for (const b of bottoni) b.addEventListener('click', (e) => { cambiaLingua(b.dataset.lingua); b.blur(); e.stopPropagation(); });
+  quandoCambia(segna); segna(LINGUA);
+}
+
 // per i test automatici e per tarare dalla console
 window.__vitossea = { strada2, corsa, intro, vito, input, mondo, manichini, cam, PARAMETRI, DEBUG, meteo, arepas, raccogli, canne: musicanti, musicanti, musica, radio, ambiente, lingotti, loquitos, uccelli, STANZE, traffico, porte,
-  get investito() { return investito; }, get alba() { return albaVista; }, forzaAlba(k) { alba = albaVista = k; }, get nelFiume() { return nelFiume; }, get regalo() { return regalo; }, get colloquio() { return colloquio; }, get battuta() { return battuta; }, get seduto() { return seduto; }, venditore, usciteLivello, personaggi,
+  get investito() { return investito; }, get alba() { return albaVista; }, forzaAlba(k) { alba = albaVista = k; }, get nelFiume() { return nelFiume; }, get regalo() { return regalo; }, get colloquio() { return colloquio; }, get lingua() { return LINGUA; }, cambiaLingua, get battuta() { return battuta; }, get seduto() { return seduto; }, venditore, usciteLivello, personaggi,
   get tempo() { return tempo; }, get resto() { return resto; }, get ultimo() { return ultimo; },
   get stanza() { return stanza; }, get finito() { return finito; }, get passaggio() { return passaggio; }, finti, LIVELLO, fondoLivello };

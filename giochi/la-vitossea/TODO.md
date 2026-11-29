@@ -35,7 +35,7 @@ When a task is done it moves to "Done" with the commit. (Kept up to date by Clau
 
 ### General
 - [ ] The user must paste `firebase/regole.json` into the Firebase console (GoGoldBar storage rules are not deployed automatically).
-- [ ] **Language selector (ITA / ESP)** (user, 2026-11-29): the player picks Italian or Spanish.
+- [ ] **Language selector (ITA / ESP)** (user, 2026-11-29): the player picks Italian or Spanish. Decided: the HUD, notices, menus, Vito's lines and the NPC dialogue switch (NPCs get an Italian translation in ITA); signs, graffiti and shop names stay in Medellín Spanish.
 - [ ] **Clearer items** (user, 2026-11-29): the pickups and the HUD boxes must make obvious what each item is and what it does (arepa, camera/flash, buñuelo, mazamorra, tinto, the jacket...).
 - [ ] **Diegetic explanations of the items** (user, 2026-11-29): explain each item inside the world (who gives it and what they say, signs, graffiti), not with pop-up text, in line with the "no pop-up help" rule.
 

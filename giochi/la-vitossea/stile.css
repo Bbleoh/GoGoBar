@@ -4,3 +4,9 @@ body { display: grid; place-items: center; font: 13px/1.4 ui-monospace, 'DM Mono
 #gioco { display: block; image-rendering: pixelated; image-rendering: crisp-edges; background: #000; }
 .indietro { position: fixed; top: 10px; right: 12px; color: #c9c0a9; text-decoration: none; font-size: 12px; opacity: .7; }
 .indietro:hover { opacity: 1; color: #e4b33c; }
+/* la lingua: italiano / español (motore/lingua.js) */
+.lingue { position: fixed; top: 8px; right: 92px; display: flex; gap: 2px; opacity: .7; }
+.lingue:hover, .lingue:focus-within { opacity: 1; }
+.lingue button { font: inherit; font-size: 11px; color: #c9c0a9; background: transparent; border: 1px solid transparent; border-radius: 3px; padding: 1px 5px; cursor: pointer; }
+.lingue button[aria-pressed="true"] { color: #e4b33c; border-color: #e4b33c55; }
+.lingue button:hover { color: #e4b33c; }

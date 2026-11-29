@@ -16,6 +16,7 @@
 import { L, A } from '../motore/schermo.js';
 import { treno, interno, banchina, catenaria, pantografo, sedili, P, INTERNO, FILO } from '../arte/metro.js';
 import { scrivi } from '../arte/scena.js';
+import { LINGUA, tr, tx, cambiaLingua } from '../motore/lingua.js';
 import { creaSuoni } from './suono.js';
 import { passeggero, SIGNORA, STUDENTE, NONNO, SEDUTO, IN_PIEDI } from '../sprite/passeggeri.js';
 import { framePosa } from '../sprite/vito.js';
@@ -130,7 +131,7 @@ export async function creaIntro() {
   const citta1 = dipingiCitta(640, 50, 'controluce'), citta2 = dipingiCitta(640, 50, 'enrosadira', 9);
   const nebbia1 = dipingiNebbia(640, 14, '#ffc898'), nebbia2 = dipingiNebbia(640, 14, '#b8a8d0');
   const titolo = testoGrande('LA VITOSSEA', 3, '#fff2c0', '#f08a3a');
-  const sottotitolo = testoGrande('DA MEDELLIN A ROMA', 1, '#ffe8c8', '#ffc890');
+  const sottotitolo = { it: testoGrande('DA MEDELLIN A ROMA', 1, '#ffe8c8', '#ffc890'), es: testoGrande('DE MEDELLIN A ROMA', 1, '#ffe8c8', '#ffc890') };
   const bananoS = sagoma(foglie[0], 0.62, '#ff9e6a'), banano2S = sagoma(foglie[2], 0.45, '#ff9e6a', true), passaS = sagoma(foglie[2], 0.7, '#e89a80');
   // Vito e i passeggeri
   const testaVito = (() => {                                           // la testa e le spalle di Vito, per il finestrino
@@ -165,21 +166,30 @@ export async function creaIntro() {
     if (subito || it.salta > 0) { it.uscita = it.uscita || 0.01; return; }
     it.salta = 3;
   };
+  // sul titolo, sinistra e destra scelgono la lingua (italiano / español) invece di partire
+  const scegli = (verso) => { cambiaLingua(verso < 0 ? 'it' : 'es'); suoni.avvia(); it.lingueT = 1.2; };
   const tasto = (e) => {
     if (e.repeat || it.finita) return;
     if (e.code && /^(F\d+|Tab|Alt|Control|Meta|Shift|Caps)/.test(e.code)) return;
+    if (it.scena < 0 && /^(ArrowLeft|ArrowRight|KeyA|KeyD)$/.test(e.code || '')) { scegli(/Left|KeyA/.test(e.code) ? -1 : 1); return; }
+    if (e.target && e.target.closest && e.target.closest('.lingue')) return;     // il selettore della pagina
     avvia(e.code === 'Escape');
   };
   addEventListener('keydown', tasto); addEventListener('pointerdown', tasto); addEventListener('touchend', tasto);
   // il pad: A (il salto) o Start, letti a ogni tick
-  let padPrima = false;
+  let padPrima = false, latoPrima = 0;
   const leggiPad = () => {
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
-    let a = false, start = false;
-    for (const p of pads) if (p && p.connected) { a = a || !!(p.buttons[0] && p.buttons[0].pressed); start = start || !!(p.buttons[9] && p.buttons[9].pressed); }
+    let a = false, start = false, lato = 0;
+    for (const p of pads) if (p && p.connected) {
+      a = a || !!(p.buttons[0] && p.buttons[0].pressed); start = start || !!(p.buttons[9] && p.buttons[9].pressed);
+      if ((p.buttons[14] && p.buttons[14].pressed) || (p.axes[0] || 0) < -0.6) lato = -1;
+      if ((p.buttons[15] && p.buttons[15].pressed) || (p.axes[0] || 0) > 0.6) lato = 1;
+    }
     const ora = a || start;
     if (ora && !padPrima && !it.finita) avvia(false);
-    padPrima = ora;
+    if (lato && lato !== latoPrima && it.scena < 0 && !it.finita) scegli(lato);
+    padPrima = ora; latoPrima = lato;
   };
   const una = (nome) => { if (it.eventi[nome]) return false; it.eventi[nome] = true; return true; };
 
@@ -411,6 +421,7 @@ export async function creaIntro() {
 
   function aggiorna(dt) {
     if (it.finita) return;
+    if (it.lingueT > 0) it.lingueT -= dt;
     leggiPad();
     it.tempo += dt;
     if (it.salta > 0) it.salta -= dt;
@@ -456,8 +467,14 @@ export async function creaIntro() {
     if (vis > 0) {
       ctx.globalAlpha = vis;
       ctx.drawImage(titolo, Math.round(L / 2 - titolo.width / 2), 24);
-      ctx.drawImage(sottotitolo, Math.round(L / 2 - sottotitolo.width / 2), 48);
-      if (it.scena < 0 && it.tempo > 1.6 && Math.floor(it.tempo * 1.6) % 2 === 0) scritta(ctx, 'PREMI UN TASTO', Math.round(L / 2 - 27), A - 30, 99, '#ffe8c8');
+      const sotto = tx(sottotitolo); ctx.drawImage(sotto, Math.round(L / 2 - sotto.width / 2), 48);
+      if (it.scena < 0 && it.tempo > 1.6 && Math.floor(it.tempo * 1.6) % 2 === 0) { const p = tr('PREMI UN TASTO', 'PULSA UNA TECLA'); scritta(ctx, p, Math.round(L / 2 - p.length * 2), A - 30, 99, '#ffe8c8'); }
+      if (it.scena < 0 && it.tempo > 1.2) {                         // la lingua: < ITALIANO  ESPAÑOL >, quella scelta accesa
+        const x0 = Math.round(L / 2 - 39), y = A - 19, acc = '#ffe8c8', spento = '#7a6a8a', k = it.lingueT > 0 ? 1 : 0;
+        scritta(ctx, '<', x0 - 8 - k, y, 99, LINGUA === 'it' ? spento : acc); scritta(ctx, '>', x0 + 80 + k, y, 99, LINGUA === 'es' ? spento : acc);
+        scritta(ctx, 'ITALIANO', x0, y, 99, LINGUA === 'it' ? acc : spento); scritta(ctx, 'ESPAÑOL', x0 + 48, y, 99, LINGUA === 'es' ? acc : spento);
+        ctx.fillStyle = acc; ctx.fillRect(LINGUA === 'it' ? x0 : x0 + 48, y + 7, LINGUA === 'it' ? 31 : 27, 1);
+      }
       ctx.globalAlpha = 1;
     }
     // la didascalia: dove e quando, battuta a macchina
@@ -467,8 +484,8 @@ export async function creaIntro() {
       ctx.globalAlpha = 1;
     }
     // la scritta per saltare: chiara, al centro della banda nera in basso
-    if (it.salta > 0 && !it.uscita) { ctx.globalAlpha = Math.min(1, it.salta * 2); scritta(ctx, 'PREMI DI NUOVO PER SALTARE  -  ESC', Math.round(L / 2 - 67), A - 11, 99, '#ffffff'); ctx.globalAlpha = 1; }
-    else if (it.scena >= 0 && !it.uscita && it.tempo < 9) scritta(ctx, 'ESC: SALTA', L - 44, A - 11, 99, '#7a7090');
+    if (it.salta > 0 && !it.uscita) { ctx.globalAlpha = Math.min(1, it.salta * 2); const sp = tr('PREMI DI NUOVO PER SALTARE  -  ESC', 'PULSA OTRA VEZ PARA SALTAR  -  ESC'); scritta(ctx, sp, Math.round(L / 2 - sp.length * 2), A - 11, 99, '#ffffff'); ctx.globalAlpha = 1; }
+    else if (it.scena >= 0 && !it.uscita && it.tempo < 9) { const e = tr('ESC: SALTA', 'ESC: OMITIR'); scritta(ctx, e, L - e.length * 4 - 4, A - 11, 99, '#7a7090'); }
   }
 
   return {

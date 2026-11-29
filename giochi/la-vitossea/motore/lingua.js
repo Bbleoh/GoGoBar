@@ -1,0 +1,30 @@
+/* ════════════════════════════════════════════════════════════════
+   LA LINGUA: italiano o spagnolo. Cambiano l'HUD, gli avvisi, i menu, quel che dice Vito e quel che dicono i
+   personaggi (in italiano hanno la loro traduzione); i cartelli, i graffiti e i nomi dei posti restano di Medellín.
+     LINGUA            'it' | 'es' (scelta salvata nel browser; la prima volta: quella del browser)
+     tr(it, es)        la stringa nella lingua di adesso (per quel che si scrive subito: avvisi, HUD)
+     D(it, es)         la coppia, da risolvere quando si disegna (battute dei personaggi, pensieri): così cambiando
+                       lingua cambia anche quel che è già sullo schermo
+     tx(v)             risolve una coppia (o lascia com'è una stringa)
+     cambiaLingua(l)   la cambia (la salva e avvisa chi ascolta: il selettore della pagina, il titolo)
+════════════════════════════════════════════════════════════════ */
+const CHIAVE = 'vitossea-lingua';
+
+export let LINGUA = (() => {
+  try { const l = localStorage.getItem(CHIAVE); if (l === 'it' || l === 'es') return l; } catch (e) {}
+  return /^es\b/i.test(navigator.language || '') ? 'es' : 'it';
+})();
+
+const ascolta = new Set();
+export const tr = (it, es) => (LINGUA === 'es' ? es : it);
+export const D = (it, es) => ({ it, es });
+export const tx = (v) => (v && typeof v === 'object' && 'it' in v ? v[LINGUA] : v);
+export function cambiaLingua(l) {
+  if (l !== 'it' && l !== 'es') return;
+  LINGUA = l;
+  try { localStorage.setItem(CHIAVE, l); } catch (e) {}
+  document.documentElement.lang = l;
+  for (const f of ascolta) f(l);
+}
+export const quandoCambia = (f) => { ascolta.add(f); return () => ascolta.delete(f); };
+document.documentElement.lang = LINGUA;

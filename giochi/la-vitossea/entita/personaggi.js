@@ -16,22 +16,34 @@
 ════════════════════════════════════════════════════════════════ */
 import { Entita } from './entita.js';
 import { muovi } from '../motore/mondo.js';
+import { tr, D } from '../motore/lingua.js';
 
+/* quel che dicono: D(italiano, spagnolo) (motore/lingua.js; si risolve quando si disegna la nuvoletta). In spagnolo
+   parlano paisa; in italiano la traduzione, coi nomi delle cose di là (tintico, arepita, mazamorra) */
 export const BATTUTE = {
-  tintero: { chiama: 'TINTICO! ME TOMA TRES FOTICOS\nDE PAJAROS MIJO?', fa: 'QUE BELLEZA! TOME\nSU TINTICO MIJO', dopo: 'QUE LE VAYA BIEN', manca: (n) => `LLEVA ${n} DE TRES MIJO\nSIGA PUES`,
+  tintero: { chiama: D('UN TINTICO! MI FA TRE FOTINE\nDI UCCELLI, FIGLIOLO?', 'TINTICO! ME TOMA TRES FOTICOS\nDE PAJAROS MIJO?'),
+             fa: D("CHE BELLEZZA! ECCO IL\nSUO TINTICO, FIGLIOLO", 'QUE BELLEZA! TOME\nSU TINTICO MIJO'), dopo: D('CHE LE VADA BENE', 'QUE LE VAYA BIEN'),
+             manca: (n) => D(`NE HA FATTE ${n} SU TRE\nFORZA, CONTINUI`, `LLEVA ${n} DE TRES MIJO\nSIGA PUES`),
              // senza la macchinetta: un accenno, non la strada (è sulla banchina sotto il ponte, dove suona la papayera)
-             senza: ['Y CAMARITA NO TIENE?', 'A UN TURISTA SE LE CAYO UNA\nALLA ABAJO POR EL RIO...', '...DONDE TOCAN LA PAPAYERA\nDE DICIEMBRE. QUE COSA'] },
-  abuela: { chiama: 'AY MIJITO...', fa: 'COMA ALGO QUE ESTA MUY FLACO', dopo: 'CUIDESE MIJO' },
-  sastre: { chiama: 'HOLA! TIENE UNA AREPITA MIJO?', grazie: 'GRACIAS MIJO! Y OTRA?', dopo: 'LE QUEDO DE MAQUINA',
+             senza: [D('E LA MACCHINETTA, NIENTE?', 'Y CAMARITA NO TIENE?'), D("A UN TURISTA NE E' CADUTA UNA\nLAGGIU, VERSO IL FIUME...", 'A UN TURISTA SE LE CAYO UNA\nALLA ABAJO POR EL RIO...'),
+                     D('...DOVE SUONANO LA PAPAYERA\nDI DICEMBRE. CHE ROBA', '...DONDE TOCAN LA PAPAYERA\nDE DICIEMBRE. QUE COSA')] },
+  abuela: { chiama: D('AY, FIGLIOLO MIO...', 'AY MIJITO...'), fa: D("MANGI QUALCOSA,\nE' TROPPO MAGRO", 'COMA ALGO QUE ESTA MUY FLACO'), dopo: D('SI RIGUARDI, FIGLIOLO', 'CUIDESE MIJO') },
+  sastre: { chiama: D("CIAO! MI DA UN'AREPITA,\nFIGLIOLO?", 'HOLA! TIENE UNA AREPITA MIJO?'), grazie: D("GRAZIE FIGLIOLO!\nE UN'ALTRA?", 'GRACIAS MIJO! Y OTRA?'),
+            dopo: D('LE STA A PENNELLO', 'LE QUEDO DE MAQUINA'),
             // i due colloqui che non si saltano (gioco.js: parla): la prima volta che Vito gli arriva vicino, e con la seconda arepa
-            saluto: [{ testo: 'HOLA MIJO! QUE MAS PUES?' }, { vito: 'BIEN, Y USTED DON?' }, { testo: 'AQUI CAMELLANDO...\nTIENE UNA AREPITA MIJO?' },
-                     { testo: 'SI ME REGALA DOS, LE TENGO\nUNA SORPRESITA' }],
-            senzaArepe: { testo: 'EN EL ASADOR DEL OTRO\nPARADERO HAY AREPAS' },
-            giacca: [{ testo: 'QUE RICO! GRACIAS MIJO' }, { testo: 'TOME ESTA CHAQUETICA,\nLA COSI YO MISMO', fa: 'giacca' }, { testo: 'NEGRITA, PA QUE\nNO LO VEAN' },
-                     { vito: 'QUE CHIMBA!\nGRACIAS DON' }] },
-  empanadas: { chiama: 'EMPANADAS CALIENTICAS!', fa: 'TOME MIJO, CON AJICITO', dopo: 'QUE LE APROVECHE' },
-  pauli: { chiama: ['QUIUBO PUES! LO TIRO AL TECHO?', 'O HAGA MI CIRCUITO, FLACO'], dopo: ['ESO ES MUSCULO!', 'VUELVA CUANDO QUIERA'] },
-  radio: { chiama: ['ATACA EL VERDE...', 'VA POR LA DERECHA...', 'CENTRO AL AREA...'], gol: 'GOOOOOL DEL VERDE!' },
+            saluto: [{ testo: D('CIAO FIGLIOLO! CHE SI DICE?', 'HOLA MIJO! QUE MAS PUES?') }, { vito: D('TUTTO BENE, E LEI?', 'BIEN, Y USTED DON?') },
+                     { testo: D("QUI, A SGOBBARE...\nCE L'HA UN'AREPITA?", 'AQUI CAMELLANDO...\nTIENE UNA AREPITA MIJO?') },
+                     { testo: D('SE ME NE REGALA DUE, HO\nUNA SORPRESINA PER LEI', 'SI ME REGALA DOS, LE TENGO\nUNA SORPRESITA') }],
+            senzaArepe: { testo: D("ALLA GRIGLIA DELL'ALTRA\nFERMATA FANNO LE AREPAS", 'EN EL ASADOR DEL OTRO\nPARADERO HAY AREPAS') },
+            giacca: [{ testo: D('CHE BUONA! GRAZIE FIGLIOLO', 'QUE RICO! GRACIAS MIJO') },
+                     { testo: D("TENGA QUESTA GIACCHETTA,\nL'HO CUCITA IO", 'TOME ESTA CHAQUETICA,\nLA COSI YO MISMO'), fa: 'giacca' },
+                     { testo: D('NERA NERA, COSI\nNON LA VEDE NESSUNO', 'NEGRITA, PA QUE\nNO LO VEAN') },
+                     { vito: D('CHE FIGATA!\nGRAZIE MILLE', 'QUE CHIMBA!\nGRACIAS DON') }] },
+  empanadas: { chiama: D('EMPANADAS CALDE CALDE!', 'EMPANADAS CALIENTICAS!'), fa: D("TENGA, CON L'AJICITO", 'TOME MIJO, CON AJICITO'), dopo: D('BUON APPETITO', 'QUE LE APROVECHE') },
+  pauli: { chiama: [D('EHI! TI LANCIO SUL TETTO?', 'QUIUBO PUES! LO TIRO AL TECHO?'), D('O FAI IL MIO CIRCUITO, SECCO', 'O HAGA MI CIRCUITO, FLACO')],
+           dopo: [D("QUESTO E' MUSCOLO!", 'ESO ES MUSCULO!'), D('TORNA QUANDO VUOI', 'VUELVA CUANDO QUIERA')] },
+  radio: { chiama: [D('ATTACCA IL VERDE...', 'ATACA EL VERDE...'), D('VA SULLA DESTRA...', 'VA POR LA DERECHA...'), D('CROSS IN AREA...', 'CENTRO AL AREA...')],
+           gol: D('GOOOOOL DEL VERDE!', 'GOOOOOL DEL VERDE!') },
 };
 
 export function creaPersonaggio(o) {
@@ -98,14 +110,14 @@ export function aggiornaPersonaggio(p, g, dt) {
     }
   } else if (!p.dato && tocca && p.tipo !== 'sastre') {                // il sarto non regala niente toccandolo: vuole due arepas
     p.dato = true; p.fa = 1.2; p.voce = { testo: BATTUTE[p.tipo].fa, t: 2.6 };
-    if (p.tipo === 'tintero') { v.vita = v.vitaMax; v.caffe = 8; g.suona('mangia'); g.avvisa('TINTO: VITA PIENA, E PIU VELOCE', 3.5); }
+    if (p.tipo === 'tintero') { v.vita = v.vitaMax; v.caffe = 8; g.suona('mangia'); g.avvisa(tr('TINTO: VITA PIENA, E PIU VELOCE', 'TINTO: VIDA LLENA, Y MAS RAPIDO'), 3.5); }
     if (p.tipo === 'abuela') {
-      if (!v.trovati.arepa) { v.trovati.arepa = true; v.attesa.arepa = 0; g.avvisa(`AREPAS: ${g.tastoArepa} PER LANCIARLE`, 4); }
-      else { v.vita = Math.min(v.vitaMax, v.vita + 1); g.avvisa('UN BUNUELO: +1 VITA', 3); }
+      if (!v.trovati.arepa) { v.trovati.arepa = true; v.attesa.arepa = 0; g.avvisa(tr(`AREPAS: ${g.tastoArepa} PER LANCIARLE`, `AREPAS: ${g.tastoArepa} PARA LANZARLAS`), 4); }
+      else { v.vita = Math.min(v.vitaMax, v.vita + 1); g.avvisa(tr('UN BUÑUELO: +1 VITA', 'UN BUÑUELO: +1 VIDA'), 3); }
       g.suona('mangia');
     }
     if (p.tipo === 'empanadas') {
-      if (!v.trovati.empanada) { v.trovati.empanada = true; v.vita = Math.min(v.vitaMax, v.vita + 1); g.avvisa('EMPANADA: +1 VITA', 3); }
+      if (!v.trovati.empanada) { v.trovati.empanada = true; v.vita = Math.min(v.vitaMax, v.vita + 1); g.avvisa(tr('EMPANADA: +1 VITA', 'EMPANADA: +1 VIDA'), 3); }
       g.suona('mangia');
     }
   } else if (!p.voce && vicino && !g.zitti && !(p.zittoT > 0)) {   // zitti mentre Vito pensa ad alta voce

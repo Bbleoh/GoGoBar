@@ -12,6 +12,7 @@
              L  loquito (per dopo)   a  arepa   f  telefono   b  buñuelo   z  mazamorra
 ════════════════════════════════════════════════════════════════ */
 import { stanza } from '../motore/stanze.js';
+import { D } from '../motore/lingua.js';
 import { T } from '../motore/mondo.js';
 import { fondaleFiume, filiFiume } from '../arte/fiume.js';
 
@@ -233,7 +234,7 @@ export const LIVELLO = {
   // i pensieri di Vito in due posti tranquilli (senza uccelli): il primo sulla panchina del parquecito (col cane),
   // il secondo vicino all'abuela, ma solo se il primo l'ha già detto (sennò lì sta zitto)
   pensieri: {
-    testi: ['OH! CELE HA DETTO CHE\nSTA USCENDO CON UNA CHINA', '...CHE CALLARO'],
+    testi: [D('OH! CELE HA DETTO CHE\nSTA USCENDO CON UNA CHINA', 'OH! CELE DIJO QUE ESTA\nSALIENDO CON UNA CHINA'), '...CHE CALLARO'],   // (la seconda è uguale nelle due lingue)
     posti: [{ x: px(340 + 23) + 4, y: px(46 + 14), r: 50 }, { x: px(420 + 11) + 4, y: px(10), r: 40 }],
   },   // appena fuori dalla stazione, i gallinazos sopra la passerella
   fondali: [{ stanza: 'pasarela', disegna: (ctx) => fondaleFiume(ctx, FIUME), sopra: (ctx) => filiFiume(ctx, FIUME) },
