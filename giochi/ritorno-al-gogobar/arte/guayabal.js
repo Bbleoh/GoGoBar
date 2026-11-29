@@ -315,11 +315,11 @@ export function creaScenario(LV) {
   //    gente, la chaza; dietro lo sfondo, le Ande e la città); di qua la ringhiera sul muro di contenimento
   for (const l of lome) {
     mirador(l.inizio - 2, l.fine + 2);                                         // il muretto con la ringhiera lungo tutta la loma
-    // accanto alle rampe, giù in strada, le torri più alte (10-14 piani): salendo se ne vedono i tetti, sotto la strada
-    for (const [a, b] of [[l.inizio - 2, l.inizio + Math.round(l.alto * 0.7)], [l.fine - Math.round(l.alto * 0.7), l.fine + 2]]) {
+    // accanto ai piedi delle rampe, giù in strada, le torri più alte (10-13 piani): salendo se ne vedono i tetti; più su i lati sono aperti
+    for (const [a, b] of [[l.inizio - 2, l.inizio + Math.round(l.alto * 0.45)], [l.fine - Math.round(l.alto * 0.45), l.fine + 2]]) {
       for (let xx = a, k = 0; xx < b; k++) {
         let w = Math.min(b - xx, 50 + Math.floor(h2(k, l.inizio) * 22)); if (b - xx - w < 26) w = b - xx;
-        const c = palazzo(w, 10 + Math.floor(h2(l.inizio, k) * 5), k + 300, NEGOZI[k % NEGOZI.length]), x0 = xx;
+        const c = palazzo(w, 10 + Math.floor(h2(l.inizio, k) * 4), k + 300, NEGOZI[k % NEGOZI.length]), x0 = xx;
         metti(dietro, x0, x0 + w, (ctx) => ctx.drawImage(c, x0, PIEDI - c.height), null);
         xx += w;
       }

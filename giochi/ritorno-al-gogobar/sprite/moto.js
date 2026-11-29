@@ -281,3 +281,66 @@ export function rampa() {                               // la rampa di tavole su
   R(x, 1, 10, 22, 1, '#7a5228');
   return contorno(c);
 }
+
+/* ── la tractomula (verso la Mayorista): il rimorchio lungo col container, il trattore dal muso lungo all'americana
+   (il cofano, la griglia cromata, lo scarico verticale cromato, la cuccetta), le strisce colorate dipinte sulla cabina
+   come si usa in Colombia, tante ruote. 122 × 36, guarda a destra, le ruote per terra all'ultima riga ── */
+export function tractomula(colore = '#c8282e', cassa = '#e8e6de') {
+  const [c, x] = tela(122, 36), y0 = 35;
+  const sc = tono(colore, 0.7), ch = tono(colore, 1.25), cs = tono(cassa, 0.82), cl = tono(cassa, 1.06);
+  // il container: le nervature, la fascia, le porte dietro coi chiavistelli
+  R(x, 1, 3, 82, 24, cassa); R(x, 1, 3, 82, 1, cl); R(x, 1, 25, 82, 2, cs);
+  for (let k = 5; k < 82; k += 6) R(x, k, 4, 1, 21, cs);
+  R(x, 1, 11, 82, 5, colore); R(x, 1, 11, 82, 1, ch); R(x, 1, 15, 82, 1, sc);
+  R(x, 2, 5, 1, 19, '#8a8a86'); R(x, 6, 5, 1, 19, '#8a8a86'); R(x, 3, 13, 3, 1, '#5a5a62');
+  // il telaio, le ruote del rimorchio (due assi), il cavalletto
+  R(x, 1, 27, 84, 2, '#2a2a30'); R(x, 60, 29, 2, 4, '#3a3a40');
+  // il trattore: la cuccetta e la cabina, il cofano lungo, la griglia, il paraurti, lo scarico
+  R(x, 84, 6, 14, 22, colore); R(x, 84, 6, 14, 1, ch); R(x, 84, 6, 1, 22, sc);
+  R(x, 98, 9, 9, 19, colore); R(x, 98, 9, 9, 1, ch);
+  R(x, 99, 11, 7, 6, '#2a3448'); R(x, 100, 11, 5, 2, '#9fd2e0'); R(x, 100, 13, 1, 1, '#d8f0f8');   // il finestrino
+  R(x, 107, 16, 12, 12, colore); R(x, 107, 16, 12, 1, ch); R(x, 107, 22, 12, 1, sc);              // il cofano
+  R(x, 118, 15, 3, 13, '#c8ccd4'); for (let k = 16; k < 27; k += 2) R(x, 118, k, 3, 1, '#8a909c');  // la griglia cromata
+  R(x, 119, 18, 2, 2, '#fff6c8');                                                                 // il faro
+  R(x, 104, 28, 18, 2, '#d8dce4'); R(x, 104, 28, 18, 1, '#ffffff');                              // il paraurti cromato
+  R(x, 96, 0, 2, 16, '#c8ccd4'); R(x, 96, 0, 1, 16, '#ffffff'); R(x, 95, 0, 4, 1, '#8a909c');       // lo scarico verticale
+  R(x, 106, 9, 1, 7, '#1b1426'); R(x, 107, 10, 2, 3, '#c8ccd4');                                  // lo specchietto
+  // le strisce dipinte sulla cuccetta e sulla porta (gialla, verde, rossa)
+  for (const [yy, cc] of [[19, '#f2c200'], [21, '#3aa85a'], [23, '#2f7bd6']]) { R(x, 85, yy, 22, 1, cc); }
+  R(x, 87, 9, 8, 7, '#2a3448'); R(x, 88, 10, 6, 2, '#6a8cb0');                                    // il finestrino della cuccetta
+  // le ruote: due assi dietro al rimorchio, due sotto la ralla, una davanti
+  const ruota = (cx) => {
+    for (let dy = -5; dy <= 0; dy++) for (let dx = -6; dx <= 6; dx++) if (dx * dx + dy * dy <= 34) P(x, cx + dx, y0 - 5 + dy, '#1b1426');
+    for (let dy = -5; dy <= 5; dy++) for (let dx = -5; dx <= 5; dx++) {
+      const d = Math.hypot(dx, dy); if (d > 5.4) continue;
+      P(x, cx + dx, y0 - 5 + dy, d > 3.4 ? (dx + dy < -4 ? '#3a3a46' : '#16161c') : d > 2 ? (dx + dy < 0 ? '#e2e6ec' : '#9aa0aa') : '#5a606c');
+    }
+  };
+  for (const cx of [12, 24, 86, 97, 113]) ruota(cx);
+  return contorno(c);
+}
+export const ALTO_TRACTOMULA = 34;
+
+/* ── le macchine viste di fronte (il traffico che attraversa l'incrocio col rosso, dall'alto verso di noi): il tetto,
+   il parabrezza col riflesso, i fari, la griglia, il paraurti, le gomme sotto. 22 × 17; la moto 9 × 18 ── */
+export function frontale(colore = '#f0c020', specie = 'carro') {
+  if (specie === 'moto') {
+    const [c, x] = tela(11, 20);
+    R(x, 3, 1, 5, 5, colore); R(x, 4, 3, 3, 2, '#9fd2e0');                  // il casco
+    R(x, 2, 6, 7, 6, '#2e3a5a'); R(x, 1, 8, 2, 2, '#c98a68'); R(x, 8, 8, 2, 2, '#c98a68');   // il giubbotto, le mani sul manubrio
+    R(x, 1, 8, 9, 1, '#3e4452'); R(x, 4, 10, 3, 2, '#fff6c8');               // il manubrio, il faro
+    R(x, 4, 12, 3, 7, '#15161c'); R(x, 4, 12, 3, 1, '#3a3a46');              // la ruota davanti
+    return contorno(c);
+  }
+  const [c, x] = tela(24, 18), sc = tono(colore, 0.72), ch = tono(colore, 1.2);
+  R(x, 5, 1, 14, 3, colore); R(x, 5, 1, 14, 1, ch);                            // il tetto
+  R(x, 4, 4, 16, 5, '#2a3448'); R(x, 5, 4, 14, 2, '#6a8cb0'); R(x, 6, 4, 4, 1, '#d8f0f8');   // il parabrezza
+  if (specie === 'taxi') { R(x, 9, 0, 6, 1, '#2a2e38'); }
+  R(x, 2, 9, 20, 5, colore); R(x, 2, 9, 20, 1, ch); R(x, 2, 13, 20, 1, sc);   // il cofano, la mascherina
+  R(x, 3, 10, 4, 2, '#fff6c8'); R(x, 17, 10, 4, 2, '#fff6c8');                // i fari
+  R(x, 8, 10, 8, 3, '#2a2e38'); for (let k = 9; k < 16; k += 2) R(x, k, 11, 1, 1, '#8a909c');   // la griglia
+  R(x, 1, 14, 22, 2, '#3a3e48'); R(x, 1, 14, 22, 1, '#6a6e78');               // il paraurti
+  R(x, 2, 15, 4, 3, '#15161c'); R(x, 18, 15, 4, 3, '#15161c');                // le gomme
+  R(x, 1, 6, 2, 2, sc); R(x, 21, 6, 2, 2, sc);                                // gli specchietti
+  return contorno(c);
+}

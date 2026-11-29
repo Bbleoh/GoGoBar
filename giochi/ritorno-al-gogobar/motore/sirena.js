@@ -8,7 +8,8 @@
      stridio  le gomme che stridono: la macchina davanti che inchioda
      vento    il vento nelle orecchie, forte: rumore nel passabanda, sale con la velocità
      crac     la seconda botta (fragili): lamiera e vetro
-   creaSuoniMoto() → { avvia(), aggiorna({ sirena 0..1, vicino 0..1, motore 0..1, giri 0..1+, gas, aria, rombo 0..1, vento 0..1+ }), stridio(vol), crac() }
+     bip      il bip-bip-bip della retromarcia (le macchine che escono dalle officine)
+   creaSuoniMoto() → { avvia(), aggiorna({ sirena 0..1, vicino 0..1, motore 0..1, giri 0..1+, gas, aria, rombo 0..1, vento 0..1+ }), stridio(vol), crac(), bip(vol) }
 ════════════════════════════════════════════════════════════════ */
 export function creaSuoniMoto() {
   let ctx = null, master = null, s = null, m = null, r = null, w = null, rumore = null, fase = 0, prima = 0;
@@ -76,6 +77,17 @@ export function creaSuoniMoto() {
       // il vento: da metà velocità in su
       const vv = Math.max(0, Math.min(1.3, o.vento || 0) - 0.45) / 0.85;
       w.f.frequency.setTargetAtTime(500 + vv * 900, t, 0.2); w.g.gain.setTargetAtTime(0.07 * vv * vv, t, 0.2);
+    },
+    /* il bip della retromarcia: tre bip acuti */
+    bip(vol = 0.3) {
+      if (!ctx || ctx.state !== 'running') return;
+      const t = ctx.currentTime;
+      for (let k = 0; k < 3; k++) {
+        const o = ctx.createOscillator(), gg = ctx.createGain(), t0 = t + k * 0.32;
+        o.type = 'square'; o.frequency.value = 1180; gg.gain.setValueAtTime(0.0001, t0); gg.gain.exponentialRampToValueAtTime(vol * 0.35, t0 + 0.01);
+        gg.gain.setValueAtTime(vol * 0.35, t0 + 0.14); gg.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.16);
+        o.connect(gg).connect(master); o.start(t0); o.stop(t0 + 0.18);
+      }
     },
     /* la seconda botta: un colpo di lamiera (quadra che crolla) e i vetri (rumore acuto che si spegne) */
     crac() {

@@ -334,7 +334,7 @@ export function creaSfondo(seme = 11, opz = {}) {
   {                                                        // il colore della strada di quello strato, in ombra: per continuarlo sotto (livello 3, vedi disegnaSfondo)
     const d = s.strada.getContext('2d').getImageData(0, A - 7, s.strada.width, 1).data; let r = 0, g = 0, b = 0, n = 0;   // (la riga del piede delle case: sotto lo strato è vuoto)
     for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) { r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; }
-    s.stradaBase = n ? `rgb(${Math.round(r / n * 0.42)},${Math.round(g / n * 0.42)},${Math.round(b / n * 0.48)})` : '#2e2c34';
+    s.stradaBase = n ? `rgb(${Math.round(r / n * 0.3 + 22)},${Math.round(g / n * 0.3 + 24)},${Math.round(b / n * 0.3 + 34)})` : '#2e2c34';
   }
   s.primoPiano = [];                                       // le piante davanti le mette il livello (piantePrimoPiano)
   s.lampione = lampioni();

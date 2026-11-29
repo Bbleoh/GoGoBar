@@ -1003,7 +1003,7 @@ function disegna() {
   scala.x += (1 - scala.x) * 0.2; scala.y += (1 - scala.y) * 0.2;
   const v = cam.vista();
   v.rif = (LIVELLO.terra ?? mondo.altezza) - A - 3 * T;     // (la fogna sotto il livello non sposta lo sfondo)                       // la camera "a terra": riferimento verticale dello sfondo
-  if (moto) v.alza = moto.alzaSfondo();                     // (livello 3: lo sfondo più su, sopra i palazzi dell'avenida e dal mirador della loma)
+  if (moto) { v.rif -= moto.salitaCamera(); v.alza = moto.alzaSfondo(); }   // (livello 3: lo sfondo più su, sopra i palazzi dell'avenida; sulla loma segue la camera)
   disegnaSfondo(ctx, sfondo, v, meteo, tempo, albaVista);
   pioggia.disegnaDietro(ctx, v);
   disegnaArcobaleno();
