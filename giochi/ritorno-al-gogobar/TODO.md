@@ -39,6 +39,7 @@ When a task is done it moves to "Done" with the commit. (Kept up to date by Clau
 ### Level 3 (Avenida Guayabal)
 - [ ] **A motorbike level** (user, 2026-11-29): Vito rides a **red Suzuki GN 125** along the Avenida Guayabal. The user loves the idea but doesn't know yet how to make it fun: propose the design and get it approved before building.
   Decided (user, 2026-11-29): the GN is **Vito's own bike** (not at a mechanic's): it's **parked near the park** where level 2 ends; as soon as Vito gets on it, a **Migración pickup chases him for the whole level**. Excitebike-style riding (lanes, hops, jumps with lean). Plan approved (livelli/guayabal.md) with: no flash against the pickup, no helmet, and a first easy tutorial session in the empty parking lot (one command at a time with a clear instruction; skippable after a respawn or on a later visit). Next: build the bike + chase engine and the tutorial, test, show screenshots; then the sections one at a time.
+- [ ] **The tutorial's in-air lean step is hard to understand** (user, 2026-11-29, playing phase 1): "IN ARIA INCLINA / premi ← →" is hard to follow. Fix: a live tilt indicator in the air, plain instructions (which key raises or lowers the nose), a forgiving first try, hints that name the exact key. (Sent to the agent building phase 1.)
 
 ### General
 - [ ] The user must paste `firebase/regole.json` into the Firebase console (GoGoldBar storage rules are not deployed automatically).
