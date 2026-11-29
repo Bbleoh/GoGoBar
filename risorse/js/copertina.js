@@ -27,8 +27,8 @@
       opacity: .7;
     }
     .gg-cover .gg-in .gg-neko { position: absolute; left: 7cqw; top: 6cqw; width: 26cqw; height: auto; opacity: .9; filter: drop-shadow(0 4px 10px rgba(0,0,0,.5)); }
-    .gg-cover .gg-titolo { position: relative; font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 15cqw; line-height: .95; color: #f4efe2; text-shadow: 0 3px 18px rgba(0,0,0,.45); overflow-wrap: anywhere; }
-    .gg-cover .gg-nota { position: relative; margin-top: 4cqw; font-family: 'DM Mono', monospace; font-size: 4.2cqw; letter-spacing: .14em; text-transform: uppercase; color: rgba(244,239,226,.65); }
+    .gg-cover .gg-titolo { position: relative; font-family: 'Anton', 'Fredoka', sans-serif; font-weight: 400; font-synthesis: none; font-size: 16cqw; line-height: .95; text-transform: uppercase; color: #f4efe2; text-shadow: 0 3px 18px rgba(0,0,0,.45); overflow-wrap: anywhere; }
+    .gg-cover .gg-nota { position: relative; margin-top: 4cqw; font-family: 'Courier Prime', 'DM Mono', monospace; font-weight: 700; font-size: 4.6cqw; letter-spacing: .06em; text-transform: uppercase; color: rgba(244,239,226,.65); }
   `;
   const st = document.createElement('style');
   st.textContent = css;
