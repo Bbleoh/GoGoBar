@@ -25,7 +25,6 @@ export const PARAMETRI = {
   rotola: 0.36, rotolaVel: 165, rotolaAttesa: 0.22, rotolaH: 10,   // la capriola: veloce, bassa, intoccabile (non attraversa niente)
   accovacciatoH: 10, accovacciatoVel: 24,                 // accovacciati (giù a terra): bassi come la capriola, si va piano
   attesaArepa: 1, attesaFlash: 2,     // gli oggetti non finiscono: dopo ogni uso c'è il conto alla rovescia (secondi)
-  tuffoDopo: 0.18,       // il tuffo (salto premuto in aria) solo un attimo dopo essersi staccati: niente tuffi per un doppio tocco o un salto in ritardo da un bordo
   pogo: 239,             // rimbalzo del tuffo sulle cose elastiche (toldos, tetti, teste)
   invulnColpito: 1.0,
 };
@@ -142,13 +141,11 @@ export function aggiornaVito(v, input, m, dt, ev) {
         v.vx = -v.muroDir * P.muroSaltoX; v.vy = -P.muroSaltoY; v.dir = -v.muroDir;
         v.bloccoX = P.muroBlocco; v.muroCoyote = 0; v.sulMuro = false; v.tagliato = false; v.inAriaT = 0;
         ev('saltoMuro', { x: v.x + v.muroDir * 6, y: v.y - 20, dir: v.muroDir });
-      } else if (!v.aTerra && !v.tuffo && !v.azione && v.inAriaT - input.eta('salto') * TICK > P.tuffoDopo && !terraVicina(m, v)
-                 && !(asse && v.y > m.quotaMuri && muroAccanto(m, v, asse))) {   // contro un muro (anche salendo) resta un salto dal muro
-        // salto in aria = tuffo, se premuto un attimo dopo essersi staccati (un doppio tocco non conta);
-        // se la terra è vicina no: è un salto prenotato per quando si atterra
-        input.consuma('salto'); tuffa(v, ev);
       }
+      // (il salto premuto in aria resta prenotato per quando si atterra: lo spazio non fa più il tuffo)
     }
+    // ── il tuffo: ↓ premuto in aria (non tenuto: accovacciati sul tetto della buseta e poi un salto non tuffano)
+    if (input.appena('giu') && !v.aTerra && !v.tuffo && !v.azione && !v.sulMuro && v.inAriaT > 0.05 && !terraVicina(m, v)) tuffa(v, ev);
     if (v.vy < 0 && !v.tagliato && !input.tenuto('salto')) { v.vy *= P.taglio; v.tagliato = true; }
 
     // ── gravità

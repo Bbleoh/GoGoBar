@@ -1,15 +1,16 @@
 /* ════════════════════════════════════════════════════════════════
    UCCELLI da evitare, ognuno col suo volo strano e cattivo (livello 1: al posto dei loquitos).
-     gallinazo  prevedibile: gira sempre nello stesso giro; ogni 3,2 s esatti stride e si ferma (0,6 s): a terra
+     gallinazo  prevedibile: gira sempre nello stesso giro; ogni 4,2 s esatti stride e si ferma (1 s): a terra
                 compare il segno di dove scenderà (dov'era Vito in quel momento); poi la picchiata ci passa attraverso
                 e risale dall'altra parte
      paloma     vola a otto, veloce e largo; se Vito le passa sotto si ferma un attimo lampeggiando (mira): si vede
                 tutta la traiettoria della picchiata (la linea a puntini fino al segno) e poi si butta giù a beccarlo;
                 ogni tanto si posa;
                 un'arepa per terra lì vicino: ci va e la mangia (distratta)
-     perico     gira in tondo attorno al suo posto, sempre uguale (chi in un verso chi nell'altro): non insegue,
+     perico     gira in tondo attorno al suo posto, sempre uguale, un giro ogni 3,2 s (chi in un verso chi nell'altro): non insegue,
                 è un ostacolo a ritmo: si guarda il giro e si passa quando è dall'altra parte
-   Toccarli toglie 1 di vita. Il flash li spaventa: volano via in alto e tornano dopo un po'.
+   Facili da schivare (utente, 2026-11-29): avvisano a lungo, scendono piano, e le scatole sono un po' più piccole del
+   disegno (lo sfiorano non conta). Toccarli toglie 1 di vita. Il flash li spaventa: volano via in alto e tornano dopo un po'.
    Nessuno attacca appena Vito entra nella sua stanza: prima deve esserci da 2 secondi.
    Una paloma posata, se Vito ci arriva addosso, vola via e basta.
 ════════════════════════════════════════════════════════════════ */
@@ -31,21 +32,22 @@ class Uccello extends Entita {
 export function creaUccello(tipo, x, y, limiti = null) {
   const u = new Uccello({ tipo, x, y, cx: x, cy: y, casa: { x, y }, ang: caso() * 6.28, t: 0, st: 1 + caso() * 2.5, stato: 'vola', dir: 1, frame: 0, animT: caso() * 3,
               limiti, da: null, a: null, ctrl: null, durata: 0, meta: null, pausa: 0 });
-  if (tipo === 'paloma') { u.ax = 44 + caso() * 16; u.ay = 16 + caso() * 10; u.vel = 1.9 + caso() * 0.6; }
-  if (tipo === 'gallinazo') { u.r = 40 + caso() * 10; u.vel = 1.2; u.st = 3.2; }
+  if (tipo === 'paloma') { u.ax = 44 + caso() * 16; u.ay = 16 + caso() * 10; u.vel = 1.4 + caso() * 0.4; }   // (l'otto, più lento: si legge)
+  if (tipo === 'gallinazo') { u.r = 40 + caso() * 10; u.vel = 1.2; u.st = RITMO; }
   if (tipo === 'perico') { u.giro = 26; u.verso = caso() < 0.5 ? 1 : -1; }   // il raggio del giro (il livello può darlo: raggio)
   u.dentroT = 0;                                                     // da quanto Vito è nella stanza di questo uccello
   return u;
 }
 const GRAZIA = 2;                                                    // secondi dopo l'ingresso di Vito prima di attaccare
-const RITMO = 3.2;                                                   // un gallinazo scende ogni 3,2 s
-const AVVISO = 0.6;
-const OMEGA_PERICO = Math.PI * 2 / 2.4;                              // un giro ogni 2,4 s
+const RITMO = 4.2;                                                   // un gallinazo scende ogni 4,2 s
+export const AVVISO = 1.0;                                                  // e prima avvisa per 1 s (il segno a terra)
+const PICCHIATA_GALLINAZO = 1.0, MIRA_PALOMA = 1.0, PICCHIATA_PALOMA = 0.7;   // secondi: si vede arrivare, si fa in tempo
+const OMEGA_PERICO = Math.PI * 2 / 3.2;                              // un giro ogni 3,2 s
 
 /* le scatole per toccare Vito (grandi quanto il disegno) */
 export function corpoUccello(u) {
-  const w = u.tipo === 'gallinazo' ? 7 : u.tipo === 'paloma' ? 5 : 4;
-  return { x0: u.x - w, x1: u.x + w, y0: u.y - 3, y1: u.y + 3 };
+  const w = u.tipo === 'gallinazo' ? 5 : u.tipo === 'paloma' ? 4 : 3;              // (un po' più piccole del disegno)
+  return { x0: u.x - w, x1: u.x + w, y0: u.y - 2, y1: u.y + 2 };
 }
 export const innocuo = (u) => u.stato === 'spaventato' || u.stato === 'torna' || u.stato === 'becca' || u.stato === 'mangia' || u.stato === 'scende';
 export function spaventa(u, daX) { u.stato = 'spaventato'; u.st = 2.4; u.dir = Math.sign(u.x - daX) || 1; }
@@ -99,7 +101,7 @@ export function aggiornaUccello(u, dt, m, vito, arepas, ev) {
   } else if (u.stato === 'risale') {
     const gx = u.tipo === 'gallinazo' ? u.cx + Math.cos(u.ang) * u.r : u.cx + Math.sin(u.ang) * u.ax;
     const gy = u.tipo === 'gallinazo' ? u.cy + Math.sin(u.ang) * u.r * 0.35 : u.cy + Math.sin(u.ang * 2) * u.ay;
-    if (verso(u, gx, gy, u.tipo === 'gallinazo' ? 150 : 170, dt)) { u.stato = 'vola'; if (u.tipo !== 'gallinazo') u.st = 1.2 + caso(); }
+    if (verso(u, gx, gy, u.tipo === 'gallinazo' ? 150 : 170, dt)) { u.stato = 'vola'; if (u.tipo !== 'gallinazo') u.st = 2.4 + caso(); }   // (la paloma, prima di mirare di nuovo, aspetta)
   } else if (u.tipo === 'gallinazo') {
     // il suo giro, sempre lo stesso; il conto alla rovescia per la picchiata gira sempre (anche mentre scende),
     // così le picchiate arrivano a ritmo fisso
@@ -115,7 +117,7 @@ export function aggiornaUccello(u, dt, m, vito, arepas, ev) {
     } else if (u.stato === 'avvisa') {
       u.x += Math.sin(u.t * 60) * 0.6;
       if (vito.alRiparo) { u.stato = 'vola'; u.st = 0.8; u.bersaglio = null; }       // Vito è corso dai musicanti: lascia perdere
-      if (u.st <= 0) { picchiata(u, u.bersaglio.x, u.bersaglio.y, 0.75); u.prossima = RITMO - AVVISO; }
+      if (u.st <= 0) { picchiata(u, u.bersaglio.x, u.bersaglio.y, PICCHIATA_GALLINAZO); u.prossima = RITMO - AVVISO; }
     }
     if (u.stato === 'picchia' || u.stato === 'risale') u.prossima -= dt;
     if (u.stato === 'vola' && u.prossima !== undefined) { u.st = Math.max(0.4, u.prossima); u.prossima = undefined; }
@@ -131,7 +133,7 @@ export function aggiornaUccello(u, dt, m, vito, arepas, ev) {
       u.x = u.cx + Math.sin(u.ang) * u.ax; u.y = u.cy + Math.sin(u.ang * 2) * u.ay;
       const dx = vito.x - u.x, dy = vito.y - 10 - u.y;
       if (u.st <= 0 && u.dentroT > GRAZIA && !vito.alRiparo && !(u.paura > 0) && Math.abs(dx) < 46 && dy > 6 && dy < 80) {    // Vito sotto (e qui da un po'): prende la mira
-        u.stato = 'mira'; u.st = 0.6; u.bersaglio = { x: vito.x, y: vito.y - 9, terra: vito.y }; ev('pigeonMira', u);
+        u.stato = 'mira'; u.st = MIRA_PALOMA; u.bersaglio = { x: vito.x, y: vito.y - 9, terra: vito.y }; ev('pigeonMira', u);
         u.traccia = curva(u.x, u.y, u.bersaglio.x, u.bersaglio.y);                // la picchiata che verrà, da far vedere
       } else if (u.st <= -6) {                                      // ogni tanto si posa a beccare per terra
         const g = terraSotto(m, u.x, u.y + 4, 80);
@@ -141,7 +143,7 @@ export function aggiornaUccello(u, dt, m, vito, arepas, ev) {
     } else if (u.stato === 'mira') {                                 // ferma a mezz'aria, lampeggia: poi giù
       u.y += Math.sin(u.t * 30) * 0.4;
       if (vito.alRiparo) { u.stato = 'vola'; u.st = 1; u.bersaglio = null; u.traccia = null; }
-      if (u.st <= 0) { picchiata(u, u.bersaglio.x, u.bersaglio.y, 0.45); u.da = u.traccia.da; u.ctrl = u.traccia.ctrl; u.a = u.traccia.a; u.x = u.da.x; u.y = u.da.y; u.traccia = null; }
+      if (u.st <= 0) { picchiata(u, u.bersaglio.x, u.bersaglio.y, PICCHIATA_PALOMA); u.da = u.traccia.da; u.ctrl = u.traccia.ctrl; u.a = u.traccia.a; u.x = u.da.x; u.y = u.da.y; u.traccia = null; }
     } else if (u.stato === 'scende' || u.stato === 'sale') {
       const k = ease(1 - Math.max(0, u.st) / u.durata);
       u.x = u.da.x + (u.a.x - u.da.x) * k; u.y = u.da.y + (u.a.y - u.da.y) * k;
@@ -157,7 +159,7 @@ export function aggiornaUccello(u, dt, m, vito, arepas, ev) {
       else { u.stato = 'scende'; u.st = 0.6; u.durata = 0.6; u.da = { x: u.x, y: u.y }; u.a = { x: a.x, y: a.y - 3 }; }
     }
   } else if (u.tipo === 'perico') {
-    // gira in tondo attorno al suo posto, sempre uguale (un giro ogni 2,4 s, chi in un verso chi nell'altro):
+    // gira in tondo attorno al suo posto, sempre uguale (un giro ogni 3,2 s, chi in un verso chi nell'altro):
     // non insegue nessuno, si impara il ritmo e si passa quando è dall'altra parte
     u.ang += u.verso * OMEGA_PERICO * dt;
     u.x = u.casa.x + Math.cos(u.ang) * u.giro; u.y = u.casa.y + Math.sin(u.ang) * u.giro * 0.8;

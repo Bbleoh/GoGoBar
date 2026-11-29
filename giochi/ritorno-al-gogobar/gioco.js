@@ -15,7 +15,7 @@ import { creaAudio } from './motore/audio.js';
 import { creaVito, aggiornaVito, areaTuffo, rimbalza, ferisci, scegliAnimazione, PARAMETRI, TICK } from './entita/vito.js';
 import { creaLoquito, aggiornaLoquito, corpoLoquito, testaLoquito, innocuo, stordisci } from './entita/loquito.js';
 import { LOQUITO } from './sprite/loquito.js';
-import { creaUccello, aggiornaUccello, corpoUccello, innocuo as uccelloInnocuo, spaventa } from './entita/uccelli.js';
+import { creaUccello, aggiornaUccello, corpoUccello, innocuo as uccelloInnocuo, spaventa, AVVISO } from './entita/uccelli.js';
 import { SPRITE_UCCELLI } from './sprite/uccelli.js';
 import { creaManichino, aggiornaManichino, corpoManichino, testaManichino, spingiManichino } from './entita/manichino.js';
 import { spriteOggetto } from './sprite/oggetti.js';
@@ -147,7 +147,7 @@ let regalo = null;             // { t } mentre il venditore porge la mazamorra (
    k, t, tot, fine? }: testo lo dice chi, vito lo dice Vito; fa() parte quando la riga compare */
 let colloquio = null;
 let vitaNuova = 0;             // il rombo nuovo che si accende nell'HUD
-const FERMO = { asse: () => 0, tenuto: () => false, inBuffer: () => false, consuma: () => {}, eta: () => Infinity };   // Vito senza comandi
+const FERMO = { asse: () => 0, tenuto: () => false, appena: () => false, inBuffer: () => false, consuma: () => {}, eta: () => Infinity };   // Vito senza comandi
 const sfondo = creaSfondo(11, { alba: !!LIVELLO.alba });
 sfondo.primoPiano = piantePrimoPiano(LIVELLO.primoPiano || [], mondo, STANZE);
 const meteo = creaMeteo();
@@ -1042,7 +1042,7 @@ function disegna() {
   }
   // il segno a terra dove scenderà il gallinazo (un anello che si stringe, rosso e bianco)
   for (const u of uccelli) if (u.bersaglio && u.stato === 'avvisa') {
-    const k = Math.max(0, u.st / 0.6), r = 3 + Math.round(k * 5), bx = Math.round(u.bersaglio.x - v.x), by = Math.round(u.bersaglio.terra - v.y);
+    const k = Math.max(0, u.st / AVVISO), r = 3 + Math.round(k * 5), bx = Math.round(u.bersaglio.x - v.x), by = Math.round(u.bersaglio.terra - v.y);
     ctx.fillStyle = Math.floor(tempo * 12) % 2 ? '#ff3d3d' : '#ffffff';
     for (let a = 0; a < 16; a++) { const an = a / 16 * Math.PI * 2; ctx.fillRect(bx + Math.round(Math.cos(an) * r), by + Math.round(Math.sin(an) * r * 0.35), 1, 1); }
     ctx.fillRect(bx, by, 1, 1);
