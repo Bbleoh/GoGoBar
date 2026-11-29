@@ -1,5 +1,5 @@
 /* ════════════════════════════════════════════════════════════════
-   LA VITOSSEA · VITO, in stile Celeste
+   RITORNO AL GOGOBAR · VITO, in stile Celeste
    Piccolo (~21 px), leggibile dalla sagoma: capelli castani tirati indietro che scendono dietro
    fino al collo, barba, maglietta grigia, pantaloni neri larghi, scarpe scure. Faccia minima.
    Niente armi: le mani sono libere per gli oggetti (arepa, telefono).

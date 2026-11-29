@@ -1,4 +1,4 @@
-# La Vitossea · progetto
+# Ritorno al GoGoBar · progetto
 
 Vito parte dalla stazione Ayurá della metro di Medellín e deve arrivare al GoGoBar, a Roma,
 vicino alla Laurentina. Platform veloce: movimento alla Hornet (Silksong) con il dash-ombra e il

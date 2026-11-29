@@ -8,7 +8,7 @@
      tx(v)             risolve una coppia (o lascia com'è una stringa)
      cambiaLingua(l)   la cambia (la salva e avvisa chi ascolta: il selettore della pagina, il titolo)
 ════════════════════════════════════════════════════════════════ */
-const CHIAVE = 'vitossea-lingua';
+const CHIAVE = 'ritorno-lingua';
 
 export let LINGUA = (() => {
   try { const l = localStorage.getItem(CHIAVE); if (l === 'it' || l === 'es') return l; } catch (e) {}

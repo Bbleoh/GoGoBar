@@ -12,7 +12,7 @@
      sbloccati: { id: data },             ← giochi e album pagati
      brani:     { slug: data },           ← brani ascoltati (per i trofei degli album)
      video:     { idYoutube: data },      ← video visti (per i trofei delle playlist)
-     tesori:    { id: data },             ← GoGoldBar nascoste nei giochi (La Vitossea), una volta sola
+     tesori:    { id: data },             ← GoGoldBar nascoste nei giochi (Ritorno al GoGoBar), una volta sola
      creato
    }
 

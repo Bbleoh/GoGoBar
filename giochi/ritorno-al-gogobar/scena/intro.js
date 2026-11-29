@@ -130,7 +130,7 @@ export async function creaIntro() {
   const monti2 = [3, 2, 1, 0].map((b, q) => ricolora(ande[b], MONTI.enrosadira[q], q, null, 0));
   const citta1 = dipingiCitta(640, 50, 'controluce'), citta2 = dipingiCitta(640, 50, 'enrosadira', 9);
   const nebbia1 = dipingiNebbia(640, 14, '#ffc898'), nebbia2 = dipingiNebbia(640, 14, '#b8a8d0');
-  const titolo = testoGrande('LA VITOSSEA', 3, '#fff2c0', '#f08a3a');
+  const titolo = testoGrande('RITORNO AL GOGOBAR', 3, '#fff2c0', '#f08a3a');
   const sottotitolo = { it: testoGrande('DA MEDELLIN A ROMA', 1, '#ffe8c8', '#ffc890'), es: testoGrande('DE MEDELLIN A ROMA', 1, '#ffe8c8', '#ffc890') };
   const bananoS = sagoma(foglie[0], 0.62, '#ff9e6a'), banano2S = sagoma(foglie[2], 0.45, '#ff9e6a', true), passaS = sagoma(foglie[2], 0.7, '#e89a80');
   // Vito e i passeggeri

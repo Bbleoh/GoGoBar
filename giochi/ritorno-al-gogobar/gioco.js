@@ -1,5 +1,5 @@
 /* ════════════════════════════════════════════════════════════════
-   LA VITOSSEA · il ciclo del gioco
+   RITORNO AL GOGOBAR · il ciclo del gioco
    Fisica a passo fisso (120 al secondo), disegno a ogni frame del browser.
    Il livello si sceglie dall'indirizzo: ?livello=metro (il prologo: si scende dal treno ad Ayurá, di default),
    ?livello=ayura (il livello 1) o ?livello=palestra (la stanza per tarare movimento, tuffo e oggetti).
@@ -162,7 +162,7 @@ const vito = creaVito(inizio.x, inizio.y, LIVELLO.poteri || {}, LIVELLO.vita || 
 Object.assign(vito.trovati, LIVELLO.trovati || {});      // in palestra gli oggetti ci sono già
 // passando da un livello all'altro (avanti o indietro) Vito si porta dietro la vita e gli oggetti trovati,
 // e arriva dove il livello dice per chi viene da lì (LIVELLO.arrivi[da]); tornando nella stazione è già giorno
-const PARTITA = 'vitossea.partita.v1';
+const PARTITA = 'ritorno.partita.v1';
 if (DA) {
   try {
     const p = JSON.parse(sessionStorage.getItem(PARTITA) || 'null');
@@ -252,10 +252,10 @@ const radio = LIVELLO.musica ? musica.banda(LIVELLO.musica) : null;
 // le GoGoldBar nascoste: una per stanza al massimo, l'id viene dal nome della stanza (resta lo stesso se si sposta)
 const lingotti = mondo.oggetti.filter((o) => o.tipo === 'gogoldbar').map((o) => {
   const s = stanzaDi(STANZE, o.x, o.y - 4);
-  return { ...o, id: `vitossea_${LIVELLO.id}_${s >= 0 ? STANZE[s].nome : Math.round(o.x)}`, fantasma: false };
+  return { ...o, id: `ritorno_${LIVELLO.id}_${s >= 0 ? STANZE[s].nome : Math.round(o.x)}`, fantasma: false };
 });
 const VALORE_LINGOTTO = 1000;
-const OSPITE = 'vitossea.lingotti.ospite.v1';           // senza account: quelle trovate restano almeno su questo browser
+const OSPITE = 'ritorno.lingotti.ospite.v1';           // senza account: quelle trovate restano almeno su questo browser
 const leggiOspite = () => { try { return JSON.parse(localStorage.getItem(OSPITE)) || {}; } catch (e) { return {}; } };
 const segnaOspite = (id) => { try { const o = leggiOspite(); o[id] = Date.now(); localStorage.setItem(OSPITE, JSON.stringify(o)); } catch (e) {} };
 const GGB = window.GoGoldBar || null;
@@ -270,7 +270,7 @@ function aggiornaFantasmi() {
   }
   // entrati con l'account: quelle trovate da ospite si incassano adesso (una volta sola)
   if (account && GGB.tesoro && !incassando) {
-    const daIncassare = Object.keys(ospite).filter((id) => id.startsWith('vitossea_') && !GGB.trovato(id));
+    const daIncassare = Object.keys(ospite).filter((id) => id.startsWith('ritorno_') && !GGB.trovato(id));
     if (!daIncassare.length) return;
     incassando = true;
     daIncassare.reduce((p, id) => p.then(() => GGB.tesoro(id, VALORE_LINGOTTO).then((nuovo) => {
@@ -1305,7 +1305,7 @@ addEventListener('keydown', (e) => { if (e.code === 'F3') { DEBUG.attivo = !DEBU
 
 
 // per i test automatici e per tarare dalla console
-window.__vitossea = { strada2, corsa, corse, intro, vito, input, mondo, manichini, cam, PARAMETRI, DEBUG, meteo, arepas, raccogli, canne: musicanti, musicanti, musica, radio, ambiente, lingotti, loquitos, uccelli, STANZE, traffico, porte,
+window.__ritorno = { strada2, corsa, corse, intro, vito, input, mondo, manichini, cam, PARAMETRI, DEBUG, meteo, arepas, raccogli, canne: musicanti, musicanti, musica, radio, ambiente, lingotti, loquitos, uccelli, STANZE, traffico, porte,
   get investito() { return investito; }, get alba() { return albaVista; }, forzaAlba(k) { alba = albaVista = k; }, get nelFiume() { return nelFiume; }, get regalo() { return regalo; }, get colloquio() { return colloquio; }, get lingua() { return LINGUA; }, cambiaLingua, get battuta() { return battuta; }, get seduto() { return seduto; }, venditore, usciteLivello, personaggi,
   get tempo() { return tempo; }, get resto() { return resto; }, get ultimo() { return ultimo; },
   get stanza() { return stanza; }, get finito() { return finito; }, get passaggio() { return passaggio; }, finti, LIVELLO, fondoLivello };

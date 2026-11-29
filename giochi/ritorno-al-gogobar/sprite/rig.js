@@ -1,5 +1,5 @@
 /* ════════════════════════════════════════════════════════════════
-   LA VITOSSEA · RIG DEI PERSONAGGI
+   RITORNO AL GOGOBAR · RIG DEI PERSONAGGI
    I personaggi non sono disegnati frame per frame: sono uno scheletro con volumi (gambe,
    braccia, busto, vestiti) e una testa dipinta a mano pixel per pixel. Ogni posa si rasterizza
    in pixel, senza antialiasing, con una luce "dipinta":
