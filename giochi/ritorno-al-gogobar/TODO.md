@@ -46,7 +46,7 @@ When a task is done it moves to "Done" with the commit. (Kept up to date by Clau
 - [x] **Vito doesn't answer in conversations** (user, 2026-11-29): only the other person speaks. _Done (732e431): Vito's replies removed from the tailor's and the mazamorrero's conversations._
 - [x] **Buses leave as soon as Vito lands on them** (user, 2026-11-29): with Vito landing on a stopped bus, it leaves after a short beat wherever he lands (instead of its 3.5 s timer); without Vito, or with Vito already riding when it reaches a stop, the stop works as before. _Done (732e431): about 0.35 s after he lands (all vehicles at a stop)._
 - [x] **More cars when Vito walks on the street** (user, 2026-11-29): when he's down on the asphalt, the traffic gets denser. _Done (732e431): the passing lines (taxis, cars, motos) run about 3x as often while he's on the asphalt, ramping up over 1.5 s and back down after._
-- [ ] **A pop-up screen for each new item** (user, 2026-11-29): when an item is discovered, a screen explains how to use it (its key) and what it does. (This replaces the earlier "no pop-up help" rule for items.)
+- [x] **A pop-up screen for each new item** (user, 2026-11-29): when an item is discovered, a screen explains how to use it (its key) and what it does. (This replaces the earlier "no pop-up help" rule for items.) _Done (aa85e58): arepas, camera and jacket each get a card the first time (the game pauses; the item big, its name, the key with the action, what it does and the recharge time; jump closes it; once per item, remembered across levels)._
 
 ## Rules the user gave (keep applying them)
 - Obstacles must be **clear** among the visual noise, natural for Medellín, and never the same color as the vehicles (no yellow on yellow); hitboxes match what's drawn.
