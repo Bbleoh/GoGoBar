@@ -3,21 +3,29 @@
    ancora così), buñuelo e mazamorra (ridanno vita),
    la canna (il punto di ripresa: spenta e accesa), la GoGoldBar nascosta (e il suo fantasma, quando è già presa). */
 const DIPINTI = {
-  arepa: {
-    righe: ['.aba.', 'abcba', '.aba.'],
-    colori: { a: '#b07a2e', b: '#e3b25c', c: '#f7dc96' },
+  arepa: {                                   // l'arepa di maíz: tonda e piatta, coi segni della griglia e il bordo tostato
+    righe: ['..aaaaa..', '.abbdbba.', 'abdbcbdba', 'abbcdcbba', '.abdbdba.', '..aaaaa..'],
+    colori: { a: '#9a6424', b: '#e3b25c', c: '#f7dc96', d: '#b07a2e' },
   },
-  telefono: {                                // la macchinetta compatta: il flash in alto, il bottone, l'obiettivo
-    righe: ['ee.dd.', 'aaaaaa', 'abccba', 'abbbba', 'aaaaaa'],
-    colori: { a: '#3a3e48', b: '#16181e', c: '#7ab8e0', d: '#9aa0aa', e: '#fbf6e8' },
+  telefono: {                                // la macchinetta compatta: il flash e il bottone sopra, l'obiettivo grande
+    righe: ['.ee...dd.', 'aaaaaaaaa', 'abbcccbba', 'abcfgfcba', 'abcggfcba', 'abbcccbba', 'aaaaaaaaa'],
+    colori: { a: '#3a3e48', b: '#565c68', c: '#16181e', d: '#9aa0aa', e: '#fff6c0', f: '#7ab8e0', g: '#2a5a8a' },
   },
-  bunuelo: {
-    righe: ['.bb.', 'bccb', 'bcbb', '.bb.'],
-    colori: { b: '#b8722a', c: '#f0be62' },
+  bunuelo: {                                 // il buñuelo: la palla fritta, dorata, con la luce in alto
+    righe: ['.abba.', 'abccba', 'bcdcbb', 'bccbba', 'abbbba', '.aaaa.'],
+    colori: { a: '#8a5220', b: '#c8842e', c: '#f0be62', d: '#fff0b0' },
   },
-  mazamorra: {
-    righe: ['cdcdc', 'abbba', '.aba.'],
-    colori: { a: '#9a948a', b: '#f6f1e4', c: '#c98a3a', d: '#e8c26a' },
+  mazamorra: {                               // il bicchiere di mazamorra: il latte, il maíz, la panelita sopra
+    righe: ['.cdcdc.', 'aeeeeea', 'abbbbba', 'abfbfba', '.abbba.', '..aaa..'],
+    colori: { a: '#8a8478', b: '#f6f1e4', c: '#c98a3a', d: '#e8c26a', e: '#ffffff', f: '#e8dcc0' },
+  },
+  giacca: {                                  // la giacca di jeans nera del sarto (il dash-ombra): il colletto, i bottoni
+    righe: ['.aa.aa.', 'abbcbba', 'abbcbba', 'abdcdba', 'abbcbba', 'abbcbba', '.a...a.'],
+    colori: { a: '#2a2a3a', b: '#5a5a78', c: '#8a8aa8', d: '#f0f0ff' },   // (nera, ma schiarita: deve leggersi nella casella scura)
+  },
+  tinto: {                                   // il tintico: il bicchierino di plastica col caffè fumante
+    righe: ['.e.e.', 'e.e..', 'aaaaa', 'abbba', 'abbba', '.aaa.'],
+    colori: { a: '#f4f0ea', b: '#5a3418', e: '#c8c8d8' },
   },
   canna: {                                   // spenta: la punta grigia di cenere
     righe: ['bbbbbbe', 'ddddddf'],

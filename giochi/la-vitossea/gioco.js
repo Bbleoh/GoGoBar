@@ -81,6 +81,7 @@ const MANICHINO = {};
 for (let a = -40; a <= 40; a += 4) { MANICHINO[a] = inTela(frameManichino(a)); MANICHINO['L' + a] = inTela(frameManichino(a, true)); }
 const OGGETTO = { arepa: spriteOggetto('arepa'), telefono: spriteOggetto('telefono'), bunuelo: spriteOggetto('bunuelo'), mazamorra: spriteOggetto('mazamorra') };
 const LINGOTTO = { pieno: spriteOggetto('gogoldbar'), fantasma: spriteOggetto('fantasma') };
+const ICONA = { giacca: spriteOggetto('giacca'), tinto: spriteOggetto('tinto') };   // nell'HUD: il dash-ombra, il caffè che fa correre
 
 /* ── livello ── */
 const LEGENDA = { V: 'vito', M: 'manichino', a: 'arepa', f: 'telefono', b: 'bunuelo', z: 'mazamorra', c: 'musicanti', g: 'gogoldbar', F: 'arrivo', L: 'loquito',
@@ -176,6 +177,14 @@ function cambiaLivello(id) {
 // le uscite verso un altro livello (la porta della stazione, nel livello 1): davanti, ↑
 const usciteLivello = (LIVELLO.uscite || []).map((u) => ({ ...u, davanti: false }));
 const pronto = { arepa: 0, flash: 0 };                   // l'oggetto si è appena ricaricato: la casella lampeggia
+const nuovoOgg = { arepa: 0, flash: 0, giacca: 0 };      // appena avuto: la casella nuova nell'HUD salta e il suo tasto lampeggia
+let fotoPulse = 0;                                       // una foto in più: il contatore accanto alla macchinetta pulsa
+/* quel che si guadagna, sopra la testa di Vito: +1 coi rombi della vita, che sale e svanisce (al posto degli avvisi) */
+const fluttuanti = [];
+let ricarica = null;                                     // { da, a, t }: i rombi dell'HUD appena riempiti lampeggiano
+const fluttua = (n, col = '#ffe066') => { fluttuanti.push({ n, col, t: 0 }); ricarica = { da: vito.vita - n, a: vito.vita, t: 1.2 }; };
+/* Vito dice quel che ha trovato e a cosa serve (le spiegazioni dentro il mondo: niente avvisi) */
+const pensa = (testo, dura = 4) => { battuta = { testo, t: 0, dopo: 0.25, dura, pensiero: true }; };
 let stanza = Math.max(0, stanzaDi(STANZE, vito.x, vito.y - 8));
 let passaggio = null;          // la camera che scivola da una stanza all'altra (il gioco si ferma un attimo)
 // dopo una ripresa (o un salto lontano): la stanza giusta e la camera subito lì
@@ -326,7 +335,7 @@ function ev(nome, d) {
       let presi = 0;
       for (const u of uccelli) if (colpito(u.x, u.y)) { spaventa(u, d.x); u.paura = 4; presi++; }
       // la foto: se nel lampo c'è almeno un uccello è una foto buona (il tintero ne vuole tre: contano solo dopo che le ha chieste)
-      if (presi && vito.trovati.fotoChieste && (vito.trovati.foto || 0) < 3) { vito.trovati.foto = (vito.trovati.foto || 0) + 1; avvisa(tr(`FOTO DI UCCELLI: ${vito.trovati.foto}/3`, `FOTOS DE PAJAROS: ${vito.trovati.foto}/3`), 2.5); }
+      if (presi && vito.trovati.fotoChieste && (vito.trovati.foto || 0) < 3) { vito.trovati.foto = (vito.trovati.foto || 0) + 1; fotoPulse = 1.4; }
       break;
     }
     case 'morto': cadute++; break;
@@ -457,13 +466,13 @@ function aggiorna(dt) {
   for (const p of personaggi) if (p.tipo === 'sastre' && !colloquio && vito.aTerra) {
     const tasti = gp();
     if (p.pronto) {
-      parla(p, BATTUTE.sastre.giacca.map((r) => ({ ...r, fa: r.fa && (() => daiGiacca(p, gp())) })), () => avvisa(tr(`DASH-OMBRA (${tasti.tastoDash}): PASSA LE GRATE`, `DASH-SOMBRA (${tasti.tastoDash}): PASA LAS REJAS`), 5));
+      parla(p, BATTUTE.sastre.giacca.map((r) => ({ ...r, fa: r.fa && (() => daiGiacca(p, gp())) })), () => { nuovoOgg.giacca = 6; });
       return;
     }
     if (!p.salutato && !p.dato && Math.abs(vito.x - p.x) < 40 && Math.abs(vito.y - p.y) < 34) {
       p.salutato = true;
       parla(p, [...BATTUTE.sastre.saluto, ...(vito.trovati.arepa ? [] : [BATTUTE.sastre.senzaArepe])],
-            () => vito.trovati.arepa && avvisa(tr(`AREPAS: ${tasti.tastoArepa} PER LANCIARGLIELE`, `AREPAS: ${tasti.tastoArepa} PARA LANZARSELAS`), 4));
+            () => { if (vito.trovati.arepa) nuovoOgg.arepa = 4; });   // le arepas che ha già: la loro casella lampeggia (si lanciano a lui)
       return;
     }
   }
@@ -480,7 +489,11 @@ function aggiorna(dt) {
     const altri = musicanti.some((c) => c.dice) || personaggi.some((p) => p.voce) || (venditore && Math.abs(vito.x - venditore.x) < 90 && Math.abs(vito.y - venditore.y) < 40);
     if (battuta.t > battuta.dopo + battuta.dura || (altri && !battuta.pensiero) || (battuta.x0 !== undefined && Math.abs(vito.x - battuta.x0) > (battuta.pensiero ? 140 : 80))) battuta = null;
   }
-  for (const k in pronto) if (pronto[k] > 0) pronto[k] -= dt;      // il lampo della casella dell'oggetto appena ricaricato
+  for (const k in pronto) if (pronto[k] > 0) pronto[k] -= dt;
+  for (const k in nuovoOgg) if (nuovoOgg[k] > 0) nuovoOgg[k] -= dt;
+  if (fotoPulse > 0) fotoPulse -= dt;
+  for (let i = fluttuanti.length - 1; i >= 0; i--) if ((fluttuanti[i].t += dt) > 1.4) fluttuanti.splice(i, 1);
+  if (ricarica && (ricarica.t -= dt) <= 0) ricarica = null;      // il lampo della casella dell'oggetto appena ricaricato
   // le stanze: passare in un'altra, cadere sotto (si torna all'ultimo punto sicuro), essere rimessi altrove
   const s = stanzaDi(STANZE, vito.x, vito.y - 8);
   if (Math.hypot(vito.x - xPrima, vito.y - yPrima) > 40) rimettiCamera();
@@ -614,11 +627,17 @@ function aggiorna(dt) {
     if (!sovrapposti(corpoVito, { x0: o.x - 3, x1: o.x + 3, y0: o.y - 7, y1: o.y })) continue;
     if (o.tipo === 'arepa' || o.tipo === 'telefono') {          // trovato: da ora si usa, con la ricarica; ritrovarlo lo ricarica subito
       const ogg = o.tipo === 'arepa' ? 'arepa' : 'flash';
-      if (!vito.trovati[ogg]) avvisa(ogg === 'arepa' ? tr(`AREPAS: ${input.padUsato ? 'X' : 'Q'} PER LANCIARLE`, `AREPAS: ${input.padUsato ? 'X' : 'Q'} PARA LANZARLAS`)
-        : tr(`MACCHINETTA: ${input.padUsato ? 'Y' : 'E'} PER LE FOTO COL FLASH`, `CAMARITA: ${input.padUsato ? 'Y' : 'E'} PARA FOTOS CON FLASH`), 4);
+      if (!vito.trovati[ogg]) {                                   // la prima volta Vito dice a cosa serve; la casella nuova lampeggia col suo tasto
+        pensa(ogg === 'arepa' ? D('AREPAS! SE LE LANCIO, CHI\nHA FAME SI FERMA A MANGIARE', 'AREPAS! SI LAS TIRO, EL QUE\nTENGA HAMBRE SE PARA A COMER')
+          : D('UNA MACCHINETTA! COL FLASH\nGLI UCCELLI SCAPPANO', 'UNA CAMARITA! CON EL FLASH\nLOS PAJAROS SE ESPANTAN'));
+        nuovoOgg[ogg] = 5;
+      }
       vito.trovati[ogg] = true; vito.attesa[ogg] = 0; pronto[ogg] = 0.4;
       if (o.tipo === 'telefono') o.presoT = Infinity;            // il telefono è uno solo
-    } else { if (vito.vita >= vito.vitaMax) continue; vito.vita = Math.min(vito.vitaMax, vito.vita + (o.tipo === 'mazamorra' ? 2 : 1)); audio.suona('mangia', 0.5); }
+    } else {
+      if (vito.vita >= vito.vitaMax) continue;
+      const prima = vito.vita; vito.vita = Math.min(vito.vitaMax, vito.vita + (o.tipo === 'mazamorra' ? 2 : 1)); audio.suona('mangia', 0.5); fluttua(vito.vita - prima);
+    }
     if (o.presoT !== Infinity) o.presoT = 8;
     audio.suona('raccogli', 0.5, 1.2); scintille(o.x, o.y - 4, 8, 0, ['#fff7e0', '#ffe066', '#ffffff']);
   }
@@ -707,7 +726,7 @@ function aggiornaRegalo(dt) {
   regalo.t += dt; vito.vx = 0; vito.invuln = Math.max(vito.invuln, 0.3);
   if (!regalo.bevuto && regalo.t > 0.75) {
     regalo.bevuto = true; vito.vitaMax += 1; vito.vita = vito.vitaMax; vitaNuova = 1.6;
-    audio.suona('mangia', 0.6); avvisa(tr('MAZAMORRA: +1 VITA', 'MAZAMORRA: +1 VIDA'), 3);
+    audio.suona('mangia', 0.6); fluttua(1);
     scintille(vito.x, vito.y - 14, 12, 0, ['#fff7e0', '#ffe066', '#ffffff']);
   }
   if (regalo.t > 1.5) regalo = null;
@@ -739,7 +758,7 @@ function aggiornaColloquio(dt) {
 }
 /* quel che i personaggi sanno del gioco (entita/personaggi.js) */
 function gp() {
-  return { vito, mondo, uccelli, avvisa, stanzaDi, STANZE, tastoArepa: input.padUsato ? 'X' : 'Q', tastoDash: input.padUsato ? 'B' : 'SHIFT', zitti: !!(battuta && battuta.pensiero),
+  return { vito, mondo, uccelli, avvisa, fluttua, nuovo: (k, s = 5) => { nuovoOgg[k] = s; }, stanzaDi, STANZE, tastoArepa: input.padUsato ? 'X' : 'Q', tastoDash: input.padUsato ? 'B' : 'SHIFT', zitti: !!(battuta && battuta.pensiero),
            batido: !!vito.trovati.batido, giacca: () => cuociVito(!!LIVELLO.giacca),
            suona: (n) => (n === 'abbaia' ? audio.abbaia(0.6) : n === 'gol' ? null : audio.suona(n, 0.5)) };
 }
@@ -801,7 +820,7 @@ function aggiornaPauli(dt) {
   if (g.k >= c.tappe.length) {                     // arrivato prima di lei: il frullato
     circuito = null; vito.trovati.batido = true; vito.vitaMax += 1; vito.vita = vito.vitaMax; vitaNuova = 1.6;
     pauli.voce = { testo: D('NON CI CREDO! ECCO\nIL TUO BATIDO, SECCO', 'NO PUEDE SER! TOME\nSU BATIDO FLACO'), t: 2.6 }; pauli.posa = 'fa'; pauli.posaT = 1.4; pauli.zittoT = 4;
-    avvisa(tr('BATIDO DE PROTEINA: +1 VITA', 'BATIDO DE PROTEINA: +1 VIDA'), 3.5); audio.suona('mangia', 0.6);
+    fluttua(1); audio.suona('mangia', 0.6);
     scintille(vito.x, vito.y - 14, 14, 0, ['#7cff3a', '#ffffff', '#c8ffa0']);
   } else if (g.pk >= giro.length || STANZE[stanza].nome !== 'gimnasio') {   // ha vinto lei (o Vito è uscito)
     circuito = null; pauli.voce = { testo: D('HO VINTO! RIPROVA, SECCO', 'GANE! OTRA VEZ FLACO'), t: 2 }; pauli.posa = 'lancia'; pauli.posaT = 1; pauli.zittoT = 3;
@@ -1014,10 +1033,16 @@ function disegna() {
   // oggetti da raccogliere (galleggiano un po') e arepas lanciate
   for (const o of raccogli) {
     if (o.presoT > 0) continue;
-    const img = OGGETTO[o.tipo], dy = Math.round(Math.sin(tempo * 3 + o.x) * 1);
-    ctx.drawImage(img, Math.round(o.x - v.x - img.width / 2), Math.round(o.y - v.y - 8 + dy));
+    // un alone che respira dietro, l'ombra per terra, su e giù piano, e ogni tanto un luccichio: si vede che si prende
+    const img = OGGETTO[o.tipo], dy = Math.round(Math.sin(tempo * 3 + o.x) * 1.5), cx = Math.round(o.x - v.x), cy = Math.round(o.y - v.y - 8 + dy) + (img.height >> 1);
+    const al = 0.22 + 0.1 * Math.sin(tempo * 4 + o.x);
+    ctx.fillStyle = `rgba(255,236,160,${al.toFixed(2)})`; ctx.fillRect(cx - 7, cy - 4, 14, 8); ctx.fillRect(cx - 5, cy - 6, 10, 12);
+    ctx.fillStyle = 'rgba(16,10,30,0.3)'; ctx.fillRect(cx - 3 + Math.abs(dy) % 2, Math.round(o.y - v.y) - 1, 6 - (Math.abs(dy) % 2) * 2, 1);
+    ctx.drawImage(img, Math.round(cx - img.width / 2), Math.round(o.y - v.y - 8 + dy));
+    const lu = (tempo * 0.8 + o.x * 0.013) % 1.6;
+    if (lu < 0.25) { const k = lu < 0.12 ? 1 : 0; ctx.fillStyle = '#ffffff'; ctx.fillRect(cx + 3, cy - 4 - k, 1, 1 + k * 2); ctx.fillRect(cx + 2 - k, cy - 3, 1 + k * 2, 1); }
   }
-  for (const p of arepas) ctx.drawImage(OGGETTO.arepa, Math.round(p.x - v.x - 3), Math.round(p.y - v.y - 2));
+  for (const p of arepas) ctx.drawImage(OGGETTO.arepa, Math.round(p.x - v.x - OGGETTO.arepa.width / 2), Math.round(p.y - v.y - OGGETTO.arepa.height + 2));
   // il mazamorrero col suo carretto (dietro a lui, a destra); rimesta, e quando regala porge il bicchiere
   if (venditore) {
     ctx.drawImage(CARRETTO, Math.round(venditore.x + 4 - v.x), Math.round(venditore.y - CARRETTO.height + 1 - v.y));
@@ -1032,6 +1057,14 @@ function disegna() {
     const vicino = Math.abs(vito.x - venditore.x) < 90 && Math.abs(vito.y - venditore.y) < 40;
     if (!colloquio && (vicino || (regalo && regalo.t > 0.9))) nuvoletta(venditore.dato ? tr('BUON VIAGGIO, FIGLIOLO!', 'BUEN VIAJE MIJO!') : tr('MAZAMORRA, GENTE!', 'MAZAMORRA PUES!'), venditore.x - 2 - v.x, venditore.y - 31 - v.y, -1);   // a sinistra: a destra c'è l'ombrellone
   }
+  // quel che si guadagna: +1 e i rombi, accanto alla testa (sotto le nuvolette di chi parla), che salgono e svaniscono
+  fluttuanti.forEach((f, k) => {
+    const u = f.t / 1.4, y = Math.round(vito.y - v.y - 20 - u * 8 - k * 8), x = Math.round(vito.x - v.x + 6);
+    ctx.globalAlpha = u < 0.75 ? 1 : (1 - u) / 0.25;
+    scrivi(ctx, '+', x + 1, y + 1, '#1b1426'); scrivi(ctx, '+', x, y, f.col);
+    for (let i = 0; i < f.n; i++) { const rx = x + 6 + i * 6; ctx.fillStyle = '#1b1426'; ctx.fillRect(rx - 1, y - 1, 7, 7); ctx.fillStyle = '#e4b33c'; ctx.fillRect(rx, y, 5, 5); ctx.fillStyle = '#f6d77a'; ctx.fillRect(rx, y, 5, 1); }
+    ctx.globalAlpha = 1;
+  });
   // scie del dash: ombre viola che svaniscono
   for (const s of vito.scie) {
     ctx.globalAlpha = Math.max(0, s.vita / 0.22) * 0.55;
@@ -1123,29 +1156,53 @@ function disegna() {
     const x = 6 + i * 7, y = 6, pieno = i < vito.vita;
     const nuovo = vitaNuova > 0 && i === vito.vitaMax - 1, pop = nuovo ? Math.round(Math.max(0, Math.sin(Math.min(1, (1.6 - vitaNuova) / 0.5) * Math.PI)) * 2) : 0;
     ctx.fillStyle = '#1b1426'; ctx.fillRect(x - 1 - pop, y - 1 - pop, 7 + pop * 2, 7 + pop * 2);
-    ctx.fillStyle = nuovo && Math.floor(vitaNuova * 10) % 2 ? '#ffffff' : pieno ? '#e4b33c' : '#3a3446'; ctx.fillRect(x - pop, y - pop, 5 + pop * 2, 5 + pop * 2);
+    const lampo = ricarica && i >= ricarica.da && i < ricarica.a && Math.floor(ricarica.t * 10) % 2;
+    ctx.fillStyle = (nuovo && Math.floor(vitaNuova * 10) % 2) || lampo ? '#ffffff' : pieno ? '#e4b33c' : '#3a3446'; ctx.fillRect(x - pop, y - pop, 5 + pop * 2, 5 + pop * 2);
     if (pieno && !nuovo) { ctx.fillStyle = '#f6d77a'; ctx.fillRect(x, y, 5, 1); }
   }
-  // in tasca: gli oggetti trovati nel livello, una casella ciascuno col tasto sotto; dopo ogni uso la casella
-  // si riempie dal basso e conta i secondi che mancano; quando è di nuovo pronto lampeggia
-  const tasti = input.padUsato ? { arepa: 'X', flash: 'Y' } : { arepa: 'Q', flash: 'E' };
+  // in tasca: gli oggetti trovati, una casella ciascuno col suo tasto sotto (un tastino: si capisce che va premuto);
+  // dopo ogni uso la casella si riempie dal basso e conta i secondi; quando è di nuovo pronto lampeggia. Appena avuto,
+  // la casella salta e il tasto lampeggia giallo. Poi la giacca (il dash-ombra) e, finché fa correre, il tinto
+  const tasti = input.padUsato ? { arepa: 'X', flash: 'Y', giacca: 'B' } : { arepa: 'Q', flash: 'E', giacca: 'SHIFT' };
+  const tastino = (t, cx, y, acceso) => {
+    const w = t.length * 4 + 3, x = Math.round(cx - w / 2);
+    ctx.fillStyle = '#1b1426'; ctx.fillRect(x, y, w, 9);
+    ctx.fillStyle = acceso ? '#ffe066' : '#4a4262'; ctx.fillRect(x + 1, y, w - 2, 7); ctx.fillStyle = acceso ? '#fff6c0' : '#6a6280'; ctx.fillRect(x + 1, y, w - 2, 1);
+    ctx.fillStyle = acceso ? '#b08a20' : '#2e2840'; ctx.fillRect(x + 1, y + 7, w - 2, 1);                                 // il bordo sotto del tasto
+    scrivi(ctx, t, x + 2, y + 1, acceso ? '#1b1426' : '#e8e0d0');
+  };
+  const caselle = [];
+  if (vito.trovati.arepa) caselle.push({ k: 'arepa', img: OGGETTO.arepa, att: Math.max(0, vito.attesa.arepa), tot: PARAMETRI.attesaArepa });
+  if (vito.trovati.flash) caselle.push({ k: 'flash', img: OGGETTO.telefono, att: Math.max(0, vito.attesa.flash), tot: PARAMETRI.attesaFlash });
+  if (vito.poteri.dash) caselle.push({ k: 'giacca', img: ICONA.giacca, att: 0, tot: 1 });
   let hx = 5;
-  for (const ogg of ['arepa', 'flash']) {
-    if (!vito.trovati[ogg]) continue;
-    const img = ogg === 'arepa' ? OGGETTO.arepa : OGGETTO.telefono, att = Math.max(0, vito.attesa[ogg]);
-    const tot = ogg === 'arepa' ? PARAMETRI.attesaArepa : PARAMETRI.attesaFlash;
-    const ix = hx + 6 - Math.floor(img.width / 2), iy = 19 - Math.floor(img.height / 2);
-    ctx.fillStyle = '#1b1426'; ctx.fillRect(hx, 13, 12, 12);
-    ctx.fillStyle = pronto[ogg] > 0 && Math.floor(pronto[ogg] * 15) % 2 ? '#f4efe2' : '#2e2840'; ctx.fillRect(hx + 1, 14, 10, 10);
-    if (att > 0) {
-      const h = Math.round(10 * (1 - att / tot));
-      ctx.fillStyle = '#4a4262'; ctx.fillRect(hx + 1, 24 - h, 10, h);
-      ctx.globalAlpha = 0.35; ctx.drawImage(img, ix, iy); ctx.globalAlpha = 1;
-      const n = String(Math.ceil(att)), nx = hx + 7 - n.length * 2;
-      scrivi(ctx, n, nx + 1, 18, '#1b1426'); scrivi(ctx, n, nx, 17, '#ffe066');
-    } else ctx.drawImage(img, ix, iy);
-    scrivi(ctx, tasti[ogg], hx + 5, 27, '#1b1426'); scrivi(ctx, tasti[ogg], hx + 4, 26, att > 0 ? '#6a6280' : '#b9b2cc');
-    hx += 15;
+  const Q = 14;                                               // il lato della casella
+  for (const c of caselle) {
+    const nu = nuovoOgg[c.k] || 0, kw = tasti[c.k].length * 4 + 3, slot = Math.max(Q, kw), bx = hx + ((slot - Q) >> 1);
+    const by = 13 - (nu > 0 ? Math.round(Math.abs(Math.sin(nu * 6)) * Math.min(1, nu) * 2) : 0);
+    ctx.fillStyle = '#1b1426'; ctx.fillRect(bx, by, Q, Q);
+    ctx.fillStyle = pronto[c.k] > 0 && Math.floor(pronto[c.k] * 15) % 2 ? '#f4efe2' : nu > 0 && Math.floor(nu * 4) % 2 ? '#4a3a6a' : '#2e2840'; ctx.fillRect(bx + 1, by + 1, Q - 2, Q - 2);
+    const ix = bx + (Q >> 1) - Math.floor(c.img.width / 2), iy = by + (Q >> 1) - Math.floor(c.img.height / 2);
+    if (c.att > 0) {
+      const h = Math.round((Q - 2) * (1 - c.att / c.tot));
+      ctx.fillStyle = '#4a4262'; ctx.fillRect(bx + 1, by + Q - 1 - h, Q - 2, h);
+      ctx.globalAlpha = 0.35; ctx.drawImage(c.img, ix, iy); ctx.globalAlpha = 1;
+      const n = String(Math.ceil(c.att)), nx = bx + 8 - n.length * 2;
+      scrivi(ctx, n, nx + 1, by + 5, '#1b1426'); scrivi(ctx, n, nx, by + 4, '#ffe066');
+    } else ctx.drawImage(c.img, ix, iy);
+    tastino(tasti[c.k], hx + slot / 2, 28, nu > 0 && Math.floor(nu * 4) % 2 === 0);
+    // le foto per il tintero, sotto la macchinetta (solo dopo che le ha chieste); pulsano quando se ne fa una
+    if (c.k === 'flash' && vito.trovati.fotoChieste && ((vito.trovati.foto || 0) < 3 || fotoPulse > 0)) {
+      const t = `${vito.trovati.foto || 0}/3`, tx0 = Math.round(hx + slot / 2 - t.length * 2), col = fotoPulse > 0 && Math.floor(fotoPulse * 8) % 2 ? '#ffffff' : '#ffe066';
+      scrivi(ctx, t, tx0 + 1, 40, '#1b1426'); scrivi(ctx, t, tx0, 39, col);
+    }
+    hx += slot + 3;
+  }
+  if (vito.caffe > 0) {                                       // il tinto: il bicchierino, e sotto quanto dura ancora
+    const img = ICONA.tinto, k = Math.min(1, vito.caffe / 8);
+    ctx.drawImage(img, hx + 1, 15 + (Math.floor(tempo * 6) % 2));
+    ctx.fillStyle = '#1b1426'; ctx.fillRect(hx, 24, img.width + 2, 3); ctx.fillStyle = '#c8783a'; ctx.fillRect(hx + 1, 25, Math.round(img.width * k), 1);
+    hx += img.width + 5;
   }
   if (circuito && circuito.via >= 0) {                         // la gara con Pauli: a che punto siete
     const n = LIVELLO.pauli.circuito.tappe.length, giro = LIVELLO.pauli.circuito.giro.length;
