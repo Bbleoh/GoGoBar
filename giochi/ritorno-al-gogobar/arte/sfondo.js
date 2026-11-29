@@ -331,6 +331,11 @@ export function creaSfondo(seme = 11, opz = {}) {
   }
   s.citta = citta(rnd);
   s.strada = strada(rnd);
+  {                                                        // il colore della strada di quello strato, in ombra: per continuarlo sotto (livello 3, vedi disegnaSfondo)
+    const d = s.strada.getContext('2d').getImageData(0, A - 7, s.strada.width, 1).data; let r = 0, g = 0, b = 0, n = 0;   // (la riga del piede delle case: sotto lo strato è vuoto)
+    for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) { r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; }
+    s.stradaBase = n ? `rgb(${Math.round(r / n * 0.42)},${Math.round(g / n * 0.42)},${Math.round(b / n * 0.48)})` : '#2e2c34';
+  }
   s.primoPiano = [];                                       // le piante davanti le mette il livello (piantePrimoPiano)
   s.lampione = lampioni();
   return s;
@@ -341,7 +346,7 @@ function ripeti(ctx, c, f, camx, y) {
   for (; x < L; x += w) ctx.drawImage(c, x, y);
 }
 // in verticale gli strati si spostano rispetto alla camera "a terra" (cam.rif), non rispetto all'alto del livello
-const yStrato = (cam, f, base = 0) => Math.round(base - (cam.y - (cam.rif || 0)) * f * 0.35);
+const yStrato = (cam, f, base = 0) => Math.round(base - (cam.y - (cam.rif || 0)) * f * 0.35) - (cam.alza || 0);   // (cam.alza: tutto più su, il livello 3 in moto)
 const ORIZZONTE = Math.round(A * 0.8) - 18;          // le Ande alzate: le basi non spariscono dietro al pavimento del gioco
 
 /* foschia: bande orizzontali col colore basso del cielo del momento, più forte quando piove (all'alba, rosa-lilla) */
@@ -395,6 +400,7 @@ export function disegnaSfondo(ctx, s, cam, meteo, t, alba = 0) {
   ripeti(ctx, s.citta, 0.36, cam.x, yStrato(cam, 0.36, -18));           // la città alzata: si vede sopra i mattoni
   foschia(ctx, meteo, yStrato(cam, 0.36, A * 0.9 - 26), 0.3, alba);
   ripeti(ctx, s.strada, 0.62, cam.x, yStrato(cam, 0.62, 2));
+  if (cam.alza) { const y = yStrato(cam, 0.62, 2) + A - 6; if (y < A) { ctx.fillStyle = s.stradaBase; ctx.fillRect(0, y, L, A - y); } }   // (alzato, livello 3: sotto non resta il cielo, continua la sua strada in ombra)
   // lampioni di strada appena dietro al gioco, coi cavi della luce che pendono da un palo all'altro
   {
     const img = s.lampione, f = 0.85, passo = 260;

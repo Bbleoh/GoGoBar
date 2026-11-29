@@ -335,7 +335,7 @@ const arepas = [];          // arepas lanciate
 let lampoFlash = 0, flashSchermo = 0;
 const manichini = mondo.oggetti.filter((o) => o.tipo === 'manichino').map((o) => creaManichino(o.x, o.y));
 // in moto (il livello 3): la GN di Vito, il traffico a corsie, la camioneta di Migración, il tutorial (entita/moto.js)
-moto = LIVELLO.moto ? creaMoto(LIVELLO, { vito, input, audio, ambiente, ev, avvisa, dissolvi, cam, STANZE, polvere, scintille, nuvoletta, testoGrande, sfondo }) : null;
+moto = LIVELLO.moto ? creaMoto(LIVELLO, { vito, input, audio, ambiente, ev, avvisa, dissolvi, cam, STANZE, polvere, scintille, nuvoletta, testoGrande }) : null;
 cam.segui(vito, mondo, 1, true, STANZE[stanza]);
 tempoDellaStanza(true);
 
@@ -1003,6 +1003,7 @@ function disegna() {
   scala.x += (1 - scala.x) * 0.2; scala.y += (1 - scala.y) * 0.2;
   const v = cam.vista();
   v.rif = (LIVELLO.terra ?? mondo.altezza) - A - 3 * T;     // (la fogna sotto il livello non sposta lo sfondo)                       // la camera "a terra": riferimento verticale dello sfondo
+  if (moto) v.alza = moto.alzaSfondo();                     // (livello 3: lo sfondo più su, sopra i palazzi dell'avenida e dal mirador della loma)
   disegnaSfondo(ctx, sfondo, v, meteo, tempo, albaVista);
   pioggia.disegnaDietro(ctx, v);
   disegnaArcobaleno();

@@ -13,8 +13,13 @@
      Niente flash, niente arepas.
    In salita si perde velocità (serve slancio o gas), in discesa se ne prende; in cima, dove la strada scende di colpo,
    chi va forte vola.
-   Si cade (una vita, e si riparte dall'ultima ripresa) prendendo un veicolo nella propria corsia (davanti, o quello che
-   arriva da dietro a tutta e non frena), un tombino aperto, una fila di coni; finite le vite, dagli ultimi musicanti.
+   Tamponare un veicolo (il muso di Vito nel didietro di uno nella sua corsia, anche quello che inchioda) la prima volta
+   è solo una botta: si rallenta di colpo, si sbanda, si rimbalza un po' indietro; per 5 s si è fragili (la moto fuma e
+   lampeggia rossa, nell'HUD la vita che si perderebbe lampeggia incrinata) e un'altra botta così è cadere. Si cade
+   (una vita, e si riparte dall'ultima ripresa) anche investiti da quello che arriva da dietro a tutta e non frena, in un
+   tombino aperto, in una fila di coni, e sul reductor (il policía acostado gigante, di traverso su tutte le corsie)
+   preso per terra a tutta (meno forte è una botta; lo si salta, o ci si fa lanciare: il calcio); finite le vite, dagli
+   ultimi musicanti.
    Gli altri veicoli che arrivano da dietro frenano e suonano. Cambiare corsia addosso a qualcuno non si può.
    La camioneta sta dietro a elastico: guidando bene la distanza resta o cresce, gli errori la accorciano. Il traffico la
    ferma (non passa dove passa una moto: né la ciclovia né d'ombra), la salita la rallenta. Si sente senza misure: la
@@ -23,9 +28,9 @@
    Tutti i numeri da tarare stanno in PARAMETRI_MOTO (px, secondi).
    creaMoto(L, g) → { inSella, aggiorna(dt) (true se ha mosso lui Vito), camera(dt, subito), disegnaFondo, disegnaStrada,
                       disegnaSopra, disegnaHUD, muto(), stato }
-   g = { vito, input, audio, ambiente, ev, avvisa, dissolvi, cam, STANZE, polvere, scintille, nuvoletta, testoGrande, sfondo }
+   g = { vito, input, audio, ambiente, ev, avvisa, dissolvi, cam, STANZE, polvere, scintille, nuvoletta, testoGrande }
 ════════════════════════════════════════════════════════════════ */
-import { cuociSella, SELLA, motoSola, vitoInVolo, camioneta, CAMIONETA, SPRITE_CUIDADOR, cono as spriteCono, rampa as spriteRampa } from '../sprite/moto.js';
+import { cuociSella, SELLA, motoSola, vitoInVolo, camioneta, CAMIONETA, SPRITE_CUIDADOR, cono as spriteCono, rampa as spriteRampa, contorno } from '../sprite/moto.js';
 import { VEICOLI } from '../arte/traffico.js';
 import { creaScenario, profilo } from '../arte/guayabal.js';
 import { creaSuoniMoto } from '../motore/sirena.js';
@@ -34,42 +39,51 @@ import { scrivi } from '../arte/scena.js';
 import { L, A } from '../motore/schermo.js';
 
 export const PARAMETRI_MOTO = {
-  vMax: 210, vTutorial: 150,      // px/s (in orizzontale) col gas tenuto (nel parqueadero di meno)
-  acc: 330, freno: 440, attrito: 38,           // accelerazione (che cala avvicinandosi a vMax), frenata, senza gas né freno
-  sovraMax: 55, sovraCala: 65,    // oltre vMax (le spinte: atterraggi dritti, il dash, la discesa) e quanto in fretta torna giù
-  pendio: 260,                    // la gravità lungo la strada: a 45° in salita si perdono ~180 px/s² (col gas si sale a ~140), in discesa si prendono
-  salto: 160, gravita: 900, tenuto: 0.72, rampaSpinta: [60, 0.95],   // il saltello (tenendo lo spazio la gravità in salita è più bassa); dalla rampa: vz = a + b·v
+  vMax: 420, vTutorial: 190,      // px/s (in orizzontale) col gas tenuto, in quinta (nel parqueadero di meno)
+  marce: [[0, 520], [120, 400], [215, 290], [295, 150], [360, 80]],   // le marce: da che velocità (con vMax 420) e quanto tira (px/s²): forte in basso, lunga in alto
+  cambio: 0.09,                   // il cambio di marcia: per un attimo tira poco (il motore cala di giri, il fumo)
+  freno: 720, attrito: 60,        // la frenata, e quanto cala senza gas né freno
+  sovraMax: 100, sovraCala: 90,   // oltre vMax (le spinte: atterraggi dritti, il dash, la discesa) e quanto in fretta torna giù
+  pendio: 260,                    // la gravità lungo la strada: a 45° in salita si perdono ~180 px/s² (col gas si sale a ~290), in discesa si prendono
+  salto: 160, gravita: 900, tenuto: 0.72, rampaSpinta: [70, 0.75],   // il saltello (tenendo lo spazio la gravità in salita è più bassa); dalla rampa: vz = a + b·v
   inclina: 150, aiuto: 60, livella: 30,       // gradi al secondo in aria: ← o → premuti in aria; il gas tenuto dal salto (verso dritto, non oltre); senza tasti (verso dritto)
   decolloSalto: 12, decolloRampa: 16,          // il muso che sale staccandosi da terra
   dritto: 8, drittoTutorial: 14, storto: 18,   // atterraggio: entro 8° dritto (spinta; nel tutorial 14), oltre 18° di muso o di coda (sbanda)
-  spinta: [12, 40, 45],           // la spinta dell'atterraggio dritto: a + b·(secondi in aria), al massimo c
+  spinta: [20, 70, 80],           // la spinta dell'atterraggio dritto: a + b·(secondi in aria), al massimo c
   sbanda: 0.6, sbandaVel: 0.7,    // atterraggio storto: quanto dura e quanta velocità resta
   buca: 0.5, bucaVel: 0.74,       // una buca presa per terra
-  corsia: 7,                      // corsie al secondo (cambiare corsia)
-  dash: 0.36, dashVel: 80, dashAttesa: 1.0,     // il dash-ombra: quanto dura, la spinta, la ricarica (e se finisce dentro un veicolo, l'ombra resta finché non ne è uscito)
+  corsia: 9,                      // corsie al secondo (cambiare corsia)
+  dash: 0.36, dashVel: 140, dashAttesa: 1.0,    // il dash-ombra: quanto dura, la spinta, la ricarica (e se finisce dentro un veicolo, l'ombra resta finché non ne è uscito)
   caduta: 1.15,                   // quanto dura la caduta prima di ripartire
   // la camioneta
-  vCaccia: 180, accP: 150, frenoP: 320, corsiaP: 2.4,
-  elastico: 180, kElastico: 0.3,  // oltre 180 px di distanza accelera (0,3 px/s per px): col gas sempre giù la distanza resta ~280, con le spinte ~380
-  fuoriVista: 520,                // più lontana di così (fuori dallo schermo) il traffico non la ferma più: passa, e torna a farsi sentire
-  slancio: [80, 3.2, 15, 6, 6],   // ogni tanto l'autista dà gas: +80 px/s per 3,2 s, ogni 15-21 s (la prima volta 6 s dopo la partenza): si avvicina, poi ricade
+  vCaccia: 360, accP: 320, frenoP: 640, corsiaP: 3.2,
+  elastico: 220, kElastico: 0.45, elasticoMax: 130,   // oltre 220 px di distanza accelera (0,45 px/s per px, al massimo +130): col gas sempre giù la distanza resta ~350; chi prende tutte le spinte se ne va
+  fuoriVista: 620,                // più lontana di così (fuori dallo schermo) il traffico non la ferma più: passa, e torna a farsi sentire
+  slancio: [110, 3.0, 15, 6, 6],  // ogni tanto l'autista dà gas: +110 px/s per 3 s, ogni 15-21 s (la prima volta 6 s dopo la partenza): si avvicina, poi ricade
   salitaP: 0.4,                   // in salita (45°) la camioneta va il 40% più piano
-  gapRipresa: 300, gapMinCaduta: 150,   // dopo essere stati presi (o morti) / dopo una caduta (al massimo gapRipresa)
-  sirenaFin: 600, bagliore: 330,  // da che distanza si sente la sirena, si vede il bagliore
-  // il traffico che si deve schivare
-  avvisoFrenata: 0.75, frenataForte: 430,     // quella che inchioda: gli stop lampeggiano 0,75 s, poi frena a 430 px/s²
-  daDietro: [430, 130],           // quella che arriva da dietro: parte 430 px dietro Vito, suona entro 130 px
+  gapRipresa: 380, gapMinCaduta: 200,   // dopo essere stati presi (o morti) / dopo una caduta (al massimo gapRipresa)
+  sirenaFin: 820, bagliore: 460,  // da che distanza si sente la sirena, si vede il bagliore
+  // il traffico che si deve schivare: tutto a tempo (a 420 px/s lo schermo davanti è poco più di mezzo secondo)
+  fragile: 5,                     // dopo un tamponamento: per tanti secondi un'altra botta così è cadere
+  avvisoFrenata: 0.7, frenataForte: 820, tempoFrenata: 1.6,   // quella che inchioda: quando Vito le arriverebbe addosso in 1,6 s (ed è sullo schermo) gli stop lampeggiano 0,7 s, poi frena forte
+  daDietro: [2.6, 1.1, 130],      // quella che arriva da dietro: parte a 2,6 s da Vito, suona a 1,1 s; va almeno 130 px/s più di lui
+  avvisi: 1.35,                   // il bordo destro: le buche, i tombini, i reductores a meno di 1,35 s, ancora fuori dallo schermo, hanno il segnale
+  // el reductor (il policía acostado gigante, di traverso su tutte le corsie): alto, largo; per terra da botta px/s si sbanda
+  // (resta vel della velocità), da cade px/s si cade; il saltello preso con la ruota sopra (o appena prima) è il calcio
+  // (vz = salto + calcio·v), e passarlo in aria pulito dà premio px/s; la camioneta e il traffico ci passano a passo px/s
+  reductor: { alto: 7, largo: 24, botta: 140, cade: 330, vel: 0.55, sbanda: 0.8, calcio: 0.42, finestra: 30, premio: 30, passo: 120 },
 };
 const P = PARAMETRI_MOTO;
 const GRADI = 180 / Math.PI;
-const MEZZA = 12, MEZZA_P = 31, MONTI = 74;      // mezza lunghezza della moto (dal centro al muso) e della camioneta; la riga dell'orizzonte delle Ande, sullo schermo
+const MEZZA = 12, MEZZA_P = 31;                  // mezza lunghezza della moto (dal centro al muso) e della camioneta
 const ALTO = { buseta: 27, taxi: 19, carro: 19, camion: 31, moto: 22, metroplus: 28, camioneta: 31 };   // (alti come il disegno: il saltello non scavalca nessuno)
 /* i comportamenti del traffico, telegrafati (si vede prima cosa sta per fare): una voce del traffico con fa: { tipo, ... }
    chiama COMPORTAMENTI[tipo](q, dt, f, api) a ogni tick e ne usa il risultato come tetto della velocità; le luci le
    accende lei (q.freccia la freccia, q.lampoStop gli stop che lampeggiano, q.stopFisso gli stop accesi).
      passeggero { dx }      il taxi che vede un cliente: la freccia 1,2 s prima, poi inchioda e resta fermo 2 s, poi riparte
-     inchioda { avviso? }   la macchina che inchioda di colpo quando Vito le arriva dietro nella sua corsia (a avviso px,
-                            170 se no): gli stop lampeggiano (P.avvisoFrenata), lo stridio, la frenata forte, ferma 1,4 s
+     inchioda { avviso? }   la macchina che inchioda di colpo quando Vito le arriva dietro nella sua corsia (quando le
+                            sarebbe addosso in avviso s, P.tempoFrenata se no, e la si vede): gli stop lampeggiano
+                            (P.avvisoFrenata), lo stridio, la frenata forte, ferma 1,4 s
    E un tipo di voce a parte: daDietro, la macchina che arriva da dietro a tutta nella corsia dove sta Vito (e non frena per
    lui): i fari, il clacson, la freccia bianca sul bordo sinistro all'altezza della sua corsia, il rombo che cresce.
    (Per le sezioni dopo: retro, la macchina che esce in retromarcia da un'officina; esce, la buseta che lascia la fermata;
@@ -78,14 +92,14 @@ const COMPORTAMENTI = {
   passeggero(q, dt, f) {
     const d = f.a - q.x;
     if (f.fatto) { q.freccia = false; return Infinity; }
-    q.freccia = d < q.v * 1.2 + 40;                                    // la freccia: si vede che sta per fermarsi
+    q.freccia = d < q.v * 1.4 + 60;                                    // la freccia: si vede che sta per fermarsi
     if (d < 2) { f.ferma = (f.ferma || 0) + dt; if (f.ferma > 2) f.fatto = true; return 0; }
-    return d < 90 ? Math.sqrt(2 * 260 * Math.max(0, d)) : Infinity;    // frena deciso fino al punto
+    return d < 180 ? Math.sqrt(2 * 520 * Math.max(0, d)) : Infinity;   // frena deciso fino al punto
   },
   inchioda(q, dt, f, api) {
     if (!f.stato) {                                                    // aspetta che Vito le arrivi dietro nella sua corsia
-      const d = (q.x - q.w / 2) - api.muso;
-      if (api.corsia === q.c && d > -4 && d < (f.avviso || 170)) { f.stato = 'avvisa'; f.t = 0; }
+      const d = (q.x - q.w / 2) - api.muso, chiude = Math.max(1, api.v - q.v);
+      if (api.corsia === q.c && d > -4 && d < api.vista && d / chiude < (f.avviso || P.tempoFrenata)) { f.stato = 'avvisa'; f.t = 0; }
       return Infinity;
     }
     f.t += dt;
@@ -104,7 +118,7 @@ function velato(c, col) { const s = tela(c.width, c.height), x = s.getContext('2
 
 const FRASI = [D('FERMA LA MOTO!', 'PARE LA MOTO!'), D('I DOCUMENTI, FIGLIOLO!', 'SUS PAPELES, MIJO!'), D('ACCOSTA!', 'ORILLESE!'),
   D('NON SCAPPARE, AMICO!', 'NO SE ME VUELE, PARCE!'), D('FERMO, IN NOME DELLA LEGGE!', 'ALTO, EN NOMBRE DE LA LEY!')];
-const ALTO_LI = D('FERMO LI!', 'ALTO AHI!'), DEPORTATO = D('DEPORTATO!', 'DEPORTADO!');
+const ALTO_LI = D('ALTO AHI!', 'ALTO AHI!'), DEPORTADO = D('DEPORTADO!', 'DEPORTADO!');   // (gridati in spagnolo anche in italiano: si capiscono, e sono di lì)
 
 export function creaMoto(LV, g) {
   const M = LV.moto, Y0 = M.y, DY = M.corsie, vito = g.vito, input = g.input;
@@ -114,7 +128,9 @@ export function creaMoto(LV, g) {
   const terra = (c, x) => yCorsia(c) - quota(x);                              // dove tocca per terra chi sta nella corsia c, alla x
   // ── gli sprite
   const GIACCA = { colori: { maglia: '#2a3040', magliaOmbra: '#161a26' }, rampe: { maglia: ['#0e1018', '#161a26', '#2a3040', '#465068'] } };   // la giacca nera del sarto
-  const SELLE = cuociSella(GIACCA), IN_VOLO = vitoInVolo(GIACCA);
+  const SELLE = cuociSella(GIACCA), SELLE_VENTO = cuociSella(GIACCA, true), IN_VOLO = vitoInVolo(GIACCA);   // (col vento: i capelli lunghi e dritti dietro)
+  const ROSSE = {};                                                          // la moto rossa che lampeggia (fragili)
+  const rossa = (s) => { let r = ROSSE[s.k]; if (!r) r = ROSSE[s.k] = velato(s.c, 'rgba(255,70,50,0.62)'); return r; };
   const SAGOME = {};                                                          // la sagoma bianca della moto (il fantasma dritto del tutorial)
   const sagoma = (nome, a) => { const k = nome + a; if (!SAGOME[k]) SAGOME[k] = velato(SELLE[nome][0][a].vero, '#ffffff'); return SAGOME[k]; };
   const MOTO_FERMA = motoSola(), MOTO_SOLA = motoSola('#d42a2a', false);
@@ -132,7 +148,8 @@ export function creaMoto(LV, g) {
   // ── la moto: x (orizzontale), corsia, alt = la quota delle ruote (per terra = quella della strada), z = sopra la strada
   const b = { x: M.parcheggio.x, c: 0, meta: 0, z: 0, alt: 0, vz: 0, v: 0, beccheggio: 0, aria: false, ariaT: 0, volo: null, usato: false, mira: 0, posaAria: 'dritto',
               sbanda: 0, dashT: 0, dashAttesa: 0, dashLato: 1, dentro: false, pendPrima: 0, impennata: 0,
-              strada: 0, salto: false, tenuto: { destra: false, sinistra: false }, scie: [], scieT: 0, sobbalzo: 0, frena: false, rampa: null, atterraggio: null };
+              strada: 0, salto: false, tenuto: { destra: false, sinistra: false }, scie: [], scieT: 0, sobbalzo: 0, frena: false, rampa: null, atterraggio: null,
+              marcia: 0, giri: 0, cambioT: 0, fragile: 0, grazia: null, fumoT: 0 };
   let inSella = false, tempo = 0, accensione = 0;
   let caduta = null, presa = null;
   let ultimaRipresa = GATE + 40;
@@ -142,7 +159,21 @@ export function creaMoto(LV, g) {
   const cordolo = (x) => ciclovia(x) && !aperture.some(([p, q]) => x > p && x < q);
   const nCorsie = (x) => (ciclovia(x) ? 4 : 3);
   // gli ostacoli per terra (le buche, i tombini, i rattoppi), e le cose che si muovono (i coni, le rampe del tutorial)
-  const buche = SEZ.flatMap((s) => s.ostacoli).filter((o) => o.tipo !== 'cono' && o.tipo !== 'rampa' && o.tipo !== 'conos').map((o) => { const w = o.w || 14; return { ...o, w, x0: o.x - w / 2, x1: o.x + w / 2, colpito: false }; });
+  const buche = SEZ.flatMap((s) => s.ostacoli).filter((o) => o.tipo !== 'cono' && o.tipo !== 'rampa' && o.tipo !== 'conos' && o.tipo !== 'reductor').map((o) => { const w = o.w || 14; return { ...o, w, x0: o.x - w / 2, x1: o.x + w / 2, colpito: false }; });
+  // i reductores: di traverso su tutte le corsie (anche la ciclovia), in tralice come le strisce pedonali (di là più a destra)
+  const RD = P.reductor, SU_ = Y0 - 9, GIU_ = yCorsia(DY.length - 1) + 3;
+  const reductores = SEZ.flatMap((s) => s.ostacoli).filter((o) => o.tipo === 'reductor').map((o) => ({ x: o.x, preso: false, pulito: false }));
+  const xRed = (r, c) => r.x + (GIU_ - yCorsia(c)) * 0.4;
+  /* la gobba sotto una ruota alla x nella corsia c (0 fuori dai reductores) */
+  function gobba(x, c) { for (const r of reductores) { const a = xRed(r, c); if (x > a && x < a + RD.largo) return RD.alto * Math.sin(Math.PI * (x - a) / RD.largo); } return 0; }
+  /* la velocità a cui va chi ha il muso in x nella corsia c, frenando a fr px/s²: a passo sopra il reductor, frenando prima */
+  function aPasso(x, c, fr, lungo = 40) {
+    let v = Infinity;
+    for (const r of reductores) { const d = xRed(r, c) - 4 - x; if (d > -RD.largo - lungo && d < 700) v = Math.min(v, Math.sqrt(RD.passo * RD.passo + 2 * fr * Math.max(0, d))); }
+    return v;
+  }
+  /* il calcio: il reductor sotto (o appena davanti) la ruota davanti, nella corsia di Vito */
+  function calcio() { for (const r of reductores) { if (r.preso) continue; const a = xRed(r, b.c), w = b.x + 9; if (w > a - RD.finestra && w < a + 6) return r; } return null; }
   const cose = [];
   const COSE_SEZ = SEZ.flatMap((s) => s.ostacoli).filter((o) => o.tipo === 'cono' || o.tipo === 'rampa' || o.tipo === 'conos');
   const mettiCosa = (tipo, x, corsia, extra = {}) => { const o = { tipo, x, c: corsia, w: tipo === 'rampa' ? 22 : tipo === 'conos' ? extra.w || 40 : 7, colpito: false, volo: null, ...extra }; cose.push(o); return o; };
@@ -244,6 +275,12 @@ export function creaMoto(LV, g) {
       return false;
     }
     if (accensione > 0) accensione -= dt;
+    if (b.grazia && (b.grazia.t -= dt) <= 0) b.grazia = null;
+    if (b.fragile > 0 && !caduta && !presa) {                                // fragili: la moto fuma
+      b.fragile -= dt;
+      if ((b.fumoT -= dt) <= 0) { b.fumoT = 0.08; fumi.push({ x: b.x + 2 + Math.random() * 4, y: terra(b.c, b.x) - b.z - 10, t: 0.7, r: 1, scuro: true }); }
+    }
+    aggiornaVento(dt);
     if (presa) aggiornaPresa(dt);
     else if (caduta) aggiornaCaduta(dt);
     else { guida(dt); urti(); if (!tut.finito) tutorial(dt); }
@@ -261,6 +298,8 @@ export function creaMoto(LV, g) {
     const gas = input.tenuto('destra'), frena = input.tenuto('sinistra');
     const vMax = tut.finito || b.x > GATE ? P.vMax : P.vTutorial;
     if (b.dashAttesa > 0) b.dashAttesa -= dt;
+    if (b.cambioT > 0) b.cambioT -= dt;
+    marcia(vMax, gas && !frena && !b.aria);
     if (b.sbanda > 0) b.sbanda -= dt;
     b.frena = false;
     if (!b.aria) {
@@ -268,14 +307,14 @@ export function creaMoto(LV, g) {
       // la velocità: col gas sale (meno vicino al massimo), col freno scende deciso, senza niente cala piano (nel dash è
       // quella dello scatto, e basta); la salita frena, la discesa spinge
       if (b.dashT > 0) {}
-      else if (gas && !frena) { const k = Math.max(0, 1 - (b.v / vMax) ** 2); b.v += P.acc * k * (b.sbanda > 0 ? 0.45 : 1) * dt; }
+      else if (gas && !frena) { b.v += tiro(b.v, vMax) * (b.sbanda > 0 ? 0.45 : 1) * (b.cambioT > 0 ? 0.35 : 1) * dt; }
       else if (frena) { b.v = Math.max(0, b.v - P.freno * dt); b.frena = b.v > 20; }
       else b.v = Math.max(0, b.v - P.attrito * dt);
       if (b.dashT <= 0) b.v = Math.max(0, Math.min(vMax + P.sovraMax, b.v - P.pendio * Math.sin(th) * dt));
       if (b.v > vMax && b.dashT <= 0 && th > -0.1) b.v = Math.max(vMax, b.v - P.sovraCala * dt);
       if (b.sbanda > 0 && b.dashT <= 0) b.v = Math.min(b.v, vMax * 0.78);
       // il muso: segue la strada; parte con l'impennata (gas da fermo), frenando affonda
-      const voluto = gas && b.v < 110 && !frena ? 14 * (1 - b.v / 110) : frena && b.v > 30 ? -3 : 0;
+      const voluto = gas && b.v < 150 && !frena ? 14 * (1 - b.v / 150) : frena && b.v > 40 ? -3 : 0;
       const prima = b.impennata;
       b.impennata += (voluto - b.impennata) * Math.min(1, dt * (voluto > b.impennata ? 9 : 12));
       if (prima > 6 && b.impennata <= 6 && !b.rampa) { b.sobbalzo = 0.1; g.polvere(b.x + 9, terra(b.c, b.x), 4, 0.6); g.audio.suona('atterra', 0.18, 1.4); }   // la ruota davanti che torna giù
@@ -288,13 +327,18 @@ export function creaMoto(LV, g) {
         else { b.z = Math.max(0, k) * 7; b.beccheggio = ang + 18; }
       }
       // il saltello
-      if (!b.aria && input.inBuffer('salto', 14)) { input.consuma('salto'); decolla(P.salto + b.v * Math.max(0, pend(b.x)), ang + P.decolloSalto, 'salto'); g.audio.suona('salto', 0.35, 0.7); }
+      if (!b.aria && input.inBuffer('salto', 14)) {
+        input.consuma('salto');
+        const rk = calcio();
+        if (rk) { decolla(P.salto + b.v * RD.calcio, ang + P.decolloSalto + 6, 'calcio'); g.audio.suona('salto', 0.5, 0.6); g.polvere(b.x + 9, terra(b.c, b.x), 6, 0.9, ['#f2c200', '#c8c8c0', '#e8e8e0']); }
+        else { decolla(P.salto + b.v * Math.max(0, pend(b.x)), ang + P.decolloSalto, 'salto'); g.audio.suona('salto', 0.35, 0.7); }
+      }
     } else {
       // in aria: ←/→ inclinano, se no la moto torna piano dritta (rispetto alla strada dove atterrerà)
       b.ariaT += dt;
       b.mira = angoloAtterraggio();
       inclina(dt);
-      const tenuto = b.volo === 'salto' && input.tenuto('salto') && b.vz > 0;
+      const tenuto = (b.volo === 'salto' || b.volo === 'calcio') && input.tenuto('salto') && b.vz > 0;
       b.vz -= P.gravita * (tenuto ? P.tenuto : 1) * dt; b.alt += b.vz * dt;
     }
     // le corsie: una per pressione (anche in aria); addosso a qualcuno no, nel cordolo della ciclovia solo saltando
@@ -317,7 +361,7 @@ export function creaMoto(LV, g) {
     // il dash-ombra: uno scatto, d'ombra, verso la riga tra due corsie
     if (input.inBuffer('dash', 12) && b.dashAttesa <= 0 && b.dashT <= 0) {
       input.consuma('dash');
-      b.dashT = P.dash; b.dashAttesa = P.dashAttesa; b.v = Math.min(P.vMax + P.sovraMax, Math.max(b.v, 140) + P.dashVel);
+      b.dashT = P.dash; b.dashAttesa = P.dashAttesa; b.v = Math.min(P.vMax + P.sovraMax, Math.max(b.v, 260) + P.dashVel);
       b.dashLato = b.meta >= nCorsie(b.x) - 1 ? -1 : 1;
       g.ev('dash', { x: b.x, y: terra(b.c, b.x), dir: 1 });
     }
@@ -331,6 +375,7 @@ export function creaMoto(LV, g) {
     // avanti; per terra si segue la strada, in aria si guarda se la si ritocca (in fondo all'avenida ci si ferma)
     b.x = Math.min(M.fine - MEZZA, b.x + b.v * dt); b.strada += b.v * dt;
     if (!b.aria) {
+      b.z = Math.max(b.z, gobba(b.x, b.c));
       b.alt = quota(b.x) + b.z;
       // dove la strada scende di colpo (la cresta della loma) chi va forte vola, col suo slancio
       const p = pend(b.x);
@@ -347,6 +392,24 @@ export function creaMoto(LV, g) {
     if (gas && !b.aria && Math.random() < dt * (b.v < 80 ? 14 : 5)) fumo(b.x - 16, terra(b.c, b.x) - 4);
     if (b.frena && !b.aria && Math.random() < dt * 30) segni.push({ x: b.x - 9, y: terra(b.c, b.x), t: 2.5 });
     if (b.sobbalzo > 0) b.sobbalzo -= dt;
+  }
+  /* il motore: in che marcia si è e quanto tira (px/s²). In ogni marcia tira un po' meno salendo di giri; in quinta
+     fino a zero a vMax. Le soglie delle marce valgono per vMax 420 (nel parqueadero si stringono) */
+  function marcaDi(v, vMax) {
+    const k = vMax / P.vMax, M = P.marce;
+    let g = 0; while (g < M.length - 1 && v >= M[g + 1][0] * k) g++;
+    const v0 = M[g][0] * k, v1 = g < M.length - 1 ? M[g + 1][0] * k : vMax;
+    return { g, u: stringi((v - v0) / Math.max(1, v1 - v0), 0, 1) };
+  }
+  function tiro(v, vMax) {
+    const { g, u } = marcaDi(v, vMax), a = P.marce[g][1];
+    return g < P.marce.length - 1 ? a * (1 - 0.28 * u) : a * Math.max(0, 1 - u * u);
+  }
+  /* la marcia che cambia (salendo col gas: il buco, lo scoppio dello scarico); i giri del motore per il suono */
+  function marcia(vMax, gas) {
+    const { g, u } = marcaDi(b.v, vMax);
+    if (g > b.marcia && gas && b.v > 30) { b.cambioT = P.cambio; fumo(b.x - 16, terra(b.c, b.x) - 4); fumo(b.x - 18, terra(b.c, b.x) - 5); }
+    b.marcia = g; b.giri = 0.25 + 0.75 * u + g * 0.06 - (b.cambioT > 0 ? 0.25 : 0);
   }
   /* in aria: ← (premuto in aria) alza il muso, → lo abbassa; il gas (o il freno) tenuto dal salto porta il muso fino a dritto
      e non oltre (chi tiene → per andare atterra dritto, non di muso); senza tasti la moto torna piano dritta da sola.
@@ -377,6 +440,7 @@ export function creaMoto(LV, g) {
     ricorda(); b.rampa = null;
     b.aria = true; b.vz = vz; b.ariaT = 0; b.alt = quota(b.x) + Math.max(b.z, 0.5); b.z = b.alt - quota(b.x); b.volo = tipo; b.salto = tipo === 'salto';
     b.beccheggio = muso; b.usato = false; b.mira = angoloStrada(b.x); b.posaAria = 'dritto';
+    if (tipo === 'calcio') b.salto = true;
     if (tipo === 'rampa') { g.audio.suona('salto', 0.5, 0.6); g.polvere(b.x, terra(b.c, b.x), 6, 0.8, ['#d8a058', '#a8743a', '#c8c8c0']); }
     if (tipo === 'cresta') g.audio.suona('salto', 0.4, 0.55);
   }
@@ -425,11 +489,35 @@ export function creaMoto(LV, g) {
       for (const q of veicoli) if (q.c === c && b.z < q.alto && x1 > q.x - q.w / 2 + 2 && x0 < q.x + q.w / 2 - 2) {
         if (q.x < b.x && !q.investe && !q.parcheggiata) { q.x = x0 - q.w / 2 + 1; q.v = Math.min(q.v, b.v); continue; }   // da dietro (frenava): resta dietro, non investe
         if (!tut.finito || q.parcheggiata) { b.x = q.x - q.w / 2 + 2 - MEZZA - 3; b.v = 0; colpetto(q); return; }
-        cadi(); return;
+        if (q.investe && q.x < b.x) { cadi(); return; }                                           // investiti da quella che arriva da dietro
+        tampona(q); return;
       }
       if (pk.stato !== 'via' && Math.round(pk.c) === c && b.z < ALTO.camioneta && x1 > pk.x - MEZZA_P + 2 && x0 < pk.x + MEZZA_P - 2) {
         if (pk.stato === 'reten') { if (b.x < pk.x) { b.x = pk.x - MEZZA_P + 2 - MEZZA - 3; b.v = 0; colpetto(pk); if (!pk.voce) parlaCamioneta(ALTO_LI, 1.6); } return; }   // ferma al retén: un colpetto (parte quando Vito le passa davanti)
         prendi(); return;
+      }
+    }
+    // i reductores: per terra la ruota davanti ci sbatte (a tutta si cade); in aria si passa sopra pulito (il premio) o lo
+    // si tocca con le ruote (troppo basso: una botta piccola)
+    for (const r of reductores) {
+      if (r.preso) continue;
+      const a = xRed(r, b.c), z = a + RD.largo;
+      if (!b.aria) {
+        if (b.x + 9 > a + 6 && b.x - 9 < z) {
+          r.preso = true;
+          if (b.v >= RD.cade && tut.finito) { g.audio.suona('pesante', 0.6, 0.7); cadi(); return; }
+          if (b.v >= RD.botta) {
+            b.v *= RD.vel; b.sbanda = Math.max(b.sbanda, RD.sbanda); decolla(70 + b.v * 0.3, angoloStrada(b.x) + 16, 'buca');
+            g.audio.suona('pesante', 0.55, 1.1); g.audio.suona('rimbalzo', 0.5, 0.8); g.cam.trema(2.5, 0.2); g.scintille(b.x + 9, terra(b.c, b.x) - 3, 10, 1, ['#ffffff', '#ffe066', '#ff9a46']);
+          } else { b.v *= 0.9; b.sobbalzo = 0.15; g.audio.suona('atterra', 0.3, 1.3); }
+        }
+      } else {
+        const tocca = (w) => w > a && w < z && b.z < gobba(w, b.c) * 0.6;
+        if (tocca(b.x + 9) || tocca(b.x - 9)) { r.preso = true; b.v *= 0.85; b.sbanda = Math.max(b.sbanda, 0.35); g.audio.suona('rimbalzo', 0.45, 1.1); g.cam.trema(1.2, 0.1); }
+        else if (b.x - 9 > z && b.x - 9 < z + 60) {
+          r.preso = true; r.pulito = true; b.v = Math.min(P.vMax + P.sovraMax, b.v + RD.premio);   // passato in aria, pulito: il premio
+          g.audio.suona('raccogli', 0.25, 1.7); g.scintille(z, terra(b.c, z) - 6, 6, 0, ['#ffffff', '#fff6c8', '#ffe066']);
+        }
       }
     }
     // per terra: le ruote sopra le buche e i tombini
@@ -464,6 +552,17 @@ export function creaMoto(LV, g) {
     }
   }
 
+  /* il tamponamento: la prima volta una botta (si rallenta sotto di lei, si sbanda, si rimbalza un po' indietro: per
+     0,6 s la stessa non conta, ci si resta dietro); poi 5 s fragili, e la seconda botta è cadere */
+  function tampona(q) {
+    if (b.grazia && b.grazia.q === q && b.grazia.t > 0) { b.x = q.x - q.w / 2 + 2 - MEZZA - 3; b.v = Math.min(b.v, Math.max(0, q.v - 20)); return; }
+    if (b.fragile > 0) { suoni.crac(); g.audio.suona('vuoto', 0.6, 0.7); cadi(); return; }
+    b.fragile = P.fragile; b.grazia = { q, t: 0.6 };
+    b.x = q.x - q.w / 2 + 2 - MEZZA - 3 - 7; b.v = Math.max(0, Math.min(b.v * 0.3, q.v - 50)); b.dashT = 0; b.scie = [];
+    b.sbanda = Math.max(b.sbanda, 0.5); b.sobbalzo = 0.2; b.impennata = -6;
+    g.audio.suona('rimbalzo', 0.7, 0.75); g.audio.suona('colpito', 0.45, 0.6); g.cam.trema(2.5, 0.22); g.ambiente.clacson(0.8, 0.1);
+    g.scintille(b.x + MEZZA + 6, terra(b.c, b.x) - 8, 10, -1, ['#ffffff', '#ffe066', '#ff9a46']);
+  }
   /* ── la caduta: Vito vola avanti girando, la moto striscia sul fianco con le scintille; poi si riparte ── */
   function cadi() {
     if (caduta || presa) return;
@@ -471,7 +570,7 @@ export function creaMoto(LV, g) {
     caduta = { t: 0, x: b.x, y: y - b.z, vx: b.v * 0.55 + 30, vy: -170, giro: 0, mx: b.x, mv: b.v * 0.7, my: y, c: b.c, rip: false };
     vito.vita -= 1; g.ev('ferito', { x: b.x, y: y - 18, pericolo: true }); g.audio.suona('pesante', 0.7, 0.9);
     g.scintille(b.x + 10, y - 6, 16, 0, ['#ffffff', '#ffe066', '#ff9a46']);
-    b.v = 0; b.dashT = 0; b.scie = [];
+    b.v = 0; b.dashT = 0; b.scie = []; b.fragile = 0; b.grazia = null;
   }
   function aggiornaCaduta(dt) {
     const c = caduta; c.t += dt;
@@ -493,7 +592,7 @@ export function creaMoto(LV, g) {
   function prendi() {
     if (presa || caduta) return;
     presa = { t: 0, x: b.x }; b.v = 0; b.dashT = 0; b.scie = [];
-    parlaCamioneta(DEPORTATO, 2.4); g.audio.suona('pesante', 0.6, 0.7); g.cam.trema(2, 0.2);
+    pk.voce = null; pk.parla = 2.4; presa.grido = DEPORTADO; g.audio.suona('pesante', 0.6, 0.7); g.cam.trema(2, 0.2);   // (il megafono urla: lo dice la scritta grande)
   }
   function aggiornaPresa(dt) {
     presa.t += dt; b.v = 0; b.aria = false; b.z = 0; b.vz = 0; b.alt = quota(b.x); b.beccheggio = angoloStrada(b.x);
@@ -511,6 +610,7 @@ export function creaMoto(LV, g) {
     veicoli.length = 0;
     for (const q of voci) q.nato = q.fa && q.fa.tipo === 'daDietro' ? q.x < x : q.x < x + 260;   // quelli già sullo schermo no (spunterebbero dal nulla)
     for (const o of buche) if (o.x > x - 40) o.colpito = false;
+    for (const r of reductores) if (r.x > x - 60) { r.preso = false; r.pulito = false; }
     for (let i = cose.length - 1; i >= 0; i--) { const o = cose[i]; if (o.fisso) { o.volo = null; o.colpito = false; o.sopra = false; o.x = o.x0; } else cose.splice(i, 1); }
     segni.length = 0;
     ultimaRipresa = x;
@@ -582,22 +682,25 @@ export function creaMoto(LV, g) {
   }
 
   /* ── il traffico ── */
-  const api = { muso: 0, corsia: 0, stridio: (q) => { suoni.stridio(Math.abs(q.x - b.x) < 300 ? 0.45 : 0.2); g.polvere(q.x - q.w / 2 + 6, terra(q.c, q.x), 4, 0.5, ['#3a3a40', '#5a5a5e']); } };
+  const api = { muso: 0, corsia: 0, v: 0, vista: 250, stridio: (q) => { suoni.stridio(Math.abs(q.x - b.x) < 300 ? 0.45 : 0.2); g.polvere(q.x - q.w / 2 + 6, terra(q.c, q.x), 4, 0.5, ['#3a3a40', '#5a5a5e']); } };
   function aggiornaTraffico(dt) {
-    api.muso = b.x + MEZZA; api.corsia = corsiaMoto();
-    // nascono le voci quando Vito arriva a 400 px (appena fuori dallo schermo a destra); quelle da dietro quando Vito passa
-    // da lì: 430 px dietro di lui, nella sua corsia (dalla ciclovia: nella corsia accanto)
+    api.muso = b.x + MEZZA; api.corsia = corsiaMoto(); api.v = b.v; api.vista = g.cam.x + L - api.muso - 6;
+    // nascono le voci quando Vito arriva a 420 px (fuori dallo schermo a destra); quelle da dietro quando Vito passa da lì:
+    // dietro di lui nella sua corsia (dalla ciclovia: nella corsia accanto), dove gli arriveranno addosso in P.daDietro[0] s
     if (inSella) for (const q of voci) {
       if (q.nato) continue;
       if (q.fa && q.fa.tipo === 'daDietro') {
-        if (b.x > q.x && tut.finito && !caduta && !presa) { q.nato = true; nuovoVeicolo(q, b.x - P.daDietro[0], Math.min(2, corsiaMoto()), { investe: true, fa: null }); }
-      } else if (b.x > q.x - 400) { q.nato = true; if (q.x > b.x + 250) nuovoVeicolo(q, q.x, q.corsia); }
+        if (b.x > q.x && tut.finito && !caduta && !presa) {
+          q.nato = true; const vel = Math.max(q.vel, b.v + P.daDietro[2]);
+          nuovoVeicolo({ ...q, vel }, b.x - stringi((vel - b.v) * P.daDietro[0], 260, 640), Math.min(2, corsiaMoto()), { investe: true, fa: null });
+        }
+      } else if (b.x > q.x - 420) { q.nato = true; if (q.x > g.cam.x + L + 30) nuovoVeicolo(q, q.x, q.corsia); }
     }
     // le moto da dietro, veloci, nelle corsie dove non sta né Vito né la camioneta
     if (inSella && tut.finito && !caduta && !presa && (prossimaMoto -= dt) <= 0) {
       prossimaMoto = 4 + Math.random() * 4;
-      const libere = [0, 1, 2].filter((c) => c !== corsiaMoto() && c !== Math.round(pk.c) && !occupata(c, b.x - 260, b.x - 120));
-      if (libere.length) nuovoVeicolo({ specie: 'moto', vel: 245 + Math.random() * 20, colore: ['#e8473c', '#2f7bd6', '#1b1b22'][Math.floor(Math.random() * 3)] }, b.x - 230, libere[Math.floor(Math.random() * libere.length)]);
+      const libere = [0, 1, 2].filter((c) => c !== corsiaMoto() && c !== Math.round(pk.c) && !occupata(c, b.x - 300, b.x - 100));
+      if (libere.length && b.v > 60) nuovoVeicolo({ specie: 'moto', vel: Math.max(300, b.v + 90 + Math.random() * 40), colore: ['#e8473c', '#2f7bd6', '#1b1b22'][Math.floor(Math.random() * 3)] }, b.x - 230, libere[Math.floor(Math.random() * libere.length)]);
     }
     for (const q of veicoli) {
       if (q.parcheggiata) { if (q.lascia && Math.abs(q.x - b.x) > 300) q.morto = true; continue; }
@@ -607,20 +710,24 @@ export function creaMoto(LV, g) {
       for (const o of veicoli) if (o !== q && o.c === q.c && o.x > q.x) { const d = o.x - o.w / 2 - (q.x + q.w / 2); if (d < gap) { gap = d; vd = o.v; } }
       if (inSella && !caduta && corsiaMoto() === q.c && b.x > q.x) {
         const d = b.x - MEZZA - (q.x + q.w / 2);
-        if (q.investe) { if (d < P.daDietro[1] && (q.clacsonT -= dt) <= 0) { q.clacsonT = 0.7; g.ambiente.clacson(0.8, -0.6); } }
+        if (q.investe) {
+          q.vMax = Math.max(q.vMax, b.v + P.daDietro[2]);                          // a tutta: gli arriva addosso anche se Vito accelera
+          if (d / Math.max(1, q.v - b.v) < P.daDietro[1] && (q.clacsonT -= dt) <= 0) { q.clacsonT = 0.6; g.ambiente.clacson(0.8, -0.6); }
+        }
         else if (d < gap) { gap = d; vd = b.v; moto = true; }
       }
       if (pk.stato !== 'via' && Math.round(pk.c) === q.c && pk.x > q.x) { const d = pk.x - MEZZA_P - (q.x + q.w / 2); if (d < gap) { gap = d; vd = pk.v; moto = false; } }
       let meta = q.vMax;
       if (q.fa && COMPORTAMENTI[q.fa.tipo]) meta = Math.min(meta, COMPORTAMENTI[q.fa.tipo](q, dt, q.fa, api));
-      if (gap < 120) meta = Math.min(meta, Math.max(0, vd + (gap - 12) * 1.6));
-      q.v += stringi(meta - q.v, -(q.freno || 300) * dt, 110 * dt); q.x += q.v * dt;
+      if (gap < 200) meta = Math.min(meta, Math.max(0, vd + (gap - 12) * 2.4));
+      meta = Math.min(meta, aPasso(q.x + q.w / 2, q.c, 550, q.w));               // i reductores: a passo
+      q.v += stringi(meta - q.v, -(q.freno || 550) * dt, 200 * dt); q.x += q.v * dt;
       if (q.stopFisso && q.v > 25 && Math.random() < dt * 40) segni.push({ x: q.x - q.w / 2 + 8, y: terra(q.c, q.x), t: 2.5 }, { x: q.x + q.w / 2 - 12, y: terra(q.c, q.x), t: 2.5 });   // le strisciate dell'inchiodata
       if (moto && gap < 30 && q.v < q.vMax - 30 && (q.clacsonT -= dt) <= 0) { q.clacsonT = 1.8 + Math.random(); g.ambiente.clacson(0.5, -0.4); }
     }
     // si tolgono lontano: dietro a Vito e alla camioneta, o molto avanti
-    const dietro = Math.min(b.x, pk.stato !== 'via' ? pk.x : b.x) - 360 - P.daDietro[0];
-    for (let i = veicoli.length - 1; i >= 0; i--) { const q = veicoli[i]; if (q.morto || q.x < dietro || q.x > b.x + 900) veicoli.splice(i, 1); }
+    const dietro = Math.min(b.x, pk.stato !== 'via' ? pk.x : b.x) - 360 - 640;
+    for (let i = veicoli.length - 1; i >= 0; i--) { const q = veicoli[i]; if (q.morto || q.x < dietro || q.x > b.x + 1500) veicoli.splice(i, 1); }
   }
   function aggiornaOltre(dt) {                                       // l'altra carreggiata: di là, verso sinistra, nella foschia
     const cx = g.cam.x;
@@ -646,6 +753,24 @@ export function creaMoto(LV, g) {
     return q0 ? { q: q0, d: d0 } : null;
   }
 
+  /* le righe della velocità (sullo schermo): sopra i palazzi e sul marciapiede di qua, mai sulle corsie; più fitte e più
+     lunghe quanto più si va forte */
+  const righe = []; let rigaT = 0;
+  function aggiornaVento(dt) {
+    const k = inSella && !caduta && !presa && tut.finito ? (b.v - 300) / 160 : 0;
+    if (k > 0) {
+      rigaT += dt * Math.min(1.4, k) * 40;
+      const y0 = yCorsia(0) - quota(b.x) - g.cam.y, y3 = yCorsia(DY.length - 1) - quota(b.x) - g.cam.y;
+      while (rigaT > 1) {
+        rigaT--;
+        const su = Math.random() < 0.6, a = su ? 4 : y3 + 12, z = su ? y0 - 44 : A - 3;
+        if (z - a > 4) righe.push({ x: L + Math.random() * 30, y: Math.round(a + Math.random() * (z - a)), l: Math.round(8 + Math.random() * 18 * Math.min(1.4, k)), v: b.v * (1.6 + Math.random() * 0.9), al: 0.18 + Math.random() * 0.3 });
+      }
+    }
+    for (const r of righe) r.x -= r.v * dt;
+    for (let i = righe.length - 1; i >= 0; i--) if (righe[i].x + righe[i].l < 0) righe.splice(i, 1);
+  }
+
   /* ── la camioneta: dietro, a elastico; il traffico la ferma; cambia corsia per stare dietro a Vito ── */
   function distanza() { return (b.x - MEZZA) - (pk.x + MEZZA_P); }
   function aggiornaCamioneta(dt) {
@@ -658,7 +783,7 @@ export function creaMoto(LV, g) {
     }
     const gap = distanza();
     let vT = P.vCaccia;
-    if (gap > P.elastico) vT += (gap - P.elastico) * P.kElastico;
+    if (gap > P.elastico) vT += Math.min(P.elasticoMax, (gap - P.elastico) * P.kElastico);
     // lo slancio: l'autista dà gas per un po' (e il megafono lo dice); poi l'elastico la riporta dov'era
     if (!caduta && !presa && pk.attesa <= 0) {
       if (pk.slancio > 0) { pk.slancio -= dt; vT += P.slancio[0]; }
@@ -673,21 +798,22 @@ export function creaMoto(LV, g) {
     let davanti = null, dg = Infinity;
     for (const q of veicoli) if (q.c === c && q.x > pk.x) { const d = q.x - q.w / 2 - (pk.x + MEZZA_P); if (d > -10 && d < dg) { dg = d; davanti = q; } }
     if (gap > P.fuoriVista) davanti = null;                          // fuori dallo schermo: si fa largo
-    if (davanti && dg < 80) vT = Math.min(vT, Math.max(0, davanti.v + (dg - 12) * 2.2));
+    if (davanti && dg < 140) vT = Math.min(vT, Math.max(0, davanti.v + (dg - 12) * 3));
+    vT = Math.min(vT, aPasso(pk.x + MEZZA_P, Math.round(pk.c), P.frenoP * 0.9, 2 * MEZZA_P));   // i reductores: frena e ci passa a passo
     // la corsia: quella di Vito (la ciclovia no: lì resta accanto); se è chiusa davanti, un'altra libera
     if ((pk.cambioT -= dt) <= 0 && Math.abs(pk.c - pk.meta) < 0.05) {
       const voluta = Math.min(2, corsiaMoto());
-      const libera = (k) => !occupata(k, pk.x - MEZZA_P - 16, pk.x + MEZZA_P + 50, pk);
+      const libera = (k) => !occupata(k, pk.x - MEZZA_P - 16, pk.x + MEZZA_P + 80, pk);
       let meta = pk.meta;
       if (voluta !== pk.meta && libera(voluta) && Math.abs(voluta - pk.meta) === 1) meta = voluta;
       else if (voluta !== pk.meta && Math.abs(voluta - pk.meta) === 2 && libera(1)) meta = 1;
-      else if (davanti && dg < 60 && davanti.v < vT + 1) { for (const k of [pk.meta - 1, pk.meta + 1]) if (k >= 0 && k <= 2 && libera(k)) { meta = k; break; } }
+      else if (davanti && dg < 110 && davanti.v < vT + 1) { for (const k of [pk.meta - 1, pk.meta + 1]) if (k >= 0 && k <= 2 && libera(k)) { meta = k; break; } }
       if (meta !== pk.meta) { pk.meta = meta; pk.cambioT = 0.7; }
     }
     pk.c += Math.sign(pk.meta - pk.c) * Math.min(Math.abs(pk.meta - pk.c), P.corsiaP * dt);
     pk.v += stringi(vT - pk.v, -P.frenoP * dt, P.accP * dt); pk.x += pk.v * dt;
     // il megafono, quando è vicina
-    if ((pk.megaT -= dt) <= 0 && gap < 220 && !caduta) { pk.megaT = 3.6 + Math.random(); parlaCamioneta(FRASI[pk.frase++ % FRASI.length]); }
+    if ((pk.megaT -= dt) <= 0 && gap < 260 && !caduta) { pk.megaT = 3.6 + Math.random(); parlaCamioneta(FRASI[pk.frase++ % FRASI.length]); }
     // presa: la raggiunge (d'ombra no)
     if (gap <= 0 && gap > -2 * MEZZA_P && pk.attesa <= 0 && b.dashT <= 0 && !b.dentro && !caduta && tut.finito) prendi();
   }
@@ -697,22 +823,35 @@ export function creaMoto(LV, g) {
     const gap = pk.stato === 'caccia' ? distanza() : pk.stato === 'reten' ? Math.abs(b.x - pk.x) + 120 : Infinity;
     const k = Math.max(0, 1 - gap / P.sirenaFin), md = minacciaDietro();
     suoni.aggiorna({ sirena: presa ? 0.9 : Math.max(k, pk.slancio > 0 ? 0.6 : 0), vicino: Math.max(pk.slancio > 0 ? 0.7 : 0, 1 - gap / 300), motore: caduta || presa ? 0 : 1,
-                     giri: b.v / P.vMax, gas: input.tenuto('destra') && !b.aria, aria: b.aria, rombo: md ? Math.max(0, 1 - md.d / P.daDietro[0]) : 0 });
+                     giri: b.giri, gas: input.tenuto('destra') && !b.aria, aria: b.aria, vento: caduta || presa ? 0 : b.v / P.vMax,
+                     rombo: md ? Math.max(0, 1 - md.d / Math.max(200, (md.q.v - b.v) * P.daDietro[0])) : 0 });
   }
 
   /* ════════════ la camera: Vito a sinistra quando va forte (si vede cosa arriva); su e giù con la strada ════════════ */
   let avanti = 0, quotaCam = 0;
+  /* lo sfondo del gioco (arte/sfondo.js: il cielo, le Ande, la città) qui va più su che negli altri livelli: la strada sta
+     a metà schermo e di là ci sono i palazzi alti. Px in su, tutti gli strati insieme (pixel 1:1, solo spostato; la sua
+     parallasse resta quella di sempre): 44 per strada, di più salendo sulla loma, così dal mirador si vedono le Ande
+     intere e la città, quello che la loma deve far vedere */
+  const ALTA = Math.max(1, ...((M.lome || []).map((l) => l.alto)));
+  const alzaSfondo = () => Math.round(44 + stringi(quotaCam / ALTA, 0, 1) * 22);
+  /* in cima alle lome la camera guarda un po' più su (la strada scende sullo schermo): il panorama. 0 in basso, 1 in cima */
+  const LOME = M.lome || [];
+  const panorama = () => { let k = 0; for (const l of LOME) k = Math.max(k, stringi(quotaCam / l.alto, 0, 1) * (quotaCam > 1 && b.x > l.inizio - 200 && b.x < l.fine + 400 ? 1 : 0)); return k * k; };
   const unione = () => { const r = g.STANZE; return { x0: Math.min(...r.map((s) => s.x0)), x1: Math.max(...r.map((s) => s.x1)), y0: Math.min(...r.map((s) => s.y0)), y1: Math.max(...r.map((s) => s.y1)) }; };
   let U = null;
   function camera(dt, subito = false) {
     U = U || unione();
     const gap = pk.stato === 'caccia' ? distanza() : Infinity;
-    const voluto = stringi(b.v * 0.42, 0, 88) - (gap < 120 ? 22 : 0);
+    const voluto = stringi(b.v * 0.36, 0, 110) - (gap < 140 ? 34 : 0);
     avanti = subito ? voluto : avanti + (voluto - avanti) * Math.min(1, dt * 1.6);
-    const cx = caduta ? caduta.x : b.x, qv = quota(cx + avanti * 0.5);
-    quotaCam = subito ? qv : quotaCam + (qv - quotaCam) * Math.min(1, dt * 3);
+    const cx = caduta ? caduta.x : b.x;
+    let qv = quota(cx + avanti * 0.5 + b.v * 0.25);
+    if (b.aria && !caduta) qv = Math.max(qv, b.alt - 78);                      // in aria (la cresta, le rampe): non esce dallo schermo in alto
+    quotaCam = subito ? qv : quotaCam + (qv - quotaCam) * Math.min(1, dt * 4);
+    if (!caduta) quotaCam = Math.max(quotaCam, b.alt - 95);
     g.cam.x = stringi(cx + avanti - L / 2, U.x0, U.x1 - L);
-    g.cam.y = stringi(Y0 - 16 - A * 0.55 - quotaCam, U.y0, U.y1 - A);
+    g.cam.y = stringi(Y0 - 16 - A * 0.55 - quotaCam - panorama() * 22, U.y0, U.y1 - A);
     if (g.cam.scossaT > 0) g.cam.scossaT -= dt;
   }
 
@@ -738,10 +877,12 @@ export function creaMoto(LV, g) {
     return [x, yLinea - alt - SELLA.perno / Math.cos(s / GRADI) - 9 * Math.sin(rel)];
   }
   function disegnaSella(ctx, v, x, y0, a, nome, ombra, alfa = 1) {
-    const giro = Math.floor(b.strada / 5) % 2, s = SELLE[nome][giro][a][ombra ? 'ombra' : 'vero'];
+    const giro = Math.floor(b.strada / 5) % 2, vento = !ombra && b.v > 330 && !caduta, s = (vento ? SELLE_VENTO : SELLE)[nome][giro][a][ombra ? 'ombra' : 'vero'];
+    const sx = Math.round(x - v.x - SELLA.cx), sy = Math.round(y0 - v.y - (SELLA.cy - SELLA.perno));
     if (alfa < 1) ctx.globalAlpha = alfa;
-    ctx.drawImage(s, Math.round(x - v.x - SELLA.cx), Math.round(y0 - v.y - (SELLA.cy - SELLA.perno)));
+    ctx.drawImage(s, sx, sy);
     ctx.globalAlpha = 1;
+    if (!ombra && b.fragile > 0 && Math.floor(tempo * (b.fragile < 1.2 ? 16 : 8)) % 2 === 0) ctx.drawImage(rossa({ k: `${vento}${nome}${giro}${a}`, c: s }), sx, sy);
   }
   function ombraTerra(ctx, v, x, y, w, k = 0.35) {
     ctx.fillStyle = `rgba(16,10,26,${k})`; ctx.fillRect(Math.round(x - w / 2 - v.x), Math.round(y - 1 - v.y), Math.round(w), 2); ctx.fillRect(Math.round(x - w / 2 + 2 - v.x), Math.round(y + 1 - v.y), Math.round(w - 4), 1);
@@ -754,17 +895,34 @@ export function creaMoto(LV, g) {
     return null;
   }
 
+  /* el reductor, dipinto una volta: ogni riga della strada (dalla più lontana alla più vicina) ha la sua gobba alta RD.alto,
+     in tralice come le strisce pedonali; le strisce gialle e nere dipinte sopra, la faccia di qua in ombra, il contorno */
+  const GOBBA = (() => {
+    const h = GIU_ - SU_, W = RD.largo + Math.ceil(h * 0.4) + 4, H = h + RD.alto + 4, c = tela(W, H), x = c.getContext('2d');
+    for (let y = SU_ + 1; y < GIU_; y++) {
+      const ox = 2 + Math.round((GIU_ - y) * 0.4), base = y - SU_ + RD.alto + 1;
+      for (let k = 0; k < RD.largo; k++) {
+        const hh = Math.max(1, Math.round(RD.alto * Math.sin(Math.PI * (k + 0.5) / RD.largo))), giallo = Math.floor((k + (GIU_ - y) * 0.5) / 4) % 2 === 0;
+        for (let j = 0; j < hh; j++) {
+          const cima = j === hh - 1, davanti = y >= GIU_ - 2;
+          x.fillStyle = giallo ? (cima ? '#ffe680' : davanti ? '#c89a00' : '#f2c200') : (cima ? '#5a5a62' : davanti ? '#101014' : '#1e1e24');
+          x.fillRect(ox + k, base - j, 1, 1);
+        }
+      }
+    }
+    return contorno(c);
+  })();
+  const GOBBA_OX = 2, GOBBA_OY = RD.alto + 1 - SU_;                            // dove sta (r.x, SU_) nella tela
+  const BANDA = (() => {                                                     // la riga bianca dipinta di traverso prima del reductor
+    const h = GIU_ - SU_, c = tela(Math.ceil(h * 0.4) + 4, h), x = c.getContext('2d');
+    for (let y = SU_ + 1; y < GIU_; y++) { x.fillStyle = (y - SU_) % 11 === 0 ? 'rgba(236,232,220,0.55)' : 'rgba(236,232,220,0.85)'; x.fillRect(Math.round((GIU_ - y) * 0.4), y - SU_, 3, 1); }
+    return c;
+  })();
+  const BANDE = [330, 262, 202, 150, 106, 70, 42];                           // le righe bianche prima del reductor, sempre più fitte
+
   /* lo sfondo (i palazzi, l'altra carreggiata), i musicanti, lo spartitraffico e la strada, le buche */
   function disegnaFondo(ctx, v, t, aggancio = {}) {
-    // le Ande dietro i capannoni (quelle dello sfondo stanno troppo in basso: qui la strada è bassa e i palazzi alti), con
-    // la foschia di mezzogiorno; sulla loma si vedono tutte, da sopra i tetti
-    if (g.sfondo) for (const a of g.sfondo.ande) {
-      if (a.fascia < 1) continue;
-      const c = a.tela, w = c.width, y = MONTI - 78 + (3 - a.fascia) * 4 + Math.round((Y0 - 16 - A * 0.55 - v.y) * 0.3);   // (salendo sulla loma scendono un po': stanno sopra i tetti della valle)
-      let x = -Math.round((v.x * a.f) % w); if (x > 0) x -= w;
-      for (; x < L; x += w) ctx.drawImage(c, x, y);
-      ctx.fillStyle = `rgba(200,222,240,${0.22 - a.fascia * 0.05})`; ctx.fillRect(0, y + 60, L, A - y - 60);
-    }
+    // (dietro c'è lo sfondo del gioco, arte/sfondo.js: le Ande e la città, alzate di alzaSfondo())
     scenario.disegna(ctx, v, 'lontano', t);
     if (aggancio.musicanti) aggancio.musicanti();
     ctx.save(); ctx.beginPath(); ctx.rect(GATE - v.x, -A, 1e5, A * 3); ctx.clip();          // (l'altra carreggiata comincia dopo il parqueadero)
@@ -775,6 +933,12 @@ export function creaMoto(LV, g) {
     for (const o of buche) {
       const sx = Math.round(o.x0 - v.x); if (sx > L + 10 || sx + o.w < -10) continue;
       disegnaBuca(ctx, o, sx, Math.round(terra(o.corsia, o.x) - v.y), t);
+    }
+    // i reductores e le righe bianche prima (di traverso su tutte le corsie)
+    for (const r of reductores) {
+      if (r.x - 340 > v.x + L + 20 || r.x + 60 < v.x) continue;
+      for (const d of BANDE) { const sx = Math.round(r.x - d - v.x); if (sx > -24 && sx < L + 4) ctx.drawImage(BANDA, sx, Math.round(SU_ - quota(r.x - d) - v.y)); }
+      ctx.drawImage(GOBBA, Math.round(r.x - GOBBA_OX - v.x), Math.round(-GOBBA_OY - quota(r.x) - v.y));
     }
     // le strisciate della frenata
     ctx.fillStyle = 'rgba(20,18,24,0.35)';
@@ -849,9 +1013,9 @@ export function creaMoto(LV, g) {
     for (const d of lista) d.f();
     // il fumo dello scarico
     for (let i = fumi.length - 1; i >= 0; i--) {
-      const f = fumi[i]; f.t -= 1 / 60; f.x -= 8 / 60; f.y -= 10 / 60; f.r += 3 / 60;
+      const f = fumi[i]; f.t -= 1 / 60; f.x -= (f.scuro ? 30 : 8) / 60; f.y -= (f.scuro ? 16 : 10) / 60; f.r += 3 / 60;
       if (f.t <= 0) { fumi.splice(i, 1); continue; }
-      ctx.fillStyle = `rgba(210,210,206,${(f.t * 0.7).toFixed(2)})`; const r = Math.round(f.r); ctx.fillRect(Math.round(f.x - v.x) - r, Math.round(f.y - v.y) - r, r * 2 + 1, r * 2);
+      ctx.fillStyle = f.scuro ? `rgba(64,60,70,${(f.t * 0.75).toFixed(2)})` : `rgba(210,210,206,${(f.t * 0.7).toFixed(2)})`; const r = Math.round(f.r); ctx.fillRect(Math.round(f.x - v.x) - r, Math.round(f.y - v.y) - r, r * 2 + 1, r * 2);
     }
   }
   function disegnaVeicolo(ctx, v, t, q) {
@@ -862,7 +1026,8 @@ export function creaMoto(LV, g) {
       ctx.save(); ctx.globalAlpha = 0.22 + (Math.floor(t * 8) % 2) * 0.12; ctx.fillStyle = '#fff4c0';
       ctx.beginPath(); ctx.moveTo(fx, fy - 1); ctx.lineTo(fx + 70, fy - 8); ctx.lineTo(fx + 70, fy + 9); ctx.lineTo(fx, fy + 3); ctx.fill(); ctx.restore();
     }
-    const pos = veicoloPerTerra(ctx, v, q.img, q.x, yt, q.v > 5 && Math.sin(t * 18 + q.fase) > 0.7 ? -1 : 0);
+    const sob = (q.v > 5 && Math.sin(t * 18 + q.fase) > 0.7 ? -1 : 0) - Math.round(Math.max(gobba(q.x - q.w / 2 + 6, q.c), gobba(q.x + q.w / 2 - 6, q.c)) * 0.6);
+    const pos = veicoloPerTerra(ctx, v, q.img, q.x, yt, sob);
     if (!pos) return;
     const [sx, sy] = pos;
     if (q.investe) { ctx.fillStyle = Math.floor(t * 8) % 2 ? '#ffffff' : '#fff4c0'; ctx.fillRect(sx + q.w - 4, sy + q.h - 10, 3, 3); }   // i fari che lampeggiano
@@ -889,9 +1054,9 @@ export function creaMoto(LV, g) {
     ombraTerra(ctx, v, b.x, terra(b.c, b.x), b.aria ? Math.max(12, 26 - b.z * 0.6) : 26, b.aria ? 0.25 : 0.35);
     for (const s of b.scie) { const [px, py] = perno(s.x, s.y + quota(s.x), quota(s.x), s.a, b.aria); disegnaSella(ctx, v, px, py, s.a, s.posa, true, s.vita / 0.24 * 0.5); }
     const yb = linea - b.alt;
-    if (b.v > P.vMax + 8 && b.dashT <= 0) {                           // oltre il massimo (la spinta): le righe del vento
-      ctx.fillStyle = 'rgba(255,255,255,0.55)'; const k = Math.min(1, (b.v - P.vMax) / P.sovraMax);
-      for (let n = 0; n < 3; n++) { const ph = (b.strada * 0.9 + n * 23) % 40; ctx.fillRect(Math.round(b.x - 22 - ph - v.x), Math.round(yb - 7 - n * 6 - v.y), Math.round(4 + k * 6), 1); }
+    if (b.v > P.vMax * 0.75 && b.dashT <= 0) {                        // forte (e oltre il massimo, la spinta): le righe del vento dietro Vito
+      const k = Math.min(1, (b.v - P.vMax * 0.75) / (P.vMax * 0.25 + P.sovraMax)); ctx.fillStyle = `rgba(255,255,255,${(0.3 + 0.4 * k).toFixed(2)})`;
+      for (let n = 0; n < 4; n++) { const ph = (b.strada * 0.9 + n * 23) % 46; ctx.fillRect(Math.round(b.x - 20 - ph - v.x), Math.round(yb - 4 - n * 5 - v.y), Math.round(4 + k * 10), 1); }
     }
     const [px, py] = perno(b.x, linea + (b.sobbalzo > 0 ? 1 : 0), b.alt, a, b.aria);
     // nel tutorial, in aria dalla rampa: il fantasma bianco della moto dritta (com'è che deve atterrare)
@@ -906,7 +1071,7 @@ export function creaMoto(LV, g) {
     }
   }
   function disegnaCamioneta(ctx, v, t) {
-    const yt = terra(pk.c, pk.x), salta = pk.v > 5 && Math.sin(t * 16) > 0.75 ? -1 : 0;
+    const yt = terra(pk.c, pk.x), salta = (pk.v > 5 && Math.sin(t * 16) > 0.75 ? -1 : 0) - Math.round(Math.max(gobba(pk.x - 22, Math.round(pk.c)), gobba(pk.x + 22, Math.round(pk.c))) * 0.6);
     ombraTerra(ctx, v, pk.x, yt, 58, 0.3);
     const parla = pk.parla > 0 && Math.floor(t * 6) % 2, fase = Math.floor(pk.luce * 6) % 2;
     const a = Math.atan(pend(pk.x));
@@ -928,8 +1093,10 @@ export function creaMoto(LV, g) {
   /* sopra la strada: la livella in aria, il bagliore rosso e blu della camioneta sul bordo sinistro, la freccia bianca di
      quella che arriva da dietro, il megafono, la nuvoletta del cuidador */
   function disegnaSopra(ctx, v, t) {
+    for (const r of righe) { ctx.fillStyle = `rgba(255,255,255,${r.al.toFixed(2)})`; ctx.fillRect(Math.round(r.x), r.y, r.l, 1); }
+    avvisiDestra(ctx, v, t);
     if (cuidador.voce && Math.abs(cuidador.x - v.x - L / 2) < L / 2 + 20) g.nuvoletta(cuidador.voce.testo, cuidador.x - v.x, Y0 - 34 - v.y);
-    if (inSella && !caduta && b.aria && b.volo !== 'buca' && b.ariaT > 0.03) livella(ctx, v, t);
+    if (inSella && !caduta && b.aria && b.volo !== 'buca' && b.ariaT > 0.03 && (b.volo !== 'salto' || b.ariaT > 0.12 || !tut.finito)) livella(ctx, v, t);
     // la macchina da dietro, ancora fuori dallo schermo: la freccia bianca e gialla all'altezza della sua corsia, il fascio dei fari
     const md = minacciaDietro();
     if (md && md.q.x + md.q.w / 2 < v.x + 12) {
@@ -959,6 +1126,41 @@ export function creaMoto(LV, g) {
         g.nuvoletta(pk.voce.testo, 6, yy, 1);
         ctx.fillStyle = '#fbf6e8'; ctx.fillRect(1, Math.round(yy - 5), 2, 3);
       }
+    }
+  }
+  /* il bordo destro: quello che arriva e non si vede ancora (a meno di P.avvisi s): nella sua corsia il triangolo delle
+     buche (ambra) e dei tombini e dei coni (rosso), che lampeggia più svelto avvicinandosi; il reductor, su tutte le corsie,
+     la barra gialla e nera col rombo giallo */
+  function avvisiDestra(ctx, v, t) {
+    if (!inSella || caduta || presa || !tut.finito) return;
+    const xd = v.x + L, lim = b.x + Math.max(b.v, 160) * P.avvisi, per = [];
+    const metti = (c, x, rosso) => { if (x > xd - 2 && x < lim && (!per[c] || x < per[c].x)) per[c] = { x, rosso }; };
+    for (const o of buche) if (o.tipo !== 'parche' && !o.colpito) metti(o.corsia, o.x0, o.tipo === 'tombino');
+    for (const o of cose) if (o.fisso && !o.volo && !o.morta) metti(o.c, o.x - o.w / 2, true);
+    const vicino = (x) => stringi(1 - (x - xd) / Math.max(1, lim - xd), 0, 1);
+    per.forEach((p, c) => {
+      if (!p) return;
+      const k = vicino(p.x), y = Math.round(terra(c, xd) - 7 - v.y), x = L - 11;
+      if (y < 4 || y > A - 4) return;
+      const lampo = Math.floor(t * (3 + k * 9)) % 2 === 0;
+      ctx.globalAlpha = 0.6 + 0.4 * k;
+      for (let j = 0; j < 8; j++) { ctx.fillStyle = '#1b1426'; ctx.fillRect(x + 4 - (j >> 1) - 1, y + j - 1, (j >> 1) * 2 + 3, 1); }
+      ctx.fillStyle = '#1b1426'; ctx.fillRect(x - 1, y + 7, 11, 1);
+      for (let j = 0; j < 7; j++) { ctx.fillStyle = lampo ? (p.rosso ? '#ff3a2a' : '#ffb020') : (p.rosso ? '#ffd0c0' : '#fff0b0'); ctx.fillRect(x + 4 - (j >> 1), y + j, (j >> 1) * 2 + 1, 1); }
+      ctx.fillStyle = '#1b1426'; ctx.fillRect(x + 4, y + 2, 1, 2); ctx.fillRect(x + 4, y + 5, 1, 1);
+      ctx.globalAlpha = 1;
+    });
+    for (const r of reductores) {
+      if (r.preso || r.x <= xd - 2 || r.x >= lim) continue;
+      const k = vicino(r.x), y0 = Math.round(SU_ - quota(xd) - v.y), y1 = Math.round(GIU_ - quota(xd) - v.y), lampo = Math.floor(t * (3 + k * 9)) % 2 === 0;
+      ctx.globalAlpha = 0.6 + 0.4 * k;
+      ctx.fillStyle = '#1b1426'; ctx.fillRect(L - 6, y0 - 1, 6, y1 - y0 + 2);
+      for (let y = y0; y < y1; y++) { ctx.fillStyle = Math.floor((y - y0 + Math.floor(t * 20)) / 3) % 2 ? '#1e1e24' : '#f2c200'; ctx.fillRect(L - 5, y, 5, 1); }
+      const cy = Math.round((y0 + y1) / 2), cx = L - 15;                    // il rombo giallo con la gobba nera
+      for (let j = -6; j <= 6; j++) { const w = 6 - Math.abs(j); ctx.fillStyle = '#1b1426'; ctx.fillRect(cx - w - 1, cy + j, w * 2 + 3, 1); }
+      for (let j = -5; j <= 5; j++) { const w = 5 - Math.abs(j); ctx.fillStyle = lampo ? '#ffd21a' : '#fff4b0'; ctx.fillRect(cx - w, cy + j, w * 2 + 1, 1); }
+      ctx.fillStyle = '#1b1426'; ctx.fillRect(cx - 3, cy + 2, 7, 1); ctx.fillRect(cx - 2, cy + 1, 5, 1); ctx.fillRect(cx - 1, cy, 3, 1);
+      ctx.globalAlpha = 1;
     }
   }
   /* la livella sopra Vito, in aria: un arco con la zona verde (atterrare lì = dritti), la riga bianca dove è dritto, e la
@@ -1024,9 +1226,9 @@ export function creaMoto(LV, g) {
       const k = Math.min(1, presa.t / 0.4), h = Math.round(18 * k);
       ctx.fillStyle = '#05030a'; ctx.fillRect(0, 0, L, h); ctx.fillRect(0, A - h, L, h);
       if (presa.t > 0.3) {
-        const w = tx(DEPORTATO).length * 12 + 16;
+        const w = tx(DEPORTADO).length * 12 + 16;
         ctx.fillStyle = 'rgba(8,5,16,0.82)'; ctx.fillRect(Math.round(L / 2 - w / 2), 48, w, 25); ctx.fillStyle = '#ff4a3a'; ctx.fillRect(Math.round(L / 2 - w / 2), 48, w, 1); ctx.fillRect(Math.round(L / 2 - w / 2), 72, w, 1);
-        g.testoGrande(tx(DEPORTATO), L / 2, 53, Math.floor(t * 6) % 2 ? '#ff4a3a' : '#ffffff', 3);
+        g.testoGrande(tx(DEPORTADO), L / 2, 53, Math.floor(t * 6) % 2 ? '#ff4a3a' : '#ffffff', 3);
       }
       return;
     }
@@ -1044,14 +1246,20 @@ export function creaMoto(LV, g) {
       else if (p.sotto && tut.ok <= 0) sottoriga(ctx, p.sotto, 21, '#ffe9a0');
       const n = `${tut.k + 1}/${PASSI.length}`; scrivi(ctx, n, L - n.length * 4 - 6, 8, '#b9b2cc');
     } else if (tut.via > 0 && b.x < GATE + 40) riga(ctx, ['→', D('VAI! LA SBARRA E APERTA', 'DALE! LA TALANQUERA ESTA ABIERTA')], 4, 0);
+    if (b.fragile > 0 && !caduta && vito.vita > 0) {                   // fragili: la vita che si perderebbe lampeggia rossa, incrinata
+      const x = 6 + (vito.vita - 1) * 7, y = 6, lampo = Math.floor(tempo * (b.fragile < 1.2 ? 16 : 8)) % 2 === 0;
+      ctx.fillStyle = '#1b1426'; ctx.fillRect(x - 2, y - 2, 9, 9);
+      ctx.fillStyle = lampo ? '#ff4a3a' : '#ffd0c8'; ctx.fillRect(x - 1, y - 1, 7, 7);
+      ctx.fillStyle = '#1b1426'; for (const [i, j] of [[3, -1], [2, 0], [3, 1], [1, 2], [2, 3], [1, 4], [2, 5]]) ctx.fillRect(x + i, y + j, 1, 1);   // la crepa
+    }
   }
 
   return {
-    get inSella() { return inSella; }, aggiorna, camera, disegnaFondo, disegnaStrada, disegnaSopra, disegnaHUD,
+    get inSella() { return inSella; }, aggiorna, camera, disegnaFondo, disegnaStrada, disegnaSopra, disegnaHUD, alzaSfondo,
     muto() { suoni.aggiorna({ sirena: 0, motore: 0 }); },
     get vicinoAllaMoto() { return vicinoAllaMoto(); },
     // per i test e per tarare
-    stato: { b, pk, veicoli, cose, buche, tut, PASSI, get caduta() { return caduta; }, get presa() { return presa; }, get distanza() { return pk.stato === 'caccia' ? distanza() : null; },
-             get ultimaRipresa() { return ultimaRipresa; }, yCorsia, cordolo, ciclovia, riparti, P, quota, pend, angoloStrada, minacciaDietro },
+    stato: { b, pk, veicoli, cose, buche, tut, PASSI, get caduta() { return caduta; }, get presa() { return presa; }, get grido() { return presa && presa.grido ? tx(presa.grido) : null; }, get distanza() { return pk.stato === 'caccia' ? distanza() : null; },
+             get ultimaRipresa() { return ultimaRipresa; }, yCorsia, cordolo, ciclovia, riparti, P, quota, pend, angoloStrada, minacciaDietro, reductores, xRed, righe, nuovoVeicolo, voci },
   };
 }

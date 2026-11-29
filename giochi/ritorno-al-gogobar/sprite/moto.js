@@ -118,7 +118,7 @@ function posaSella(nome, pedana, manopola) {
 const W = 56, H = 56, CX = 28, CY = 44;              // la tela: (CX, CY) = per terra sotto il centro della moto (larga: inclinata fino a 45°)
 export const SELLA = { w: W, h: H, cx: CX, cy: CY, perno: 4 };   // (si inclina attorno al centro, all'altezza dei mozzi)
 const CAPELLI = ['#22151f', '#35211d', '#4a2c1c', '#7f4f2e'];
-function vitoInSella(nome, giro, pg) {
+function vitoInSella(nome, giro, pg, vento = false) {
   const [c, x] = tela(W, H);
   disegnaMoto(x, CX, CY, { giro });
   contorno(c);
@@ -130,7 +130,8 @@ function vitoInSella(nome, giro, pg) {
   x.drawImage(inTela(framePosa(posa, { personaggio: pg, luce: 'sole' })), ox, oy);
   // i capelli al vento: tre ciocche dalla nuca verso dietro, che sventolano
   const k = scheletro({ ...POSA_BASE, ...posa }), hx = Math.round(k.H[0] - 3) + ox, hy = Math.round(k.H[1] - 3.5) + oy;
-  const ciocche = giro ? [[1, 4, 0], [2, 5, 1], [3, 3, 1]] : [[1, 5, -1], [2, 4, 0], [3, 3, 0]];
+  const ciocche = vento ? (giro ? [[1, 8, 0], [2, 10, 1], [3, 7, 0]] : [[1, 9, -1], [2, 9, 0], [3, 6, 1]])          // col vento forte: lunghe e dritte
+    : giro ? [[1, 4, 0], [2, 5, 1], [3, 3, 1]] : [[1, 5, -1], [2, 4, 0], [3, 3, 0]];
   const nuovi = [];
   for (const [r, lungo, piega] of ciocche) for (let i = 1; i <= lungo; i++) {
     const px = hx - i, py = hy + r + (i > lungo - 2 ? piega : 0);
@@ -162,13 +163,13 @@ function ombra(src) {                                  // d'ombra (il dash): la 
   return c;
 }
 export const ANGOLI = []; for (let a = -45; a <= 45; a += 5) ANGOLI.push(a);   // (fino a 45°: le salite e le discese della loma)
-/* tutte le versioni: SPRITE_SELLA[posa][giro][angolo] = { vero, ombra } */
-export function cuociSella(pg) {
+/* tutte le versioni: SPRITE_SELLA[posa][giro][angolo] = { vero, ombra } (vento: i capelli lunghi della velocità, senza ombra) */
+export function cuociSella(pg, vento = false) {
   const out = {};
   for (const nome of Object.keys(POSE_SELLA)) {
     out[nome] = [0, 1].map((giro) => {
-      const base = vitoInSella(nome, giro, pg), per = {};
-      for (const a of ANGOLI) { const r = ruotaTela(base, a, CX, CY - SELLA.perno); per[a] = { vero: r, ombra: ombra(r) }; }
+      const base = vitoInSella(nome, giro, pg, vento), per = {};
+      for (const a of ANGOLI) { const r = ruotaTela(base, a, CX, CY - SELLA.perno); per[a] = { vero: r, ombra: vento ? null : ombra(r) }; }
       return per;
     });
   }

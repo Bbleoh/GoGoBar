@@ -7,17 +7,21 @@
    "virtuali" una dopo l'altra (una per sezione, per le GoGoldBar e il tempo che fa), dipinta a pezzi da arte/guayabal.js.
    In moto non ci sono passaggi di stanza: la camera scorre su tutta la fascia.
    Le corsie: la 0 (la più lontana, quella dove si cammina) per terra a y = 120, poi 131 e 142; la ciclovia (3) a 154.
-   Per ora c'è la sezione 1 (La salida); le sezioni 2-6 si aggiungono in SEZIONI, una dopo l'altra (ognuna da dove
-   finisce quella prima), e l'arrivo va spostato in fondo all'ultima.
+   La moto va a 420 px/s in quinta (1 s = 420 px): le sezioni sono lunghe, e tutto quello che va schivato si annuncia
+   prima (le buche e i tombini sul bordo destro, i reductores coi cartelli e le righe bianche, le macchine con le luci).
+   Le sezioni si aggiungono in SEZIONI, una dopo l'altra (ognuna da dove finisce quella prima); l'arrivo è in fondo
+   all'ultima.
      ostacoli  [tipo, dx, corsia, w?]   hueco (la buca: sbanda e rallenta), tombino (aperto: si cade), parche (il rattoppo:
                niente), cono (salta via: rallenta), conos (la fila di coni: si cade), rampa (si vola)
-     traffico  { specie, dx, corsia, vel, colore?, fa? }   compare quando Vito arriva a dx - 400 (appena fuori dallo schermo a
+     reductores [[dx, calle]]   el reductor gigante di traverso su tutte le corsie all'incrocio con la calle (le strisce
+               pedonali subito dopo, il semaforo, i cartelli REDUCTOR DE VELOCIDAD e PELIGRO prima, le righe bianche)
+     traffico  { specie, dx, corsia, vel, colore?, fa? }   compare quando Vito arriva a dx - 420 (fuori dallo schermo a
                destra), e va alla sua velocità; vel 0 = fermo (un camion che scarica); fa: un comportamento telegrafato
                (entita/moto.js, COMPORTAMENTI): passeggero { dx } il taxi che inchioda per un cliente; inchioda la macchina
                che inchioda di colpo quando Vito le arriva dietro (gli stop che lampeggiano prima); e daDietro: quella che
                parte quando Vito passa da dx, dietro di lui nella sua corsia, a tutta (corsia e x non contano)
      loma      { dx, alto, piano }   la strada sale a 45° di alto px, resta su per piano px, riscende a 45° (tutte le
-               corsie insieme); in salita si rallenta, in cima chi va forte vola
+               corsie insieme); in salita si rallenta, in cima il panorama, dalla cresta chi va forte vola
      riprese   [dx]   dove si riparte dopo una caduta (l'ultima passata); i musicanti sono le riprese grosse
      ciclovia  [[da, a]]   dove c'è la ciclovia (la corsia 3); aperture [[da, a]] dove il cordolo non c'è (di lì ci si
                entra e si esce; altrove solo saltandolo)
@@ -41,44 +45,103 @@ const STANZE = [
   }),
 ];
 
-/* 1 · La salida: viale largo, poco traffico. Gas, freno, corsie; huecos e rattoppi da saltare o da evitare; la prima
-   macchina che inchioda davanti (da sola, facile), il primo tombino aperto (col ramo dentro, come si fa a Medellín), la
-   prima macchina che arriva da dietro a tutta (da sola, sulla strada vuota); la ciclovia col cordolo, dove la camioneta
-   non entra; un blocco lento su tutte e tre le corsie (una buseta, un camion e una macchina affiancati): o d'ombra in
-   mezzo, o dalla ciclovia. Poi tutto insieme: quella da dietro, quella che inchioda, il taxi che si ferma per un cliente,
-   le buche. Qui si impara che la camioneta c'è. Il finale: la loma, la salita a 45° fino a vedere le Ande, il volo dalla
-   cresta, la discesa; in fondo il vallenato fuori dalla tienda (la prima ripresa grossa) */
+/* ── per scrivere le sezioni lunghe: il riempitivo, sempre uguale (dal seme) ── */
+const dado = (a, b) => { let n = (a * 374761393 + b * 668265263) | 0; n = (n ^ (n >>> 13)) * 1274126177; return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
+/* rattoppi (innocui) e qualche buca sparsi tra da e a, uno ogni passo px circa, nelle corsie 0-2 */
+function sparsi(da, a, passo, seme, buche = 0.3) {
+  const out = [];
+  for (let x = da, k = 0; x < a; x += passo * (0.6 + dado(k, seme) * 0.8), k++) {
+    const c = Math.floor(dado(seme, k) * 3), buca = dado(k + 7, seme) < buche;
+    out.push(buca ? ['hueco', Math.round(x), c, 14 + Math.floor(dado(k, seme + 3) * 3) * 2] : ['parche', Math.round(x), c, 16 + Math.floor(dado(k, seme + 5) * 14)]);
+  }
+  return out;
+}
+/* il traffico che c'è: macchine, taxi, busetas tra da e a, ognuna nella sua corsia a 210-290 px/s (Vito le passa) */
+const TINTE = ['#f4f0ea', '#e8473c', '#2f7bd6', '#3a3e48', '#8a1a2a', '#3aa85a', '#c8c4b8'];
+function flusso(da, a, passo, seme) {
+  const out = [];
+  for (let x = da, k = 0; x < a; x += passo * (0.7 + dado(k, seme) * 0.6), k++) {
+    const r = dado(seme, k), specie = r < 0.35 ? 'taxi' : r < 0.8 ? 'carro' : 'buseta';
+    out.push({ specie, dx: Math.round(x), corsia: Math.floor(dado(k, seme + 1) * 3), vel: Math.round(specie === 'buseta' ? 210 + dado(k, seme + 2) * 30 : 230 + dado(k, seme + 2) * 60), colore: TINTE[Math.floor(dado(k, seme + 4) * TINTE.length)] });
+  }
+  return out;
+}
+const inchioda = (specie, dx, corsia, vel, colore) => ({ specie, dx, corsia, vel, colore, fa: { tipo: 'inchioda' } });
+const daDietro = (dx, colore = '#2a2e3a') => ({ specie: 'carro', dx, corsia: 0, vel: 560, colore, fa: { tipo: 'daDietro' } });
+
+/* 1 · La salida (~65 s): viale largo. Gas, freno, corsie; huecos e rattoppi; la camioneta c'è. Una cosa nuova alla volta,
+   da sola sulla strada vuota, poi insieme alle altre:
+     la macchina che inchioda davanti (gli stop lampeggiano prima) · il ritmo delle buche da una corsia all'altra · il
+     primo tombino aperto (col ramo dentro, come si fa a Medellín) · la prima macchina che arriva da dietro a tutta ·
+     il primo reductor gigante all'incrocio (cartelli, righe bianche: salto, o calcio) · la ciclovia col cordolo, dove
+     la camioneta non entra, e il blocco lento su tutte e tre le corsie (d'ombra in mezzo, o dalla ciclovia).
+   Poi i remix: due corsie chiuse da un tombino e una buca (con una macchina nella terza: si salta); quella da dietro con
+   un camion lento accanto; quella che inchioda col tombino nella corsia dove si scapperebbe; il reductor subito dopo una
+   che inchioda; il tratto fitto (il taxi del cliente, quella che inchioda, quella da dietro, le buche); il reductor con
+   quella da dietro che arriva; la strada rotta (le buche a scacchi su tutte le corsie, le macchine in mezzo). Il finale: la loma alta, la salita a 45° fino a vedere le Ande, il piano in cima col
+   panorama della valle, il volo dalla cresta; in fondo il vallenato fuori dalla tienda (la prima ripresa grossa) */
 const SALIDA = {
-  nome: 'salida', lungo: 6500,
+  nome: 'salida', lungo: 26500,
   ostacoli: [
     ['cono', 196, 2], ['cono', 210, 2],                                           // i coni del retén, davanti alla camioneta ferma
-    ['parche', 620, 0, 22], ['hueco', 900, 1, 16], ['parche', 960, 2, 28], ['parche', 1120, 0, 18],
-    ['hueco', 1400, 0, 18], ['hueco', 1480, 2, 16], ['parche', 1560, 1, 24], ['hueco', 1720, 1, 20], ['parche', 1760, 0, 16],
-    ['hueco', 2020, 2, 14], ['tombino', 2320, 2, 12], ['parche', 2380, 1, 20],
-    ['hueco', 3300, 3, 16],                                                     // nella ciclovia
-    ['hueco', 4100, 0, 18], ['hueco', 4200, 1, 16], ['hueco', 4300, 2, 18], ['tombino', 4460, 0, 12], ['parche', 4520, 2, 26],
-    ['hueco', 5100, 1, 18], ['hueco', 5160, 2, 16], ['parche', 5240, 1, 18], ['hueco', 5300, 0, 18], ['hueco', 5380, 1, 16], ['tombino', 5520, 2, 12],
+    ...sparsi(700, 2700, 260, 1, 0.25),
+    // il ritmo delle buche: una corsia dopo l'altra
+    ['hueco', 4400, 0, 18], ['parche', 4440, 2, 24], ['hueco', 4620, 1, 18], ['hueco', 4840, 2, 18], ['hueco', 5060, 1, 16], ['hueco', 5280, 0, 18], ['parche', 5300, 2, 20],
+    // il primo tombino, da solo
+    ['parche', 6080, 0, 18], ['tombino', 6250, 1, 12], ['parche', 6400, 2, 22],
+    ...sparsi(6700, 8000, 300, 2, 0),
+    ['hueco', 10900, 3, 16],                                                      // nella ciclovia
+    ...sparsi(12000, 12350, 120, 3, 0),
+    // due corsie chiuse: il tombino e la buca affiancati (nella terza c'è una macchina: si salta)
+    ['tombino', 12560, 0, 12], ['hueco', 12580, 1, 18],
+    ['parche', 13600, 2, 20], ['hueco', 13900, 0, 16],
+    // quella che inchioda, e il tombino dove si scapperebbe
+    ['tombino', 15060, 0, 12], ['hueco', 15140, 2, 16],
+    ...sparsi(16900, 17400, 160, 4, 0.2),
+    ['hueco', 17700, 1, 18], ['hueco', 18050, 0, 16], ['parche', 18200, 1, 22], ['hueco', 18450, 2, 18], ['tombino', 18700, 1, 12],
+    // la strada rotta: le buche a scacchi su tutte e tre le corsie, con le macchine in mezzo (salti e corsie a tempo)
+    ['hueco', 20500, 0, 18], ['hueco', 20540, 2, 16], ['hueco', 20800, 1, 20], ['parche', 20830, 0, 24], ['hueco', 21080, 0, 16], ['hueco', 21100, 2, 18],
+    ['hueco', 21380, 1, 18], ['tombino', 21640, 0, 12], ['hueco', 21660, 2, 16], ['hueco', 21950, 1, 20], ['parche', 21980, 2, 22], ['hueco', 22250, 0, 18], ['hueco', 22270, 1, 16],
+    ...sparsi(22600, 23300, 220, 5, 0),
+    ...sparsi(24850, 25600, 260, 6, 0.2),
   ],
+  reductores: [[8800, 'CALLE 4 SUR'], [16500, 'CALLE 6 SUR'], [20000, 'CALLE 7 SUR']],
   traffico: [
-    { specie: 'carro', dx: 1000, corsia: 1, vel: 125, colore: '#f4f0ea', fa: { tipo: 'inchioda' } },   // la prima che inchioda: da sola, con le corsie libere
-    { specie: 'taxi', dx: 1750, corsia: 0, vel: 140 },
-    { specie: 'carro', dx: 1950, corsia: 0, vel: 300, colore: '#2a2e3a', fa: { tipo: 'daDietro' } },   // la prima da dietro: da sola
-    { specie: 'buseta', dx: 2450, corsia: 1, vel: 108, colore: '#2f7bd6' },
-    { specie: 'carro', dx: 2560, corsia: 2, vel: 150, colore: '#f4f0ea' },
-    // il blocco lento: tutti e tre quasi alla stessa velocità, affiancati (dopo un po' si sfilacciano)
-    { specie: 'carro', dx: 3000, corsia: 0, vel: 101, colore: '#3a3e48' },
-    { specie: 'buseta', dx: 2990, corsia: 1, vel: 98, colore: '#e8473c' },
-    { specie: 'camion', dx: 2980, corsia: 2, vel: 95, colore: '#e8742a' },
-    // tutto insieme: il camion lento da passare, quella da dietro, quella che inchioda, il taxi che si ferma per un cliente
-    { specie: 'camion', dx: 4700, corsia: 1, vel: 92, colore: '#2f7bd6' },
-    { specie: 'carro', dx: 4560, corsia: 0, vel: 300, colore: '#c8282e', fa: { tipo: 'daDietro' } },
-    { specie: 'carro', dx: 5000, corsia: 0, vel: 130, colore: '#8a1a2a', fa: { tipo: 'inchioda' } },
-    { specie: 'taxi', dx: 4900, corsia: 2, vel: 120, fa: { tipo: 'passeggero', dx: 5420 } },   // il taxi che inchioda per un cliente (la freccia prima)
+    ...flusso(900, 2500, 700, 1),
+    inchioda('carro', 3000, 1, 230, '#f4f0ea'),                                   // la prima che inchioda: da sola, con le corsie libere
+    { specie: 'taxi', dx: 4300, corsia: 2, vel: 250 },
+    { specie: 'carro', dx: 5700, corsia: 0, vel: 260, colore: '#3aa85a' },
+    daDietro(7000),                                                               // la prima da dietro: da sola
+    // la ciclovia: il blocco lento su tutte e tre le corsie (affiancati, a 180-190: dopo un po' si sfilacciano)
+    { specie: 'buseta', dx: 9500, corsia: 0, vel: 230, colore: '#2f7bd6' },
+    { specie: 'carro', dx: 10250, corsia: 0, vel: 192, colore: '#3a3e48' },
+    { specie: 'buseta', dx: 10240, corsia: 1, vel: 188, colore: '#e8473c' },
+    { specie: 'camion', dx: 10230, corsia: 2, vel: 184, colore: '#e8742a' },
+    { specie: 'carro', dx: 12050, corsia: 2, vel: 250, colore: '#2f7bd6' },       // nella corsia libera accanto al tombino e alla buca
+    // quella da dietro, col camion lento accanto
+    { specie: 'camion', dx: 12900, corsia: 1, vel: 205, colore: '#2f7bd6' },
+    daDietro(13300, '#c8282e'),
+    inchioda('carro', 14650, 1, 240, '#8a1a2a'),                                  // quella che inchioda (di là il tombino, di qua la buca)
+    inchioda('taxi', 15800, 2, 240),                                              // il reductor subito dopo una che inchioda
+    { specie: 'carro', dx: 16000, corsia: 0, vel: 270, colore: '#f4f0ea' },
+    // il tratto fitto
+    { specie: 'buseta', dx: 16950, corsia: 1, vel: 215, colore: '#3aa85a' },
+    { specie: 'taxi', dx: 17300, corsia: 2, vel: 240, fa: { tipo: 'passeggero', dx: 17950 } },   // il taxi che inchioda per un cliente (la freccia prima)
+    inchioda('carro', 17850, 0, 245, '#3a3e48'),
+    daDietro(18300, '#1b1b22'),
+    ...flusso(18800, 19300, 500, 2),
+    daDietro(19150, '#f4f0ea'),                                                   // il reductor con quella da dietro che arriva
+    // la strada rotta
+    { specie: 'taxi', dx: 20300, corsia: 1, vel: 240 },
+    { specie: 'carro', dx: 20900, corsia: 2, vel: 230, colore: '#e8473c' },
+    daDietro(21300, '#3a3e48'),
+    { specie: 'buseta', dx: 21700, corsia: 1, vel: 215, colore: '#2f7bd6' },
   ],
-  riprese: [40, 1300, 2550, 4000, 5000, 5440],
-  ciclovia: [[2600, 4000]], aperture: [[2600, 2690], [3900, 4000]],
-  loma: { dx: 5620, alto: 110, piano: 70 },        // la loma: su a 45° fino a 110 px, il piano in cima (il mirador), giù a 45°
-  arte: { seme: 3, cartelli: [[480, ['TERMINAL DEL SUR', 'EL POBLADO']], [3500, ['BARRIO GUAYABAL', 'AEROPUERTO']]], cruce: [[1880, 'CALLE 2 SUR']], tienda: 6130 },
+  riprese: [40, 2000, 4200, 6600, 8300, 9400, 12100, 13100, 14400, 15900, 17000, 18900, 20300, 21500, 22900, 24800, 25800],
+  ciclovia: [[9400, 12000]], aperture: [[9400, 9500], [11900, 12000]],
+  loma: { dx: 23500, alto: 220, piano: 760 },      // la loma: su a 45° fino a 220 px, il piano in cima (il mirador col panorama), giù a 45°
+  arte: { seme: 3, cartelli: [[480, ['TERMINAL DEL SUR', 'EL POBLADO']], [5600, ['BARRIO GUAYABAL', 'AEROPUERTO']], [13400, ['PLAZA MAYORISTA', 'CRISTO REY']], [22950, ['LOMA DEL GUAYABAL', 'MIRADOR']]],
+          cruce: [[1880, 'CALLE 2 SUR']], tienda: 26000 },
 };
 
 const SEZIONI_DATI = [SALIDA];
@@ -87,13 +150,16 @@ const SEZIONI_DATI = [SALIDA];
 let x0 = CANCELLO;
 const SEZIONI = SEZIONI_DATI.map((s) => {
   const a = x0; x0 += s.lungo;
+  const red = s.reductores || [];
   return {
     nome: s.nome, x0: a, x1: a + s.lungo,
-    ostacoli: s.ostacoli.map(([tipo, dx, corsia, w]) => ({ tipo, x: a + dx, corsia, w })),
+    ostacoli: [...s.ostacoli.map(([tipo, dx, corsia, w]) => ({ tipo, x: a + dx, corsia, w })), ...red.map(([dx]) => ({ tipo: 'reductor', x: a + dx, corsia: 0 }))],
     traffico: s.traffico.map((q) => ({ ...q, x: a + q.dx, fa: q.fa && { ...q.fa, a: a + q.fa.dx } })),
     riprese: s.riprese.map((dx) => a + dx),
     ciclovia: s.ciclovia.map(([p, q]) => [a + p, a + q]), aperture: s.aperture.map(([p, q]) => [a + p, a + q]),
-    arte: { ...s.arte, cartelli: (s.arte.cartelli || []).map(([dx, t]) => [a + dx, t]), cruce: (s.arte.cruce || []).map(([dx, t]) => [a + dx, t]), tienda: s.arte.tienda && a + s.arte.tienda },
+    arte: { ...s.arte, cartelli: (s.arte.cartelli || []).map(([dx, t]) => [a + dx, t]),
+            cruce: [...(s.arte.cruce || []), ...red.map(([dx, calle]) => [dx + 34, calle])].map(([dx, t]) => [a + dx, t]),   // (le strisce pedonali subito dopo il reductor)
+            reductores: red.map(([dx]) => a + dx), tienda: s.arte.tienda && a + s.arte.tienda },
     loma: s.loma && (() => { const i = a + s.loma.dx, h = s.loma.alto; return { inizio: i, cima0: i + h, cima1: i + h + s.loma.piano, fine: i + 2 * h + s.loma.piano, alto: h }; })(),
   };
 });
@@ -103,7 +169,7 @@ const LOME = SEZIONI.map((s) => s.loma).filter(Boolean);
 export const LIVELLO = {
   id: 'guayabal', nome: 'Avenida Guayabal', arrivo: 'Avenida Guayabal', riepilogo: true,     // (per ora l'arrivo è in fondo alla sezione 1)
   stanze: STANZE,
-  stanzeVirtuali: SEZIONI.map((s) => ({ nome: s.nome, x0: s.x0, y0: -190, x1: s.x1, y1: px(23) })),   // (alte: la camera sale sulla loma)
+  stanzeVirtuali: SEZIONI.map((s) => ({ nome: s.nome, x0: s.x0, y0: -330, x1: s.x1, y1: px(23) })),   // (alte: la camera sale sulla loma)
   // i musicanti e l'arrivo dell'avenida (fuori dal mondo a tile): in px
   oggetti: [{ tipo: 'musicanti', x: SEZIONI[0].arte.tienda, y: 79 }, { tipo: 'arrivo', x: FINE - 100, y: Y + CORSIE[3] }],
   quotaMuri: px(1),

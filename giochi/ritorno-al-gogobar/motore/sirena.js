@@ -6,10 +6,12 @@
      rombo    la macchina che arriva da dietro a tutta: il motore che cresce e sale di tono avvicinandosi (niente sirena:
               si distingue dalla camioneta), da sinistra
      stridio  le gomme che stridono: la macchina davanti che inchioda
-   creaSuoniMoto() → { avvia(), aggiorna({ sirena 0..1, vicino 0..1, motore 0..1, giri 0..1+, gas, aria, rombo 0..1 }), stridio(vol) }
+     vento    il vento nelle orecchie, forte: rumore nel passabanda, sale con la velocità
+     crac     la seconda botta (fragili): lamiera e vetro
+   creaSuoniMoto() → { avvia(), aggiorna({ sirena 0..1, vicino 0..1, motore 0..1, giri 0..1+, gas, aria, rombo 0..1, vento 0..1+ }), stridio(vol), crac() }
 ════════════════════════════════════════════════════════════════ */
 export function creaSuoniMoto() {
-  let ctx = null, master = null, s = null, m = null, r = null, rumore = null, fase = 0, prima = 0;
+  let ctx = null, master = null, s = null, m = null, r = null, w = null, rumore = null, fase = 0, prima = 0;
   function avvia() {
     if (ctx) { if (ctx.state === 'suspended' && !document.hidden) ctx.resume(); return; }
     try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
@@ -37,6 +39,10 @@ export function creaSuoniMoto() {
     if (r.p) r.f.connect(r.g).connect(r.p).connect(master); else r.f.connect(r.g).connect(master);
     r.a.start(); r.b.start();
     rumore = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = rumore.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    // il vento: il rumore in giro continuo, nel passabanda
+    w = { src: ctx.createBufferSource(), f: ctx.createBiquadFilter(), g: ctx.createGain() };
+    w.src.buffer = rumore; w.src.loop = true; w.f.type = 'bandpass'; w.f.Q.value = 0.6; w.f.frequency.value = 700; w.g.gain.value = 0;
+    w.src.connect(w.f).connect(w.g).connect(master); w.src.start();
     addEventListener('visibilitychange', () => { if (document.hidden) ctx.suspend(); else ctx.resume(); });
   }
   ['pointerdown', 'keydown', 'touchend'].forEach((e) => addEventListener(e, avvia, { passive: true }));
@@ -67,6 +73,18 @@ export function creaSuoniMoto() {
       r.a.frequency.setTargetAtTime(fr, t, 0.05); r.b.frequency.setTargetAtTime(fr * 1.5, t, 0.05);
       r.f.frequency.setTargetAtTime(300 + rr * 1500, t, 0.08);
       r.g.gain.setTargetAtTime(0.09 * rr * rr, t, 0.1);
+      // il vento: da metà velocità in su
+      const vv = Math.max(0, Math.min(1.3, o.vento || 0) - 0.45) / 0.85;
+      w.f.frequency.setTargetAtTime(500 + vv * 900, t, 0.2); w.g.gain.setTargetAtTime(0.07 * vv * vv, t, 0.2);
+    },
+    /* la seconda botta: un colpo di lamiera (quadra che crolla) e i vetri (rumore acuto che si spegne) */
+    crac() {
+      if (!ctx || ctx.state !== 'running') return;
+      const t = ctx.currentTime, o = ctx.createOscillator(), go = ctx.createGain(), src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      o.type = 'square'; o.frequency.setValueAtTime(180, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.35);
+      go.gain.setValueAtTime(0.25, t); go.gain.exponentialRampToValueAtTime(0.0001, t + 0.4); o.connect(go).connect(master); o.start(t); o.stop(t + 0.42);
+      src.buffer = rumore; f.type = 'highpass'; f.frequency.value = 3500; g.gain.setValueAtTime(0.3, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+      src.connect(f).connect(g).connect(master); src.start(t, Math.random() * 0.4); src.stop(t + 0.55);
     },
     /* le gomme che stridono: rumore in un passabanda stretto e acuto che scende un po' */
     stridio(vol = 0.5) {

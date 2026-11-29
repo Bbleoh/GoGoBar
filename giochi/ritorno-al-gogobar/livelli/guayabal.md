@@ -12,7 +12,13 @@ corsie in profondità** (come nelle corse del livello 2) più la **ciclovia blu*
 **camioneta di Migración** lo vede e parte l'inseguimento: non si ferma fino alla fine del livello.
 
 ## I comandi in moto
-- **→ gas, ← freno.** La moto ha peso: parte con una spinta (una piccola impennata), frena decisa.
+- **→ gas, ← freno.** La moto ha peso: parte con una spinta (una piccola impennata), frena decisa. **Le marce**
+  (richiesta dell'utente, 2026-11-29: "la velocità deve poter crescere molto di più"): in quinta 420 px/s (~1 s per
+  schermo e mezzo), 120 px/s in 0,3 s (tira forte in basso), 400 in ~2,2 s (lunga in alto); a ogni cambio un attimo
+  di buco, il motore che cala di giri e lo sbuffo dello scarico. In discesa, atterrando dritti, col dash si va oltre
+  (fino a 520). La velocità si sente: la camera guarda sempre più avanti (Vito verso il bordo sinistro), le righe del
+  vento sopra i palazzi e sul marciapiede (mai sulle corsie), i capelli lunghi e dritti dietro, il motore che sale, il
+  vento nelle orecchie.
 - **↑ / ↓ cambia corsia** (anche la ciclovia, quando c'è).
 - **Spazio: un saltello** (la GN scavalca huecos, tombini aperti, cordoli).
 - **In aria ← / →: si inclina la moto.** Atterrare dritti tiene la velocità e dà una piccola spinta; atterrare di muso
@@ -22,8 +28,24 @@ corsie in profondità** (come nelle corse del livello 2) più la **ciclovia blu*
   ALZA IL MUSO, → ABBASSA IL MUSO", la finestra più larga, il fantasma bianco della moto dritta, e dopo un atterraggio
   storto il consiglio col tasto giusto ("IL MUSO ERA SU: PREMI → PER ABBASSARLO").
 - **Shift: il dash-ombra** (la giacca del livello 2): si passa d'ombra nello spazio tra due veicoli.
-- **Cadere** (il muso di un veicolo, un tombino aperto, una fila di coni presa in pieno) costa una vita e si riparte
-  dagli ultimi musicanti.
+- **Tamponare** (richiesta dell'utente, 2026-11-29): il muso nel didietro di un veicolo nella propria corsia (anche
+  quello che inchioda) la prima volta è solo una botta: si rallenta di colpo, si sbanda, si rimbalza un po' indietro.
+  Per 5 s si è **fragili** (la moto fuma e lampeggia rossa, nell'HUD la vita che si perderebbe lampeggia incrinata): un
+  altro tamponamento in quei 5 s è cadere (col crac di lamiera e vetri). La vera perdita è che la camioneta si avvicina.
+- **Cadere** (investiti da quello che arriva da dietro, un tombino aperto, una fila di coni presa in pieno, il secondo
+  tamponamento, il reductor preso a tutta) costa una vita e si riparte dall'ultima ripresa (finite le vite, dagli ultimi
+  musicanti).
+- **Tutto si annuncia prima** (a 420 px/s lo schermo davanti è poco più di mezzo secondo): quello che inchioda accende
+  gli stop quando gli si arriverebbe addosso in 1,6 s (e lo si vede); quello che arriva da dietro parte a 2,6 s e suona
+  a 1,1 s; sul **bordo destro** le buche (il triangolo ambra), i tombini e i coni (rosso) nella loro corsia, e il
+  reductor (la barra gialla e nera col rombo) quando mancano meno di 1,35 s e non si vedono ancora.
+- **El reductor** (richiesta dell'utente, 2026-11-29: "dossi enormi agli incroci, ogni tanto, che obbligano a
+  saltare"): il policía acostado gigante, di traverso su tutte le corsie (cambiare corsia non serve), giallo e nero.
+  Prima: il cartello giallo REDUCTOR DE VELOCIDAD e quello rosso PELIGRO sullo spartitraffico, le righe bianche di
+  traverso sempre più fitte; dopo, le strisce pedonali dell'incrocio. Preso per terra: piano si sobbalza, da 140 px/s
+  una botta forte (si sbanda, resta il 55%), da 330 si cade. Saltato pulito: un premio di velocità; lo spazio con la
+  ruota sopra (o appena prima) è **il calcio**, un volo lungo da far atterrare dritto (la spinta grossa). La camioneta e
+  il traffico ci passano a passo: un salto pulito guadagna terreno.
 
 ## L'inseguimento
 - La camioneta sta **dietro**, a una distanza che si sente: la sirena (più forte e più acuta quando è vicina), il
@@ -34,8 +56,11 @@ corsie in profondità** (come nelle corse del livello 2) più la **ciclovia blu*
 - **Si guadagna terreno** con le scorciatoie dove lei non passa (la ciclovia, il parqueadero sul marciapiede, sotto il
   ponte, lo spazio tra due bus col dash) e con gli atterraggi dritti. Anche lei si ferma nel traffico: una buseta che
   esce dalla fermata, una strettoia dei lavori.
-- **Presi:** i funzionari fermano Vito ("¡DEPORTADO!") e si torna agli ultimi musicanti, con la camioneta di nuovo a
-  distanza di sicurezza.
+- **Presi:** i funzionari fermano Vito e la scritta grande dice DEPORTADO! (in spagnolo anche in italiano, come
+  ALTO AHI! al retén: gridati, non tradotti), e si torna agli ultimi musicanti con la camioneta di nuovo a distanza di
+  sicurezza.
+- **I numeri** (a 420 px/s): crociera 360 px/s, oltre 220 px di distanza accelera (al massimo fino a 490): col gas
+  sempre giù resta a ~350 px, chi prende le spinte se ne va; ogni 15–21 s lo slancio (+110 per 3 s).
 
 ## Le sezioni (una cosa nuova ciascuna, come le stanze di Celeste)
 0. **El parqueadero: il tutorial** (vuoto e facile). Uscendo dal Parque de las Chimeneas: la **GN rossa** parcheggiata
@@ -45,18 +70,27 @@ corsie in profondità** (come nelle corse del livello 2) più la **ciclovia blu*
    il cancello si apre sull'avenida: la camioneta di Migración lo vede (¡ALTO AHÍ!) e parte l'inseguimento.
    **Si salta:** chi riparte dopo essere stato preso o caduto ricomincia al cancello; tornando al livello un'altra volta
    il tutorial si salta con ↑.
-1. **La salida.** Viale largo, poco traffico: gas, freno, corsie; huecos e rattoppi da saltare o evitare. Qui si impara
-   che la camioneta c'è. Le due cose da schivare, prima una alla volta e poi insieme: la **macchina che inchioda**
-   davanti (gli stop lampeggiano prima, lo stridio; la si schiva frenando o cambiando corsia, tamponarla è cadere) e la
-   **macchina che arriva da dietro** a tutta nella corsia di Vito (i fari, il clacson, la freccia bianca e gialla sul
-   bordo sinistro all'altezza della corsia, il rombo che cresce: niente sirena, non è la camioneta; investiti si cade).
-   Il finale: **la loma** (richiesta dell'utente, 2026-11-29): la strada sale a 45° di ~110 px con tutte le corsie, un
-   piano in cima, e riscende a 45°. In salita si perde velocità (col gas si sale a ~140 px/s), in discesa se ne prende;
-   la camioneta in salita rallenta, il traffico lì si dirada. Dalla metà della salita la vista si apre (di là niente
-   palazzi: il mirador col muretto e la ringhiera, la panchina): le Ande riempiono lo schermo sopra i tetti
-   dell'avenida, giù. Dalla cresta chi va forte vola e deve atterrare parallelo alla discesa (la livella lo mostra).
-   Di qua il muro di contenimento con la ringhiera; di là, nella parte bassa delle salite, le casette a gradini sulle
-   loro fondamenta.
+1. **La salida** (~60–70 s, 26 500 px). Viale largo: gas, freno, corsie; huecos e rattoppi. Qui si impara che la
+   camioneta c'è. Una cosa nuova alla volta, da sola sulla strada vuota: la **macchina che inchioda** davanti (gli stop
+   lampeggiano prima, lo stridio), il ritmo delle buche da una corsia all'altra, il primo **tombino aperto** col ramo,
+   la **macchina che arriva da dietro** a tutta nella corsia di Vito (i fari, il clacson, la freccia bianca e gialla sul
+   bordo sinistro, il rombo che cresce: niente sirena, non è la camioneta; investiti si cade), il primo **reductor**
+   all'incrocio, la ciclovia col cordolo e il blocco lento su tutte e tre le corsie. Poi i remix (come le stanze di
+   Celeste): due corsie chiuse da un tombino e una buca con una macchina nella terza; quella da dietro col camion lento
+   accanto; quella che inchioda col tombino dove si scapperebbe; il reductor subito dopo una che inchioda; il tratto
+   fitto (il taxi del cliente, quella che inchioda, quella da dietro); il reductor con quella da dietro che arriva; la
+   strada rotta (le buche a scacchi su tutte le corsie, con le macchine in mezzo).
+   Il finale: **la loma** (richieste dell'utente, 2026-11-29: "più alta, più panoramica"): la strada sale a 45° di 220 px
+   con tutte le corsie, un piano lungo in cima (760 px, ~2 s), e riscende a 45°. In salita si rallenta (in cima ~350
+   px/s), in discesa si prende; la camioneta in salita rallenta. La loma serve a far vedere **lo sfondo del gioco** (le
+   Ande vere e la città di mattoni di arte/sfondo.js, approvati: gli stessi strati dei livelli 1–2, solo messi più su):
+   sulla loma niente palazzi né case, di là solo il muretto con la ringhiera lungo tutta la strada (e i pali coi cavi);
+   in cima il mirador (il cartello MIRADOR VALLE DE ABURRA, le panchine, la gente che guarda, la chaza; niente pali né
+   alberi) e la camera guarda un po' più su. Ai piedi della loma e accanto alle rampe, giù in strada, le torri alte di
+   mattoni: salendo se ne vedono i tetti (e sotto lo sfondo non resta mai il cielo: lo strato più vicino continua in
+   basso con la sua strada in ombra). Dalla cresta, a tutta, si vola oltre la discesa sopra i tetti e si atterra in
+   piano (la livella lo mostra). Di qua il muro di contenimento con la ringhiera. In fondo il vallenato fuori dalla
+   tienda.
 2. **Los talleres.** Officine e ricambi (AUTOMOTRIZ, BATERÍAS, RECTIFICADORA): macchine che escono in retromarcia
    (luci bianche e bip, si vede prima), tractomulas verso la Mayorista da sorpassare al momento giusto, il primo
    semaforo col conto alla rovescia (passare col giallo o fermarsi).
