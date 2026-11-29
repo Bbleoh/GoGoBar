@@ -11,6 +11,8 @@ When a task is done it moves to "Done" with the commit. (Kept up to date by Clau
 - [x] If Vito doesn't have the camera yet, the tintero hints **subtly** where to find it: after asking for the photos, "¿Y camarita no tiene? A un turista se le cayó una allá abajo por el río... donde tocan la papayera de diciembre. Qué cosa" (the camera is on the quay under the bridge). _Done (464f85b)._
 
 - [x] The "FOTO DI UCCELLI n/3" counter appears (and photos count) only after Vito has talked to the tintero. _Done (18ea59c)._
+- [ ] **The market awnings (tents) are bouncy** (user, 2026-11-29): landing on one bounces Vito up.
+- [ ] **Vito doesn't talk** (user, 2026-11-29): no speech or thought bubbles from Vito anywhere.
 
 ### Level 2 (La Vía de la Moda)
 - [x] The tailor (old man at the paradero) says hello and, in a Medellín tone, asks for an arepa ("¡Hola! ¿Tiene una arepita, mijo?"); he gives the shadow-dash jacket after receiving **two arepas** (not hungry, just asking).

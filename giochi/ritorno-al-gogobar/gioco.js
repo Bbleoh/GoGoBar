@@ -95,7 +95,7 @@ const ICONA = { giacca: spriteOggetto('giacca'), tinto: spriteOggetto('tinto') }
 const LEGENDA = { V: 'vito', M: 'manichino', a: 'arepa', f: 'telefono', b: 'bunuelo', z: 'mazamorra', c: 'musicanti', g: 'gogoldbar', F: 'arrivo', L: 'loquito',
   u: 'gallinazo', p: 'paloma', o: 'perico', D: 'porta', d: 'uscitaPorta' };
 const { righe, rettangoli: STANZE } = componi(LIVELLO.stanze);
-const mondo = creaMondo(righe, LEGENDA, { quotaMuri: LIVELLO.quotaMuri, fintiDipinti: LIVELLO.fintiDipinti });
+const mondo = creaMondo(righe, LEGENDA, { quotaMuri: LIVELLO.quotaMuri, fintiDipinti: LIVELLO.fintiDipinti, teloniElastici: LIVELLO.teloniElastici });
 // i fondali dipinti delle stanze (il vagone, la banchina): stesso rettangolo della stanza
 const fondali = (LIVELLO.fondali || []).map((f) => ({ ...STANZE.find((r) => r.nome === f.stanza), disegna: f.disegna, sopra: f.sopra, dietro: f.dietro }));
 const disegnato = disegnaLivello(mondo, { graffiti: LIVELLO.graffiti || [], cartelli: LIVELLO.cartelli || [], fondali, spine: LIVELLO.spine });
@@ -218,12 +218,6 @@ function mostraScheda(k) {
 const fluttuanti = [];
 let ricarica = null;                                     // { da, a, t }: i rombi dell'HUD appena riempiti lampeggiano
 const fluttua = (n, col = '#ffe066') => { fluttuanti.push({ n, col, t: 0 }); ricarica = { da: vito.vita - n, a: vito.vita, t: 1.2 }; };
-/* Vito dice quel che ha trovato e a cosa serve (le spiegazioni dentro il mondo: niente avvisi) */
-let pensaDopo = null;                                    // (se Vito sta già pensando ad alta voce, aspetta il suo turno)
-const pensa = (testo, dura = 4) => {
-  if (battuta && battuta.pensiero) { pensaDopo = { testo, dura }; return; }
-  battuta = { testo, t: 0, dopo: 0.25, dura, pensiero: true };
-};
 let stanza = Math.max(0, stanzaDi(STANZE, vito.x, vito.y - 8));
 let passaggio = null;          // la camera che scivola da una stanza all'altra (il gioco si ferma un attimo)
 // dopo una ripresa (o un salto lontano): la stanza giusta e la camera subito lì
@@ -523,7 +517,6 @@ function aggiorna(dt) {
   if (regalo) aggiornaRegalo(dt);
 
   if (vitaNuova > 0) vitaNuova -= dt;
-  if (!battuta && pensaDopo) { const q = pensaDopo; pensaDopo = null; pensa(q.testo, q.dura); }
   if (pensieri && !battuta && vito.aTerra && pensieri.detti < pensieri.testi.length && !personaggi.some((p) => p.voce)) {   // aspetta che gli altri abbiano finito di parlare
     // ogni pensiero ha il suo posto, e si dice solo dopo quelli prima (il secondo solo se si è già detto il primo)
     const k = pensieri.detti, q = pensieri.posti[k];
@@ -669,11 +662,7 @@ function aggiorna(dt) {
     if (!sovrapposti(corpoVito, { x0: o.x - 3, x1: o.x + 3, y0: o.y - 7, y1: o.y })) continue;
     if (o.tipo === 'arepa' || o.tipo === 'telefono') {          // trovato: da ora si usa, con la ricarica; ritrovarlo lo ricarica subito
       const ogg = o.tipo === 'arepa' ? 'arepa' : 'flash';
-      if (!vito.trovati[ogg]) {                                   // la prima volta Vito dice a cosa serve; la casella nuova lampeggia col suo tasto
-        pensa(ogg === 'arepa' ? D('AREPAS! SE LE LANCIO, CHI\nHA FAME SI FERMA A MANGIARE', 'AREPAS! SI LAS TIRO, EL QUE\nTENGA HAMBRE SE PARA A COMER')
-          : D('UNA MACCHINETTA! COL FLASH\nGLI UCCELLI SCAPPANO', 'UNA CAMARITA! CON EL FLASH\nLOS PAJAROS SE ESPANTAN'));
-        nuovoOgg[ogg] = 5; mostraScheda(ogg);
-      }
+      if (!vito.trovati[ogg]) { nuovoOgg[ogg] = 5; mostraScheda(ogg); }   // la prima volta la scheda; la casella nuova lampeggia col suo tasto
       vito.trovati[ogg] = true; vito.attesa[ogg] = 0; pronto[ogg] = 0.4;
       if (o.tipo === 'telefono') o.presoT = Infinity;            // il telefono è uno solo
     } else {

@@ -208,6 +208,7 @@ function capannone(ctx, r) {
 
 export const LIVELLO = {
   id: 'ayura', nome: 'Ayurá', arrivo: 'Centro de la Moda', riepilogo: true,
+  teloniElastici: true,                          // i teloni del mercato rimbalzano (cadendoci sopra)
   stanze: STANZE,
   quotaMuri: px(2),                            // ci si aggrappa quasi fino in cima (i bordi del mondo da soli non si scalano)
   poteri: { dash: false },                      // il dash si sblocca nel livello 2
@@ -230,13 +231,7 @@ export const LIVELLO = {
   mazamorrero: { x: px(440 + 15), y: px(23 + 18) },     // in piazza, prima del portico
   musica: 'reggaeton',                          // per strada, lontano dai musicanti, si sente il reggaeton
   musicanti: ['decembrina', 'pasillo', 'parranda'],   // i punti di ripresa (c), in ordine: la papayera di dicembre, il trio di cuerdas, la parranda
-  battuta: { testo: 'JUEPUTA UN GALLINAZO', dopo: 0.8, dura: 3.2 },
-  // i pensieri di Vito in due posti tranquilli (senza uccelli): il primo sulla panchina del parquecito (col cane),
-  // il secondo vicino all'abuela, ma solo se il primo l'ha già detto (sennò lì sta zitto)
-  pensieri: {
-    testi: [D('OH! CELE HA DETTO CHE\nSTA USCENDO CON UNA CHINA', 'OH! CELE DIJO QUE ESTA\nSALIENDO CON UNA CHINA'), '...CHE CALLARO'],   // (la seconda è uguale nelle due lingue)
-    posti: [{ x: px(340 + 23) + 4, y: px(46 + 14), r: 50 }, { x: px(420 + 11) + 4, y: px(10), r: 40 }],
-  },   // appena fuori dalla stazione, i gallinazos sopra la passerella
+  // (Vito non parla: niente battuta all'arrivo, niente pensieri ad alta voce; utente, 2026-11-29)
   fondali: [{ stanza: 'pasarela', disegna: (ctx) => fondaleFiume(ctx, FIUME), sopra: (ctx) => filiFiume(ctx, FIUME) },
             { stanza: 'mayorista', disegna: () => {}, sopra: capannone },
             { stanza: 'parque', disegna: parque },

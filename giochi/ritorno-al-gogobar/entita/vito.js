@@ -184,6 +184,12 @@ export function aggiornaVito(v, input, m, dt, ev) {
     const alto = input.tenuto('salto');
     v.vy = -(alto ? P.salto * 1.25 : P.salto * 0.85); v.aTerra = false; v.tuffo = false; v.tagliato = !alto; v.dashAria = true; v.coyote = 0; v.inAriaT = 0;
     ev('rimbalzo', { x: v.x, y: v.y + 4 });
+  } else if (v.aTerra && !eraATerra && !v.tuffo && m.teloniElastici && vyPrima > 140 && soloPiattaforma(m, v) && suTelone(m, v)) {
+    // i teloni del mercato (livello 1): cadendoci sopra si rimbalza (più da più in alto, fino a 3/4 di un salto); tenendo il
+    // salto, poco più di un salto (il trampolino della palestra dà di più). Un passo giù no: ci si cammina sopra
+    const alto = input.tenuto('salto');
+    v.vy = -(alto ? P.salto * 1.1 : P.salto * Math.min(0.75, 0.45 + (vyPrima / P.cadutaMax) * 0.3)); v.aTerra = false; v.tagliato = !alto; v.dashAria = true; v.coyote = 0; v.inAriaT = 0;
+    ev('rimbalzo', { x: v.x, y: v.y + 4 });
   } else if (v.aTerra && !eraATerra) {
     if (v.tuffo && ((soloPiattaforma(m, v) && suElastico(m, v)) || (v.piano && v.piano.elastico))) {   // teloni, chiome, tetti delle busetas: si rimbalza
       if (v.piano) v.trasporto = v.piano.vx;                        // (dal tetto che va, con la sua velocità)
@@ -215,6 +221,11 @@ function suElastico(m, v) {
   const cy = Math.floor((v.y + 0.5) / T);
   const x0 = Math.floor((v.x - v.w / 2 + 0.01) / T), x1 = Math.floor((v.x + v.w / 2 - 0.01) / T);
   for (let cx = x0; cx <= x1; cx++) if (m.tipo(cx, cy) === 2 && m.elastico && m.elastico(cx, cy)) return true;
+  return false;
+}
+function suTelone(m, v) {
+  const cy = Math.floor((v.y + 0.5) / T), x0 = Math.floor((v.x - v.w / 2 + 0.01) / T), x1 = Math.floor((v.x + v.w / 2 - 0.01) / T);
+  for (let cx = x0; cx <= x1; cx++) if (m.codice && m.codice(cx, cy) === 't') return true;
   return false;
 }
 function suTrampolino(m, v) {

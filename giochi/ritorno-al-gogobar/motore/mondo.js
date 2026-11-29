@@ -51,7 +51,7 @@ export function creaMondo(righe, oggettiLegenda = {}, opz = {}) {
   const codice = (cx, cy) => (cy >= 0 && cy < a ? righe[cy][cx] || '.' : '.');
   // cambiare un tile mentre si gioca (le saracinesche che si chiudono: 4, o si aprono: 0)
   const imposta = (cx, cy, t) => { if (cx >= 0 && cy >= 0 && cx < l && cy < a) tipi[cy * l + cx] = t; };
-  return { l, a, larghezza: l * T, altezza: a * T, tipi, tipo, grezzo, ombra, eFinto, elastico, eProprio, nastro, codice, imposta, oggetti, righe, quotaMuri: opz.quotaMuri ?? -Infinity, fintiDipinti: !!opz.fintiDipinti, piani: [] };
+  return { l, a, larghezza: l * T, altezza: a * T, tipi, tipo, grezzo, ombra, eFinto, elastico, eProprio, nastro, codice, imposta, oggetti, righe, quotaMuri: opz.quotaMuri ?? -Infinity, fintiDipinti: !!opz.fintiDipinti, teloniElastici: !!opz.teloniElastici, piani: [] };
 }
 
 /* Muove un'entità di (dx, dy) a piccoli passi, fermandola contro i tile.
