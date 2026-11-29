@@ -19,9 +19,7 @@
      ponti     [{ dx, su, alto, piano }]   il cavalcavia: le corsie 0 e 1 salgono a 45° di alto px, il piano lungo piano, giù a
                45° (dalla cresta, a tutta, si vola); le corsie 2 e 3 passano sotto, tra i piloni (pilone: [tipo, dx, corsia]).
                Tra la corsia 1 e la 2 non si passa. La camioneta prende sempre il ponte
-     larghe    [[da, a]]   dove la corsia 3 c'è senza ciclovia né bahía (sotto il ponte, la strada larga del murale)
-     foto      { dx }   il fotografo di strada davanti al murale: passandogli davanti piano fa la foto (il flash) e la
-               GoGoldBar della sezione vola da Vito
+     larghe    [[da, a]]   dove la corsia 3 c'è senza ciclovia né bahía (sotto il ponte)
      semafori  [{ dx, modo, calle }]   il semaforo col conto alla rovescia (dx della riga di stop; l'incrocio subito dopo):
                modo giallo (a tutta si passa col giallo), rosso (si arriva che scatta il rosso: il traffico che
                attraversa, fermarsi o passare tra uno e l'altro o d'ombra), ciclo
@@ -337,36 +335,7 @@ const PUENTE = {
   arte: { seme: 9, cartelli: [[3500, ['PUENTE CALLE 10', 'CENTRO']], [13300, ['CALLE 10', 'EL POBLADO']], [21000, ['AV. LAS VEGAS', 'EL POBLADO']]] },
 };
 
-/* 5 · El mural (~40 s): un momento di respiro. La strada si allarga (quattro corsie), di là al posto dei palazzi il muro
-   di contenimento col murale gigante (i fiori, il colibrì, MEDELLIN in 3D col Metro, la silleta, il tucano), poco
-   traffico. Davanti al pannello di MEDELLIN il fotografo di strada col treppiede e il cartello FOTO: chi gli passa davanti
-   piano si prende la foto col flash e la GoGoldBar (ma la camioneta si avvicina). Poi i palazzi, il traffico che cresce
-   (si arriva all'ora di punta); in fondo la chirimía fuori dal café (la terza ripresa grossa) */
-const MURAL = {
-  nome: 'mural', lungo: 16000,
-  larghe: [[600, 11000]],
-  ostacoli: [
-    ...sparsi(400, 2000, 300, 81, 0.15),
-    ['hueco', 3800, 1, 16], ['parche', 5200, 2, 24], ['hueco', 7600, 0, 18], ['parche', 8800, 3, 22],
-    ...sparsi(11500, 15200, 280, 82, 0.3),
-  ],
-  traffico: [
-    { specie: 'carro', dx: 1200, corsia: 1, vel: 250, colore: '#f4f0ea' },
-    { specie: 'taxi', dx: 4200, corsia: 2, vel: 240 },
-    daDietro(6800, '#3a3e48'),
-    { specie: 'buseta', dx: 8600, corsia: 0, vel: 220, colore: '#3aa85a' },
-    ...flusso(11000, 15200, 420, 83),
-    inchioda('carro', 12600, 1, 240, '#2f7bd6'),
-    daDietro(13800, '#c8282e'),
-  ],
-  riprese: [200, 2200, 4400, 6600, 8800, 11000, 13200, 15400],
-  ciclovia: [], aperture: [],
-  foto: { dx: 6790 },                              // il fotografo davanti al pannello di MEDELLIN
-  oro: { dx: 6790, corsia: 0, alto: 78 },          // la GoGoldBar sopra di lui (vola da Vito quando fa la foto)
-  arte: { seme: 11, murale: [2400, 9800], cartelli: [[1500, ['EL POBLADO', 'AV. 80']], [11400, ['CALLE 30', 'EL POBLADO']]], tienda: 15400, insegna: ['CAFE LA CHIRIMIA', '#a8d8c0'] },
-};
-
-const SEZIONI_DATI = [SALIDA, TALLERES, OBRAS, PUENTE, MURAL];
+const SEZIONI_DATI = [SALIDA, TALLERES, OBRAS, PUENTE];
 
 /* le sezioni nel mondo: una dopo l'altra dal cancello (x assolute) */
 let x0 = CANCELLO;
@@ -380,7 +349,7 @@ const SEZIONI = SEZIONI_DATI.map((s) => {
     riprese: s.riprese.map((dx) => a + dx),
     semafori: sem.map((q) => ({ x: a + q.dx, modo: q.modo, calle: q.calle })), baie: (s.baie || []).map(([p, q]) => [a + p, a + q]),
     oro: s.oro && { x: a + s.oro.dx, corsia: s.oro.corsia, alto: s.oro.alto || 0 }, strette: (s.strette || []).map(([p, q]) => [a + p, a + q]),
-    larghe: (s.larghe || []).map(([p, q]) => [a + p, a + q]), foto: s.foto && { x: a + s.foto.dx },
+    larghe: (s.larghe || []).map(([p, q]) => [a + p, a + q]),
     ponti: (s.ponti || []).map((p) => { const i = a + p.dx; return { inizio: i, cima0: i + p.su, cima1: i + p.su + p.piano, fine: i + 2 * p.su + p.piano, alto: p.alto }; }),
     ciclovia: s.ciclovia.map(([p, q]) => [a + p, a + q]), aperture: s.aperture.map(([p, q]) => [a + p, a + q]),
     arte: { ...s.arte, cartelli: (s.arte.cartelli || []).map(([dx, t]) => [a + dx, t]),
@@ -407,8 +376,8 @@ export const LIVELLO = {
   uscite: [{ x: px(2) + 4, y: Y, livello: 'moda' }],   // dalla plaza si torna al parco del livello 2
   arrivi: { moda: { x: px(7) + 4, y: Y, dir: 1 } },
   musica: 'reggaeton',
-  musicanti: ['vallenato', 'bambuco', 'chirimia'],   // fuori dalla tienda in fondo alla sezione 1, fuori dall'estadero in fondo alla 3, fuori dal café in fondo alla 5
-  meteoStanze: { parqueadero: 'sereno', salida: 'sereno', talleres: 'sereno', obras: 'sereno', puente: 'sereno', mural: 'sereno' },
+  musicanti: ['vallenato', 'bambuco'],          // fuori dalla tienda in fondo alla sezione 1, fuori dall'estadero in fondo alla 3
+  meteoStanze: { parqueadero: 'sereno', salida: 'sereno', talleres: 'sereno', obras: 'sereno', puente: 'sereno' },
   moto: {
     y: Y, corsie: CORSIE,
     parcheggio: { x: 330 },                      // la GN rossa, nella corsia 0

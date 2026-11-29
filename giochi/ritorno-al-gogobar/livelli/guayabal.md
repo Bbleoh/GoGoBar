@@ -129,14 +129,8 @@ corsie in profondità** (come nelle corse del livello 2) più la **ciclovia blu*
    la bahía con la retro, la tractomula, **due reductores di fila**. Il secondo ponte più alto (90 px) e più lungo:
    sopra arriva quella da dietro, sotto i piloni più fitti col fango (lì conviene rallentare, o salire). Poi il tratto
    fitto (quella che inchioda, quella da dietro, la strettoia col fango, la tractomula).
-5. **El mural** (~40 s, 16 000 px). Un momento di respiro: la strada si allarga (quattro corsie, la quarta con la sua
-   riga), poco traffico; di là, al posto dei palazzi, **il muro di contenimento col murale gigante**, pannello dopo
-   pannello (i fiori su fondo turchese, il colibrì sul sole a raggi, MEDELLIN in lettere 3D coi colori dell'arcobaleno e
-   il Metro sul viadotto, la silleta, il tucano), le piante che pendono in cima. Davanti al pannello di MEDELLIN **il
-   fotografo di strada** col treppiede e il cartello FOTO: chi gli passa davanti piano (sotto 150 px/s) si prende la
-   foto col flash e **la GoGoldBar**, che vola da Vito; ma rallentare costa, la camioneta si avvicina. Poi tornano i
-   palazzi e il traffico cresce (si arriva all'ora di punta); in fondo **la chirimía** in piedi fuori dal CAFE LA
-   CHIRIMIA (clarinetto, redoblante a tracolla, bombardino; camicie bianche e pañuelo rosso), la terza ripresa grossa.
+5. **El mural.** Il murale gigante in 3D sul muro di contenimento: la strada si allarga, un momento di respiro. Chi
+   rallenta per fargli la foto col flash prende una GoGoldBar, ma la camioneta si avvicina.
 6. **Hora pico / la fuga.** L'ora di punta: traffico fitto, busetas che escono dalle fermate, taxi che inchiodano per un
    passeggero, i semafori; la camioneta è vicinissima. La fuga: la ciclovia e lo spazio tra due bus (col dash) dove lei
    non passa; resta incastrata dietro una buseta. Vito gira verso El Poblado. Fine.

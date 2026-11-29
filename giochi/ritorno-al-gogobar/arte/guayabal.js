@@ -204,85 +204,6 @@ function cartelloReductor(peligro = false, semaforo = false) {
   righe.forEach((t, k) => scrivi(x, t, Math.round(cx - largo(t) / 2), ty + 2 + k * 7, lett));
   return contorna(c);
 }
-/* ── il murale (sezione 5): sul muro di contenimento di là, pannelli larghi 220 e alti 62, dipinti dalla x ── */
-const pieno = (x, cx, cy, r, col) => { for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (i * i + j * j <= r * r + r * 0.4) R(x, cx + i, cy + j, 1, 1, col); };
-function pannelloFiori() {
-  const W = 220, Hh = 62, [c, x] = tela(W, Hh);
-  for (let y = 0; y < Hh; y++) R(x, 0, y, W, 1, `rgb(${40 + y},${150 + y},${150 + y})`);
-  for (let k = 0; k < 9; k++) { const cx = 14 + k * 24 + Math.round(h2(k, 3) * 6), cy = 18 + Math.round(h2(3, k) * 26); R(x, cx - 1, cy, 2, Hh - cy, '#2e7a2a'); for (const d of [-1, 1]) for (let i = 0; i < 6; i++) R(x, cx + d * (2 + i), cy + 10 + i, 2, 2, '#3a9a3a'); }
-  for (let k = 0; k < 9; k++) {
-    const cx = 14 + k * 24 + Math.round(h2(k, 3) * 6), cy = 18 + Math.round(h2(3, k) * 26), col = ['#e8478a', '#8a4fd6', '#f08a24', '#e8302a', '#f2c200'][k % 5];
-    for (let p = 0; p < 6; p++) { const a = p / 6 * Math.PI * 2; pieno(x, cx + Math.round(Math.cos(a) * 6), cy + Math.round(Math.sin(a) * 6), 4, CONTORNO); }
-    for (let p = 0; p < 6; p++) { const a = p / 6 * Math.PI * 2; pieno(x, cx + Math.round(Math.cos(a) * 6), cy + Math.round(Math.sin(a) * 6), 3, col); pieno(x, cx + Math.round(Math.cos(a) * 5) - 1, cy + Math.round(Math.sin(a) * 5) - 1, 1, tono(col, 1.3)); }
-    pieno(x, cx, cy, 3, CONTORNO); pieno(x, cx, cy, 2, '#ffe066'); R(x, cx - 1, cy - 1, 1, 1, '#fff6c0');
-  }
-  return c;
-}
-function pannelloColibri() {
-  const W = 220, Hh = 62, [c, x] = tela(W, Hh), cx0 = 110, cy0 = 34;
-  for (let y = 0; y < Hh; y++) for (let i = 0; i < W; i++) { const a = Math.atan2(y - cy0, i - cx0); R(x, i, y, 1, 1, Math.floor((a + Math.PI) / (Math.PI / 10)) % 2 ? '#f2b81a' : '#f08a24'); }
-  const ala = (s) => { for (let k = 0; k < 6; k++) for (let i = 0; i < 18 - k * 2; i++) R(x, cx0 + s * (4 + i), cy0 - 18 + k * 3 + Math.round(i * i * 0.02) - (s > 0 ? 0 : 0), 1, 3, ['#2a7ab0', '#3aa0d0', '#2a9a6a', '#3ac08a', '#1e6a8a', '#4ab0e0'][k]); };
-  ala(-1); ala(1);
-  for (let j = -9; j <= 9; j++) { const w = Math.round(Math.sqrt(Math.max(0, 81 - j * j)) * 0.6); R(x, cx0 - w - 1, cy0 + j, w * 2 + 2, 1, CONTORNO); R(x, cx0 - w, cy0 + j, w * 2, 1, j < 0 ? '#2ab06a' : '#1e8a4a'); }   // il corpo
-  pieno(x, cx0 + 8, cy0 - 9, 5, CONTORNO); pieno(x, cx0 + 8, cy0 - 9, 4, '#2ab06a'); R(x, cx0 + 9, cy0 - 11, 2, 2, '#ffffff'); R(x, cx0 + 10, cy0 - 10, 1, 1, '#1b1426');   // la testa, l'occhio
-  for (let i = 0; i < 22; i++) R(x, cx0 + 12 + i, cy0 - 8 + Math.round(i * 0.25), 2, 1, '#1b1426');                                // il becco lungo
-  for (let k = 0; k < 4; k++) R(x, cx0 - 4 - k * 3, cy0 + 9 + k * 2, 5, 2, '#1e6a8a');                                             // la coda
-  for (let p = 0; p < 5; p++) { const a = p / 5 * Math.PI * 2; pieno(x, cx0 + 40 + Math.round(Math.cos(a) * 5), cy0 + Math.round(Math.sin(a) * 5), 3, '#e8302a'); }   // il fiore
-  pieno(x, cx0 + 40, cy0, 2, '#ffe066');
-  return c;
-}
-const LETTERE_MURALE = { M: ['10001', '11011', '10101', '10101', '10001', '10001', '10001'], E: ['11111', '10000', '10000', '11110', '10000', '10000', '11111'],
-  D: ['11110', '10001', '10001', '10001', '10001', '10001', '11110'], L: ['10000', '10000', '10000', '10000', '10000', '10000', '11111'],
-  I: ['11111', '00100', '00100', '00100', '00100', '00100', '11111'], N: ['10001', '11001', '10101', '10101', '10011', '10001', '10001'] };
-function pannelloMedellin() {
-  const W = 220, Hh = 62, [c, x] = tela(W, Hh);
-  for (let y = 0; y < Hh; y++) R(x, 0, y, W, 1, `rgb(${60 + y * 2},${140 + y},${230 - y})`);
-  for (const [cx, cy, r] of [[30, 12, 6], [40, 10, 8], [52, 13, 5], [170, 9, 7], [182, 11, 6]]) pieno(x, cx, cy, r, '#f4f8ff');
-  const parola = 'MEDELLIN', s = 3, w = 5 * s, gap = 4, x0 = Math.round((W - (parola.length * (w + gap) - gap)) / 2), y0 = 14;
-  [...parola].forEach((ch, k) => {
-    const m = LETTERE_MURALE[ch], col = ['#e8302a', '#f08a24', '#f2c200', '#3aa85a', '#2f9ad6', '#8a4fd6', '#e8478a', '#e8302a'][k], lx = x0 + k * (w + gap);
-    for (let pass = 0; pass < 2; pass++) m.forEach((riga, j) => [...riga].forEach((v, i) => {
-      if (v !== '1') return;
-      if (pass === 0) { R(x, lx + i * s + 3, y0 + j * s + 3, s, s, tono(col, 0.45)); R(x, lx + i * s + 2, y0 + j * s + 2, s, s, tono(col, 0.6)); }   // la profondità (il 3D)
-      else { R(x, lx + i * s, y0 + j * s, s, s, col); R(x, lx + i * s, y0 + j * s, s, 1, tono(col, 1.3)); }
-    }));
-  });
-  R(x, 0, 50, W, 2, '#8a8a86'); for (let i = 0; i < W; i += 22) R(x, i, 52, 3, 10, '#8a8a86');                                   // il viadotto del Metro
-  R(x, 60, 44, 70, 6, '#f4f0ea'); R(x, 60, 44, 70, 2, '#2f6ad0'); for (let i = 64; i < 126; i += 8) R(x, i, 46, 5, 2, '#3a4a5a');   // il treno
-  return c;
-}
-function pannelloSilleta() {
-  const W = 220, Hh = 62, [c, x] = tela(W, Hh), cx = 110, cy = 30;
-  R(x, 0, 0, W, Hh, '#e8742a'); for (let i = 0; i < W; i += 6) R(x, i, 0, 3, Hh, '#f08a3a');
-  R(x, cx - 30, cy + 22, 60, 4, '#7a5228'); R(x, cx - 28, cy - 2, 3, 30, '#7a5228'); R(x, cx + 25, cy - 2, 3, 30, '#7a5228');   // il telaio di legno
-  pieno(x, cx, cy, 25, CONTORNO);
-  for (let r = 24; r > 0; r -= 4) pieno(x, cx, cy, r, ['#e8302a', '#f2c200', '#f4f0ea', '#8a4fd6', '#e8478a', '#3aa85a'][(r / 4) % 6]);
-  for (let k = 0; k < 40; k++) { const a = h2(k, 5) * Math.PI * 2, r = 4 + h2(5, k) * 19; R(x, cx + Math.round(Math.cos(a) * r), cy + Math.round(Math.sin(a) * r), 2, 2, ['#ffffff', '#ffe066', '#ff8ab0', '#c8f0ff'][k % 4]); }
-  return c;
-}
-function pannelloTucan() {
-  const W = 220, Hh = 62, [c, x] = tela(W, Hh);
-  R(x, 0, 0, W, Hh, '#2e6a24');
-  for (let k = 0; k < 60; k++) pieno(x, Math.round(h2(k, 9) * W), Math.round(h2(9, k) * Hh), 5 + Math.round(h2(k, 2) * 5), ['#3a8a2a', '#4a9a3a', '#2e7a2a', '#5aaa48'][k % 4]);
-  const cx = 100, cy = 32;
-  for (let j = -14; j <= 14; j++) { const w = Math.round(Math.sqrt(Math.max(0, 196 - j * j)) * 0.55); R(x, cx - w - 1, cy + j, w * 2 + 2, 1, CONTORNO); R(x, cx - w, cy + j, w * 2, 1, '#1b1b22'); }   // il corpo nero
-  pieno(x, cx + 3, cy - 6, 6, '#f4f0ea'); pieno(x, cx + 3, cy - 8, 4, '#ffe066');                                                // il petto
-  pieno(x, cx + 4, cy - 14, 3, '#2f9ad6'); R(x, cx + 4, cy - 14, 1, 1, '#1b1426');                                                // l'occhio
-  for (let i = 0; i < 34; i++) { const h = Math.round(8 - i * 0.18); R(x, cx + 7 + i, cy - 18 + Math.round(i * 0.15), 1, h, i > 28 ? '#e8302a' : i > 14 ? '#f2c200' : '#f08a24'); R(x, cx + 7 + i, cy - 19 + Math.round(i * 0.15), 1, 1, CONTORNO); }   // il becco
-  R(x, cx - 6, cy + 14, 3, 8, '#5a3a24'); R(x, cx - 30, cy + 21, 70, 3, '#5a3a24');                                               // il ramo
-  return c;
-}
-const PANNELLI = [pannelloFiori, pannelloColibri, pannelloMedellin, pannelloSilleta, pannelloTucan];
-/* il fotografo di strada: la macchina sul treppiede col panno nero, il cartello FOTOS (lui lo mette la scena) */
-function treppiede() {
-  const [c, x] = tela(42, 30);
-  for (const [a, b] of [[8, 29], [14, 29], [11, 29]]) for (let k = 0; k < 14; k++) R(x, Math.round(11 + (a - 11) * k / 14), 15 + k, 1, 1, '#5a3a24');
-  R(x, 6, 7, 12, 9, '#1b1b22'); R(x, 7, 8, 10, 7, '#3a3a40'); R(x, 17, 10, 3, 4, '#c8ccd4'); R(x, 18, 11, 1, 2, '#2a3448');           // la macchina, l'obiettivo
-  R(x, 3, 6, 6, 12, '#14141a');                                                                                                    // il panno nero
-  R(x, 22, 13, 19, 8, '#f4f0ea'); scrivi(x, 'FOTO', 24, 14, '#c8282e'); R(x, 31, 21, 1, 9, '#7a5228');                             // il cartello
-  return contorna(c);
-}
-
 /* ── i lavori del Metroplús ── */
 /* la rete verde dello spartitraffico: la polisombra tesa sui paletti di ferro, un po' trasparente, le fascette */
 function recinto(ctx, a, b) {
@@ -353,7 +274,6 @@ export function creaScenario(LV) {
   const ciclovie = sezioni.flatMap((s) => s.ciclovia), aperture = sezioni.flatMap((s) => s.aperture);
   const inCiclo = (x) => ciclovie.some(([p, q]) => x >= p && x < q), aperta = (x) => aperture.some(([p, q]) => x >= p && x < q);
   const baie = sezioni.flatMap((s) => s.baie || []), inBaia = (x) => baie.some(([p, q]) => x >= p && x < q);   // la bahía davanti alle officine (corsia 3)
-  const larghe = sezioni.flatMap((s) => s.larghe || []), inLarga = (x) => larghe.some(([p, q]) => x >= p && x < q) && !sullaLoma(x, x);   // la strada larga: la corsia 3 è una corsia
   const lontano = [], vicino = [], dietro = [];                             // dietro: per terra giù in strada, dietro la strada che sale (si dipinge prima di lei)
   const { quota } = profilo(M.quote || []);
   const lome = M.lome || [];                                                 // [{ inizio, cima0, cima1, fine, alto }]
@@ -368,8 +288,6 @@ export function creaScenario(LV) {
   const NEGOZI = [['PANADERIA', '#c8782e'], ['DROGUERIA', '#2a9a3a'], ['MINUTOS', '#2f6ad0'], ['FERRETERIA', '#c8282e'], ['ASADERO', '#e8742a'], ['RESTAURANTE', '#8a3a6a'], ['CACHARRERIA', '#3a7ab0']];
   const TINTE = ['#e8a8b8', '#a8d8c0', '#f0d080', '#b8c8f0', '#f0b890', '#d0e8a0'];
   const tienda0 = sezioni.map((s) => s.arte.tienda).filter(Boolean);
-  const murali = sezioni.filter((s) => s.arte.murale).map((s) => [s.x0 + s.arte.murale[0], s.x0 + s.arte.murale[1]]);
-  const fotografi = sezioni.filter((s) => s.foto).map((s) => s.foto.x);
   const insegne = Object.fromEntries(sezioni.filter((s) => s.arte.tienda).map((s) => [s.arte.tienda, s.arte.insegna || ['TIENDA DONDE CHUCHO', '#f0c84a']]));
   const obras = sezioni.filter((s) => s.arte.obras).map((s) => [s.x0 + 200, s.x1 - 600]), inObra = (x) => obras.some(([p, q]) => x >= p && x < q);   // i lavori del Metroplús sullo spartitraffico
   const cruci = sezioni.flatMap((s) => s.arte.cruce || []);
@@ -383,12 +301,6 @@ export function creaScenario(LV) {
     if (cr) { cartelloCalle(cr[0], cr[1]); x = cr[0] + 44; continue; }
     // la loma: ai due piedi le torri alte di mattoni, per terra (da su per la salita, e dalla cresta in volo, si vedono
     // dall'alto); sulla loma niente palazzi né case: il muretto con la ringhiera, e dietro lo sfondo
-    const mur = murali.find(([p, q]) => x + 60 > p && x < q);
-    if (mur) {                                                               // il murale: il muro di contenimento coi pannelli
-      const [p, q] = mur, a = Math.max(x, p - 2);
-      if (a > x + 12) { const c = palazzo(a - x, 3, n, NEGOZI[n % NEGOZI.length]); pezzo(lontano, c, x, PIEDI); }
-      muroMurale(a, q); x = q + 2; continue;
-    }
     const torri = lome.find((l) => x + 80 > l.inizio - 460 && x < l.fine + 420);   // (da qui: anche se ci manca poco)
     if (torri) {
       if (x >= torri.inizio - 2 && x < torri.fine + 2) { x = torri.fine + 2; continue; }
@@ -415,18 +327,6 @@ export function creaScenario(LV) {
     if (lm2) { const c2 = palazzo(lm2.inizio - 460 - x + 2, 7, n, NEGOZI[n % NEGOZI.length]); pezzo(lontano, c2, x, PIEDI); x = lm2.inizio - 458; continue; }   // (fino alle torri)
     pezzo(lontano, c, x, PIEDI);
     x += c.width + (h2(n, 9) < 0.3 ? 2 + Math.floor(h2(n, 10) * 8) : 0);
-  }
-  /* il muro di contenimento del murale, da a a b: il cemento coi giunti, le piante che pendono in cima, i pannelli dipinti uno
-     dopo l'altro (con un po' di muro tra uno e l'altro); il fotografo davanti al pannello di MEDELLIN */
-  function muroMurale(a, b) {
-    const H0 = PIEDI - 74;
-    for (let xx = a; xx < b; xx += 128) { const x0 = xx, x1 = Math.min(b, xx + 128); metti(lontano, x0 - 1, x1 + 1, (ctx) => {
-      R(ctx, x0, H0, x1 - x0, 74, '#b8b2a6'); R(ctx, x0, H0, x1 - x0, 2, '#d8d2c6'); R(ctx, x0, PIEDI - 3, x1 - x0, 3, '#9a9486');
-      for (let k = x0 - (x0 % 32); k < x1; k += 32) if (k >= x0) R(ctx, k, H0 + 2, 1, 69, '#a8a296');
-      for (let k = x0; k < x1; k++) if (h2(k, 13) < 0.5) R(ctx, k, H0 - 2, 1, 3 + Math.floor(h2(k, 14) * 6), h2(k, 15) < 0.5 ? '#2e7a2a' : '#4a9a3a');   // le piante in cima
-    }); }
-    for (let xx = a + 30, k = 0; xx + 220 < b - 20; xx += 250, k++) { const c = PANNELLI[k % PANNELLI.length](), x0 = xx; metti(lontano, x0 - 1, x0 + 221, (ctx) => { R(ctx, x0 - 1, H0 + 5, 222, 64, CONTORNO); ctx.drawImage(c, x0, H0 + 6); }); }
-    for (const fx of fotografi) if (fx > a && fx < b) { const c = treppiede(); let pg = null; metti(lontano, fx - 30, fx + 30, (ctx) => { pg = pg || passeggero(GENTE[2], FERMO, true); ctx.drawImage(c, fx - 24, PIEDI + 2 - 30); ctx.drawImage(pg, fx - 4, PIEDI + 2 - 30); }); }   // (il fotografo si cuoce al primo disegno: la gente è più sotto)
   }
   // l'incrocio: la calle che entra di là (il palazzo all'angolo, la targa della calle)
   function cartelloCalle(cx, nome) {
@@ -674,8 +574,7 @@ export function creaScenario(LV) {
         if (xx % 6 < 3) R(ctx, xx, yC(2) + 3, 1, 1, '#f4f0ea');                                                  // la riga tratteggiata
         if (xx % 52 === 0) R(ctx, xx, yC(2) + 5, 1, GIU - yC(2) - 7, '#e8e4d8');                                // i posti
         if (h2(xx, 41) < 0.05) R(ctx, xx, GIU - 4, 3, 1, '#3a3a40');                                             // le macchie d'olio
-      } else if (inLarga(xx)) { R(ctx, xx, GIU - 2, 1, 1, '#e8e4d8'); if (Math.floor(xx / 12) % 2 === 0) R(ctx, xx, Math.round((yC(2) + yC(3)) / 2) - 1, 1, 1, '#e8e4d8'); }   // la quarta corsia
-      else R(ctx, xx, GIU - 2, 1, 1, '#e8e4d8');                                                              // la riga continua di qua
+      } else R(ctx, xx, GIU - 2, 1, 1, '#e8e4d8');                                                              // la riga continua di qua
     }
     for (let o = Math.floor((a - 20) / 700) * 700 + 350; o < x1 + 20; o += 700) if (o > GATE && !cruci.some(([q]) => Math.abs(q - o) < 80) && !sullaLoma(o - 12, o + 12)) ovale(ctx, o, yC(1) - 3);   // il 09 dipinto nella corsia di mezzo
     // i bolardi della ciclovia (sul cordolo) e la bici dipinta
