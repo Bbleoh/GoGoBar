@@ -8,8 +8,10 @@
      salsa       in guayabera dai colori accesi: congas (in piedi dietro, con la boina), tromba (col sombrero chiaro), bongó (seduto)
      tango       il cantante in abito scuro e sombrero de ala con la mano alzata, il bandoneón sulle ginocchia, la chitarra
      carrilera   chitarra (camicia a quadri, sombrero de paño), il cantante con le maracas (camicia di jeans, aguadeño), il requinto (baffi)
-   e quella del livello 3:
+   e quelle del livello 3:
      vallenato   fuori dalla tienda: l'acordeón (guayabera bianca, vueltiao), la caja (seduto su una canasta di birra, la boina), la guacharaca (canta, sombrero de paño chiaro)
+     bambuco     il trío fuori dall'estadero, seduti: la chitarra (camicia granata, sombrero de paño), il tiple (camicia bianca, aguadeño), la bandola (camicia blu, la boina)
+     chirimia    la chirimía in piedi, in camicia bianca col pañuelo rosso: il clarinetto, il redoblante a tracolla, il bombardino
    BANDE[stile] = [{ frame: [canvas, canvas], dx }]   (i piedi sulla riga 30 del canvas, il centro a 16)
 ════════════════════════════════════════════════════════════════ */
 import { framePosa, scheletro, POSA_BASE } from './vito.js';
@@ -215,6 +217,25 @@ function maracas(vicinaSu) {                                            // le ma
     }
   };
 }
+/* il clarinetto: il tubo nero dalla bocca giù in avanti, le chiavi d'argento, la campana; le dita sopra */
+function clarinete(su) {
+  return ({ p, linea, x0, y0, W, W2, mano }) => {
+    const a = [x0 + 6, y0 + 6], b = [x0 + 10, y0 + 15 + (su ? 0 : 1)];
+    linea(a, b, '#1a1418'); for (let k = 2; k < 8; k += 2) p(a[0] + (b[0] - a[0]) * k / 9, a[1] + (b[1] - a[1]) * k / 9, '#c8ccd6');
+    p(b[0], b[1] + 1, '#2a2430'); p(b[0] + 1, b[1] + 1, '#2a2430'); p(b[0] - 1, b[1] + 1, '#2a2430');
+    mano(W); mano(W2);
+  };
+}
+/* il redoblante a tracolla, sul fianco: la pelle bianca, il fusto rosso coi tiranti; le bacchette a turno */
+function redoblante(su) {
+  return ({ R, p, P, linea, W, W2 }) => {
+    R(P[0] + 1, P[1] - 4, 8, 5, '#c8282e'); R(P[0] + 1, P[1] - 5, 8, 1, '#f4f0ea'); R(P[0] + 1, P[1], 8, 1, '#e8e4dc');
+    for (let i = 1; i < 8; i += 2) p(P[0] + 1 + i, P[1] - 3, '#e8c890');
+    linea(W, [W[0] + 3, W[1] - (su ? 5 : 1)], '#d8c8a0'); linea(W2, [W2[0] + 3, W2[1] - (su ? 1 : 5)], '#d8c8a0');
+  };
+}
+/* il pañuelo rosso al collo */
+const panuelo = ({ R, k }) => { const c = k.N || k.S; if (!c) return; R(Math.round(c[0]) - 1, Math.round(c[1]) - 1, 3, 2, '#d8302a'); };
 /* la mano aperta, alzata verso chi ascolta */
 const manoAlta = ({ p, W, pg }) => { p(W[0], W[1], pg.colori.pelle); p(W[0], W[1] - 1, pg.colori.pelle); };
 
@@ -251,6 +272,16 @@ export const BANDE = {
     { dx: -15, frame: due(aspetto('#a87050', '#141018', '#f4f0e8', '#3a3a48', '#141018'), { ...IN_PIEDI_SUONA, spalla: 40, gomito: 60, spalla2: 30, gomito2: 60 }, levare({ ...IN_PIEDI_SUONA, spalla: 44, gomito: 56, spalla2: 34, gomito2: 56 }), con(guayabera, fisarmonica(false), vueltiao), con(guayabera, fisarmonica(true), vueltiao)) },
     { dx: 0, frame: due(aspetto('#7a4a34', '#141018', '#5aa8d8', '#2a2a34'), { ...SEDUTO, spalla: 30, gomito: 50, spalla2: 20, gomito2: 50 }, { ...SEDUTO, spalla: 40, gomito: 30, spalla2: 25, gomito2: 40 }, con(canasta, caja(), coppola('#3a3a42')), con(canasta, caja(), coppola('#3a3a42'))) },
     { dx: 15, frame: due(aspetto('#c88a68', '#2a1a14', '#e8c040', '#2a2a34', '#2a1a14'), { ...IN_PIEDI_SUONA, spalla: 30, gomito: 60, spalla2: 40, gomito2: 70 }, levare({ ...IN_PIEDI_SUONA, spalla: 34, gomito: 50, spalla2: 40, gomito2: 70 }), con(guacharaca(false), canta, pano('#e8e0c8', '#2a2a30')), con(guacharaca(true), pano('#e8e0c8', '#2a2a30')), true) },
+  ],
+  bambuco: [
+    { dx: -15, frame: due(aspetto('#b07a58', '#2a1c16', '#8a2a3a', '#3e3a44', '#2a1c16'), { ...SEDUTO, spalla: 45, gomito: 40, spalla2: 70, gomito2: 20 }, { ...SEDUTO, spalla: 40, gomito: 30, spalla2: 70, gomito2: 20 }, con(sgabello, chitarra('#a86030'), pano('#4a3a2a', '#1a1410')), con(sgabello, chitarra('#a86030'), pano('#4a3a2a', '#1a1410'))) },
+    { dx: 0, frame: due(aspetto('#9e6a4e', '#1e1410', '#f2eee2', '#4a3a30', '#1e1410'), { ...SEDUTO, spalla: 45, gomito: 45, spalla2: 70, gomito2: 15 }, { ...SEDUTO, spalla: 50, gomito: 35, spalla2: 70, gomito2: 15 }, con(sgabello, chitarra('#d8a050', true), aguadeno), con(sgabello, chitarra('#d8a050', true), aguadeno)) },
+    { dx: 15, frame: due(aspetto('#d8a080', '#5a3a24', '#2a5a8a', '#2c2a32', '#5a3a24'), { ...SEDUTO, spalla: 45, gomito: 40, spalla2: 70, gomito2: 20 }, { ...SEDUTO, spalla: 42, gomito: 46, spalla2: 70, gomito2: 20 }, con(sgabello, chitarra('#b05828', true, true), coppola('#4a4038')), con(sgabello, chitarra('#b05828', true, true), coppola('#4a4038')), true) },
+  ],
+  chirimia: [
+    { dx: -15, frame: due(aspetto('#a87050', '#141018', '#f4f0e8', '#2a2a34', '#141018'), { ...IN_PIEDI_SUONA, spalla: 30, gomito: 70, spalla2: 20, gomito2: 80 }, levare({ ...IN_PIEDI_SUONA, spalla: 34, gomito: 66, spalla2: 24, gomito2: 76 }), con(clarinete(true), panuelo), con(clarinete(false), panuelo)) },
+    { dx: 0, frame: due(aspetto('#7a4a34', '#141018', '#f4f0e8', '#2a2a34'), { ...IN_PIEDI_SUONA, spalla: 30, gomito: 70, spalla2: 20, gomito2: 60 }, levare({ ...IN_PIEDI_SUONA, spalla: 25, gomito: 40, spalla2: 30, gomito2: 80 }), con(redoblante(true), panuelo, aguadeno), con(redoblante(false), panuelo, aguadeno)) },
+    { dx: 15, frame: due(aspetto('#c88a68', '#2a1a14', '#f4f0e8', '#3a3248', '#2a1a14'), { ...IN_PIEDI_SUONA, spalla: 40, gomito: 70, spalla2: 30, gomito2: 80 }, levare({ ...IN_PIEDI_SUONA, spalla: 40, gomito: 70, spalla2: 30, gomito2: 80 }), con(bombardino(), panuelo), con(bombardino(), panuelo), true) },
   ],
   carrilera: [
     { dx: -15, frame: due({ ...aspetto('#c88a68', '#2a1a14', '#c0303a', '#3a4a6e'), quadri: '#24182a' }, { ...SEDUTO, spalla: 45, gomito: 40, spalla2: 70, gomito2: 20 }, { ...SEDUTO, spalla: 40, gomito: 30, spalla2: 70, gomito2: 20 }, con(sgabello, chitarra('#c07030'), pano('#3a2a22', '#14100e')), con(sgabello, chitarra('#c07030'), pano('#3a2a22', '#14100e'))) },

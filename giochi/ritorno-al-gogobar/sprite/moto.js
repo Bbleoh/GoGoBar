@@ -344,3 +344,25 @@ export function frontale(colore = '#f0c020', specie = 'carro') {
   R(x, 1, 6, 2, 2, sc); R(x, 21, 6, 2, 2, sc);                                // gli specchietti
   return contorno(c);
 }
+
+/* ── i lavori del Metroplús: la rampa di terra (un cumulo battuto con le tavole sopra, sale verso destra: 44 × 15, base
+   all'ultima riga) e la barriera di plastica a strisce bianche e arancioni (25 × 13) ── */
+export function rampaTerra() {
+  const [c, x] = tela(46, 16);
+  for (let i = 0; i < 42; i++) {
+    const h = Math.round(Math.min(1, i / 38) * 12), y0 = 14 - h;
+    R(x, 2 + i, y0, 1, h + 1, i % 5 === 0 ? '#8a4e22' : '#a8642e'); R(x, 2 + i, y0, 1, 1, '#c88a4a');
+    if (i > 2 && i % 7 === 3) P(x, 2 + i, y0 + 3, '#6a3a18');
+  }
+  for (let i = 8; i < 40; i++) { const h = Math.round(Math.min(1, i / 38) * 12); P(x, 2 + i, 14 - h - 1, '#d8a058'); }   // le tavole sopra
+  R(x, 40, 2, 4, 13, '#8a4e22'); R(x, 40, 2, 4, 1, '#c88a4a');                                                          // il fronte ripido
+  R(x, 0, 14, 46, 2, '#6a3a18');
+  return contorno(c);
+}
+export function barrera() {
+  const [c, x] = tela(25, 13);
+  R(x, 1, 1, 23, 10, '#f4f0ea'); for (let k = 0; k < 23; k += 6) R(x, 1 + k, 1, 3, 10, '#f06a14');
+  R(x, 1, 1, 23, 1, '#ffffff'); R(x, 1, 9, 23, 2, '#b8b0a0');
+  R(x, 3, 11, 3, 2, '#3a3a40'); R(x, 19, 11, 3, 2, '#3a3a40');                                                          // i piedi
+  return contorno(c);
+}

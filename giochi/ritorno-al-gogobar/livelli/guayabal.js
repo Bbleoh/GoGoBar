@@ -12,7 +12,10 @@
    Le sezioni si aggiungono in SEZIONI, una dopo l'altra (ognuna da dove finisce quella prima); l'arrivo è in fondo
    all'ultima.
      ostacoli  [tipo, dx, corsia, w?]   hueco (la buca: sbanda e rallenta), tombino (aperto: si cade), parche (il rattoppo:
-               niente), cono (salta via: rallenta), conos (la fila di coni: si cade), rampa (si vola)
+               niente), cono (salta via: rallenta), conos (la fila di coni: si cade), rampa (si vola); i lavori:
+               barrera (la fila di barriere: si cade), rampaT (la rampa di terra: il salto vero), zanja (lo scavo: ci si
+               cade dentro, va saltato), fango (la pozzanghera: rallenta)
+     strette   [[da, a]]   le strettoie dei lavori: la camioneta, larga, ci va piano
      semafori  [{ dx, modo, calle }]   il semaforo col conto alla rovescia (dx della riga di stop; l'incrocio subito dopo):
                modo giallo (a tutta si passa col giallo), rosso (si arriva che scatta il rosso: il traffico che
                attraversa, fermarsi o passare tra uno e l'altro o d'ombra), ciclo
@@ -220,7 +223,63 @@ const TALLERES = {
   arte: { seme: 5, talleres: true, cartelli: [[600, ['PLAZA MAYORISTA', 'ITAGUI']], [14300, ['CALLE 10', 'EL POBLADO']]] },
 };
 
-const SEZIONI_DATI = [SALIDA, TALLERES];
+/* chiudere una corsia coi lavori (le barriere, o i coni) da da ad a */
+const chiusa = (tipo, da, a, corsia) => [tipo, Math.round((da + a) / 2), corsia, a - da];
+
+/* 3 · Las obras del Metroplús (~60 s): sullo spartitraffico i lavori della linea (la rete verde, le escavatrici, i tubi,
+   OBRA METROPLUS); in strada le barriere e i coni che chiudono le corsie. Le cose nuove, una alla volta:
+     la strettoia (due corsie chiuse dalle barriere: la camioneta, larga, ci va piano) · il fango (rallenta, schizza) ·
+     la rampa di terra (il primo salto vero: atterrare dritti) · la rampa davanti alla zanja (lo scavo: ci si cade
+     dentro, va saltato dalla rampa) · la strettoia col fango nell'unica corsia aperta · due rampe sfalsate col fango in
+     mezzo · il reductor dei lavori · la tractomula nella strettoia · lo slalom dei coni (una corsia chiusa dopo l'altra) ·
+     la rampa e la zanja con quella che inchioda davanti · il salto lungo sopra la zanja grande.
+   La GoGoldBar in aria, alta sopra la corsia 0: la si prende solo saltando a tutta dalla rampa lì sotto.
+   In fondo, finiti i lavori, il trío fuori dall'estadero (la seconda ripresa grossa) */
+const OBRAS = {
+  nome: 'obras', lungo: 24000,
+  ostacoli: [
+    ...sparsi(200, 1500, 260, 41, 0.2),
+    chiusa('conos', 500, 760, 0),
+    chiusa('barrera', 1800, 2600, 0), chiusa('barrera', 1800, 2600, 1),           // la prima strettoia
+    ['fango', 3400, 1, 70],                                                        // il primo fango
+    ['rampaT', 4400, 1],                                                           // la prima rampa di terra
+    chiusa('barrera', 5500, 6300, 0), chiusa('barrera', 5500, 6300, 2), ['rampaT', 5700, 1], ['zanja', 5810, 1, 100],   // la rampa e la zanja
+    chiusa('barrera', 7000, 7800, 0), chiusa('barrera', 7000, 7800, 1), ['fango', 7350, 2, 120],   // la strettoia col fango
+    ['rampaT', 8600, 0], ['fango', 8820, 1, 90], ['rampaT', 9150, 2], ['fango', 9380, 1, 80],      // due rampe sfalsate
+    ...sparsi(9900, 10300, 150, 42, 0),
+    chiusa('barrera', 11200, 11900, 0), chiusa('barrera', 11200, 11900, 1),       // la tractomula nella strettoia
+    ['fango', 12500, 1, 60], chiusa('conos', 12900, 13200, 0),
+    // lo slalom dei coni
+    chiusa('conos', 13900, 14200, 0), chiusa('conos', 14450, 14750, 2), chiusa('conos', 15000, 15300, 1), chiusa('conos', 15550, 15850, 0),
+    ['fango', 14600, 1, 50], ['fango', 15420, 2, 50],
+    chiusa('barrera', 16500, 17200, 1), chiusa('barrera', 16500, 17200, 2), ['rampaT', 16700, 0], ['zanja', 16840, 0, 120],   // rampa e zanja dopo quella che inchioda
+    chiusa('barrera', 18000, 18900, 0), chiusa('barrera', 18000, 18900, 2), ['rampaT', 18150, 1], ['zanja', 18300, 1, 200],   // il salto lungo
+    ['fango', 19500, 0, 80], ['fango', 19700, 2, 80], ...sparsi(19900, 20600, 200, 43, 0.3),
+    chiusa('barrera', 21000, 21700, 0), chiusa('barrera', 21000, 21700, 1), ['fango', 21300, 2, 90],   // l'ultima strettoia
+    ...sparsi(22300, 23200, 260, 44, 0.1),
+  ],
+  strette: [[1800, 2600], [5500, 6300], [7000, 7800], [11200, 11900], [16500, 17200], [18000, 18900], [21000, 21700]],
+  reductores: [[10400, 'CALLE 9B SUR']],
+  traffico: [
+    ...flusso(300, 1500, 650, 45),
+    { specie: 'carro', dx: 3000, corsia: 0, vel: 255, colore: '#f4f0ea' },
+    daDietro(4800, '#3a3e48'),
+    { specie: 'taxi', dx: 8100, corsia: 1, vel: 240 },
+    tractomula(10700, 2, 190, '#3aa85a', '#e8e6de'),                              // la tractomula nella strettoia
+    { specie: 'buseta', dx: 12200, corsia: 2, vel: 220, colore: '#e8473c' },
+    daDietro(13300, '#c8282e'),
+    inchioda('carro', 15900, 0, 240, '#2f7bd6'),                                   // quella che inchioda davanti alla rampa e alla zanja
+    { specie: 'carro', dx: 19300, corsia: 1, vel: 250, colore: '#3a3e48' },
+    daDietro(20000, '#f4f0ea'),
+    ...flusso(22200, 23000, 500, 46),
+  ],
+  riprese: [200, 1600, 3200, 4800, 6600, 8300, 10000, 12300, 13800, 16300, 17800, 19300, 20800, 22300, 23300],
+  ciclovia: [], aperture: [],
+  oro: { dx: 8790, corsia: 0, alto: 86 },          // la GoGoldBar in aria, sopra la rampa della corsia 0 (solo a tutta ci si arriva)
+  arte: { seme: 7, obras: true, cartelli: [[700, ['CALLE 10', 'EL POBLADO']], [12000, ['METROPLUS', 'ESTACION GUAYABAL']]], tienda: 23300, insegna: ['ESTADERO EL TRIO', '#e8a8b8'] },
+};
+
+const SEZIONI_DATI = [SALIDA, TALLERES, OBRAS];
 
 /* le sezioni nel mondo: una dopo l'altra dal cancello (x assolute) */
 let x0 = CANCELLO;
@@ -233,7 +292,7 @@ const SEZIONI = SEZIONI_DATI.map((s) => {
     traffico: s.traffico.map((q) => ({ ...q, x: a + q.dx, fa: q.fa && { ...q.fa, a: a + q.fa.dx } })),
     riprese: s.riprese.map((dx) => a + dx),
     semafori: sem.map((q) => ({ x: a + q.dx, modo: q.modo, calle: q.calle })), baie: (s.baie || []).map(([p, q]) => [a + p, a + q]),
-    oro: s.oro && { x: a + s.oro.dx, corsia: s.oro.corsia },
+    oro: s.oro && { x: a + s.oro.dx, corsia: s.oro.corsia, alto: s.oro.alto || 0 }, strette: (s.strette || []).map(([p, q]) => [a + p, a + q]),
     ciclovia: s.ciclovia.map(([p, q]) => [a + p, a + q]), aperture: s.aperture.map(([p, q]) => [a + p, a + q]),
     arte: { ...s.arte, cartelli: (s.arte.cartelli || []).map(([dx, t]) => [a + dx, t]),
             cruce: [...(s.arte.cruce || []), ...red.map(([dx, calle]) => [dx + 34, calle]), ...sem.map((q) => [q.dx + 30, q.calle])].map(([dx, t]) => [a + dx, t]),   // (le strisce pedonali subito dopo il reductor, dopo la riga di stop)
@@ -249,8 +308,8 @@ export const LIVELLO = {
   stanze: STANZE,
   stanzeVirtuali: SEZIONI.map((s) => ({ nome: s.nome, x0: s.x0, y0: -330, x1: s.x1, y1: px(23) })),   // (alte: la camera sale sulla loma)
   // i musicanti e l'arrivo dell'avenida (fuori dal mondo a tile): in px
-  oggetti: [{ tipo: 'musicanti', x: SEZIONI[0].arte.tienda, y: 79 }, { tipo: 'arrivo', x: FINE - 100, y: Y + CORSIE[3] },
-            ...SEZIONI.filter((s) => s.oro).map((s) => ({ tipo: 'gogoldbar', x: s.oro.x, y: Y + CORSIE[s.oro.corsia] }))],   // (le GoGoldBar: una per sezione, fuori dalla linea veloce)
+  oggetti: [...SEZIONI.filter((s) => s.arte.tienda).map((s) => ({ tipo: 'musicanti', x: s.arte.tienda, y: 79 })), { tipo: 'arrivo', x: FINE - 100, y: Y + CORSIE[3] },
+            ...SEZIONI.filter((s) => s.oro).map((s) => ({ tipo: 'gogoldbar', x: s.oro.x, y: Y + CORSIE[s.oro.corsia] - s.oro.alto }))],   // (le GoGoldBar: una per sezione, fuori dalla linea veloce)
   quotaMuri: px(1),
   vita: 4,                                       // quella con cui si arriva dal livello 2
   poteri: { dash: true },                        // la giacca del sarto
@@ -258,8 +317,8 @@ export const LIVELLO = {
   uscite: [{ x: px(2) + 4, y: Y, livello: 'moda' }],   // dalla plaza si torna al parco del livello 2
   arrivi: { moda: { x: px(7) + 4, y: Y, dir: 1 } },
   musica: 'reggaeton',
-  musicanti: ['vallenato'],                     // fuori dalla tienda in fondo alla sezione 1
-  meteoStanze: { parqueadero: 'sereno', salida: 'sereno', talleres: 'sereno' },
+  musicanti: ['vallenato', 'bambuco'],          // fuori dalla tienda in fondo alla sezione 1, fuori dall'estadero in fondo alla 3
+  meteoStanze: { parqueadero: 'sereno', salida: 'sereno', talleres: 'sereno', obras: 'sereno' },
   moto: {
     y: Y, corsie: CORSIE,
     parcheggio: { x: 330 },                      // la GN rossa, nella corsia 0

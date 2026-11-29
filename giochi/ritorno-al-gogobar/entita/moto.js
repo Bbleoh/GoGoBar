@@ -30,7 +30,7 @@
                       disegnaSopra, disegnaHUD, muto(), stato }
    g = { vito, input, audio, ambiente, ev, avvisa, dissolvi, cam, STANZE, polvere, scintille, nuvoletta, testoGrande }
 ════════════════════════════════════════════════════════════════ */
-import { cuociSella, SELLA, motoSola, vitoInVolo, camioneta, CAMIONETA, SPRITE_CUIDADOR, cono as spriteCono, rampa as spriteRampa, contorno, tractomula, ALTO_TRACTOMULA, frontale } from '../sprite/moto.js';
+import { cuociSella, SELLA, motoSola, vitoInVolo, camioneta, CAMIONETA, SPRITE_CUIDADOR, cono as spriteCono, rampa as spriteRampa, contorno, tractomula, ALTO_TRACTOMULA, frontale, rampaTerra, barrera } from '../sprite/moto.js';
 import { VEICOLI } from '../arte/traffico.js';
 import { creaScenario, profilo } from '../arte/guayabal.js';
 import { creaSuoniMoto } from '../motore/sirena.js';
@@ -66,6 +66,8 @@ export const PARAMETRI_MOTO = {
   // il traffico che si deve schivare: tutto a tempo (a 420 px/s lo schermo davanti è poco più di mezzo secondo)
   fragile: 5,                     // dopo un tamponamento: per tanti secondi un'altra botta così è cadere
   semaforoP: 150,                 // la camioneta, col rosso, passa l'incrocio a questa velocità (con la sirena)
+  strettaP: 300,                  // la camioneta, larga, nelle strettoie dei lavori (coni e barriere) non va più forte di così
+  fango: [190, 1500],             // il fango: per terra si scende fino a 190 px/s, a 1500 px/s² (gli schizzi marroni)
   avvisoFrenata: 0.7, frenataForte: 820, tempoFrenata: 1.6,   // quella che inchioda: quando Vito le arriverebbe addosso in 1,6 s (ed è sullo schermo) gli stop lampeggiano 0,7 s, poi frena forte
   daDietro: [2.6, 1.1, 130],      // quella che arriva da dietro: parte a 2,6 s da Vito, suona a 1,1 s; va almeno 130 px/s più di lui
   avvisi: 1.35,                   // il bordo destro: le buche, i tombini, i reductores a meno di 1,35 s, ancora fuori dallo schermo, hanno il segnale
@@ -155,7 +157,7 @@ export function creaMoto(LV, g) {
   const sagoma = (nome, a) => { const k = nome + a; if (!SAGOME[k]) SAGOME[k] = velato(SELLE[nome][0][a].vero, '#ffffff'); return SAGOME[k]; };
   const MOTO_FERMA = motoSola(), MOTO_SOLA = motoSola('#d42a2a', false);
   const CAMIO = [camioneta(0), camioneta(1)];
-  const CONO = spriteCono(), RAMPA = spriteRampa();
+  const CONO = spriteCono(), RAMPA = spriteRampa(), RAMPA_T = rampaTerra(), BARRERA = barrera();
   const cache = {};
   const sprite = (specie, col, verso = 1, cassa = null) => {
     const k = `${specie}${col}${verso}${cassa}`;
@@ -183,7 +185,8 @@ export function creaMoto(LV, g) {
   const corsia3 = (x) => ciclovia(x) || baia(x);
   const nCorsie = (x) => (corsia3(x) ? 4 : 3);
   // gli ostacoli per terra (le buche, i tombini, i rattoppi), e le cose che si muovono (i coni, le rampe del tutorial)
-  const buche = SEZ.flatMap((s) => s.ostacoli).filter((o) => o.tipo !== 'cono' && o.tipo !== 'rampa' && o.tipo !== 'conos' && o.tipo !== 'reductor').map((o) => { const w = o.w || 14; return { ...o, w, x0: o.x - w / 2, x1: o.x + w / 2, colpito: false }; });
+  const COSE_TIPI = ['cono', 'rampa', 'conos', 'barrera', 'rampaT'];
+  const buche = SEZ.flatMap((s) => s.ostacoli).filter((o) => !COSE_TIPI.includes(o.tipo) && o.tipo !== 'reductor').map((o) => { const w = o.w || 14; return { ...o, w, x0: o.x - w / 2, x1: o.x + w / 2, colpito: false }; });
   // i reductores: di traverso su tutte le corsie (anche la ciclovia), in tralice come le strisce pedonali (di là più a destra)
   const RD = P.reductor, SU_ = Y0 - 9, GIU_ = yCorsia(DY.length - 1) + 3;
   const reductores = SEZ.flatMap((s) => s.ostacoli).filter((o) => o.tipo === 'reductor').map((o) => ({ x: o.x, preso: false, pulito: false }));
@@ -236,8 +239,10 @@ export function creaMoto(LV, g) {
     return m;
   }
   const cose = [];
-  const COSE_SEZ = SEZ.flatMap((s) => s.ostacoli).filter((o) => o.tipo === 'cono' || o.tipo === 'rampa' || o.tipo === 'conos');
-  const mettiCosa = (tipo, x, corsia, extra = {}) => { const o = { tipo, x, c: corsia, w: tipo === 'rampa' ? 22 : tipo === 'conos' ? extra.w || 40 : 7, colpito: false, volo: null, ...extra }; cose.push(o); return o; };
+  const COSE_SEZ = SEZ.flatMap((s) => s.ostacoli).filter((o) => COSE_TIPI.includes(o.tipo));
+  const strette = SEZ.flatMap((s) => s.strette || []);                  // le strettoie dei lavori: la camioneta rallenta
+  const ALTO_COSA = { cono: 6, conos: 7, barrera: 10 };                 // sopra quanto la moto ci passa (in aria)
+  const mettiCosa = (tipo, x, corsia, extra = {}) => { const o = { tipo, x, c: corsia, w: tipo === 'rampa' ? 22 : tipo === 'rampaT' ? 40 : tipo === 'conos' || tipo === 'barrera' ? extra.w || 40 : 7, alto: tipo === 'rampaT' ? 12 : 7, colpito: false, volo: null, ...extra }; cose.push(o); return o; };
   for (const o of COSE_SEZ) mettiCosa(o.tipo, o.x, o.corsia, { ...(o.w ? { w: o.w } : {}), fisso: true, x0: o.x });
   // ── il traffico: le voci delle sezioni compaiono quando Vito ci arriva vicino
   const voci = SEZ.flatMap((s) => s.traffico).map((q) => ({ ...q, nato: false }));
@@ -384,8 +389,8 @@ export function creaMoto(LV, g) {
       b.z = 0;
       if (b.rampa) {
         const r = b.rampa, k = (b.x + 9 - (r.x - r.w / 2)) / r.w;
-        if (k >= 1 || Math.round(b.c) !== r.c) { b.z = 7; b.rampa = null; decolla(P.rampaSpinta[0] + P.rampaSpinta[1] * b.v, ang + P.decolloRampa, 'rampa'); }
-        else { b.z = Math.max(0, k) * 7; b.beccheggio = ang + 18; }
+        if (k >= 1 || Math.round(b.c) !== r.c) { b.z = r.alto; b.rampa = null; decolla(P.rampaSpinta[0] + P.rampaSpinta[1] * b.v, ang + P.decolloRampa, 'rampa'); }
+        else { b.z = Math.max(0, k) * r.alto; b.beccheggio = ang + 18; }
       }
       // il saltello
       if (!b.aria && input.inBuffer('salto', 14)) {
@@ -435,6 +440,12 @@ export function creaMoto(LV, g) {
     b.scie = b.scie.filter((s) => s.vita > 0);
     // avanti; per terra si segue la strada, in aria si guarda se la si ritocca (in fondo all'avenida ci si ferma)
     b.x = Math.min(M.fine - MEZZA, b.x + b.v * dt); b.strada += b.v * dt;
+    if (!b.aria && b.dashT <= 0) for (const o of buche) if (o.tipo === 'fango' && o.corsia === corsiaMoto() && b.x + 9 > o.x0 + 2 && b.x - 9 < o.x1 - 2) {   // il fango: frena, schizza
+      if (b.v > P.fango[0]) b.v = Math.max(P.fango[0], b.v - P.fango[1] * dt);
+      if (Math.random() < dt * 30) g.polvere(b.x - 8, terra(b.c, b.x) - 1, 2, 0.8, ['#6a4a2a', '#8a6a3a', '#4a3420']);
+      if (!o.sentito) { o.sentito = true; g.audio.suona('atterra', 0.3, 0.6); }
+      break;
+    }
     if (!b.aria) {
       b.z = Math.max(b.z, gobba(b.x, b.c));
       b.alt = quota(b.x) + b.z;
@@ -589,11 +600,11 @@ export function creaMoto(LV, g) {
     }
     // per terra: le ruote sopra le buche e i tombini
     if (!b.aria && !ombra) {
-      for (const o of buche) if (!o.colpito && o.corsia === c && o.tipo !== 'parche') {
+      for (const o of buche) if (!o.colpito && o.corsia === c && o.tipo !== 'parche' && o.tipo !== 'fango') {
         const sopra = (w) => w > o.x0 + 2 && w < o.x1 - 2;
         if (!sopra(b.x + 9) && !sopra(b.x - 9)) continue;
         o.colpito = true;
-        if (o.tipo === 'tombino') { cadi(); return; }
+        if (o.tipo === 'tombino' || o.tipo === 'zanja') { cadi(); return; }
         // la buca: il sobbalzo, sbanda, rallenta
         b.v *= P.bucaVel; b.sbanda = Math.max(b.sbanda, P.buca); decolla(70, angoloStrada(b.x) - 8, 'buca');
         g.audio.suona('pesante', 0.35, 1.6); g.polvere(o.x, terra(c, o.x), 7, 1, ['#3a3a40', '#5a5a5e', '#8a8a86']); g.cam.trema(1.5, 0.12);
@@ -603,15 +614,15 @@ export function creaMoto(LV, g) {
     for (const o of cose) {
       if (o.volo || o.morta || o.c !== c) continue;
       const a = o.x - o.w / 2, z = o.x + o.w / 2;
-      if (o.tipo === 'rampa') { if (!b.aria && !b.rampa && b.x + 9 > a && b.x + 9 < a + 6 && !ombra) { b.rampa = o; o.saltata = true; } continue; }
+      if (o.tipo === 'rampa' || o.tipo === 'rampaT') { if (!b.aria && !b.rampa && b.x + 9 > a && b.x + 9 < a + 8 && !ombra) { b.rampa = o; o.saltata = true; } continue; }
       if (b.x + 11 <= a || b.x - 11 >= z) {
         // passato: il cono del tutorial saltato (o schivato)
         if (o.tut && x0 >= z && !o.passato) { o.passato = true; if (o.sopra) passoFatto(); else { o.morta = true; tut.oggetto = null; } }
         continue;
       }
       if (ombra) continue;
-      if (b.z > (o.tipo === 'conos' ? 7 : 6)) { o.sopra = true; continue; }    // (i coni alti 8: le ruote ci passano sopra già da 6)
-      if (o.tipo === 'conos' && tut.finito) { cadi(); return; }
+      if (b.z > (ALTO_COSA[o.tipo] || 6)) { o.sopra = true; continue; }    // (i coni alti 8: le ruote ci passano sopra già da 6)
+      if ((o.tipo === 'conos' || o.tipo === 'barrera') && tut.finito) { cadi(); return; }
       // il cono preso: vola via, si rallenta un po'
       o.volo = { vx: b.v * 0.6 + 40, vy: -140, z: 0, giro: 0 }; b.v *= 0.85; b.sbanda = Math.max(b.sbanda, 0.3);
       g.audio.suona('rimbalzo', 0.5, 1.4);
@@ -869,6 +880,7 @@ export function creaMoto(LV, g) {
     if (gap > P.fuoriVista) davanti = null;                          // fuori dallo schermo: si fa largo
     if (davanti && dg < 140) vT = Math.min(vT, Math.max(0, davanti.v + (dg - 12) * 3));
     vT = Math.min(vT, aPasso(pk.x + MEZZA_P, Math.round(pk.c), P.frenoP * 0.9, 2 * MEZZA_P));   // i reductores: frena e ci passa a passo
+    if (strette.some(([p, q]) => pk.x + MEZZA_P > p - 60 && pk.x - MEZZA_P < q)) vT = Math.min(vT, P.strettaP);   // nella strettoia, larga, va piano
     for (const s of semafori) if (s.fase === 'rosso') { const d = xStop(s, Math.round(pk.c)) - (pk.x + MEZZA_P); if (d > -2 * MEZZA_P - 40 && d < 320) vT = Math.min(vT, Math.max(P.semaforoP, Math.sqrt(P.semaforoP ** 2 + 2 * P.frenoP * Math.max(0, d)))); }   // col rosso: piano, con la sirena
     // la corsia: quella di Vito (la ciclovia no: lì resta accanto); se è chiusa davanti, un'altra libera
     if ((pk.cambioT -= dt) <= 0 && Math.abs(pk.c - pk.meta) < 0.05) {
@@ -918,7 +930,7 @@ export function creaMoto(LV, g) {
     avanti = subito ? voluto : avanti + (voluto - avanti) * Math.min(1, dt * 1.6);
     const cx = caduta ? caduta.x : b.x;
     let qv = quota(cx + avanti * 0.5 + b.v * 0.25);
-    if (b.aria && !caduta) qv = Math.max(qv, b.alt - 78);                      // in aria (la cresta, le rampe): non esce dallo schermo in alto
+    if (b.aria && !caduta) qv = Math.max(qv, b.alt - 66);                      // in aria (la cresta, le rampe): non esce dallo schermo in alto (con la livella sopra)
     const su = b.alt + 176 - yCorsia(b.c) - panorama() * 22;                  // (salendo guarda avanti, verso la cima, ma Vito resta sullo schermo: per terra al massimo a y 171)
     if (!caduta) qv = Math.min(qv, su);
     quotaCam = subito ? qv : quotaCam + (qv - quotaCam) * Math.min(1, dt * 8);
@@ -1058,6 +1070,24 @@ export function creaMoto(LV, g) {
       if (w >= 18) ramo(ctx, sx + Math.round(w * 0.6), y - 1, 12, false, t);
       return;
     }
+    if (o.tipo === 'zanja') {
+      // la zanja dei lavori: lo scavo lungo e nero, i bordi di terra rossa e le zolle, le tavole rotte, i ferri che spuntano
+      ctx.fillStyle = '#1b1426'; ctx.fillRect(sx - 2, y - 6, w + 4, 8);
+      ctx.fillStyle = '#9a5a2a'; ctx.fillRect(sx - 1, y - 5, w + 2, 6); ctx.fillStyle = '#b8743a'; ctx.fillRect(sx - 1, y - 5, w + 2, 1);
+      ctx.fillStyle = '#07060a'; ctx.fillRect(sx + 2, y - 4, w - 4, 4); ctx.fillStyle = '#1e1410'; ctx.fillRect(sx + 2, y - 4, w - 4, 1);
+      for (let k = 6; k < w - 6; k += 17) { ctx.fillStyle = '#5a5a62'; ctx.fillRect(sx + k, y - 7, 1, 4); ctx.fillRect(sx + k + 3, y - 6, 1, 3); }   // i ferri
+      for (const dx of [-5, w + 2]) { ctx.fillStyle = '#1b1426'; ctx.fillRect(sx + dx - 1, y - 8, 6, 6); ctx.fillStyle = '#a8642e'; ctx.fillRect(sx + dx, y - 7, 4, 4); ctx.fillStyle = '#c88a4a'; ctx.fillRect(sx + dx, y - 7, 4, 1); }   // le zolle
+      return;
+    }
+    if (o.tipo === 'fango') {
+      // la pozzanghera di fango: marrone, il bordo più scuro, il cielo riflesso a chiazze
+      for (let k = 0; k < w; k++) {
+        const u = (k + 0.5) / w, h = Math.max(1, Math.round(Math.sin(u * Math.PI) * 4 + ((k * 5) % 4 === 1 ? 0.6 : 0))), top = y - 1 - h;
+        ctx.fillStyle = '#4a3420'; ctx.fillRect(sx + k, top - 1, 1, 1); ctx.fillStyle = '#6a4a2a'; ctx.fillRect(sx + k, top, 1, h + 1);
+        if ((k + Math.floor(t * 2)) % 9 < 3 && h > 2) { ctx.fillStyle = '#9a8a7a'; ctx.fillRect(sx + k, top + 1, 1, 1); }
+      }
+      return;
+    }
     if (o.tipo === 'tombino') {
       // il tombino aperto: l'anello di cemento chiaro, il buco nero, il coperchio arrugginito appoggiato accanto, il ramo dentro
       const cx = sx + Math.round(w / 2);
@@ -1088,6 +1118,8 @@ export function creaMoto(LV, g) {
     for (const o of cose) if (!o.morta && vis(o.x, 30)) lista.push({ y: yCorsia(o.c) + 0.1, f: () => {
       const yt = terra(o.c, o.x), sx = Math.round(o.x - v.x), sy = Math.round(yt - v.y);
       if (o.tipo === 'rampa') { ombraTerra(ctx, v, o.x, yt, 22, 0.25); ctx.drawImage(RAMPA, sx - 12, sy - 10); return; }
+      if (o.tipo === 'rampaT') { ctx.drawImage(RAMPA_T, sx - 22, sy - 15); return; }
+      if (o.tipo === 'barrera') { ombraTerra(ctx, v, o.x, yt, o.w, 0.3); for (let k = 0; k < o.w - 2; k += 24) ctx.drawImage(BARRERA, sx - Math.round(o.w / 2) + k, sy - 12, Math.min(25, o.w - k), 13, ); return; }
       if (o.volo) {
         ctx.save(); ctx.translate(sx, sy - 4 - Math.round(o.volo.z)); ctx.rotate(o.volo.giro); ctx.drawImage(CONO, -4, -6); ctx.restore(); return;
       }
@@ -1234,7 +1266,7 @@ export function creaMoto(LV, g) {
     if (!inSella || caduta || presa || !tut.finito) return;
     const xd = v.x + L, lim = b.x + Math.max(b.v, 160) * P.avvisi, per = [];
     const metti = (c, x, rosso) => { if (x > xd - 2 && x < lim && (!per[c] || x < per[c].x)) per[c] = { x, rosso }; };
-    for (const o of buche) if (o.tipo !== 'parche' && !o.colpito) metti(o.corsia, o.x0, o.tipo === 'tombino');
+    for (const o of buche) if (o.tipo !== 'parche' && !o.colpito) metti(o.corsia, o.x0, o.tipo === 'tombino' || o.tipo === 'zanja');
     for (const o of cose) if (o.fisso && !o.volo && !o.morta) metti(o.c, o.x - o.w / 2, true);
     for (const q of veicoli) if (q.v < 60 && !q.investe && !q.parcheggiata && (q.c < 3 || b.meta === 3)) metti(q.c, q.x - q.w / 2, true);   // fermi (o all'indietro) in una corsia
     for (const s of semafori) {                                          // il semaforo: piccolo in alto a destra, la luce accesa e i secondi
@@ -1367,6 +1399,6 @@ export function creaMoto(LV, g) {
     get vicinoAllaMoto() { return vicinoAllaMoto(); },
     // per i test e per tarare
     stato: { b, pk, veicoli, cose, buche, tut, PASSI, get caduta() { return caduta; }, get presa() { return presa; }, get grido() { return presa && presa.grido ? tx(presa.grido) : null; }, get distanza() { return pk.stato === 'caccia' ? distanza() : null; },
-             get ultimaRipresa() { return ultimaRipresa; }, yCorsia, cordolo, ciclovia, riparti, P, quota, pend, angoloStrada, minacciaDietro, reductores, xRed, righe, nuovoVeicolo, voci, semafori, xStop, xIncrocio, corsia3 },
+             get ultimaRipresa() { return ultimaRipresa; }, yCorsia, cordolo, ciclovia, riparti, P, quota, pend, angoloStrada, minacciaDietro, reductores, xRed, righe, nuovoVeicolo, voci, semafori, xStop, xIncrocio, corsia3, strette },
   };
 }

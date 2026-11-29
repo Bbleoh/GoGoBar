@@ -117,11 +117,11 @@ function casa(w, seme, colore, negozio) {
   return contorna(c);
 }
 /* la tienda dei musicanti: gialla, l'insegna, la vetrina col frigo delle bibite, le sedie di plastica e le canastas */
-function tienda(w) {
+function tienda(w, nome = 'TIENDA DONDE CHUCHO', muro = '#f0c84a') {
   const h = 40, [c, x] = tela(w, h);
-  R(x, 0, 2, w, h - 2, '#f0c84a'); R(x, 0, 2, w, 1, '#f8dc78'); R(x, 0, 0, w, 3, '#b08a20');
+  R(x, 0, 2, w, h - 2, muro); R(x, 0, 2, w, 1, tono(muro, 1.1)); R(x, 0, 0, w, 3, tono(muro, 0.7));
   for (let k = 6; k < w - 10; k += 14) { R(x, k, 6, 9, 8, '#e8e4dc'); R(x, k + 1, 7, 7, 6, '#3a4a5a'); }
-  R(x, 2, 16, w - 4, 8, '#c8282e'); scritta(x, 'TIENDA DONDE CHUCHO', Math.max(3, Math.round(w / 2 - largo('TIENDA DONDE CHUCHO') / 2)), 18, '#ffffff');
+  R(x, 2, 16, w - 4, 8, '#c8282e'); scritta(x, nome, Math.max(3, Math.round(w / 2 - largo(nome) / 2)), 18, '#ffffff');
   R(x, 4, 24, w - 8, 16, '#2a2a32'); R(x, 6, 26, 10, 14, '#d8e8f0'); for (let k = 0; k < 4; k++) R(x, 7, 27 + k * 3, 8, 2, ['#c8282e', '#f08a24', '#3aa85a', '#2f6ad0'][k]);   // il frigo
   R(x, 20, 30, w - 28, 2, '#a8743a'); R(x, 20, 32, 2, 8, '#7a5228'); R(x, w - 10, 32, 2, 8, '#7a5228');      // il bancone
   R(x, w - 30, 6, 22, 7, '#f4f0ea'); scritta(x, 'FRIA', w - 27, 7, '#1f4fae');
@@ -204,6 +204,43 @@ function cartelloReductor(peligro = false, semaforo = false) {
   righe.forEach((t, k) => scrivi(x, t, Math.round(cx - largo(t) / 2), ty + 2 + k * 7, lett));
   return contorna(c);
 }
+/* ── i lavori del Metroplús ── */
+/* la rete verde dello spartitraffico: la polisombra tesa sui paletti di ferro, un po' trasparente, le fascette */
+function recinto(ctx, a, b) {
+  const y0 = 92, y1 = 106;
+  for (let xx = a; xx < b; xx++) {
+    R(ctx, xx, y0, 1, y1 - y0, (xx + Math.floor(xx / 3)) % 3 === 0 ? 'rgba(30,90,46,0.92)' : 'rgba(46,112,58,0.82)');
+    if ((xx & 3) === 0) R(ctx, xx, y0 + 4, 1, 1, '#1e5a2e');
+  }
+  R(ctx, a, y0, b - a, 1, '#1b4a26'); R(ctx, a, y1 - 1, b - a, 1, '#1b4a26');
+  for (let xx = Math.ceil(a / 32) * 32; xx < b; xx += 32) { R(ctx, xx, y0 - 2, 2, y1 - y0 + 4, '#5a606c'); R(ctx, xx, y0 - 2, 1, y1 - y0 + 4, '#8a909c'); }
+}
+/* il cartello dei lavori: bianco e arancione, OBRA METROPLUS, su due paletti */
+function cartelloObra() {
+  const [c, x] = tela(52, 26);
+  R(x, 8, 14, 2, 12, '#5a606c'); R(x, 42, 14, 2, 12, '#5a606c');
+  R(x, 0, 0, 52, 15, '#f4f0ea'); R(x, 0, 0, 52, 3, '#f06a14'); R(x, 0, 12, 52, 3, '#f06a14');
+  scritta(x, 'OBRA', 18, 3, '#1b1426'); scritta(x, 'METROPLUS', 7, 8, '#2a9a3a');
+  return contorna(c);
+}
+/* l'escavatrice gialla dietro la rete: il carro coi cingoli, la cabina, il braccio piegato e la benna */
+function escavatrice(seme) {
+  const [c, x] = tela(58, 40), giallo = '#f2b81a', ombra = '#b08410';
+  R(x, 6, 32, 34, 7, '#2a2a30'); for (let k = 8; k < 38; k += 4) R(x, k, 33, 2, 5, '#4a4a52');               // i cingoli
+  R(x, 4, 20, 30, 12, giallo); R(x, 4, 20, 30, 1, '#ffd84a'); R(x, 4, 30, 30, 2, ombra);                        // il corpo
+  R(x, 20, 10, 13, 12, giallo); R(x, 22, 12, 9, 7, '#2a3448'); R(x, 23, 12, 7, 2, '#6a8cb0');                    // la cabina
+  for (let k = 0; k < 14; k++) R(x, 32 + k, 18 - Math.round(k * 0.8), 3, 3, giallo);                            // il braccio che sale
+  for (let k = 0; k < 12; k++) R(x, 46 + Math.round(k * 0.3), 7 + k, 3, 2, ombra);                              // l'avambraccio che scende
+  R(x, 46, 19, 9, 6, '#5a5a62'); R(x, 46, 24, 9, 1, '#3a3a40');                                                 // la benna
+  if (h2(seme, 3) < 0.5) R(x, 4, 22, 10, 3, '#1b1426');
+  return contorna(c);
+}
+/* i tubi di cemento accatastati */
+function tubi(ctx, x0, y) {
+  for (const [dx, dy] of [[0, 0], [11, 0], [5, -9]]) {
+    R(ctx, x0 + dx - 1, y + dy - 11, 12, 12, CONTORNO); R(ctx, x0 + dx, y + dy - 10, 10, 10, '#b8b2a6'); R(ctx, x0 + dx + 3, y + dy - 7, 4, 4, '#3a3a40'); R(ctx, x0 + dx, y + dy - 10, 10, 1, '#d8d2c6');
+  }
+}
 /* il palo della luce di cemento coi cavi: il traverso, gli isolatori, il trasformatore, il rotolo di cavo appeso */
 function poste(ctx, x, terra, seme) {
   const h = 70;
@@ -251,13 +288,15 @@ export function creaScenario(LV) {
   const NEGOZI = [['PANADERIA', '#c8782e'], ['DROGUERIA', '#2a9a3a'], ['MINUTOS', '#2f6ad0'], ['FERRETERIA', '#c8282e'], ['ASADERO', '#e8742a'], ['RESTAURANTE', '#8a3a6a'], ['CACHARRERIA', '#3a7ab0']];
   const TINTE = ['#e8a8b8', '#a8d8c0', '#f0d080', '#b8c8f0', '#f0b890', '#d0e8a0'];
   const tienda0 = sezioni.map((s) => s.arte.tienda).filter(Boolean);
+  const insegne = Object.fromEntries(sezioni.filter((s) => s.arte.tienda).map((s) => [s.arte.tienda, s.arte.insegna || ['TIENDA DONDE CHUCHO', '#f0c84a']]));
+  const obras = sezioni.filter((s) => s.arte.obras).map((s) => [s.x0 + 200, s.x1 - 600]), inObra = (x) => obras.some(([p, q]) => x >= p && x < q);   // i lavori del Metroplús sullo spartitraffico
   const cruci = sezioni.flatMap((s) => s.arte.cruce || []);
   let x = PARCO + 30, n = 0;
   while (x < FINE + 400) {
     n++;
     if (n > 20000) break;
     const t = tienda0.find((q) => q - 42 >= x - 30 && q < x + 130);          // (ognuna una volta: dopo, x è già oltre)
-    if (t) { const c = tienda(84); pezzo(lontano, c, t - 42, PIEDI); x = t + 46; continue; }
+    if (t) { const c = tienda(84, ...insegne[t]); pezzo(lontano, c, t - 42, PIEDI); x = t + 46; continue; }
     const cr = cruci.find(([q]) => q - 30 >= x - 30 && q < x + 90);
     if (cr) { cartelloCalle(cr[0], cr[1]); x = cr[0] + 44; continue; }
     // la loma: ai due piedi le torri alte di mattoni, per terra (da su per la salita, e dalla cresta in volo, si vedono
@@ -400,11 +439,19 @@ export function creaScenario(LV) {
   const segnali = [...sezioni.flatMap((s) => (s.arte.reductores || []).flatMap((x) => [x - 460, x - 250])), ...semafori.flatMap((x) => [x - 480, x - 40, x, x + 40, x + 70])];   // i cartelli, le aperture degli incroci
   const liberi = (cx, r) => !tienda0.some((t) => Math.abs(t - cx) < r) && !cartelli.some(([q]) => Math.abs(q - cx) < r * 0.6) && !segnali.some((q) => Math.abs(q - cx) < r * 0.5);
   for (let p = GATE + 60, k = 0; p < FINE + 300; p += 70 + Math.floor(h2(k, 31) * 60), k++) {
-    if (!liberi(p, 60) || aperto(p - 36, p + 36)) continue;
+    if (!liberi(p, 60) || aperto(p - 36, p + 36) || inObra(p - 36) || inObra(p + 36)) continue;
     const c = h2(k, 32) < 0.18 ? palmetta(k) : alberone(48 + Math.floor(h2(k, 33) * 24), 52 + Math.floor(h2(k, 34) * 16), k);
     pezzo(vicino, c, p - (c.width >> 1), 108);
   }
-  for (let p = GATE + 130; p < FINE + 300; p += 190) if (liberi(p, 30) && !aperto(p - 22, p + 22)) { const c = lampioneDoppio(); pezzo(vicino, c, p - 22, 108); }
+  for (let p = GATE + 130; p < FINE + 300; p += 190) if (liberi(p, 30) && !aperto(p - 22, p + 22) && !inObra(p)) { const c = lampioneDoppio(); pezzo(vicino, c, p - 22, 108); }
+  // i lavori del Metroplús sullo spartitraffico: la rete verde (polisombra) sui paletti, i cartelli OBRA METROPLUS, le
+  // escavatrici gialle e i tubi di cemento dietro la rete, gli operai col gilet arancione
+  for (const [p, q] of obras) {
+    for (let xx = p; xx < q; xx += 128) { const a = xx, b = Math.min(q, xx + 128); metti(vicino, a - 2, b + 2, (ctx) => recinto(ctx, a, b)); }
+    for (let xx = p + 260, k = 0; xx < q - 100; xx += 700 + Math.floor(h2(k, 71) * 400), k++) { const c = escavatrice(k); pezzo(vicino, c, xx, 103); }
+    for (let xx = p + 560, k = 0; xx < q - 60; xx += 900 + Math.floor(h2(k, 73) * 300), k++) { const x0 = xx; metti(vicino, x0 - 2, x0 + 30, (ctx) => tubi(ctx, x0, 106)); }
+    for (let xx = p + 120, k = 0; xx < q - 60; xx += 620, k++) { const c = cartelloObra(); pezzo(vicino, c, xx, 109); }
+  }
   for (const [cx, righe] of cartelli) { const c = cartelloVerde(righe); pezzo(vicino, c, cx - 8, 108); }
   for (const [cx] of cruci) { if (semafori.some((x) => Math.abs(x + 30 - cx) < 4)) continue; const c = semaforoGiallo(); pezzo(vicino, c, cx - 8 - 40, 108); }   // (quello col conto alla rovescia lo disegna la moto)
   for (const x of semafori) { const c = cartelloReductor(false, true); pezzo(vicino, c, x - 480 - (c.width >> 1), 108); }
@@ -503,6 +550,7 @@ export function creaScenario(LV) {
     const sa = Math.max(a, GATE);
     if (sa < x1) {
       R(ctx, sa, MEZZO_SU, x1 - sa, 2, '#a8a498'); R(ctx, sa, MEZZO_SU + 2, x1 - sa, 6, '#5a9a3a');
+      for (let xx = sa; xx < x1; xx++) if (inObra(xx)) { R(ctx, xx, MEZZO_SU + 2, 1, 6, h2(xx >> 1, 5) < 0.5 ? '#9a7a52' : '#a8875c'); if (xx % 9 < 2) R(ctx, xx, MEZZO_SU + 4 + (xx % 3), 1, 1, '#6a5238'); }   // i lavori: la terra smossa
       for (let xx = sa; xx < x1; xx += 2) if (h2(xx, 7) < 0.5) R(ctx, xx, MEZZO_SU + 2 + Math.floor(h2(xx, 8) * 4), 1, 2, h2(xx, 9) < 0.5 ? '#3a7a2a' : '#7aba4a');
       R(ctx, sa, 108, x1 - sa, 3, '#c8c4b8'); R(ctx, sa, 108, x1 - sa, 1, '#e8e4d8'); R(ctx, sa, 110, x1 - sa, 1, '#f2c200');
     }

@@ -106,8 +106,19 @@ corsie in profondità** (come nelle corse del livello 2) più la **ciclovia blu*
    Aspettare il verde costa (la camioneta passa il rosso piano, con la sirena, ma arriva): passare tra uno e l'altro, o
    d'ombra. Il tratto fitto, l'ultimo reductor. **La GoGoldBar** nella bahía, in un buco tra le macchine ferme: ci si
    entra dalla corsia 2 e se ne esce prima della prossima.
-3. **Las obras del Metroplús.** Coni e barriere che stringono la strada a una corsia (la camioneta, larga, rallenta),
-   le rampe di terra dei lavori: i primi salti veri, da far atterrare dritti; pozzanghere di fango che frenano.
+3. **Las obras del Metroplús** (~60 s, 24 000 px). Sullo spartitraffico i lavori della linea: la terra smossa, la
+   rete verde (polisombra) sui paletti, le escavatrici gialle, i tubi di cemento, i cartelli OBRA METROPLUS. In strada
+   **le barriere** di plastica a strisce bianche e arancioni e **i coni** che chiudono le corsie (prese in pieno si
+   cade; sul bordo destro il triangolo rosso): **la strettoia**, due corsie chiuse e una aperta, dove la camioneta,
+   larga, va piano (300 px/s); **il fango** (la pozzanghera marrone: per terra si scende a 190 px/s, gli schizzi);
+   **la rampa di terra** (il cumulo battuto con le tavole: il primo salto vero, ~90 px, da far atterrare dritto);
+   **la zanja**, lo scavo nero coi ferri che spuntano: per terra ci si cade dentro, dalla rampa ci si vola sopra. Poi
+   insieme: la strettoia col fango nell'unica corsia aperta; due rampe sfalsate col fango in mezzo; il reductor; la
+   tractomula dentro la strettoia (sorpassarla prima, o restarle dietro); lo slalom dei coni (una corsia chiusa dopo
+   l'altra, con lo spazio per cambiare); la rampa e la zanja dopo quella che inchioda; il salto lungo sopra la zanja
+   grande (serve velocità). **La GoGoldBar** in aria sopra la rampa della corsia 0: ci si arriva solo saltando a tutta.
+   In fondo, finiti i lavori, **il trío** seduto fuori dall'ESTADERO EL TRIO (chitarra, tiple, bandola: un bambuco in
+   6/8), la seconda ripresa grossa.
 4. **El puente de la Calle 10.** Il bivio: **sopra** (la rampa del cavalcavia, il salto lungo con le Ande davanti,
    l'atterraggio dall'altra parte) o **sotto** (slalom tra i piloni coi graffiti sul tappeto rosso e giallo, una
    GoGoldBar). La camioneta prende sempre il ponte.
