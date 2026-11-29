@@ -231,7 +231,8 @@ export const LIVELLO = {
   mazamorrero: { x: px(440 + 15), y: px(23 + 18) },     // in piazza, prima del portico
   musica: 'reggaeton',                          // per strada, lontano dai musicanti, si sente il reggaeton
   musicanti: ['decembrina', 'pasillo', 'parranda'],   // i punti di ripresa (c), in ordine: la papayera di dicembre, il trio di cuerdas, la parranda
-  // (Vito non parla: niente battuta all'arrivo, niente pensieri ad alta voce; utente, 2026-11-29)
+  // Vito non parla: l'unica sua battuta è questa, uscendo dalla stazione, coi gallinazos sopra la passerella (uguale nelle due lingue)
+  battuta: { testo: 'JUEPUTA UN GALLINAZO', dopo: 0.8, dura: 3.2 },
   fondali: [{ stanza: 'pasarela', disegna: (ctx) => fondaleFiume(ctx, FIUME), sopra: (ctx) => filiFiume(ctx, FIUME) },
             { stanza: 'mayorista', disegna: () => {}, sopra: capannone },
             { stanza: 'parque', disegna: parque },
