@@ -37,7 +37,7 @@ import { tr, D, tx, LINGUA, cambiaLingua, quandoCambia } from './motore/lingua.j
 import { creaMusica } from './motore/musica.js';
 import { creaAmbiente } from './motore/ambiente.js';
 import { creaStrada } from './entita/strada.js';
-import { creaCorsa } from './entita/corsa.js';
+import { creaCorse } from './entita/corsa.js';
 import { creaMeteo } from './motore/meteo.js';
 import { Entita } from './entita/entita.js';
 
@@ -101,8 +101,8 @@ const fondali = (LIVELLO.fondali || []).map((f) => ({ ...STANZE.find((r) => r.no
 const disegnato = disegnaLivello(mondo, { graffiti: LIVELLO.graffiti || [], cartelli: LIVELLO.cartelli || [], fondali, spine: LIVELLO.spine });
 // la strada del livello 2: i semafori coi veicoli, le saracinesche, i sacchi da boxe
 const strada2 = creaStrada(LIVELLO, mondo);
-// la corsa sui tetti del livello 2: il traffico a copione, i tetti che si muovono, gli ostacoli sopra la strada
-const corsa = creaCorsa(LIVELLO, mondo);
+// le corse sui tetti del livello 2 (la 52, la glorieta): il traffico a copione, i tetti che si muovono, gli ostacoli sopra la strada
+const corse = creaCorse(LIVELLO, mondo), corsa = corse[0] || null;
 // preso da un veicolo della corsa: vola via girando, poi si riparte dai musicanti (muore: tutta la vita)
 const gCorsa = { get vito() { return vito; }, ferisci, ev, tempo: 0, investi(q) {
   if (investito) return;
@@ -419,7 +419,7 @@ function aggiorna(dt) {
       if ((muso - vito.x) * iv.verso >= 0) { iv.colpito = true; iv.tColpo = iv.t; vito.vx = iv.verso * 240; vito.vy = -250; ev('investito', { x: vito.x, y: vito.y - 8 }); }
     } else {
       vito.vy += 900 * dt; vito.x += vito.vx * dt; vito.y += vito.vy * dt; iv.giro += dt * 14 * iv.verso;
-      if (corsa && iv.morte) corsa.aggiorna(dt, gCorsa);                // la strada non si ferma
+      if (iv.morte) for (const c of corse) c.aggiorna(dt, gCorsa);       // la strada non si ferma
       if (iv.t > iv.tColpo + 0.85) { investito = null; vito.vx = 0; vito.vy = 0; vito.y = iv.y; vito.invuln = 0; vito.feritoT = 0; ferisci(vito, iv.morte ? vito.vita : 1, ev, true); rimettiCamera(); }
     }
     aggiornaParticelle(dt); pioggia.aggiorna(dt, meteo, cam, mondo);
@@ -455,7 +455,7 @@ function aggiorna(dt) {
   if (nelFiume) nuota(dt);                                   // nel río Medellín si nuota (niente danno): la corrente porta verso la banchina
   else aggiornaVito(vito, regalo || seduto || lancio ? FERMO : input, mondo, dt, ev);
   strada2.aggiorna(dt, { vito, ferisci, ev, tempo });
-  if (corsa) corsa.aggiorna(dt, gCorsa);
+  for (const c of corse) c.aggiorna(dt, gCorsa);
   if (vito.aTerra) { const n = mondo.nastro(Math.floor(vito.x / T), Math.floor((vito.y + 1) / T)); if (n) muovi(mondo, vito, n * 55 * dt, 0); }   // il tapis porta
   // seduti in panchina davanti alla strada viene l'ora di punta: più traffico, e le moto che lo scartano
   for (const s of STRADE) { const meta = seduto && s.k === stanza && seduto.t > 1.2 ? 1 : 0; s.denso = (s.denso || 0) + Math.sign(meta - (s.denso || 0)) * Math.min(Math.abs(meta - (s.denso || 0)), dt / 4); }
@@ -957,7 +957,7 @@ function disegna() {
   }
   traffico.disegna(ctx, v, tempo);
   strada2.disegna(ctx, v, tempo, fondoLivello);
-  if (corsa) corsa.disegna(ctx, v, tempo, fondoLivello);
+  for (const c of corse) c.disegna(ctx, v, tempo, fondoLivello);
   // i tapis roulant: le righe del nastro che scorrono
   for (let cy = Math.floor(v.y / T); cy <= Math.floor((v.y + A) / T); cy++) for (let cx = Math.floor(v.x / T); cx <= Math.floor((v.x + L) / T); cx++) {
     const n = mondo.nastro(cx, cy); if (!n) continue;
@@ -1305,7 +1305,7 @@ addEventListener('keydown', (e) => { if (e.code === 'F3') { DEBUG.attivo = !DEBU
 
 
 // per i test automatici e per tarare dalla console
-window.__vitossea = { strada2, corsa, intro, vito, input, mondo, manichini, cam, PARAMETRI, DEBUG, meteo, arepas, raccogli, canne: musicanti, musicanti, musica, radio, ambiente, lingotti, loquitos, uccelli, STANZE, traffico, porte,
+window.__vitossea = { strada2, corsa, corse, intro, vito, input, mondo, manichini, cam, PARAMETRI, DEBUG, meteo, arepas, raccogli, canne: musicanti, musicanti, musica, radio, ambiente, lingotti, loquitos, uccelli, STANZE, traffico, porte,
   get investito() { return investito; }, get alba() { return albaVista; }, forzaAlba(k) { alba = albaVista = k; }, get nelFiume() { return nelFiume; }, get regalo() { return regalo; }, get colloquio() { return colloquio; }, get lingua() { return LINGUA; }, cambiaLingua, get battuta() { return battuta; }, get seduto() { return seduto; }, venditore, usciteLivello, personaggi,
   get tempo() { return tempo; }, get resto() { return resto; }, get ultimo() { return ultimo; },
   get stanza() { return stanza; }, get finito() { return finito; }, get passaggio() { return passaggio; }, finti, LIVELLO, fondoLivello };

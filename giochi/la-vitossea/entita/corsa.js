@@ -14,16 +14,25 @@
    22 px sopra i piedi, accovacciati 15. Toccarli fa male e si riparte dall'ultimo marciapiede; cadere sull'asfalto è come cadere
    nel vuoto? No: giù in strada si cammina, ma un veicolo che prende Vito lo uccide (g.investi: si riparte dai musicanti).
    Nella strada, un tombino senza coperchio porta alla alcantarilla (la fogna): ci si cade dritti o a piedi.
-   L.corsa = { x0, x1, y (l'asfalto, px), linee: [...], semafori: [...], ostacoli: [...] }
+   Le corse possono essere più d'una (la 52, la glorieta): L.corsa e/o L.corse = [...], ognuna col suo tratto e il suo
+   asfalto. I tetti di tutte stanno insieme in mondo.piani; mondo.letale guarda tutte le strade.
+   corsa = { x0, x1, y (l'asfalto, px), linee: [...], semafori: [...], ostacoli: [...], pioggia?, seme? }
+     pioggia   la strada bagnata: i veicoli coi fari accesi, i loro riflessi sull'asfalto, gli spruzzi delle ruote
      linea     { specie, colori?, verso, vel, ogni, fase, corsia (dy), corsia2? (la corsia per chi sta dietro a chi, se
-               due linee hanno quasi lo stesso dy), fermate: [{ x, sosta }], fine: x (il capolinea) }
-     semaforo  { x (la riga di stop), ciclo: { verde, giallo, rosso }, fase, testa: { x, basso } }
-     ostacolo  { tipo: 'silleta' | 'pasacalle' | 'puente' | 'galibo' | 'sombrilla' | 'aviso' | 'valla', x0, x1, basso, alto, testo?, icona? }
+               due linee hanno quasi lo stesso dy), fermate: [{ x, sosta }], fine: x (il capolinea),
+               riparte?: s (dal capolinea, vuoto da s secondi, se ne va fuori servizio: con Vito sopra si ferma),
+               zigzag?: [dy da, dy a, periodo] (le moto che si infilano tra le corsie, avanti e indietro),
+               sfondo?: true (l'altra mano della glorieta, di là: nella foschia, non ci si sale e non investe) }
+     primoPiano?(ctx, v)  quel che sta sul marciapiede di qua (la pensilina, i cartelli): si disegna dopo i veicoli
+     semaforo  { x (la riga di stop), ciclo: { verde, giallo, rosso }, fase, verso? (ferma solo chi va da quella parte),
+               testa: { x, basso } (la testa sopra la strada: un ostacolo) | lato: { x } (sul palo di là: sfondo) }
+     ostacolo  { tipo: 'silleta' | 'pasacalle' | 'puente' | 'galibo' | 'aviso' | 'valla' | 'senal' | 'sombrilla', x0, x1,
+               basso, alto, testo?, icona?, colori? }  (basso/alto: px sopra l'asfalto)
    Un solo linguaggio: GIÙ sotto quel che PENDE dall'alto (corde, cavi, il ponte, il portale), e ha sempre una frangia sul
    bordo di sotto (fiori, nappe, catenelle, la fascia bianca e rossa) che segna la riga del pericolo; SALTO sopra quel che
    SALE DA SOTTO (la sombrilla dei venditori, sul suo palo). Ogni ostacolo ha la sua ombra, che lo stacca dal fondale
-               (basso/alto: px sopra l'asfalto)
-   creaCorsa(L, mondo) → { aggiorna(dt, g), disegna(ctx, v, tempo, fondo), veicoli, semafori, ostacoli } | null
+   creaCorse(L, mondo) → [{ aggiorna(dt, g), disegna(ctx, v, tempo, fondo), veicoli, semafori, ostacoli, piani, letale }]
+   creaCorsa(L, mondo) → la prima (o null)
 ════════════════════════════════════════════════════════════════ */
 import { VEICOLI } from '../arte/traffico.js';
 import { semaforo as spriteSemaforo } from '../arte/moda.js';
@@ -31,16 +40,27 @@ import { T } from '../motore/mondo.js';
 import { Entita } from './entita.js';
 
 // i tetti di ogni specie nella tela che guarda a destra: [da x, a x, y] (il camion: il cassone e, più basso, la cabina)
-const TETTI = { buseta: [[2, 59, 2]], taxi: [[13, 33, 2]], camion: [[1, 56, 1], [58, 74, 5]], metroplus: [[1, 103, 2]] };
+const TETTI = { buseta: [[2, 59, 2]], taxi: [[13, 33, 2]], carro: [[13, 33, 2]], camion: [[1, 56, 1], [58, 74, 5]], metroplus: [[1, 103, 2]] };
 const ELASTICI = new Set(['buseta', 'metroplus']);
-const COLORI = { buseta: ['#e8473c', '#2f7bd6', '#f08a24', '#3aa85a', '#8a4fd6'], camion: ['#e8473c', '#2f7bd6', '#3aa85a', '#f0c020'], moto: ['#e8473c', '#2f7bd6', '#1b1b22'] };
+const COLORI = { buseta: ['#e8473c', '#2f7bd6', '#f08a24', '#3aa85a', '#8a4fd6'], camion: ['#e8473c', '#2f7bd6', '#3aa85a', '#f0c020'], moto: ['#e8473c', '#2f7bd6', '#1b1b22'],
+  carro: ['#e8473c', '#2f7bd6', '#f4f0ea', '#3a3e48', '#8a1a2a', '#2a8a6a'] };
+// i fari e gli stop di ogni specie nella tela che guarda a destra (con la pioggia sono accesi e si specchiano sull'asfalto)
+const FARI = { buseta: [57, 15], taxi: [42, 10], carro: [42, 10], camion: [73, 18], moto: [19, 12], metroplus: [100, 16] };
+const STOP = { buseta: [2, 15], taxi: [2, 10], carro: [2, 10], camion: [1, 19], moto: [4, 13], metroplus: [1, 16] };
 const ACC = 80, FRENO = 240;                       // px/s²: partono piano, frenano decisi
 const ALTO_SU = 22, ALTO_GIU = 15;                 // quanto è alto Vito disegnato sopra i piedi: in piedi, accovacciato
 
-export function creaCorsa(L, mondo) {
-  const C = L.corsa;
-  if (!C) return null;
-  let seme = 3; const rnd = () => ((seme = (seme * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+/* tutte le corse del livello: in mezzo a una qualsiasi strada non è un posto sicuro dove riprendere (vito.js: sicuro) */
+export function creaCorse(L, mondo) {
+  const corse = [];
+  for (const C of [L.corsa, ...(L.corse || [])]) if (C) unaCorsa(C, mondo, corse);      // (ognuna si mette in corse da sé)
+  if (corse.length) mondo.letale = (v) => corse.some((c) => c.letale(v));
+  return corse;
+}
+export const creaCorsa = (L, mondo) => creaCorse(L, mondo)[0] || null;
+
+function unaCorsa(C, mondo, tutte) {
+  let seme = C.seme ?? 3; const rnd = () => ((seme = (seme * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
   const cache = {};
   const sprite = (specie, col, verso, casco) => {
     const k = `${specie}-${col}-${verso}-${casco}`;
@@ -52,10 +72,21 @@ export function creaCorsa(L, mondo) {
     return cache[k];
   };
   const semCache = {};
-  const semSprite = (stato, n) => semCache[`${stato}${n}`] || (semCache[`${stato}${n}`] = spriteSemaforo(stato, n));
+  const semSprite = (stato, n, verso = 1) => {                          // (per chi va a sinistra il braccio guarda di là)
+    const k = `${stato}${n}${verso}`;
+    if (!semCache[k]) {
+      const c = spriteSemaforo(stato, n); if (verso > 0) semCache[k] = c;
+      else {                                                            // (il pedonale e i secondi però si leggono dritti)
+        const s = document.createElement('canvas'); s.width = c.width; s.height = c.height; const x = s.getContext('2d'); x.translate(c.width, 0); x.scale(-1, 1); x.drawImage(c, 0, 0);
+        x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(c.width - 27, 45, 20, 13); x.drawImage(c, 7, 45, 20, 13, c.width - 27, 45, 20, 13); semCache[k] = s;
+      }
+    }
+    return semCache[k];
+  };
 
   const linee = C.linee.map((l, i) => ({ verso: 1, corsia: 0, fermate: [], fine: null, ...l, t: 0, prossimo: l.fase || 0, id: i }));
   const semafori = (C.semafori || []).map((s) => ({ ciclo: { verde: 6, giallo: 1.5, rosso: 4 }, ...s, t: s.fase || 0, stato: 'verde', resta: 0 }));
+  for (const s of semafori) { const lu = luce(s); s.stato = lu.stato; s.resta = lu.resta; }
   const ostacoli = (C.ostacoli || []).map((o) => ({ ...o, y0: C.y - o.alto, y1: C.y - o.basso }));
   // le scatole che fanno male di ogni ostacolo
   const scatole = ostacoli.map((o) => ({ o, x0: o.x0, x1: o.x1, y0: o.y0, y1: o.y1 }));
@@ -67,7 +98,7 @@ export function creaCorsa(L, mondo) {
   const strada = new Set();
   for (let cx = Math.floor(C.x0 / T); cx < Math.ceil(C.x1 / T); cx++) if (mondo.codice(cx, riga) === 'A' && mondo.grezzo(cx, riga - 1) !== 1) strada.add(cx);
   // in mezzo alla strada: non è un posto sicuro dove riprendere (vito.js: sicuro)
-  mondo.letale = (v) => v.x > C.x0 && v.x < C.x1 && mondo.codice(Math.floor(v.x / T), Math.floor((v.y + 1) / T)) === 'A';
+  const letale = (v) => v.x > C.x0 && v.x < C.x1 && mondo.codice(Math.floor(v.x / T), Math.floor((v.y + 1) / T)) === 'A';
 
   function luce(s) {
     const { verde, giallo, rosso } = s.ciclo, tot = verde + giallo + rosso, tt = ((s.t % tot) + tot) % tot;
@@ -80,18 +111,18 @@ export function creaCorsa(L, mondo) {
     const cols = l.colori || COLORI[l.specie] || ['#e8473c'], col = cols[Math.floor(rnd() * cols.length)];
     const casco = l.specie !== 'moto' || rnd() >= 0.3, img = sprite(l.specie, col, l.verso, casco);
     veicoli.push(new Entita({ x: partenza(l, img.width), y: C.y + l.corsia, w: img.width, h: img.height, img, v: l.vel, verso: l.verso, l, specie: l.specie,
-                              fatte: new Set(), sosta: 0, finito: false, freccia: false }));
+                              fatte: new Set(), sosta: 0, finito: false, freccia: false, fermoT: 0, ripartito: false, zt: l.zigzag ? rnd() * 10 : 0 }));   // (zt: solo le moto che si infilano; la 52 tiene i suoi colori)
   }
   // i tetti di un veicolo, nel mondo (il primo è il più largo)
-  const tetti = (q) => (TETTI[q.specie] || []).map((t) => {
+  const tetti = (q) => (q.l.sfondo ? [] : TETTI[q.specie] || []).map((t) => {
     const sx = q.x - q.w / 2, a = q.verso > 0 ? t[0] : q.w - t[1], b = q.verso > 0 ? t[1] : q.w - t[0];
     return { x0: sx + a, x1: sx + b, y: q.y - q.h + t[2], vx: q.verso * q.v, elastico: ELASTICI.has(q.specie), q };
   });
   const tetto = (q) => tetti(q)[0] || null;
 
   let codaOmbra = 0;                                                    // un attimo d'ombra dopo il dash (per finire di passare la valla)
-  return {
-    veicoli, semafori, ostacoli, scatole, tetto,
+  const corsa = {
+    C, veicoli, semafori, ostacoli, scatole, tetto, letale, piani: [],
     aggiorna(dt, g) {
       for (const s of semafori) { s.t += dt; const lu = luce(s); s.stato = lu.stato; s.resta = lu.resta; }
       // le linee mandano i loro veicoli a tempo (se all'inizio c'è posto)
@@ -107,9 +138,16 @@ export function creaCorsa(L, mondo) {
       for (const q of veicoli) {
         const l = q.l, d = q.verso, muso = q.x + d * q.w / 2;
         let meta = l.vel;
-        if (q.finito) meta = 0;
-        else {
-          if (l.fine != null) {                                         // il capolinea: la freccia, poi accosta e resta
+        if (l.zigzag) { const [a, b, per] = l.zigzag; q.zt += dt; q.y = C.y + a + (b - a) * (0.5 - 0.5 * Math.cos((q.zt / per) * Math.PI * 2)); }   // la moto si infila tra le corsie
+        if (q.finito) {
+          meta = 0;
+          if (l.riparte != null) {                                      // al capolinea, vuoto da un po': se ne va, fuori servizio
+            q.fermoT = q === sopra ? 0 : q.fermoT + dt;
+            if (q.fermoT > l.riparte) { q.finito = false; q.ripartito = true; q.freccia = false; }
+          }
+        } else {
+          if (q.ripartito && q === sopra) meta = 0;                     // fuori servizio: con Vito sopra si ferma (non porta più nessuno)
+          if (l.fine != null && !q.ripartito) {                         // il capolinea: la freccia, poi accosta e resta
             const dist = (l.fine - q.x) * d; q.freccia = dist < 240;
             meta = Math.min(meta, Math.sqrt(2 * FRENO * 0.6 * Math.max(0, dist)));
             if (dist < 1.5) { q.finito = true; q.v = 0; }
@@ -124,7 +162,7 @@ export function creaCorsa(L, mondo) {
             if (dist < 1.5) { q.sosta = f.sosta; q.fatte.add(f); q.v = 0; }
           }
           for (const s of semafori) {
-            if (s.stato === 'verde') continue;
+            if (s.stato === 'verde' || (s.verso && s.verso !== d)) continue;   // (un semaforo con verso ferma solo chi va da quella parte)
             const dist = (s.x - muso) * d;
             if (dist < -1 || (s.stato === 'giallo' && dist < (q.v * q.v) / (2 * FRENO) + 2)) continue;   // col giallo, se non ci si ferma più, si passa
             meta = Math.min(meta, Math.sqrt(2 * FRENO * 0.6 * Math.max(0, dist - 2)));
@@ -143,8 +181,9 @@ export function creaCorsa(L, mondo) {
         const q = veicoli[i], lontano = Math.abs(q.x - g.vito.x) > 360 + q.w;
         if (q !== sopra && lontano && (q.finito || q.x < C.x0 - q.w - 60 || q.x > C.x1 + q.w + 60)) { q.togli(); veicoli.splice(i, 1); }
       }
-      // i tetti, piattaforme che si muovono
-      mondo.piani = veicoli.flatMap(tetti);
+      // i tetti, piattaforme che si muovono (quelli di tutte le corse)
+      corsa.piani = veicoli.flatMap(tetti);
+      mondo.piani = tutte.flatMap((c) => c.piani);
       // gli ostacoli sopra la strada, e l'asfalto
       const v = g.vito;
       codaOmbra = v.dashT > 0 ? 0.15 : codaOmbra - dt;
@@ -163,9 +202,11 @@ export function creaCorsa(L, mondo) {
       // (chi gli cammina dietro o di fianco e arriva al muso no)
       const inStrada = strada.has(Math.floor(v.x / T));
       for (const q of veicoli) {
+        if (q.l.sfondo) continue;                                       // quelli di là, nella foschia
         const muso = q.x + q.verso * (q.w / 2 - 2), b0 = Math.min(muso, muso - q.verso * 10), b1 = Math.max(muso, muso - q.verso * 10), t0 = q.y - q.h + 4;
         const davanti = ((q.verso > 0 ? corpo.x0 : corpo.x1) - muso) * q.verso > -2;   // Vito (tutto o quasi) oltre il muso
-        const preso = q !== sopra && inStrada && q.davantiPrima && corpo.x1 > b0 && corpo.x0 < b1 && corpo.y1 > t0 && corpo.y0 < q.y && v.y > t0 + 4;
+        const viene = q.v > 2 && q.v - (v.vx + (v.aTerra ? 0 : v.trasporto || 0)) * q.verso > 0;   // (fermo, o con Vito che gli va via davanti, non investe: chi gli passa davanti al rosso no)
+        const preso = q !== sopra && inStrada && viene && q.davantiPrima && corpo.x1 > b0 && corpo.x0 < b1 && corpo.y1 > t0 && corpo.y0 < q.y && v.y > t0 + 4;
         q.davantiPrima = davanti && corpo.y1 > t0 && corpo.y0 < q.y;
         if (preso) { g.investi(q); return; }
       }
@@ -173,20 +214,30 @@ export function creaCorsa(L, mondo) {
 
     disegna(ctx, v, tempo, fondo = null) {
       const vis = (x0, x1) => x1 > v.x - 20 && x0 < v.x + 340;
+      if (!vis(C.x0 - 60, C.x1 + 60)) return;
       // i pali dei semafori (dietro i veicoli: stanno sul marciapiede di là)
       for (const s of semafori) if (s.testa && vis(s.testa.x - 50, s.testa.x + 50)) {
         const px = Math.round(s.x + 10 - v.x), cima = Math.round(C.y - s.testa.basso - 26 - v.y);
         ctx.fillStyle = '#3a3e48'; ctx.fillRect(px, cima, 3, Math.round(C.y - PIEDE - v.y) - cima); ctx.fillStyle = '#8a909c'; ctx.fillRect(px, cima, 1, Math.round(C.y - PIEDE - v.y) - cima);
         ctx.fillStyle = '#3a3e48'; ctx.fillRect(Math.min(px, Math.round(s.testa.x - v.x)), cima, Math.abs(px - Math.round(s.testa.x - v.x)) + 3, 2);
       }
+      // i semafori sul palo di là (per chi va dall'altra parte): sfondo, col pedonale e i secondi; nella foschia come quei veicoli
+      for (const s of semafori) if (s.lato && vis(s.lato.x - 50, s.lato.x + 50)) {
+        const img = lontano(semSprite(s.stato, Math.min(99, Math.ceil(s.resta || 0)), s.verso || 1), C.foschia);
+        ctx.drawImage(img, Math.round(s.lato.x - (s.verso < 0 ? img.width - 6 : 6) - v.x), Math.round(C.y - PIEDE - img.height - v.y));
+      }
       // i sostegni degli ostacoli (pali, piloni, corde): stanno dall'altra parte della strada, dietro i veicoli
       for (const o of ostacoli) if (DIETRO[o.tipo] && vis(o.x0 - 60, o.x1 + 60)) DIETRO[o.tipo](ctx, o, v, C, tempo);
-      // i veicoli, dal fondo al davanti, solo dentro la strada
+      // i veicoli, dal fondo al davanti, solo dentro la strada: prima quelli di là, nella foschia; con la pioggia, sotto
+      // ognuno il suo riflesso sull'asfalto bagnato, e sopra i fari accesi
       ctx.save(); ctx.beginPath(); ctx.rect(C.x0 - v.x, C.y - 100 - v.y, C.x1 - C.x0, 120); ctx.clip();
-      for (const q of [...veicoli].sort((a, b) => a.y - b.y)) {
+      const ordine = [...veicoli].sort((a, b) => (a.l.sfondo ? 0 : 1) - (b.l.sfondo ? 0 : 1) || a.y - b.y);
+      const visti = ordine.filter((q) => { const sx = q.x - q.w / 2 - v.x; return sx < 340 && sx + q.w > -40; });
+      if (C.pioggia) for (const q of visti) ctx.drawImage(riflesso(q.img, q.l.sfondo), Math.round(q.x - q.w / 2 - v.x), Math.round(q.y - v.y));
+      for (const q of visti) {
         const sx = Math.round(q.x - q.w / 2 - v.x), sy = Math.round(q.y - q.h - v.y);
-        if (sx > 340 || sx + q.w < -20) continue;
-        ctx.drawImage(q.img, sx, sy);
+        ctx.drawImage(q.l.sfondo ? lontano(q.img, C.foschia) : q.img, sx, sy);
+        if (C.pioggia) luci(ctx, q, sx, sy, tempo);
         if (q.freccia && Math.floor(tempo * 4) % 2 === 0) {               // le quattro frecce: accosta al capolinea
           ctx.fillStyle = '#ffa020'; ctx.fillRect(q.verso > 0 ? sx + q.w - 4 : sx + 1, sy + q.h - 9, 3, 2); ctx.fillRect(q.verso > 0 ? sx + 1 : sx + q.w - 4, sy + q.h - 9, 3, 2);
         }
@@ -196,6 +247,7 @@ export function creaCorsa(L, mondo) {
         const sx = x - v.x, sy = y - v.y;
         if (sx > -T && sx < 330 && sy > -T && sy < 190) ctx.drawImage(fondo, x, y, T, T, sx, sy, T, T);
       }
+      if (C.primoPiano) C.primoPiano(ctx, v);                              // le cose sul marciapiede di qua, davanti ai veicoli
       // le teste dei semafori sopra la strada, col loro conto alla rovescia
       for (const s of semafori) if (s.testa && vis(s.testa.x - 10, s.testa.x + 10)) {
         const tx = Math.round(s.testa.x - v.x), ty = Math.round(C.y - s.testa.basso - 20 - v.y), col = { verde: '#3aff6a', giallo: '#ffc020', rosso: '#ff3a30' }[s.stato];
@@ -203,6 +255,7 @@ export function creaCorsa(L, mondo) {
         ['rosso', 'giallo', 'verde'].forEach((k, i) => { ctx.fillStyle = s.stato === k ? col : '#2a2c34'; ctx.fillRect(tx - 2, ty + 2 + i * 6, 5, 5); });
         const n = String(Math.min(9, Math.ceil(s.resta))); ctx.fillStyle = '#16181e'; ctx.fillRect(tx - 3, ty - 9, 7, 7);
         ctx.fillStyle = col; for (let i = 0; i < 15; i++) if (CIFRE[n][i] === '1') ctx.fillRect(tx - 1 + (i % 3), ty - 8 + Math.floor(i / 3), 1, 1);
+        if (C.pioggia) { ctx.fillStyle = col; ctx.globalAlpha = 0.25; ctx.fillRect(tx - 5, ty + 23, 11, 1); ctx.globalAlpha = 1; }   // la luce sul bordo bagnato
       }
       // gli ostacoli
       for (const o of ostacoli) if (DISEGNA[o.tipo] && vis(o.x0 - 40, o.x1 + 40)) {
@@ -211,6 +264,46 @@ export function creaCorsa(L, mondo) {
       }
     },
   };
+  tutte.push(corsa);
+  return corsa;
+}
+
+/* con la pioggia: il riflesso del veicolo sull'asfalto bagnato (capovolto, che sfuma), i fari accesi col loro cono, gli
+   stop rossi, le strisce di luce che si specchiano sotto, gli spruzzi delle ruote */
+const RIFLESSI = new WeakMap(), LONTANI = new WeakMap();
+function riflesso(img, sfondo) {
+  const k = RIFLESSI.get(img) || {}; if (k[sfondo ? 1 : 0]) return k[sfondo ? 1 : 0];
+  const H = 14, c = document.createElement('canvas'); c.width = img.width; c.height = H;
+  const x = c.getContext('2d'); x.translate(0, img.height); x.scale(1, -1); x.drawImage(img, 0, 0); x.setTransform(1, 0, 0, 1, 0, 0);
+  x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(70,90,130,0.45)'; x.fillRect(0, 0, c.width, H);
+  x.globalCompositeOperation = 'destination-in';
+  const gr = x.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, `rgba(0,0,0,${sfondo ? 0.2 : 0.42})`); gr.addColorStop(1, 'rgba(0,0,0,0)');
+  x.fillStyle = gr; x.fillRect(0, 0, c.width, H);
+  for (let y = 1; y < H; y += 2) x.clearRect(0, y, c.width, 1);                          // a righe, come l'acqua che si muove
+  k[sfondo ? 1 : 0] = c; RIFLESSI.set(img, k); return c;
+}
+function lontano(img, foschia = 'rgba(64,78,100,0.5)') {                                 // l'altra mano della glorieta, nella pioggia
+  if (LONTANI.has(img)) return LONTANI.get(img);
+  const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+  const x = c.getContext('2d'); x.drawImage(img, 0, 0); x.globalCompositeOperation = 'source-atop'; x.fillStyle = foschia; x.fillRect(0, 0, c.width, c.height);
+  LONTANI.set(img, c); return c;
+}
+function luci(ctx, q, sx, sy, tempo) {
+  const f = FARI[q.specie], b = STOP[q.specie]; if (!f) return;
+  const d = q.verso, fx = sx + (d > 0 ? f[0] : q.w - f[0] - 2), fy = sy + f[1], bx = sx + (d > 0 ? b[0] : q.w - b[0] - 2), by = sy + b[1], k = q.l.sfondo ? 0.5 : 1;
+  const terra = Math.round(sy + q.h);
+  ctx.globalAlpha = 0.1 * k; ctx.fillStyle = '#fff0b8';                                    // il cono dei fari nella pioggia
+  ctx.beginPath(); ctx.moveTo(fx + 1, fy); ctx.lineTo(fx + 1 + d * 30, fy - 4); ctx.lineTo(fx + 1 + d * 30, fy + 7); ctx.lineTo(fx + 1, fy + 2); ctx.fill();
+  ctx.globalAlpha = 0.3 * k; for (let y = terra; y < terra + 12; y += 2) { ctx.fillStyle = '#ffe8a0'; ctx.fillRect(fx + ((y >> 1) % 2), y, 2, 1); ctx.fillStyle = '#ff5a40'; ctx.fillRect(bx + ((y >> 1) % 2), y, 2, 1); }   // le strisce sull'asfalto
+  ctx.globalAlpha = k; ctx.fillStyle = '#fffbe0'; ctx.fillRect(fx, fy, 2, 2); ctx.fillStyle = '#ff4a3a'; ctx.fillRect(bx, by, 2, 2);
+  if (q.v > 30 && !q.l.sfondo) {                                                             // gli spruzzi dietro le ruote
+    ctx.fillStyle = '#dce6f0';
+    for (let n = 0; n < 6; n++) {
+      const u = ((tempo * 3 + n / 6 + q.zt) % 1), rx = d > 0 ? sx + 3 : sx + q.w - 3;
+      ctx.globalAlpha = 0.55 * (1 - u); ctx.fillRect(Math.round(rx - d * u * 14), Math.round(terra - 2 - Math.sin(u * Math.PI) * 4 - (n % 2)), 1, 1);
+    }
+  }
+  ctx.globalAlpha = 1;
 }
 
 const LETTERE = { A: '010101111101101', B: '110101110101110', C: '011100100100011', D: '110101101101110', E: '111100110100111', F: '111100110100100', G: '011100101101011',
@@ -251,6 +344,13 @@ const DIETRO = {
   },
   aviso(ctx, o, v, C) {
     palo(ctx, o.x0 - 26, C.y - o.alto - 6, C, v, '#5a606c');
+  },
+  senal(ctx, o, v, C) {                                               // il portale: i due pali e la trave a traliccio
+    const cima = C.y - o.alto - 12;
+    palo(ctx, o.x0 - 12, cima, C, v, '#5a606c'); palo(ctx, o.x1 + 9, cima, C, v, '#5a606c');
+    contorno(ctx, o.x0 - 13, cima, o.x1 - o.x0 + 26, 5, v); px(ctx, o.x0 - 13 - v.x, cima - v.y, o.x1 - o.x0 + 26, 5, '#5a606c');
+    px(ctx, o.x0 - 13 - v.x, cima - v.y, o.x1 - o.x0 + 26, 1, '#8a909c'); px(ctx, o.x0 - 13 - v.x, cima + 4 - v.y, o.x1 - o.x0 + 26, 1, '#3a3e48');
+    for (let x = o.x0 - 12; x < o.x1 + 12; x += 6) { px(ctx, x - v.x, cima + 1 - v.y, 1, 3, '#3a3e48'); px(ctx, x + 2 - v.x, cima + 2 - v.y, 2, 1, '#3a3e48'); }
   },
   /* la chaza del mango biche, tutta qui dietro: la carretilla sul marciapiede di là (più bassa dei tetti, sparisce dietro
      una buseta), il palo e la sombrilla, che spunta qualche px sopra il tetto. Dietro i veicoli, così un bus le passa
@@ -351,6 +451,19 @@ const DISEGNA = {
     if (o.icona === 'minutos') { px(ctx, cx - 3 - v.x, cy - 4 - v.y, 6, 9, '#2f6ad0'); px(ctx, cx - 2 - v.x, cy - 3 - v.y, 4, 4, '#9fd2e0'); for (let k = 0; k < 3; k++) px(ctx, cx - 2 + k * 2 - v.x, cy + 2 - v.y, 1, 1, '#ffffff'); }
     else { px(ctx, cx - 1 - v.x, cy - 4 - v.y, 3, 9, '#2a9a3a'); px(ctx, cx - 4 - v.x, cy - 1 - v.y, 9, 3, '#2a9a3a'); }   // la croce verde
     px(ctx, o.x0 - v.x, yb - 2 - v.y, w, 2, o.icona === 'minutos' ? '#2f6ad0' : '#2a9a3a');
+  },
+  /* il cartello della glorieta appeso al portale (giù): blu, il bordo bianco, le scritte; appeso alla trave coi tiranti,
+     sotto la fascia bianca e rossa che segna fin dove arriva */
+  senal(ctx, o, v, C) {
+    const w = o.x1 - o.x0, y0 = C.y - o.alto, yb = C.y - o.basso, fascia = 4, cima = C.y - o.alto - 12;
+    for (const x of [o.x0 + 6, o.x1 - 8]) { px(ctx, x - v.x, cima + 5 - v.y, 2, y0 - cima - 5, '#3a3e48'); px(ctx, x - v.x, cima + 5 - v.y, 1, y0 - cima - 5, '#8a909c'); }   // i tiranti
+    contorno(ctx, o.x0, y0, w, yb - y0, v);
+    px(ctx, o.x0 - v.x, y0 - v.y, w, yb - y0 - fascia, '#f4f0ea'); px(ctx, o.x0 + 1 - v.x, y0 + 1 - v.y, w - 2, yb - y0 - fascia - 2, '#1f4fae');
+    px(ctx, o.x0 + 1 - v.x, y0 + 1 - v.y, w - 2, 1, '#3a6ad0');
+    const righe = Array.isArray(o.testo) ? o.testo : [o.testo || ''];
+    righe.forEach((t, k) => scrivi5(ctx, t, Math.round(o.x0 + w / 2 - (t.length * 4 - 1) / 2), y0 + 3 + k * 7, '#ffffff', v));
+    for (let x = 0; x < w; x++) px(ctx, o.x0 + x - v.x, yb - fascia - v.y, 1, fascia, Math.floor((x + (o.x0 & 7)) / 4) % 2 ? '#f4f0ea' : '#e8473c');   // la fascia del limite
+    px(ctx, o.x0 - v.x, yb - fascia - v.y, w, 1, '#1b1426');
   },
   /* la valla sul portale sopra la strada: arriva quasi ai tetti, non si salta e non ci si passa sotto: solo d'ombra */
   valla(ctx, o, v, C, tempo) {

@@ -53,6 +53,16 @@ export const VEICOLI = {
     arco(x, 10, 14, 4, '#1b1426'); arco(x, 35, 14, 4, '#1b1426'); ruota(x, 10, 14, 3); ruota(x, 35, 14, 3);
     return contorno(c);
   },
+  carro(col) {                                              // la macchina di un particolare: come il taxi, del suo colore
+    const [c, x] = tela(46, 19), sc = scuro(col, 0.7), ch = scuro(col, 1.25);
+    px(x, 13, 2, col, 20, 7); px(x, 14, 3, '#2a3448', 8, 5); px(x, 23, 3, '#2a3448', 8, 5);
+    px(x, 15, 3, '#9fc0dc', 3, 2); px(x, 24, 3, '#9fc0dc', 3, 2); px(x, 13, 2, ch, 20, 1);
+    px(x, 2, 8, col, 42, 6); px(x, 2, 8, ch, 42, 1); px(x, 2, 13, sc, 42, 1); px(x, 21, 9, sc, 1, 4);
+    px(x, 42, 10, '#ffffff', 2, 2); px(x, 2, 10, '#e8473c', 2, 2); px(x, 1, 14, '#2a2e38', 44, 1);
+    px(x, 30, 10, '#d8dce4', 3, 1); px(x, 17, 10, '#d8dce4', 3, 1);                          // le maniglie
+    arco(x, 10, 14, 4, '#1b1426'); arco(x, 35, 14, 4, '#1b1426'); ruota(x, 10, 14, 3); ruota(x, 35, 14, 3);
+    return contorno(c);
+  },
   camion(col) {
     const [c, x] = tela(78, 31);
     px(x, 1, 1, '#d6d6cf', 55, 21); px(x, 1, 1, '#f0f0ea', 55, 2); px(x, 1, 20, '#9e9e96', 55, 2);

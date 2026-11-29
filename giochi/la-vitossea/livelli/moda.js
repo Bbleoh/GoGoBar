@@ -9,7 +9,7 @@
 ════════════════════════════════════════════════════════════════ */
 import { stanza } from '../motore/stanze.js';
 import { T } from '../motore/mondo.js';
-import { dipingiModa, fintiModa, filiModa } from '../arte/stanze-moda.js';
+import { dipingiModa, fintiModa, filiModa, primoPianoGlorieta } from '../arte/stanze-moda.js';
 
 const px = (tile) => tile * T;
 
@@ -105,17 +105,21 @@ const STANZE = [
     r(82, 1, 99, 22, 'B'); r(82, 0, 99, 0, '^');      // il palazzo in obra negra (chiude a destra: in cima i ferri)
   }),
 
-  /* 8 · La glorieta de Santa María: il grande incrocio sotto la pioggia. Più veicoli, più veloci; rifugi rialzati
-     (la pensilina dell'autobus, il chiosco, lo spartitraffico). Sulla panchina della pensilina ci si siede. */
+  /* 8 · La glorieta de Santa María: il grande incrocio sotto la pioggia, la seconda corsa sui tetti (più stretta e più
+     tesa della 52). Dal buco dei techos si cade sul tetto della pensilina del paradero, e di lì si sceglie quando scendere
+     (sotto, la panchina: ci si siede, ↑); la buseta, giù sotto il portale
+     della glorieta, su sopra la sombrilla, e la fine della sua ruta sul separador accanto al rosso dove aspetta il camion;
+     il camion (giù sotto la testa del semaforo appena riparte, la valla d'ombra) fino alla bahía dei taxi (CARGUE); il taxi,
+     basso e veloce, giù sotto il pasacalle fino all'angolo del callejón. O a piedi, coi tempi del semaforo: i marciapiedi
+     sono alti una tile (i veicoli passano dietro), e nessun ostacolo sta sopra un cordolo dove si sale col saltello. */
   stanza('glorieta', 400, 23, 90, 23, (r) => {
-    r(0, 19, 89, 22, 'A');
-    r(0, 17, 5, 18, 'S');
-    r(14, 13, 22, 13, '=');                      // il tetto della pensilina (i pali sono dipinti)
-    r(15, 17, 21, 18, 'S');                      // la banchina della fermata
-    r(36, 15, 42, 18, 'S');                      // lo spartitraffico con la palma
-    r(52, 16, 53, 18, 'S'); r(54, 12, 58, 18, 'S');   // il gradino e il chiosco
-    r(70, 15, 76, 18, 'S');
-    r(84, 17, 89, 18, 'S');
+    r(0, 19, 89, 22, 'A');                       // l'asfalto bagnato
+    r(0, 18, 11, 22, 'S');                       // il paradero Santa María (dal tetto si cade qui: 0-1)
+    r(0, 12, 10, 12, '=');                       // il tetto della pensilina: cadendo dai techos ci si atterra (sopra i tetti
+                                                 // dei veicoli: nessun camion che ti porta via alla cieca); dal marciapiede col salto pieno
+    r(38, 18, 43, 22, 'S');                      // il separador in mezzo alla glorieta: la buseta finisce la ruta qui
+    r(68, 18, 74, 22, 'S');                      // la bahía dei taxi (accanto il camion scarica)
+    r(82, 18, 89, 22, 'S');                      // l'angolo: di lì il callejón
   }),
 
   /* 9 · El callejón: il vicolo, dopo l'incrocio. Calma, pioviggina: le grondaie, i panni, un signore con la radio sotto il
@@ -166,6 +170,55 @@ const STANZE = [
 const fondali = STANZE.map((s) => ({ stanza: s.nome, disegna: (ctx, r, m) => dipingiModa(ctx, r, m, s.nome),
   dietro: (ctx, r, m) => fintiModa(ctx, r, m, s.nome), sopra: (ctx, r, m) => filiModa(ctx, r, m, s.nome) }));
 
+/* la corsa della glorieta, sotto la pioggia (G(k): la x nel mondo della colonna k della stanza). Più corsie: di là l'altra
+   mano della glorieta (nella foschia, verso sinistra: non ci si sale), il camion, la buseta, i taxi, le macchine, le moto che
+   si infilano. Due semafori sfasati: quando si ferma la nostra mano va l'altra. Tutto torna ogni 12 s (la buseta, il camion,
+   il ciclo del semaforo). Si cambia due volte: dalla buseta al camion fermo al rosso lì accanto (saltando la sombrilla ci
+   si atterra già sopra, o dalla FIN DE RUTA sul separador: i tetti si sovrappongono, 7 px più su), dal camion (scarica
+   accanto alla bahía) al taxi che aspetta il passeggero. Altezze sopra l'asfalto: tetto buseta 25, camion 32 (la cabina
+   28), taxi 14, macchine 11. Giù sotto il portale (45) sulla buseta, sotto la testa del semaforo (48) sul camion, sotto il
+   pasacalle (31) sul taxi; la sombrilla si salta (l'orlo 5 px sopra il tetto della buseta); la valla solo d'ombra (in
+   fondo al cassone, se no il dash porta giù davanti al camion). */
+function glorieta() {
+  const G = (k) => px(400 + k);
+  return {
+    x0: G(0), x1: G(90), y: px(23 + 19), pioggia: true, seme: 11, foschia: 'rgba(58,70,94,0.58)',
+    primoPiano: primoPianoGlorieta,                // la pensilina, il palo della bahía, l'angolo: davanti ai veicoli
+    linee: [
+      // la buseta: il paradero Santa María, poi la fine della ruta sul separador (vuota, dopo un po' se ne va fuori servizio)
+      { specie: 'buseta', vel: 100, ogni: 12, fase: 2, corsia: 0, fermate: [{ x: G(7) + 4, sosta: 3.5 }], fine: G(41), riparte: 3 },
+      // il camion: aspetta al rosso accanto alla buseta, poi scarica accanto alla bahía dei taxi
+      { specie: 'camion', vel: 110, ogni: 12, fase: 5, corsia: -2, fine: G(64), riparte: 4 },
+      // i taxi: alla bahía aspettano il passeggero, all'angolo lo lasciano
+      { specie: 'taxi', vel: 140, ogni: 6, fase: 1, corsia: 3, fermate: [{ x: G(71), sosta: 4 }, { x: G(86), sosta: 2.5 }] },
+      // le macchine, più vicine e più veloci; le moto che si infilano tra le corsie (passano anche col giallo)
+      { specie: 'carro', vel: 160, ogni: 7, fase: 4.5, corsia: 6 },
+      { specie: 'moto', vel: 185, ogni: 3.5, fase: 0.5, corsia: 2, corsia2: 'moto', zigzag: [1, 6, 2.4] },
+      // l'altra mano della glorieta, di là (verso sinistra, nella foschia)
+      { specie: 'taxi', vel: 150, ogni: 5, fase: 0, corsia: -7, corsia2: 'lejos', verso: -1, sfondo: true },
+      { specie: 'buseta', vel: 110, ogni: 9, fase: 3, corsia: -7, corsia2: 'lejos', verso: -1, sfondo: true },
+      { specie: 'metroplus', vel: 120, ogni: 19, fase: 7, corsia: -7, corsia2: 'lejos', verso: -1, sfondo: true },
+      { specie: 'moto', vel: 180, ogni: 4, fase: 2, corsia: -6, corsia2: 'lejosMoto', verso: -1, sfondo: true },
+      { specie: 'carro', vel: 150, ogni: 6, fase: 1.5, corsia: -7, corsia2: 'lejos', verso: -1, sfondo: true },
+    ],
+    semafori: [
+      // la nostra mano: la testa sopra la strada (giù), subito dopo il separador
+      { x: G(47), ciclo: { verde: 5, giallo: 1.5, rosso: 5.5 }, fase: 10.5, verso: 1, testa: { x: G(49) + 4, basso: 48 } },
+      // l'altra mano: sul palo di là, sfasato (nella foschia; la lampada in cima al braccio resta dietro la valla)
+      { x: G(60), ciclo: { verde: 5, giallo: 1.5, rosso: 5.5 }, fase: 4.5, verso: -1, lato: { x: G(62) } },
+    ],
+    ostacoli: [
+      // sulla buseta
+      { tipo: 'senal', x0: G(16), x1: G(23), basso: 45, alto: 66, testo: ['GLORIETA', 'SANTA MARIA'] },
+      { tipo: 'sombrilla', x0: G(32), x1: G(34), basso: 30, alto: 39 },              // sulla buseta (tetto 25): l'orlo 5 px sopra
+      // sul camion (dopo la testa del semaforo)
+      { tipo: 'valla', x0: G(56), x1: G(58), basso: 34, alto: 96 },
+      // sul taxi (lontano dai cordoli: chi va a piedi e sale sul marciapiede col saltello non ci sbatte la testa)
+      { tipo: 'pasacalle', x0: G(76), x1: G(79) + 4, basso: 31, alto: 41, testo: 'ITAGUI', colori: ['#2a9a5a', '#ffffff'] },   // (verde come i pasacalles della 52: non come la valla, non giallo sul taxi)
+    ],
+  };
+}
+
 export const LIVELLO = {
   id: 'moda', nome: 'La Vía de la Moda', arrivo: 'Parque de las Chimeneas', riepilogo: true,
   stanze: STANZE,
@@ -214,14 +267,13 @@ export const LIVELLO = {
       { tipo: 'galibo', x0: px(263), x1: px(268), basso: 45, alto: 56 },
     ],
   },
+  // la seconda corsa: la glorieta de Santa María, sotto la pioggia (qui sotto, glorieta())
+  corse: [glorieta()],
   sacchi: [
     { x: px(320 + 17) + 4, y: px(23 + 9), lungo: 54, ampiezza: 0.55, periodo: 2.4 }, { x: px(320 + 36) + 4, y: px(23 + 9), lungo: 54, ampiezza: 0.55, periodo: 2.4, fase: Math.PI },
   ],
-  incroci: [
-    { x0: px(400), x1: px(490), y: px(23 + 19), verso: 1, ciclo: { verde: 4.5, giallo: 1, rosso: 4 }, ogni: 0.9, semaforo: { x: px(400 + 5) + 6, y: px(23 + 17) } },
-  ],
-  // le panchine: la pensilina dell'incrocio
-  panchine: [{ x: px(400 + 18) + 4, y: px(23 + 17), dir: 1, nome: 'PARADERO SANTA MARIA' }],
+  // le panchine: la pensilina del paradero della glorieta (seduti si guarda la pioggia e il traffico)
+  panchine: [{ x: px(400 + 5) + 4, y: px(23 + 18), dir: 1, nome: 'PARADERO SANTA MARIA' }],
   // la gente: il sarto degli arreglos (il dash), Pauli (la palestra), il signore con la radio, la venditrice di empanadas
   personaggi: [
     { tipo: 'sastre', x: px(85) + 4, y: px(23 + 18) },              // al paradero de la 30, col suo banchetto
