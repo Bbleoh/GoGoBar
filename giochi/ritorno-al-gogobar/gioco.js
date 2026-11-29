@@ -335,7 +335,7 @@ const arepas = [];          // arepas lanciate
 let lampoFlash = 0, flashSchermo = 0;
 const manichini = mondo.oggetti.filter((o) => o.tipo === 'manichino').map((o) => creaManichino(o.x, o.y));
 // in moto (il livello 3): la GN di Vito, il traffico a corsie, la camioneta di Migración, il tutorial (entita/moto.js)
-moto = LIVELLO.moto ? creaMoto(LIVELLO, { vito, input, audio, ambiente, ev, avvisa, dissolvi, cam, STANZE, polvere, scintille, nuvoletta, testoGrande }) : null;
+moto = LIVELLO.moto ? creaMoto(LIVELLO, { vito, input, audio, ambiente, ev, avvisa, dissolvi, cam, STANZE, polvere, scintille, nuvoletta, testoGrande, lingotti }) : null;
 cam.segui(vito, mondo, 1, true, STANZE[stanza]);
 tempoDellaStanza(true);
 

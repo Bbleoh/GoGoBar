@@ -28,7 +28,7 @@
    Tutti i numeri da tarare stanno in PARAMETRI_MOTO (px, secondi).
    creaMoto(L, g) → { inSella, aggiorna(dt) (true se ha mosso lui Vito), camera(dt, subito), disegnaFondo, disegnaStrada,
                       disegnaSopra, disegnaHUD, muto(), stato }
-   g = { vito, input, audio, ambiente, ev, avvisa, dissolvi, cam, STANZE, polvere, scintille, nuvoletta, testoGrande }
+   g = { vito, input, audio, ambiente, ev, avvisa, dissolvi, cam, STANZE, polvere, scintille, nuvoletta, testoGrande, lingotti }
 ════════════════════════════════════════════════════════════════ */
 import { cuociSella, SELLA, motoSola, vitoInVolo, camioneta, CAMIONETA, SPRITE_CUIDADOR, cono as spriteCono, rampa as spriteRampa, contorno, tractomula, ALTO_TRACTOMULA, frontale, rampaTerra, barrera } from '../sprite/moto.js';
 import { VEICOLI } from '../arte/traffico.js';
@@ -65,6 +65,7 @@ export const PARAMETRI_MOTO = {
   sirenaFin: 820, bagliore: 460,  // da che distanza si sente la sirena, si vede il bagliore
   // il traffico che si deve schivare: tutto a tempo (a 420 px/s lo schermo davanti è poco più di mezzo secondo)
   fragile: 5,                     // dopo un tamponamento: per tanti secondi un'altra botta così è cadere
+  foto: [150, 46],                // il fotografo del murale: la foto la fa a chi gli passa davanti più piano di 150 px/s (entro 46 px)
   semaforoP: 150,                 // la camioneta, col rosso, passa l'incrocio a questa velocità (con la sirena)
   strettaP: 300,                  // la camioneta, larga, nelle strettoie dei lavori (coni e barriere) non va più forte di così
   fango: [190, 1500],             // il fango: per terra si scende fino a 190 px/s, a 1500 px/s² (gli schizzi marroni)
@@ -247,6 +248,23 @@ export function creaMoto(LV, g) {
     }
     return m;
   }
+  // il fotografo di strada davanti al murale (la macchina sul treppiede, il cartello FOTOS): a chi gli passa davanti
+  // piano fa la foto (il flash), e la GoGoldBar della stanza vola da Vito
+  const fotografi = SEZ.flatMap((s) => (s.foto ? [{ x: s.foto.x, stanza: s.nome, fatto: false, flash: 0 }] : []));
+  let flash = 0;
+  function aggiornaFotografi(dt) {
+    if (flash > 0) flash -= dt;
+    for (const f of fotografi) {
+      if (f.volo) {                                                     // la GoGoldBar che vola da Vito
+        const l = f.volo; l.k = Math.min(1, l.k + dt * 2.5); l.o.x = l.x0 + (vito.x - l.x0) * l.k; l.o.y = l.y0 + (vito.y - 4 - l.y0) * l.k;
+        if (l.k >= 1) f.volo = null;
+      }
+      if (f.fatto || !inSella || caduta || presa || Math.abs(b.x - f.x) > P.foto[1] || b.v > P.foto[0]) continue;
+      f.fatto = true; flash = 0.35; g.audio.suona('flash', 0.7, 1); g.cam.trema(0.5, 0.05);
+      const o = (g.lingotti || []).find((l) => l.id && l.id.endsWith('_' + f.stanza) && !l.fantasma);
+      if (o) f.volo = { o, k: 0, x0: o.x, y0: o.y };
+    }
+  }
   const cose = [];
   const COSE_SEZ = SEZ.flatMap((s) => s.ostacoli).filter((o) => COSE_TIPI.includes(o.tipo));
   const strette = SEZ.flatMap((s) => s.strette || []);                  // le strettoie dei lavori: la camioneta rallenta
@@ -333,7 +351,7 @@ export function creaMoto(LV, g) {
   /* ════════════ un tick ════════════ */
   function aggiorna(dt) {
     tempo += dt;
-    aggiornaSemafori(dt); aggiornaTraffico(dt); aggiornaOltre(dt); aggiornaCose(dt);
+    aggiornaSemafori(dt); aggiornaTraffico(dt); aggiornaOltre(dt); aggiornaCose(dt); aggiornaFotografi(dt);
     if (cuidador.voce && (cuidador.voce.t -= dt) <= 0) cuidador.voce = null;
     if (cuidador.saluto > 0) cuidador.saluto -= dt;
     if (pk.voce && (pk.voce.t -= dt) <= 0) pk.voce = null;
@@ -1286,6 +1304,7 @@ export function creaMoto(LV, g) {
   /* sopra la strada: la livella in aria, il bagliore rosso e blu della camioneta sul bordo sinistro, la freccia bianca di
      quella che arriva da dietro, il megafono, la nuvoletta del cuidador */
   function disegnaSopra(ctx, v, t) {
+    if (flash > 0) { ctx.fillStyle = `rgba(255,255,255,${(Math.min(1, flash / 0.2) * 0.85).toFixed(2)})`; ctx.fillRect(0, 0, L, A); }   // il flash della foto
     for (const r of righe) { ctx.fillStyle = `rgba(255,255,255,${r.al.toFixed(2)})`; ctx.fillRect(Math.round(r.x), r.y, r.l, 1); }
     avvisiDestra(ctx, v, t);
     if (cuidador.voce && Math.abs(cuidador.x - v.x - L / 2) < L / 2 + 20) g.nuvoletta(cuidador.voce.testo, cuidador.x - v.x, Y0 - 34 - v.y);
@@ -1461,6 +1480,6 @@ export function creaMoto(LV, g) {
     get vicinoAllaMoto() { return vicinoAllaMoto(); },
     // per i test e per tarare
     stato: { b, pk, veicoli, cose, buche, tut, PASSI, get caduta() { return caduta; }, get presa() { return presa; }, get grido() { return presa && presa.grido ? tx(presa.grido) : null; }, get distanza() { return pk.stato === 'caccia' ? distanza() : null; },
-             get ultimaRipresa() { return ultimaRipresa; }, yCorsia, cordolo, ciclovia, riparti, P, quota, pend, angoloStrada, minacciaDietro, reductores, xRed, righe, nuovoVeicolo, voci, semafori, xStop, xIncrocio, corsia3, strette, quotaC, PONTI },
+             get ultimaRipresa() { return ultimaRipresa; }, yCorsia, cordolo, ciclovia, riparti, P, quota, pend, angoloStrada, minacciaDietro, reductores, xRed, righe, nuovoVeicolo, voci, semafori, xStop, xIncrocio, corsia3, strette, quotaC, PONTI, fotografi },
   };
 }
