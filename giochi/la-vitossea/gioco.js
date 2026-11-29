@@ -12,7 +12,7 @@ import { creaMondo, sovrapposti, muovi, T } from './motore/mondo.js';
 import { componi, stanzaDi } from './motore/stanze.js';
 import { creaCamera } from './motore/camera.js';
 import { creaAudio } from './motore/audio.js';
-import { creaVito, aggiornaVito, areaTuffo, rimbalza, ferisci, PARAMETRI, TICK } from './entita/vito.js';
+import { creaVito, aggiornaVito, areaTuffo, rimbalza, ferisci, scegliAnimazione, PARAMETRI, TICK } from './entita/vito.js';
 import { creaLoquito, aggiornaLoquito, corpoLoquito, testaLoquito, innocuo, stordisci } from './entita/loquito.js';
 import { LOQUITO } from './sprite/loquito.js';
 import { creaUccello, aggiornaUccello, corpoUccello, innocuo as uccelloInnocuo, spaventa } from './entita/uccelli.js';
@@ -423,7 +423,10 @@ function aggiorna(dt) {
     aggiornaParticelle(dt); pioggia.aggiorna(dt, meteo, cam, mondo);
     return;
   }
-  if (colloquio) { aggiornaColloquio(dt); aggiornaParticelle(dt); pioggia.aggiorna(dt, meteo, cam, mondo); return; }   // si parla: il mondo aspetta
+  if (colloquio) {                                            // si parla: il mondo aspetta (la camera finisce di raggiungere Vito)
+    aggiornaColloquio(dt); cam.segui(vito, mondo, dt, false, STANZE[stanza]); aggiornaParticelle(dt); pioggia.aggiorna(dt, meteo, cam, mondo);
+    return;
+  }
   tempoGioco += dt;
   aggiornaAlba(dt);
   const xPrima = vito.x, yPrima = vito.y;
@@ -710,7 +713,7 @@ function aggiornaRegalo(dt) {
 /* comincia un colloquio che non si salta: Vito si ferma e si gira verso chi parla */
 function parla(chi, righe, fine = null) {
   colloquio = { chi, righe, k: 0, t: 0, tot: 0, fine };
-  Object.assign(vito, { vx: 0, rotolaT: 0, h: 17, accovacciato: false, dashT: 0, tuffo: false });
+  Object.assign(vito, { vx: 0, rotolaT: 0, h: 17, accovacciato: false, dashT: 0, tuffo: false, azione: null, atterraT: 0 });
   vito.dir = Math.sign(chi.x - vito.x) || vito.dir;
   chi.voce = null; if (battuta && !battuta.pensiero) battuta = null;
   rigaColloquio();
@@ -725,7 +728,7 @@ function aggiornaColloquio(dt) {
   const c = colloquio; c.t += dt; c.tot += dt;
   if (c.chi.fa > 0) c.chi.fa -= dt;
   if (regalo) aggiornaRegalo(dt);
-  vito.invuln = Math.max(vito.invuln, 0.6);
+  vito.invuln = Math.max(vito.invuln, 0.6); scegliAnimazione(vito, dt);   // fermo, e respira (non resta a metà passo)
   if (c.t > 0.45 && (input.appena('salto') || input.appena('su'))) {
     input.consuma('salto'); c.k++; c.t = 0;
     if (c.k >= c.righe.length) { colloquio = null; if (c.fine) c.fine(); return; }

@@ -311,7 +311,7 @@ export function ferisci(v, danno, ev, pericolo = false, da = null) {
 }
 
 /* ── ANIMAZIONE ──────────────────────────────────────────────────── */
-function scegliAnimazione(v, dt) {
+export function scegliAnimazione(v, dt) {
   let nome;
   if (v.rotolaT > 0) nome = 'rotola';
   else if (v.dashT > 0) nome = 'dash';
