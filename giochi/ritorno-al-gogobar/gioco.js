@@ -110,6 +110,7 @@ const gCorsa = { get vito() { return vito; }, ferisci, ev, tempo: 0, investi(q) 
   Object.assign(vito, { vx: q.verso * 240, vy: -250, invuln: 2, accovacciato: false, h: 17 }); ev('investito', { x: vito.x, y: vito.y - 8 });
 } };
 const fondoLivello = disegnato.tela, finti = disegnato.finti;
+quandoCambia(() => disegnato.ridipingiCartelli());   // i cartelli del tutorial (il Metro del prologo) nella lingua scelta
 // le strade col traffico (l'Autopista sotto la passerella): l'asfalto dietro a tutto il resto del livello
 const STRADE = (LIVELLO.strade || []).map((s) => { const k = STANZE.findIndex((r) => r.nome === s.stanza); return { ...s, k, x0: STANZE[k].x0, x1: STANZE[k].x1 }; });
 if (STRADE.length) {                                         // la strada su una tela a parte, poi dietro al livello

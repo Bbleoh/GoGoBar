@@ -4,6 +4,7 @@
 import { T } from '../motore/mondo.js';
 import { dipingiMuri } from './muri.js';
 import { scrivi } from './scena.js';
+import { tx } from '../motore/lingua.js';
 
 export function casuale(seme) {                     // PRNG deterministico: stesso livello = stessi pixel
   let s = seme >>> 0 || 1;
@@ -247,13 +248,17 @@ function larghezzaPezzo(p) {
   if (p.tasto) return [...p.tasto].reduce((s, ch) => s + larghezzaGlifo(ch), 0) + 3 + 2;
   return [...p.testo].reduce((s, ch) => s + larghezzaGlifo(ch), 0);
 }
-function cartello(ctx, c, m = null) {
-  const righe = c.righe.map(pezziRiga);
-  const w = Math.max(...righe.map((r) => r.reduce((s, p) => s + larghezzaPezzo(p), 0))) + 7, h = righe.length * 10 + 4;
+/* un cartello: le righe possono essere coppie italiano/spagnolo (D, motore/lingua.js: quelli del Metro del prologo sono
+   il tutorial); il pannello è largo quanto la più lunga delle due, così cambiando lingua si ridipinge uguale al suo posto */
+function cartello(ctx, c, m = null, soloPannello = false) {
+  const righe = c.righe.map((r) => pezziRiga(tx(r)));
+  const larga = (rr) => Math.max(...rr.map((r) => r.reduce((s, p) => s + larghezzaPezzo(p), 0)));
+  const w = Math.max(larga(righe), ...['it', 'es'].map((l) => larga(c.righe.map((r) => pezziRiga(tx(r, l)))))) + 7, h = righe.length * 10 + 4;
   const x0 = Math.round(c.x - w / 2), y0 = c.y, tt = TINTE[c.tinta || 'metro'];
   // appeso a qualcosa: se sopra (entro 6 tile) c'è un soffitto, i fili salgono fin lì; se no sta su un palo fino a terra
   let su = y0 - 1; while (su > y0 - 48 && su > 0 && !(m && pieno(m, x0 + 3, su))) su--;
-  if (m && pieno(m, x0 + 3, su)) { px(ctx, x0 + 3, su + 1, '#2a2e38', 1, y0 - su - 1); px(ctx, x0 + w - 4, su + 1, '#2a2e38', 1, y0 - su - 1); }
+  if (soloPannello) {}                                                 // (ridipinto: i fili e il palo ci sono già)
+  else if (m && pieno(m, x0 + 3, su)) { px(ctx, x0 + 3, su + 1, '#2a2e38', 1, y0 - su - 1); px(ctx, x0 + w - 4, su + 1, '#2a2e38', 1, y0 - su - 1); }
   else if (m) {
     const xp = Math.round(c.x) - 1; let giu = y0 + h; while (giu < m.altezza && !pieno(m, xp, giu) && m.tipo(Math.floor(xp / T), Math.floor(giu / T)) !== 2) giu++;
     if (c.terra) giu = c.terra;                                          // piantato su qualcosa di dipinto (la sponda del fiume)
@@ -339,6 +344,9 @@ export function disegnaLivello(m, { seme = 7, graffiti = [], cartelli = [], fond
   }
   for (const c of cartelli) cartello(ctx, c, m);
   const finti = estraiFinti(ctx, m);
+  // cambiando lingua si ridipingono i cartelli che ne hanno due (solo il pannello)
+  const bilingui = cartelli.filter((c) => c.righe.some((r) => r && typeof r === 'object'));
+  const ridipingiCartelli = () => { for (const c of bilingui) cartello(ctx, c, m, true); };
   // dietro i muri finti (tolti dalla tela): quel che ci dipinge il fondale della stanza, se no resta il vuoto
   for (const f of fondali) if (f.dietro) {
     ctx.save(); ctx.beginPath(); let c = 0;
@@ -346,5 +354,5 @@ export function disegnaLivello(m, { seme = 7, graffiti = [], cartelli = [], fond
     if (c) { ctx.clip(); f.dietro(ctx, f, m); }
     ctx.restore();
   }
-  return { tela, finti };
+  return { tela, finti, ridipingiCartelli };
 }

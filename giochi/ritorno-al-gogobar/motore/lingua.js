@@ -18,7 +18,7 @@ export let LINGUA = (() => {
 const ascolta = new Set();
 export const tr = (it, es) => (LINGUA === 'es' ? es : it);
 export const D = (it, es) => ({ it, es });
-export const tx = (v) => (v && typeof v === 'object' && 'it' in v ? v[LINGUA] : v);
+export const tx = (v, l = LINGUA) => (v && typeof v === 'object' && 'it' in v ? v[l] : v);   // (l: una lingua precisa)
 export function cambiaLingua(l) {
   if (l !== 'it' && l !== 'es') return;
   LINGUA = l;
