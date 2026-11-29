@@ -119,9 +119,16 @@ corsie in profondità** (come nelle corse del livello 2) più la **ciclovia blu*
    grande (serve velocità). **La GoGoldBar** in aria sopra la rampa della corsia 0: ci si arriva solo saltando a tutta.
    In fondo, finiti i lavori, **il trío** seduto fuori dall'ESTADERO EL TRIO (chitarra, tiple, bandola: un bambuco in
    6/8), la seconda ripresa grossa.
-4. **El puente de la Calle 10.** Il bivio: **sopra** (la rampa del cavalcavia, il salto lungo con le Ande davanti,
-   l'atterraggio dall'altra parte) o **sotto** (slalom tra i piloni coi graffiti sul tappeto rosso e giallo, una
-   GoGoldBar). La camioneta prende sempre il ponte.
+4. **El puente de la Calle 10** (~60 s, 24 000 px). **Il bivio** (il cartello verde PUENTE CALLE 10 prima): le
+   corsie 0 e 1 salgono sul cavalcavia (la rampa a 45° col muro di cemento coi graffiti e le ringhiere, il piano alto
+   80 px: da lassù lo sfondo, le Ande e la città; dalla cresta, a tutta, **il salto lungo** oltre la rampa che scende,
+   da far atterrare dritto); le corsie 2 e 3 passano **sotto**: la soletta sopra, i piloni di cemento coi graffiti a
+   turno nella corsia 2 e nella 3 (lo slalom: presi in pieno si cade), l'asfalto dipinto a strisce rosse e gialle, e
+   **la GoGoldBar** nella corsia 3 tra i piloni. Tra il ponte e la strada sotto non si passa. **La camioneta prende
+   sempre il ponte** (e da lassù non prende chi passa sotto). Tra un ponte e l'altro i remix di prima: il semaforo,
+   la bahía con la retro, la tractomula, **due reductores di fila**. Il secondo ponte più alto (90 px) e più lungo:
+   sopra arriva quella da dietro, sotto i piloni più fitti col fango (lì conviene rallentare, o salire). Poi il tratto
+   fitto (quella che inchioda, quella da dietro, la strettoia col fango, la tractomula).
 5. **El mural.** Il murale gigante in 3D sul muro di contenimento: la strada si allarga, un momento di respiro. Chi
    rallenta per fargli la foto col flash prende una GoGoldBar, ma la camioneta si avvicina.
 6. **Hora pico / la fuga.** L'ora di punta: traffico fitto, busetas che escono dalle fermate, taxi che inchiodano per un

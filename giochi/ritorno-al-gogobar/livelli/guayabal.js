@@ -16,6 +16,10 @@
                barrera (la fila di barriere: si cade), rampaT (la rampa di terra: il salto vero), zanja (lo scavo: ci si
                cade dentro, va saltato), fango (la pozzanghera: rallenta)
      strette   [[da, a]]   le strettoie dei lavori: la camioneta, larga, ci va piano
+     ponti     [{ dx, su, alto, piano }]   il cavalcavia: le corsie 0 e 1 salgono a 45° di alto px, il piano lungo piano, giù a
+               45° (dalla cresta, a tutta, si vola); le corsie 2 e 3 passano sotto, tra i piloni (pilone: [tipo, dx, corsia]).
+               Tra la corsia 1 e la 2 non si passa. La camioneta prende sempre il ponte
+     larghe    [[da, a]]   dove la corsia 3 c'è senza ciclovia né bahía (sotto il ponte)
      semafori  [{ dx, modo, calle }]   il semaforo col conto alla rovescia (dx della riga di stop; l'incrocio subito dopo):
                modo giallo (a tutta si passa col giallo), rosso (si arriva che scatta il rosso: il traffico che
                attraversa, fermarsi o passare tra uno e l'altro o d'ombra), ciclo
@@ -279,7 +283,59 @@ const OBRAS = {
   arte: { seme: 7, obras: true, cartelli: [[700, ['CALLE 10', 'EL POBLADO']], [12000, ['METROPLUS', 'ESTACION GUAYABAL']]], tienda: 23300, insegna: ['ESTADERO EL TRIO', '#e8a8b8'] },
 };
 
-const SEZIONI_DATI = [SALIDA, TALLERES, OBRAS];
+/* i piloni sotto il piano del ponte: uno ogni passo px, a turno nella corsia 2 e nella 3 (lo slalom) */
+function piloni(da, a, passo, prima = 2) {
+  const out = []; let c = prima;
+  for (let x = da; x < a; x += passo, c = 5 - c) out.push(['pilone', x, c]);
+  return out;
+}
+
+/* 4 · El puente de la Calle 10 (~60 s): il bivio. Le corsie 0 e 1 salgono sul cavalcavia (la rampa a 45°, il piano alto,
+   e dalla cresta, a tutta, il salto lungo con le Ande davanti); le corsie 2 e 3 passano sotto, tra i piloni coi
+   graffiti sull'asfalto dipinto a strisce rosse e gialle (lo slalom), con la GoGoldBar nella corsia 3. La camioneta
+   prende sempre il ponte. Tra un ponte e l'altro i remix di prima: il semaforo, la bahía con la retro, la tractomula,
+   due reductores di fila; il secondo ponte più alto e più lungo (sopra quella da dietro, sotto i piloni più fitti e
+   il fango); poi il tratto fitto */
+const PUENTE = {
+  nome: 'puente', lungo: 24000,
+  ponti: [{ dx: 4200, su: 80, alto: 80, piano: 720 }, { dx: 14000, su: 90, alto: 90, piano: 900 }],
+  larghe: [[4150, 5100], [13950, 15100]],
+  ostacoli: [
+    ...sparsi(300, 2200, 260, 61, 0.25),
+    ...piloni(4340, 4960, 110, 2),                                                // sotto il primo ponte: lo slalom
+    ...sparsi(5600, 6600, 240, 62, 0.25),
+    ['hueco', 8200, 1, 18], ['tombino', 8500, 0, 12],
+    ...piloni(14150, 14960, 90, 3), ['fango', 14420, 2, 40], ['hueco', 14700, 3, 16],   // sotto il secondo: più fitti, il fango
+    ...sparsi(15600, 16600, 220, 63, 0.3),
+    chiusa('barrera', 17600, 18300, 0), chiusa('barrera', 17600, 18300, 1), ['fango', 17950, 2, 80],
+    ['hueco', 19300, 2, 18], ['hueco', 19500, 0, 18], ['tombino', 19800, 1, 12], ['hueco', 20200, 2, 16],
+    ...sparsi(21000, 23400, 260, 64, 0.2),
+  ],
+  strette: [[17600, 18300]],
+  reductores: [[2400, 'CALLE 9C SUR'], [12000, 'CALLE 10A'], [12560, 'CALLE 10B']],
+  semafori: [{ dx: 7400, modo: 'ciclo', calle: 'CALLE 10 SUR' }],
+  baie: [[9000, 10600]],
+  traffico: [
+    ...flusso(400, 3000, 600, 65),
+    { specie: 'taxi', dx: 4400, corsia: 0, vel: 150 },                             // sul primo ponte: un taxi piano
+    ...flusso(5500, 7000, 550, 66),
+    ...parcheggio(9000, 10600, 67, [[9500, 9700], [10100, 10300]]),
+    retro(9600, '#2f7bd6'), retro(10200, '#e8473c', 'taxi'),
+    tractomula(10900, 1, 180, '#c8282e', '#2f6ad0'),
+    { specie: 'carro', dx: 11600, corsia: 2, vel: 240, colore: '#f4f0ea' },
+    daDietro(14300, '#3a3e48'),                                                   // sul secondo ponte (o sotto)
+    inchioda('carro', 16000, 1, 240, '#8a1a2a'), daDietro(16500, '#c8282e'),
+    tractomula(17200, 2, 185, '#3aa85a'),
+    inchioda('taxi', 19000, 0, 245), daDietro(19700, '#1b1b22'), { specie: 'buseta', dx: 20000, corsia: 1, vel: 215, colore: '#2f7bd6' },
+    ...flusso(21000, 23200, 650, 68),
+  ],
+  riprese: [200, 2000, 3800, 5400, 7000, 8800, 10800, 12300, 13600, 15400, 17000, 18700, 20500, 22300],
+  ciclovia: [], aperture: [],
+  oro: { dx: 4650, corsia: 3 },                    // la GoGoldBar sotto il primo ponte, tra i piloni della corsia 3
+  arte: { seme: 9, cartelli: [[3500, ['PUENTE CALLE 10', 'CENTRO']], [13300, ['CALLE 10', 'EL POBLADO']], [21000, ['AV. LAS VEGAS', 'EL POBLADO']]] },
+};
+
+const SEZIONI_DATI = [SALIDA, TALLERES, OBRAS, PUENTE];
 
 /* le sezioni nel mondo: una dopo l'altra dal cancello (x assolute) */
 let x0 = CANCELLO;
@@ -293,6 +349,8 @@ const SEZIONI = SEZIONI_DATI.map((s) => {
     riprese: s.riprese.map((dx) => a + dx),
     semafori: sem.map((q) => ({ x: a + q.dx, modo: q.modo, calle: q.calle })), baie: (s.baie || []).map(([p, q]) => [a + p, a + q]),
     oro: s.oro && { x: a + s.oro.dx, corsia: s.oro.corsia, alto: s.oro.alto || 0 }, strette: (s.strette || []).map(([p, q]) => [a + p, a + q]),
+    larghe: (s.larghe || []).map(([p, q]) => [a + p, a + q]),
+    ponti: (s.ponti || []).map((p) => { const i = a + p.dx; return { inizio: i, cima0: i + p.su, cima1: i + p.su + p.piano, fine: i + 2 * p.su + p.piano, alto: p.alto }; }),
     ciclovia: s.ciclovia.map(([p, q]) => [a + p, a + q]), aperture: s.aperture.map(([p, q]) => [a + p, a + q]),
     arte: { ...s.arte, cartelli: (s.arte.cartelli || []).map(([dx, t]) => [a + dx, t]),
             cruce: [...(s.arte.cruce || []), ...red.map(([dx, calle]) => [dx + 34, calle]), ...sem.map((q) => [q.dx + 30, q.calle])].map(([dx, t]) => [a + dx, t]),   // (le strisce pedonali subito dopo il reductor, dopo la riga di stop)
@@ -302,6 +360,7 @@ const SEZIONI = SEZIONI_DATI.map((s) => {
 });
 const FINE = x0;
 const LOME = SEZIONI.map((s) => s.loma).filter(Boolean);
+const PONTI = SEZIONI.flatMap((s) => s.ponti);
 
 export const LIVELLO = {
   id: 'guayabal', nome: 'Avenida Guayabal', arrivo: 'Avenida Guayabal', riepilogo: true,     // (per ora l'arrivo è in fondo all'ultima sezione fatta)
@@ -318,7 +377,7 @@ export const LIVELLO = {
   arrivi: { moda: { x: px(7) + 4, y: Y, dir: 1 } },
   musica: 'reggaeton',
   musicanti: ['vallenato', 'bambuco'],          // fuori dalla tienda in fondo alla sezione 1, fuori dall'estadero in fondo alla 3
-  meteoStanze: { parqueadero: 'sereno', salida: 'sereno', talleres: 'sereno', obras: 'sereno' },
+  meteoStanze: { parqueadero: 'sereno', salida: 'sereno', talleres: 'sereno', obras: 'sereno', puente: 'sereno' },
   moto: {
     y: Y, corsie: CORSIE,
     parcheggio: { x: 330 },                      // la GN rossa, nella corsia 0
@@ -329,5 +388,6 @@ export const LIVELLO = {
     reten: { x: CANCELLO + 250, corsia: 2 },     // la camioneta ferma in un retén appena fuori: vede Vito e parte
     sezioni: SEZIONI, fine: FINE,
     lome: LOME, quote: LOME.flatMap((l) => [[l.inizio, 0], [l.cima0, l.alto], [l.cima1, l.alto], [l.fine, 0]]),   // la quota della strada lungo la x
+    ponti: PONTI, quotePonte: PONTI.flatMap((p) => [[p.inizio, 0], [p.cima0, p.alto], [p.cima1, p.alto], [p.fine, 0]]),   // la quota in più delle corsie 0 e 1 sul ponte
   },
 };
