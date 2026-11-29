@@ -20,6 +20,12 @@
     .bar a:hover, .bar button:hover { color: var(--gold); }
     .bar-dx { display: flex; gap: 1.1rem; }
     .bar button.radio-on { color: var(--gold); }
+    /* radio come nel resto del sito: tassello giallo, rosso (ON AIR) quando suona */
+    .bar button[data-gogobar-radio] { background: #e4b33c; color: #1a1408; padding: .3rem .6rem; letter-spacing: .1em; box-shadow: 3px 3px 0 #d2452f;
+      transition: transform .15s, box-shadow .15s, background .2s, color .2s; }
+    .bar button[data-gogobar-radio]:hover { background: #f6d77a; color: #1a1408; transform: translate(-1px, -1px); box-shadow: 4px 4px 0 #d2452f; }
+    .bar button[data-gogobar-radio].radio-on { background: #d2452f; color: #f2ead6; box-shadow: 3px 3px 0 #e4b33c; }
+    .bar button[data-gogobar-radio].radio-on:hover { background: #e0553d; color: #f2ead6; box-shadow: 4px 4px 0 #e4b33c; }
     .bar h1 { font-size: calc(1.2rem + var(--piu)); font-weight: 700; font-style: italic; text-transform: uppercase; letter-spacing: .04em; }
     .bar h1 span { color: var(--gold); }
     .stage { position: relative; flex: 1; width: 100%; display: flex; align-items: center; justify-content: center; padding: 12px; min-height: 0; }

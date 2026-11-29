@@ -10,98 +10,103 @@
   <link rel="icon" type="image/png" sizes="32x32" href="../risorse/img/icone/favicon-32.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Fredoka:wght@700&family=Archivo:wght@400;500;700&family=Courier+Prime:wght@400;700&family=Permanent+Marker&display=swap" rel="stylesheet">
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
-      --bg: #0d0d0c; --surface: #161614; --raised: #1d1d1a; --line: #2a2a27;
-      --ivory: #f0ead6; --cream: #c8bfa8; --muted: #77715f;
-      --gold: #e4b33c; --gold-2: #f6d77a;
-      --mono: 'DM Mono', monospace; --display: 'Fredoka', 'DM Sans', sans-serif; --sans: 'DM Sans', sans-serif;
+      --bg: #0f0d0a; --surface: #18150f; --raised: #221d15; --line: #3a3226;
+      --ivory: #f0ead6; --cream: #cfc4a8; --muted: #877d66;
+      --gold: #e4b33c; --gold-2: #f6d77a; --red: #d2452f; --carta: #f2ead6; --inchiostro: #1a1408;
+      --mono: 'Courier Prime', 'Courier New', monospace; --display: 'Anton', 'Archivo', Impact, sans-serif; --sans: 'Archivo', system-ui, sans-serif;
+      --mano: 'Permanent Marker', 'Archivo', cursive;
       --pad: clamp(1rem, 4vw, 4rem);
     }
+    html { font-synthesis: none; }
     body { background: var(--bg); color: var(--ivory); font-family: var(--sans); min-height: 100vh; }
     a { color: inherit; }
 
     .top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.2rem var(--pad); border-bottom: 1px solid var(--line); }
-    .top a { color: var(--cream); text-decoration: none; font-family: var(--mono); font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; }
+    .top a { color: var(--cream); text-decoration: none; font-family: var(--mono); font-weight: 700; font-size: 0.9rem; letter-spacing: .06em; text-transform: uppercase; }
     .top a:hover { color: var(--gold); }
-    .top a.logo { display: inline-flex; align-items: center; gap: .4rem; font-family: var(--display); font-size: 1.4rem; letter-spacing: 0; text-transform: none; color: var(--ivory); font-weight: 700; }
+    .top a.logo { display: inline-flex; align-items: center; gap: .4rem; font-family: 'Fredoka', 'Archivo', sans-serif; font-size: 1.4rem; letter-spacing: 0; text-transform: none; color: var(--ivory); font-weight: 700; }
     .top a.logo img { width: 1.15em; height: 1.15em; display: block; }
     .logo em { color: var(--gold); font-style: normal; }
     .top-dx { display: flex; align-items: center; gap: .6rem; }
     /* radio: la musica partita in home o in Musica continua anche qui (risorse/js/radio.js) */
-    .radio-top { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; padding: 0; border-radius: 999px; border: 0; background: none; color: var(--cream); cursor: pointer; }
-    .radio-top:hover { background: var(--raised, rgba(255,255,255,.06)); color: var(--gold); }
-    .radio-top.radio-on { color: var(--gold); }
-    .radio-top svg { width: 1.35rem; height: 1.35rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-    .gga-btn-top { font-family: var(--mono); font-size: .72rem; letter-spacing: .06em; color: var(--gold-2); background: none; cursor: pointer;
-      border: 1px solid rgba(228,179,60,.45); border-radius: 999px; padding: .45rem .8rem; max-width: 11rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .radio-top { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; padding: 0; border-radius: 0; border: 0; background: none; color: var(--cream); cursor: pointer; transition: color .2s, box-shadow .2s; }
+    /* la radio si vede: tassello giallo; quando suona diventa rossa, come la luce ON AIR */
+    .radio-top { background: var(--gold); color: var(--inchiostro); box-shadow: 3px 3px 0 #d2452f; transition: transform .15s, box-shadow .15s, background .2s, color .2s; }
+    .radio-top:hover { background: var(--gold-2); color: var(--inchiostro); transform: translate(-1px, -1px); box-shadow: 4px 4px 0 #d2452f; }
+    .radio-top.radio-on { background: #d2452f; color: #f2ead6; box-shadow: 3px 3px 0 var(--gold); }
+    .radio-top svg { width: 1.35rem; height: 1.35rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: square; stroke-linejoin: miter; }
+    .gga-btn-top { font-family: var(--mono); font-weight: 700; font-size: 0.87rem; letter-spacing: .02em; color: var(--inchiostro); background: var(--gold); cursor: pointer;
+      border: 0; border-radius: 0; padding: .45rem .8rem; box-shadow: 3px 3px 0 var(--red); max-width: 11rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
     main { max-width: 1000px; margin: 0 auto; padding: 2.2rem var(--pad) 4rem; display: flex; flex-direction: column; gap: 2.4rem; }
-    h2 { font-family: var(--display); font-weight: 600; font-size: 1.35rem; color: var(--gold-2); margin-bottom: .9rem; }
-    h2 small { font-family: var(--mono); font-size: .72rem; color: var(--muted); font-weight: 400; margin-left: .4rem; }
+    h2 { font-family: var(--display); font-weight: 400; font-size: 2.13rem; line-height: 1; letter-spacing: .01em; text-transform: uppercase; color: var(--ivory); margin-bottom: .9rem; border-bottom: 3px solid var(--ivory); padding-bottom: .35rem; }
+    h2 small { font-family: var(--mono); font-size: 0.9rem; color: var(--gold); font-weight: 700; margin-left: .4rem; letter-spacing: .02em; text-transform: none; }
     .ggb-ico { width: 1em; height: 1em; vertical-align: -.12em; }
 
     /* testata */
-    .testa { display: grid; grid-template-columns: 1fr auto; gap: 1.5rem; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 1.6rem 1.7rem; position: relative; overflow: hidden; }
-    .testa::before { content: ''; position: absolute; inset: 0; background-image: radial-gradient(rgba(228,179,60,.16) 1.2px, transparent 1.3px); background-size: 22px 22px; -webkit-mask-image: linear-gradient(to left, #000, transparent 70%); mask-image: linear-gradient(to left, #000, transparent 70%); pointer-events: none; }
-    .testa .kicker { font-family: var(--mono); font-size: .66rem; letter-spacing: .18em; text-transform: uppercase; color: var(--gold); }
-    .testa h1 { font-family: var(--display); font-size: clamp(1.8rem, 5vw, 2.6rem); line-height: 1.05; margin: .3rem 0 .2rem; }
-    .testa p { color: var(--cream); font-size: .92rem; }
+    .testa { display: grid; grid-template-columns: 1fr auto; gap: 1.5rem; align-items: center; background: var(--surface); border: 2px solid var(--gold); border-radius: 0; padding: 1.6rem 1.7rem; position: relative; overflow: hidden; box-shadow: 8px 8px 0 #000; }
+    .testa::before { content: ''; position: absolute; inset: 0; background: repeating-conic-gradient(#241e14 0 25%, transparent 0 50%) 0 0 / 40px 40px; -webkit-mask-image: linear-gradient(to left, #000, transparent 70%); mask-image: linear-gradient(to left, #000, transparent 70%); pointer-events: none; }
+    .testa .kicker { display: inline-block; font-family: var(--mono); font-weight: 700; font-size: 0.85rem; letter-spacing: .06em; text-transform: uppercase; color: var(--inchiostro); background: var(--gold); padding: .1rem .4rem; transform: rotate(-1.5deg); }
+    .testa h1 { font-family: var(--display); font-weight: 400; font-size: clamp(2.1rem, 5.5vw, 3rem); line-height: 1.05; letter-spacing: .01em; text-transform: uppercase; margin: .4rem 0 .2rem; }
+    .testa p { color: var(--cream); font-size: 1.03rem; }
     .saldo { text-align: right; position: relative; }
-    .saldo b { display: inline-flex; align-items: center; gap: .4rem; font-family: var(--display); font-size: clamp(2.2rem, 7vw, 3.4rem); color: var(--gold-2); line-height: 1; }
-    .saldo small { display: block; margin-top: .35rem; font-family: var(--mono); font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
-    .saldo a { display: inline-block; margin-top: .8rem; text-decoration: none; background: var(--gold); color: #1a1408; border-radius: 999px; padding: .55rem 1rem; font-family: var(--display); font-weight: 600; }
+    .saldo b { display: inline-flex; align-items: center; gap: .4rem; font-family: var(--display); font-weight: 400; font-size: clamp(2.5rem, 7.5vw, 3.8rem); color: var(--gold-2); line-height: 1; }
+    .saldo small { display: block; margin-top: .35rem; font-family: var(--mono); font-weight: 700; font-size: 0.85rem; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+    .saldo a { display: inline-block; margin-top: .8rem; text-decoration: none; background: var(--gold); color: var(--inchiostro); border-radius: 0; padding: .5rem 1rem; font-family: var(--display); font-weight: 400; font-size: 1.18rem; letter-spacing: .04em; text-transform: uppercase; box-shadow: 3px 3px 0 var(--red); }
 
     /* numeri */
     .numeri { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .7rem; }
-    .num { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: .9rem 1rem; }
-    .num b { display: block; font-family: var(--display); font-size: 1.5rem; color: var(--ivory); }
-    .num small { font-family: var(--mono); font-size: .66rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+    .num { background: var(--surface); border: 1px solid var(--line); border-radius: 0; padding: .9rem 1rem; }
+    .num b { display: block; font-family: var(--display); font-weight: 400; font-size: 2.02rem; color: var(--ivory); }
+    .num small { font-family: var(--mono); font-weight: 700; font-size: 0.83rem; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
 
     /* sblocchi */
     .sblocchi { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: .7rem; }
-    .sbl { display: flex; align-items: center; justify-content: space-between; gap: .8rem; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: .9rem 1rem; }
-    .sbl b { font-family: var(--display); font-size: 1.1rem; display: block; }
-    .sbl small { color: var(--muted); font-family: var(--mono); font-size: .7rem; }
+    .sbl { display: flex; align-items: center; justify-content: space-between; gap: .8rem; background: var(--surface); border: 1px solid var(--line); border-radius: 0; padding: .9rem 1rem; }
+    .sbl b { font-family: var(--display); font-weight: 400; font-size: 1.46rem; letter-spacing: .01em; display: block; }
+    .sbl small { color: var(--muted); font-family: var(--mono); font-size: 0.87rem; }
     .sbl.ok { border-color: rgba(228,179,60,.5); }
     .sbl.ok small { color: var(--gold); }
-    .sbl button { flex: none; border: 1px solid var(--gold); background: var(--gold); color: #1a1408; border-radius: 999px; padding: .45rem .9rem; font-family: var(--display); font-weight: 600; cursor: pointer; }
+    .sbl button { flex: none; border: 2px solid var(--gold); background: var(--gold); color: var(--inchiostro); border-radius: 0; padding: .4rem .9rem; font-family: var(--display); font-weight: 400; font-size: 1.12rem; letter-spacing: .04em; text-transform: uppercase; cursor: pointer; box-shadow: 3px 3px 0 var(--red); }
 
     /* trofei */
     .gruppo + .gruppo { margin-top: 1.2rem; }
-    .gruppo h3 { font-family: var(--mono); font-size: .68rem; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); margin-bottom: .55rem; font-weight: 500; }
+    .gruppo h3 { font-family: var(--mono); font-size: 0.87rem; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); margin-bottom: .55rem; font-weight: 700; }
     .trofei { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: .7rem; }
-    .trofeo { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: .9rem 1rem 1rem; display: flex; flex-direction: column; gap: .3rem; }
-    .trofeo.ok { border-color: var(--gold); background: linear-gradient(160deg, rgba(228,179,60,.14), var(--surface) 60%); }
-    .trofeo b { font-family: var(--display); font-size: 1.05rem; padding-right: 3.2rem; }
+    .trofeo { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 0; padding: .9rem 1rem 1rem; display: flex; flex-direction: column; gap: .3rem; }
+    .trofeo.ok { border: 2px solid var(--gold); background: var(--surface); box-shadow: 5px 5px 0 #000; }
+    .trofeo b { font-family: var(--display); font-weight: 400; font-size: 1.4rem; letter-spacing: .01em; padding-right: 3.2rem; }
     .trofeo:not(.ok) b { color: var(--cream); }
-    .trofeo p { font-size: .84rem; color: var(--cream); line-height: 1.4; }
-    .trofeo .val { position: absolute; top: .8rem; right: .8rem; font-family: var(--display); font-weight: 700; font-size: .9rem; color: var(--gold-2); background: rgba(228,179,60,.12); border-radius: 999px; padding: .1rem .5rem; }
-    .trofeo:not(.ok) .val { color: var(--muted); background: var(--raised); }
-    .trofeo small { font-family: var(--mono); font-size: .68rem; color: var(--muted); }
+    .trofeo p { font-size: 0.94rem; color: var(--cream); line-height: 1.4; }
+    .trofeo .val { position: absolute; top: .8rem; right: .8rem; font-family: var(--display); font-weight: 400; font-size: 1.12rem; letter-spacing: .03em; color: var(--inchiostro); background: var(--gold); border-radius: 0; padding: .1rem .45rem; transform: rotate(3deg); }
+    .trofeo:not(.ok) .val { color: var(--muted); background: var(--raised); transform: none; }
+    .trofeo small { font-family: var(--mono); font-size: 0.85rem; color: var(--muted); }
     .trofeo.ok small { color: var(--gold); }
-    .barra { height: 5px; border-radius: 999px; background: var(--raised); overflow: hidden; margin-top: .2rem; }
-    .barra i { display: block; height: 100%; background: var(--gold); border-radius: inherit; }
+    .barra { height: 6px; border-radius: 0; background: var(--raised); overflow: hidden; margin-top: .2rem; }
+    .barra i { display: block; height: 100%; background: var(--gold); border-radius: 0; }
 
     /* giochi */
     .giochi { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: .7rem; }
-    .gioco { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 1rem 1.1rem; }
-    .gioco h3 { font-family: var(--display); font-size: 1.15rem; margin-bottom: .5rem; }
-    .gioco dl { display: grid; grid-template-columns: 1fr auto; gap: .35rem 1rem; font-size: .9rem; }
+    .gioco { background: var(--surface); border: 1px solid var(--line); border-radius: 0; padding: 1rem 1.1rem; }
+    .gioco h3 { font-family: var(--display); font-weight: 400; font-size: 1.57rem; letter-spacing: .01em; margin-bottom: .5rem; padding-bottom: .4rem; border-bottom: 1px dashed var(--line); }
+    .gioco dl { display: grid; grid-template-columns: 1fr auto; gap: .35rem 1rem; font-size: 1.01rem; }
     .gioco dt { color: var(--cream); }
     .gioco dd { font-family: var(--mono); color: var(--ivory); text-align: right; }
 
     .vuoto { text-align: center; padding: 4rem 1rem; display: flex; flex-direction: column; align-items: center; gap: 1rem; }
-    .vuoto h1 { font-family: var(--display); font-size: 2rem; }
+    .vuoto h1 { font-family: var(--display); font-weight: 400; font-size: 2.91rem; letter-spacing: .01em; text-transform: uppercase; }
     .vuoto p { color: var(--cream); max-width: 30rem; }
-    .vuoto button { border: 1px solid var(--gold); background: var(--gold); color: #1a1408; border-radius: 999px; padding: .75rem 1.3rem; font-family: var(--display); font-weight: 600; font-size: 1rem; cursor: pointer; }
+    .vuoto button { border: 2px solid var(--gold); background: var(--gold); color: var(--inchiostro); border-radius: 0; padding: .7rem 1.3rem; font-family: var(--display); font-weight: 400; font-size: 1.29rem; letter-spacing: .04em; text-transform: uppercase; cursor: pointer; box-shadow: 4px 4px 0 var(--red); }
 
     @media (max-width: 600px) {
       .testa { grid-template-columns: 1fr; }
       .saldo { text-align: left; }
       .top a.indietro { font-size: .66rem; }
+      .gga-btn-top { font-size: .74rem; }
     }
   </style>
 </head>
@@ -122,9 +127,9 @@
 <script src="../contenuti.js?v=29"></script>
 <script src="../risorse/js/database.js?v=1"></script>
 <script src="../risorse/js/account.js?v=6"></script>
-<script src="../risorse/js/account-ui.js?v=6"></script>
-<script src="../risorse/js/gogoldbar.js?v=7"></script>
-<script src="../risorse/js/radio.js?v=16"></script>
+<script src="../risorse/js/account-ui.js?v=7"></script>
+<script src="../risorse/js/gogoldbar.js?v=9"></script>
+<script src="../risorse/js/radio.js?v=17"></script>
 <script>
 /*
  * Area personale: GoGoldBar, statistiche dell'account, sblocchi e trofei

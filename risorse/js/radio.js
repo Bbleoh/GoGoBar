@@ -6,7 +6,7 @@
  *  Suona i brani della sezione Musica (contenuti.js) dentro un gioco.
  *  Per aggiungerla a una pagina basta una riga prima di </body>:
  *
- *      <script src="../../risorse/js/radio.js?v=16"></script>
+ *      <script src="../../risorse/js/radio.js?v=17"></script>
  *
  *  Il pulsante:
  *   - se nella pagina c'è un elemento con  data-gogobar-radio
@@ -82,44 +82,45 @@
     const root = host.attachShadow({ mode: 'open' });
     root.innerHTML = `
 <style>
-  :host { all: initial; }
+  :host { all: initial; font-synthesis: none; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   .fab {
-    position: fixed; left: 14px; bottom: 14px; width: 46px; height: 46px; border-radius: 50%;
-    border: 1px solid #3a3a33; background: #161614; color: #e4b33c; cursor: pointer;
-    display: grid; place-items: center; box-shadow: 0 6px 20px rgba(0,0,0,.5);
-    transition: transform .15s, border-color .2s;
+    position: fixed; left: 14px; bottom: 14px; width: 46px; height: 46px; border-radius: 0;
+    border: 0; background: #e4b33c; color: #1a1408; cursor: pointer;
+    display: grid; place-items: center; box-shadow: 4px 4px 0 #d2452f;
+    transition: transform .15s, box-shadow .15s, background .2s, color .2s;
   }
   .fab[hidden] { display: none; }
-  .fab:hover { transform: scale(1.06); border-color: #e4b33c; }
-  .fab svg { width: 22px; height: 22px; }
-  .fab.on svg { animation: gira 3s linear infinite; }
+  .fab:hover { background: #f6d77a; transform: translate(-1px, -1px); box-shadow: 5px 5px 0 #d2452f; }
+  /* come il tasto radio nelle pagine del sito: giallo da spenta, rossa (ON AIR) quando suona */
+  .fab svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: square; stroke-linejoin: miter; }
+  .fab.on { background: #d2452f; color: #f2ead6; box-shadow: 4px 4px 0 #e4b33c; }
+  .fab.on:hover { background: #e0553d; box-shadow: 5px 5px 0 #e4b33c; }
   .fab.riprendi { animation: pulsa 1.4s ease-in-out infinite; }
   @keyframes pulsa { 0%, 100% { box-shadow: 0 0 0 0 rgba(228,179,60,.7); } 50% { box-shadow: 0 0 0 10px rgba(228,179,60,0); } }
-  @keyframes gira { to { transform: rotate(360deg); } }
   .pannello {
     position: fixed; width: min(320px, calc(100vw - 24px)); max-height: min(70vh, 460px);
     display: none; flex-direction: column; gap: 12px; padding: 16px;
-    background: rgba(18,18,16,.97); color: #f0ead6; border: 1px solid #3a3a33; border-radius: 18px;
-    box-shadow: 0 18px 50px rgba(0,0,0,.6); backdrop-filter: blur(8px);
-    font: 400 14px/1.35 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    background: #18150f; color: #f0ead6; border: 2px solid #e4b33c; border-radius: 0;
+    box-shadow: 8px 8px 0 #000;
+    font: 400 15px/1.35 'Archivo', 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   }
   .pannello.aperto { display: flex; }
   .testa { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .kicker { font: 500 10.5px/1 'DM Mono', ui-monospace, monospace; letter-spacing: .16em; text-transform: uppercase; color: #e4b33c; }
+  .kicker { font: 700 13px/1 'Courier Prime', 'DM Mono', ui-monospace, monospace; letter-spacing: .06em; text-transform: uppercase; color: #e4b33c; }
   .chiudi { background: none; border: 0; color: #77715f; font-size: 20px; line-height: 1; cursor: pointer; padding: 2px 4px; }
   .chiudi:hover { color: #f0ead6; }
-  .titolo { font: 700 19px/1.1 'Fredoka', system-ui, sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .artisti { color: #c8bfa8; font-size: 12.5px; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .barra { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; font: 11px 'DM Mono', ui-monospace, monospace; color: #c8bfa8; }
-  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 5px; border-radius: 99px; background: #2a2a27; cursor: pointer;
+  .titolo { font: 700 24px/1.1 'Anton', 'Fredoka', system-ui, sans-serif; font-synthesis: none; letter-spacing: .01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .artisti { color: #c8bfa8; font-size: 13.5px; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .barra { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; font: 13px 'Courier Prime', 'DM Mono', ui-monospace, monospace; color: #c8bfa8; }
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 5px; border-radius: 0; background: #3a3226; cursor: pointer;
     background-image: linear-gradient(#e4b33c, #e4b33c); background-size: var(--p, 0%) 100%; background-repeat: no-repeat; }
-  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 13px; height: 13px; border-radius: 50%; background: #f6d77a; border: 0; }
-  input[type=range]::-moz-range-thumb { width: 13px; height: 13px; border-radius: 50%; background: #f6d77a; border: 0; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 8px; height: 16px; border-radius: 0; background: #f6d77a; border: 0; }
+  input[type=range]::-moz-range-thumb { width: 8px; height: 16px; border-radius: 0; background: #f6d77a; border: 0; }
   .tasti { display: flex; justify-content: center; align-items: center; gap: 10px; }
-  .tasti button { width: 40px; height: 40px; border-radius: 50%; border: 1px solid #3a3a33; background: none; color: #f0ead6; cursor: pointer; display: grid; place-items: center; }
+  .tasti button { width: 40px; height: 40px; border-radius: 0; border: 1px solid #4a4031; background: none; color: #f0ead6; cursor: pointer; display: grid; place-items: center; }
   .tasti button:hover { border-color: #e4b33c; color: #f6d77a; }
-  .tasti button.play { width: 52px; height: 52px; background: #e4b33c; border-color: #e4b33c; color: #1a1408; }
+  .tasti button.play { width: 52px; height: 52px; border-radius: 50%; background: #e4b33c; border-color: #e4b33c; color: #1a1408; }
   .tasti svg { width: 16px; height: 16px; fill: currentColor; }
   .tasti .play svg { width: 20px; height: 20px; }
   .tasti .spazio { width: 40px; }
@@ -131,25 +132,25 @@
   .tasti button.loop[aria-pressed="true"] { color: #e4b33c; border-color: #e4b33c; }
   ol { list-style: none; overflow-y: auto; margin: 0 -6px; scrollbar-width: thin; scrollbar-color: #3a3a33 transparent; }
   li button { width: 100%; display: grid; grid-template-columns: 1.6rem minmax(0,1fr) auto; gap: 8px; align-items: center; text-align: left;
-    background: none; border: 0; color: inherit; font: inherit; padding: 7px 6px; border-radius: 9px; cursor: pointer; }
-  li button:hover { background: #1f1f1c; }
-  li .n { font: 11px 'DM Mono', ui-monospace, monospace; color: #77715f; text-align: center; }
-  li .t { font: 600 13.5px 'Fredoka', system-ui, sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  li .d { font: 11px 'DM Mono', ui-monospace, monospace; color: #77715f; }
-  li.attivo button { background: #22221e; }
+    background: none; border: 0; color: inherit; font: inherit; padding: 7px 6px; border-radius: 0; cursor: pointer; }
+  li button:hover { background: #221d15; }
+  li .n { font: 13px 'Courier Prime', 'DM Mono', ui-monospace, monospace; color: #77715f; text-align: center; }
+  li .t { font: 700 16px 'Anton', 'Fredoka', system-ui, sans-serif; font-synthesis: none; letter-spacing: .02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  li .d { font: 13px 'Courier Prime', 'DM Mono', ui-monospace, monospace; color: #77715f; }
+  li.attivo button { background: #2a241a; box-shadow: inset 3px 0 0 #e4b33c; }
   li.attivo .t, li.attivo .n { color: #f6d77a; }
-  .album { font: 500 10.5px 'DM Mono', ui-monospace, monospace; letter-spacing: .12em; text-transform: uppercase; color: #77715f; padding: 8px 6px 4px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .album .tog { flex: none; width: 30px; height: 17px; border-radius: 999px; border: 1px solid #3a3a33; background: #e4b33c; position: relative; cursor: pointer; padding: 0; transition: background .2s; }
-  .album .tog::after { content: ''; position: absolute; top: 2px; left: 15px; width: 11px; height: 11px; border-radius: 50%; background: #1a1408; transition: left .2s, background .2s; }
-  .album .tog[aria-checked="false"] { background: #22221e; }
+  .album { font: 700 13px 'Courier Prime', 'DM Mono', ui-monospace, monospace; letter-spacing: .06em; text-transform: uppercase; color: #77715f; padding: 8px 6px 4px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .album .tog { flex: none; width: 30px; height: 17px; border-radius: 0; border: 1px solid #4a4031; background: #e4b33c; position: relative; cursor: pointer; padding: 0; transition: background .2s; }
+  .album .tog::after { content: ''; position: absolute; top: 2px; left: 15px; width: 11px; height: 11px; border-radius: 0; background: #1a1408; transition: left .2s, background .2s; }
+  .album .tog[aria-checked="false"] { background: #221d15; }
   .album .tog[aria-checked="false"]::after { left: 2px; background: #77715f; }
   .album .lucc { flex: none; background: none; border: 0; padding: 0 .1rem; font-size: 14px; cursor: pointer; }
   li.spento { opacity: .38; }
-  a.tutto { color: #c8bfa8; font: 500 10.5px 'DM Mono', ui-monospace, monospace; letter-spacing: .12em; text-transform: uppercase; text-decoration: none; text-align: center; }
+  a.tutto { color: #c8bfa8; font: 700 13px 'Courier Prime', 'DM Mono', ui-monospace, monospace; letter-spacing: .06em; text-transform: uppercase; text-decoration: none; text-align: center; }
   a.tutto:hover { color: #e4b33c; }
 </style>
 <button class="fab" part="fab" aria-label="Radio GoGoBar" hidden>
-  <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" fill="#0d0d0c" stroke="currentColor" stroke-width="1.2"/><circle cx="12" cy="12" r="7" fill="none" stroke="#2a2a27"/><circle cx="12" cy="12" r="3.6" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="#0d0d0c"/></svg>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="12" rx="2.5"/><path d="M7 8l10-4"/><circle cx="15.5" cy="14" r="2.6"/><path d="M6.5 12.5h4M6.5 15.5h4"/></svg>
 </button>
 <div class="pannello" role="dialog" aria-label="Radio GoGoBar">
   <div class="testa"><span class="kicker">📻 Radio GoGoBar</span><button class="chiudi" aria-label="Chiudi">×</button></div>

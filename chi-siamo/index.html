@@ -11,54 +11,66 @@
   <link rel="icon" type="image/png" sizes="32x32" href="../risorse/img/icone/favicon-32.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Fredoka:wght@700&family=Archivo:wght@400;500;700&family=Courier+Prime:wght@400;700&family=Permanent+Marker&display=swap" rel="stylesheet">
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
-      --bg: #0d0d0c; --surface: #161614; --raised: #1d1d1a; --line: #2a2a27;
-      --ivory: #f0ead6; --cream: #c8bfa8; --muted: #77715f;
-      --gold: #e4b33c; --gold-2: #f6d77a;
+      --bg: #0f0d0a; --surface: #18150f; --raised: #221d15; --line: #3a3226;
+      --ivory: #f0ead6; --cream: #cfc4a8; --muted: #877d66;
+      --gold: #e4b33c; --gold-2: #f6d77a; --carta: #f2ead6; --inchiostro: #1a1408;
       --caldo: #ff6a2b; --tiepido: #f6b13c;
-      --mono: 'DM Mono', monospace; --display: 'Fredoka', 'DM Sans', sans-serif; --sans: 'DM Sans', sans-serif;
+      --mono: 'Courier Prime', 'Courier New', monospace; --display: 'Anton', 'Archivo', Impact, sans-serif; --sans: 'Archivo', system-ui, sans-serif;
+      --mano: 'Permanent Marker', 'Archivo', cursive;
       --pad: clamp(1rem, 4vw, 4rem);
     }
+    html { font-synthesis: none; }
     body { background: var(--bg); color: var(--ivory); font-family: var(--sans); min-height: 100vh; }
     a { color: inherit; }
 
     .top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.2rem var(--pad); border-bottom: 1px solid var(--line); }
-    .top a { color: var(--cream); text-decoration: none; font-family: var(--mono); font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; }
+    .top a { color: var(--cream); text-decoration: none; font-family: var(--mono); font-weight: 700; font-size: 0.9rem; letter-spacing: .06em; text-transform: uppercase; }
     .top a:hover { color: var(--gold); }
-    .top a.logo { display: inline-flex; align-items: center; gap: .4rem; font-family: var(--display); font-size: 1.4rem; letter-spacing: 0; text-transform: none; color: var(--ivory); font-weight: 700; }
+    .top a.logo { display: inline-flex; align-items: center; gap: .4rem; font-family: 'Fredoka', 'Archivo', sans-serif; font-size: 1.4rem; letter-spacing: 0; text-transform: none; color: var(--ivory); font-weight: 700; }
     .top a.logo img { width: 1.15em; height: 1.15em; display: block; }
     .logo em { color: var(--gold); font-style: normal; }
     .top-dx { display: flex; align-items: center; gap: .6rem; }
-    .radio-top { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; padding: 0; border-radius: 999px; border: 0; background: none; color: var(--cream); cursor: pointer; }
-    .radio-top:hover { background: var(--raised); color: var(--gold); }
-    .radio-top.radio-on { color: var(--gold); }
-    .radio-top svg { width: 1.35rem; height: 1.35rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+    .radio-top { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; padding: 0; border-radius: 0; border: 0; background: none; color: var(--cream); cursor: pointer; transition: color .2s, box-shadow .2s; }
+    /* la radio si vede: tassello giallo; quando suona diventa rossa, come la luce ON AIR */
+    .radio-top { background: var(--gold); color: var(--inchiostro); box-shadow: 3px 3px 0 #d2452f; transition: transform .15s, box-shadow .15s, background .2s, color .2s; }
+    .radio-top:hover { background: var(--gold-2); color: var(--inchiostro); transform: translate(-1px, -1px); box-shadow: 4px 4px 0 #d2452f; }
+    .radio-top.radio-on { background: #d2452f; color: #f2ead6; box-shadow: 3px 3px 0 var(--gold); }
+    .radio-top svg { width: 1.35rem; height: 1.35rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: square; stroke-linejoin: miter; }
 
     main { max-width: 1200px; margin: 0 auto; padding: 0 var(--pad) 5rem; }
     .intro { padding: clamp(2.5rem, 6vw, 4.5rem) 0 2rem; }
-    .kicker { font-family: var(--mono); font-size: .72rem; letter-spacing: .18em; text-transform: uppercase; color: var(--gold); }
-    h1 { font-family: var(--display); font-weight: 700; font-size: clamp(2.6rem, 8vw, 4.6rem); line-height: 1; margin: .5rem 0 .8rem; }
-    .intro p { color: var(--cream); max-width: 34rem; line-height: 1.5; }
-    h2 { font-family: var(--display); font-weight: 700; font-size: 1.7rem; margin: 2.8rem 0 1.1rem; display: flex; align-items: baseline; gap: .6rem; }
-    h2 small { font-family: var(--mono); font-weight: 400; font-size: .75rem; color: var(--muted); letter-spacing: .1em; }
+    .kicker { display: inline-block; font-family: var(--mono); font-weight: 700; font-size: 0.9rem; letter-spacing: .06em; text-transform: uppercase; color: var(--inchiostro); background: var(--gold); padding: .1rem .4rem; transform: rotate(-1.5deg); }
+    h1 { font-family: var(--display); font-weight: 400; font-size: clamp(3rem, 9vw, 5.6rem); line-height: 1; letter-spacing: .01em; text-transform: uppercase; margin: .6rem 0 .8rem; }
+    .intro p:not(.kicker) { color: var(--cream); max-width: 34rem; line-height: 1.5; font-family: var(--mano); font-size: 1.29rem; transform: rotate(-1deg); transform-origin: left center; }
+    h2 { font-family: var(--display); font-weight: 400; font-size: 2.46rem; line-height: 1; letter-spacing: .01em; text-transform: uppercase; margin: 2.8rem 0 1.1rem; display: flex; align-items: baseline; gap: .6rem; border-bottom: 3px solid var(--ivory); padding-bottom: .4rem; }
+    h2 small { font-family: var(--mono); font-weight: 700; font-size: 0.95rem; color: var(--gold); letter-spacing: .03em; text-transform: none; }
 
     /* ── la banda: 10 posti ── */
     .banda { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1rem; list-style: none; }
-    .membro { display: flex; flex-direction: column; gap: .55rem; }
-    .membro .foto { aspect-ratio: 1; border-radius: 18px; overflow: hidden; background: var(--surface); border: 1px solid var(--line); position: relative; }
+    .membro { position: relative; display: flex; flex-direction: column; gap: .55rem; background: var(--carta); padding: .6rem .6rem .7rem;
+      box-shadow: 3px 4px 0 rgba(0,0,0,.55); transform: rotate(-1.6deg); transition: transform .2s; }
+    .membro:nth-child(2n) { transform: rotate(1.3deg); }
+    .membro:nth-child(3n) { transform: rotate(-.5deg); }
+    .membro:nth-child(5n) { transform: rotate(2deg); }
+    .membro:hover { transform: rotate(0) scale(1.03); z-index: 1; }
+    /* nastro adesivo */
+    .membro::before { content: ''; position: absolute; top: -.55rem; left: 50%; width: 42%; height: 1.1rem; margin-left: -21%; z-index: 1;
+      background: rgba(246,215,122,.55); transform: rotate(-3deg); box-shadow: 0 1px 2px rgba(0,0,0,.25); }
+    .membro:nth-child(2n)::before { transform: rotate(4deg); }
+    .membro .foto { aspect-ratio: 1; border-radius: 0; overflow: hidden; background: var(--surface); border: 0; position: relative; }
     .membro .foto img.vera { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .membro.vuoto .foto { border: 1.5px dashed #3a3a33; display: grid; place-items: center; background:
-      radial-gradient(circle at 50% 40%, rgba(228,179,60,.08), transparent 60%), var(--surface); }
+    .membro.vuoto .foto { border: 0; display: grid; place-items: center; background: #1f1b14; }
     .membro.vuoto .foto img { width: 46%; opacity: .16; filter: grayscale(1); }
-    .membro.vuoto .foto span { position: absolute; bottom: .7rem; left: 0; right: 0; text-align: center; font-family: var(--mono); font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
-    .membro .nome { font-family: var(--display); font-weight: 600; font-size: 1.05rem; }
-    .membro.vuoto .nome { color: var(--muted); }
+    .membro.vuoto .foto span { position: absolute; bottom: .7rem; left: 0; right: 0; text-align: center; font-family: var(--mono); font-weight: 700; font-size: 0.82rem; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+    .membro .nome { font-family: var(--mano); font-weight: 400; font-size: 1.29rem; line-height: 1.1; color: var(--inchiostro); text-align: center; }
+    .membro.vuoto .nome { color: #6d624a; }
 
     /* ── planisfero ── */
-    .mappa { position: relative; background: radial-gradient(ellipse at 50% 40%, #15140f, #0b0b0a 75%); border: 1px solid var(--line); border-radius: 22px; padding: clamp(.6rem, 2vw, 1.4rem); overflow: hidden; }
+    .mappa { position: relative; background: radial-gradient(ellipse at 50% 40%, #17140e, #0c0a08 75%); border: 2px solid var(--line); border-radius: 0; padding: clamp(.6rem, 2vw, 1.4rem); overflow: hidden; box-shadow: 8px 8px 0 #000; }
     .mappa svg { display: block; width: 100%; height: auto; }
     .mappa .paesi path { fill: #24231f; stroke: #34322c; stroke-width: .35; stroke-linejoin: round; }
     .mappa .calore { mix-blend-mode: screen; }
@@ -66,27 +78,27 @@
     .mappa .luogo .punto { fill: #fff3c4; }
     .mappa .luogo.l2 .onda { fill: none; stroke: var(--caldo); stroke-width: 1; transform-box: fill-box; transform-origin: center; animation: onda 2.6s ease-out infinite; }
     @keyframes onda { from { transform: scale(.3); opacity: .9; } to { transform: scale(1.6); opacity: 0; } }
-    .mappa .luogo text { font-family: var(--display); font-weight: 600; font-size: 13px; fill: var(--ivory); paint-order: stroke; stroke: #0b0b0a; stroke-width: 3px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+    .mappa .luogo text { font-family: var(--display); font-weight: 400; font-size: 14px; letter-spacing: .02em; fill: var(--ivory); paint-order: stroke; stroke: #0b0b0a; stroke-width: 3px; opacity: 0; transition: opacity .2s; pointer-events: none; }
     .mappa .luogo:hover text, .mappa .luogo:focus text, .mappa .luogo.aperto text { opacity: 1; }
-    .mappa .carica { padding: 3rem; text-align: center; color: var(--muted); font-family: var(--mono); font-size: .75rem; letter-spacing: .12em; text-transform: uppercase; }
+    .mappa .carica { padding: 3rem; text-align: center; color: var(--muted); font-family: var(--mono); font-weight: 700; font-size: 0.9rem; letter-spacing: .05em; text-transform: uppercase; }
     @media (prefers-reduced-motion: reduce) { .mappa .luogo.l2 .onda { animation: none; } }
 
-    .mappa-nota { display: none; margin-top: .6rem; font-family: var(--mono); font-size: .66rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
-    .legenda { display: flex; flex-wrap: wrap; gap: .5rem 1.4rem; margin-top: 1rem; font-family: var(--mono); font-size: .72rem; letter-spacing: .08em; color: var(--cream); }
+    .mappa-nota { display: none; margin-top: .6rem; font-family: var(--mono); font-weight: 700; font-size: 0.83rem; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+    .legenda { display: flex; flex-wrap: wrap; gap: .5rem 1.4rem; margin-top: 1rem; font-family: var(--mono); font-weight: 700; font-size: 0.9rem; letter-spacing: .03em; color: var(--cream); }
     .legenda span { display: inline-flex; align-items: center; gap: .5rem; }
     .legenda i { width: 14px; height: 14px; border-radius: 50%; display: inline-block; }
-    .legenda .t0 i { background: #24231f; border: 1px solid #3a3a33; border-radius: 4px; }
+    .legenda .t0 i { background: #24231f; border: 1px solid #3a3a33; border-radius: 0; }
     .legenda .t1 i { background: radial-gradient(circle, #fff1b8, var(--tiepido) 55%, rgba(246,177,60,0) 75%); }
     .legenda .t2 i { background: radial-gradient(circle, #fff6d6, #ffb347 30%, var(--caldo) 55%, rgba(255,60,30,0) 78%); }
     .posti { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; list-style: none; }
-    .posti li { font-family: var(--display); font-weight: 500; font-size: .92rem; border: 1px solid var(--line); border-radius: 999px; padding: .35rem .8rem; display: inline-flex; gap: .45rem; align-items: center; }
-    .posti li small { font-family: var(--mono); font-size: .66rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+    .posti li { font-family: var(--display); font-weight: 400; font-size: 1.18rem; letter-spacing: .02em; text-transform: uppercase; border: 2px solid var(--line); border-radius: 0; padding: .3rem .75rem; display: inline-flex; gap: .45rem; align-items: center; }
+    .posti li small { font-family: var(--mono); font-weight: 700; font-size: 0.83rem; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
     .posti li.l2 { border-color: rgba(255,106,43,.5); }
     .posti li.l2 small { color: var(--caldo); }
     .posti li.l1 small { color: var(--tiepido); }
 
-    footer { margin-top: 4rem; border-top: 1px solid var(--line); padding: 2rem var(--pad); font-family: var(--mono); font-size: .7rem; letter-spacing: .08em; color: var(--muted); }
-    footer strong { color: var(--ivory); font-weight: 500; }
+    footer { margin-top: 4rem; border-top: 1px solid var(--line); padding: 2rem var(--pad); font-family: var(--mono); font-size: 0.87rem; letter-spacing: .04em; color: var(--muted); }
+    footer strong { color: var(--ivory); font-weight: 700; }
     footer { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
     /* creato da: Fucine Creative Micidiali (logo in risorse/img/fucine-creative-micidiali.svg) */
     footer .fcm { display: inline-flex; align-items: center; gap: .6rem; }
@@ -97,7 +109,7 @@
       .banda { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
       .top a.indietro { font-size: .66rem; }
       /* sul telefono il planisfero è più grande e si scorre col dito; parte centrato sui posti più caldi */
-      .mappa { border-radius: 16px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+      .mappa { border-radius: 0; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
       .mappa::-webkit-scrollbar { display: none; }
       .mappa svg { width: 260%; max-width: none; }
       .mappa-nota { display: block; }
@@ -146,8 +158,8 @@
 <script src="../contenuti.js?v=29"></script>
 <script src="../risorse/js/database.js?v=1"></script>
 <script src="../risorse/js/account.js?v=6"></script>
-<script src="../risorse/js/gogoldbar.js?v=7"></script>
-<script src="../risorse/js/radio.js?v=16"></script>
+<script src="../risorse/js/gogoldbar.js?v=9"></script>
+<script src="../risorse/js/radio.js?v=17"></script>
 <script>
 /*
  * Chi siamo: i 10 membri e il planisfero "a calore".

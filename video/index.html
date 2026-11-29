@@ -8,15 +8,16 @@
   <title>Video · GoGoBar</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Fredoka:wght@700&family=Archivo:wght@400;500;700&family=Courier+Prime:wght@400;700&family=Permanent+Marker&display=swap" rel="stylesheet">
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
-      --bg: #0d0d0c; --surface: #161614; --line: #2a2a27;
-      --ivory: #f0ead6; --cream: #c8bfa8; --muted: #6b6658;
-      --accent1: #e4b33c; --accent2: #c45c3a; --accent3: #4a8fa8;
-      --mono: 'DM Mono', monospace; --serif: 'Fredoka', 'DM Sans', sans-serif; --sans: 'DM Sans', sans-serif;
+      --bg: #0f0d0a; --surface: #18150f; --line: #3a3226;
+      --ivory: #f0ead6; --cream: #cfc4a8; --muted: #877d66;
+      --accent1: #e4b33c; --accent2: #c45c3a; --accent3: #4a8fa8; --inchiostro: #1a1408;
+      --mono: 'Courier Prime', 'Courier New', monospace; --serif: 'Anton', 'Archivo', Impact, sans-serif; --sans: 'Archivo', system-ui, sans-serif;
     }
+    html { font-synthesis: none; }
     body {
       background: var(--bg); color: var(--ivory); font-family: var(--sans); min-height: 100vh;
     }
@@ -26,17 +27,19 @@
       display: flex; align-items: center; justify-content: space-between; gap: 1rem;
       padding: 1.2rem 4rem; border-bottom: 1px solid var(--line);
     }
-    .top a { color: var(--cream); text-decoration: none; font-family: var(--mono); font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; }
+    .top a { color: var(--cream); text-decoration: none; font-family: var(--mono); font-weight: 700; font-size: 0.9rem; letter-spacing: .06em; text-transform: uppercase; }
     .top a:hover { color: var(--accent1); }
-    .top a.logo { font-family: var(--serif); font-size: 1.4rem; letter-spacing: 0; text-transform: none; color: var(--ivory); font-weight: 700; }
+    .top a.logo { font-family: 'Fredoka', 'Archivo', sans-serif; font-size: 1.4rem; letter-spacing: 0; text-transform: none; color: var(--ivory); font-weight: 700; }
     .top a.logo { display: inline-flex; align-items: center; gap: .4rem; }
     .top a.logo img { width: 1.15em; height: 1.15em; display: block; }
     .top-dx { display: flex; align-items: center; gap: .6rem; }
     /* radio (filodiffusione): quando parte un video la musica si ferma da sola */
-    .radio-top { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; padding: 0; border-radius: 999px; border: 0; background: none; color: var(--cream); cursor: pointer; }
-    .radio-top:hover { background: rgba(255,255,255,.06); color: var(--accent1); }
-    .radio-top.radio-on { color: var(--accent1); }
-    .radio-top svg { width: 1.35rem; height: 1.35rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+    .radio-top { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; padding: 0; border-radius: 0; border: 0; background: none; color: var(--cream); cursor: pointer; transition: color .2s, box-shadow .2s; }
+    /* la radio si vede: tassello giallo; quando suona diventa rossa, come la luce ON AIR */
+    .radio-top { background: var(--accent1); color: var(--inchiostro); box-shadow: 3px 3px 0 #d2452f; transition: transform .15s, box-shadow .15s, background .2s, color .2s; }
+    .radio-top:hover { background: #f6d77a; color: var(--inchiostro); transform: translate(-1px, -1px); box-shadow: 4px 4px 0 #d2452f; }
+    .radio-top.radio-on { background: #d2452f; color: #f2ead6; box-shadow: 3px 3px 0 var(--accent1); }
+    .radio-top svg { width: 1.35rem; height: 1.35rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: square; stroke-linejoin: miter; }
     .logo em { color: var(--accent1); font-style: normal; }
 
     /* player */
@@ -44,47 +47,47 @@
     .player {
       position: relative; width: 100%; max-width: 1100px; margin: 0 auto;
       aspect-ratio: 16 / 9; background: #000; border: 1px solid var(--line);
-      border-radius: 18px; overflow: hidden;
+      border-radius: 0; overflow: hidden; box-shadow: 8px 8px 0 #000;
     }
     .player iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
     .now {
       max-width: 1100px; margin: 1.4rem auto 0;
       display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
     }
-    .now-label { font-family: var(--mono); font-size: .65rem; letter-spacing: .18em; text-transform: uppercase; color: var(--accent1); margin-bottom: .4rem; }
-    .now h1 { font-family: var(--serif); font-size: clamp(1.6rem, 4vw, 2.6rem); font-weight: 700; line-height: 1.05; }
+    .now-label { display: inline-block; font-family: var(--mono); font-weight: 700; font-size: 0.85rem; letter-spacing: .06em; text-transform: uppercase; color: var(--inchiostro); background: var(--accent1); padding: .1rem .4rem; transform: rotate(-1.5deg); margin-bottom: .5rem; }
+    .now h1 { font-family: var(--serif); font-size: clamp(1.9rem, 4.5vw, 3rem); font-weight: 400; line-height: 1.05; letter-spacing: .01em; text-transform: uppercase; }
     .controls { display: flex; gap: .5rem; }
     .controls button {
-      font-family: var(--mono); font-size: .7rem; letter-spacing: .12em; text-transform: uppercase;
-      background: none; color: var(--ivory); border: 1px solid var(--line); padding: .6rem 1.1rem; border-radius: 999px; cursor: pointer;
-      transition: border-color .2s, color .2s;
+      font-family: var(--mono); font-weight: 700; font-size: 0.9rem; letter-spacing: .05em; text-transform: uppercase;
+      background: none; color: var(--ivory); border: 2px solid var(--line); padding: .55rem 1.1rem; border-radius: 0; cursor: pointer;
+      transition: border-color .2s, color .2s, transform .15s, box-shadow .15s;
     }
-    .controls button:hover { border-color: var(--accent1); color: var(--accent1); }
+    .controls button:hover { border-color: var(--accent1); color: var(--accent1); transform: translate(-2px, -2px); box-shadow: 4px 4px 0 var(--accent2); }
 
     /* elenco */
     .list { padding: 3rem 4rem 4rem; }
     .serie + .serie { margin-top: 2.5rem; }
     .section-label {
-      font-family: var(--serif); font-weight: 600; font-size: 1.35rem; color: #f6d77a;
+      font-family: var(--serif); font-weight: 400; font-size: 1.9rem; letter-spacing: .02em; text-transform: uppercase; color: #f6d77a;
       margin-bottom: 1rem; display: flex; align-items: center; gap: 1rem;
     }
-    .section-label::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+    .section-label::after { content: ''; flex: 1; height: 3px; background: var(--ivory); opacity: .85; }
     .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
     .item {
       background: var(--surface); color: inherit; text-decoration: none; display: block;
-      position: relative; transition: background .25s, transform .2s;
-      border: 1px solid var(--line); border-radius: 18px; overflow: hidden;
+      position: relative; transition: background .25s, transform .2s, border-color .2s, box-shadow .2s;
+      border: 1px solid var(--line); border-radius: 0; overflow: hidden;
     }
-    .item:hover { background: #1a1a17; }
-    .item img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; filter: saturate(.85) brightness(.8); transition: filter .3s; }
+    .item:hover { background: #221d15; border-color: var(--accent1); transform: rotate(-.6deg) translateY(-2px); box-shadow: 6px 6px 0 rgba(0,0,0,.55); }
+    .item img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; filter: saturate(.85) brightness(.8); transition: filter .3s; border-bottom: 1px solid var(--line); }
     .item:hover img { filter: none; }
     .item .meta { padding: 1rem 1.2rem 1.3rem; }
-    .item .num { font-family: var(--mono); font-size: .62rem; color: var(--accent1); letter-spacing: .15em; }
-    .item h3 { font-family: var(--serif); font-size: 1.05rem; font-weight: 700; margin-top: .35rem; }
-    .item.attivo { border-color: var(--accent1); box-shadow: 0 0 0 1px var(--accent1); }
+    .item .num { font-family: var(--mono); font-weight: 700; font-size: 0.87rem; color: var(--accent1); letter-spacing: .05em; }
+    .item h3 { font-family: var(--serif); font-size: 1.4rem; font-weight: 400; letter-spacing: .01em; line-height: 1.1; margin-top: .35rem; }
+    .item.attivo { border-color: var(--accent1); box-shadow: 0 0 0 1px var(--accent1), 6px 6px 0 rgba(0,0,0,.55); }
     .item.attivo .num::after { content: '  ▶ in riproduzione'; color: var(--cream); }
 
-    .empty { font-family: var(--mono); color: var(--muted); padding: 3rem 4rem; }
+    .empty { font-family: var(--mono); font-weight: 700; color: var(--muted); padding: 3rem 4rem; }
 
     @media (max-width: 1000px) { .grid { grid-template-columns: repeat(3, 1fr); } }
     @media (max-width: 900px) {
@@ -93,7 +96,7 @@
       .grid { grid-template-columns: 1fr 1fr; }
     }
     @media (max-width: 480px) {
-      .item h3 { font-size: .95rem; }
+      .item h3 { font-size: 1.23rem; }
       .item .meta { padding: .7rem .8rem .9rem; }
     }
   </style>
@@ -133,8 +136,8 @@
 <script src="../contenuti.js?v=29"></script>
 <script src="../risorse/js/database.js?v=1"></script>
 <script src="../risorse/js/account.js?v=6"></script>
-<script src="../risorse/js/gogoldbar.js?v=7"></script>
-<script src="../risorse/js/radio.js?v=16"></script>
+<script src="../risorse/js/gogoldbar.js?v=9"></script>
+<script src="../risorse/js/radio.js?v=17"></script>
 <script>
 /*
  * Pagina Video: legge i video da contenuti.js.

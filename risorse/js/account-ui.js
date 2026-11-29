@@ -13,39 +13,39 @@
   var radice = document.currentScript ? new URL('../../', document.currentScript.src).href : '/';
 
   var CSS = '' +
-    '.gga{margin:auto;max-height:calc(100dvh - 32px);overflow:auto;border:1px solid #2a2a26;border-radius:18px;background:#161614;color:#f4efe2;padding:0;width:min(420px,calc(100vw - 32px));' +
-    'font-family:"DM Sans",system-ui,sans-serif;box-shadow:0 30px 80px rgba(0,0,0,.6)}' +
+    '.gga{margin:auto;max-height:calc(100dvh - 32px);overflow:auto;border:2px solid #e4b33c;border-radius:0;background:#18150f;color:#f4efe2;padding:0;width:min(420px,calc(100vw - 32px));' +
+    'font-family:Archivo,"DM Sans",system-ui,sans-serif;font-synthesis:none;box-shadow:8px 8px 0 #000}' +
     '.gga::backdrop{background:rgba(0,0,0,.65)}' +
     '.gga *{box-sizing:border-box}' +
     '.gga-in{padding:1.4rem 1.3rem 1.3rem;display:flex;flex-direction:column;gap:.9rem}' +
     '.gga-testa{display:flex;align-items:center;justify-content:space-between;gap:1rem}' +
-    '.gga h2{font-family:Fredoka,"DM Sans",sans-serif;font-size:1.45rem;font-weight:700;margin:0}' +
+    '.gga h2{font-family:Anton,Fredoka,"DM Sans",sans-serif;font-size:1.7rem;font-weight:700;font-synthesis:none;letter-spacing:.02em;text-transform:uppercase;margin:0}' +
     '.gga h2 span{color:#e4b33c}' +
     '.gga-x{background:none;border:0;color:#c9c0a9;font-size:1.5rem;cursor:pointer;line-height:1;padding:.2rem .4rem}' +
-    '.gga p{margin:0;color:#c9c0a9;font-size:.92rem;line-height:1.45}' +
-    '.gga-schede{display:grid;grid-template-columns:1fr 1fr;gap:.3rem;background:#0d0d0c;border-radius:999px;padding:.25rem}' +
-    '.gga-schede button{border:0;border-radius:999px;padding:.55rem;background:none;color:#c9c0a9;font:inherit;font-size:.88rem;cursor:pointer}' +
-    '.gga-schede button.on{background:#1d1d1a;color:#f6d77a}' +
-    '.gga label{font-family:"DM Mono",monospace;font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:#77715f}' +
-    '.gga input{width:100%;margin-top:.35rem;padding:.75rem .9rem;border-radius:12px;border:1px solid #2a2a26;background:#0d0d0c;color:#f4efe2;font:inherit;font-size:1rem}' +
+    '.gga p{margin:0;color:#c9c0a9;font-size:1.03rem;line-height:1.45}' +
+    '.gga-schede{display:grid;grid-template-columns:1fr 1fr;gap:0;background:none;border:2px solid #3a3226;border-radius:0;padding:0}' +
+    '.gga-schede button{border:0;border-radius:0;padding:.55rem;background:none;color:#cfc4a8;font:inherit;font-size:.98rem;font-weight:500;cursor:pointer}' +
+    '.gga-schede button.on{background:#e4b33c;color:#1a1408;font-weight:700}' +
+    '.gga label{font-family:"Courier Prime","DM Mono",monospace;font-weight:700;font-size:.83rem;letter-spacing:.06em;text-transform:uppercase;color:#877d66}' +
+    '.gga input{width:100%;margin-top:.35rem;padding:.75rem .9rem;border-radius:0;border:1px solid #3a3226;border-bottom:2px solid #cfc4a8;background:#0f0d0a;color:#f4efe2;font:inherit;font-size:1rem}' +
     '.gga input:focus{outline:2px solid #e4b33c;outline-offset:1px}' +
-    '.gga input.codice{font-family:"DM Mono",monospace;font-size:1.4rem;letter-spacing:.25em;text-transform:uppercase;text-align:center}' +
-    '.gga-btn{display:block;width:100%;border:1px solid #e4b33c;border-radius:999px;padding:.75rem 1rem;background:#e4b33c;color:#1a1408;' +
-    'font-family:Fredoka,"DM Sans",sans-serif;font-weight:600;font-size:1rem;cursor:pointer}' +
+    '.gga input.codice{font-family:"Courier Prime","DM Mono",monospace;font-weight:700;font-size:1.4rem;letter-spacing:.25em;text-transform:uppercase;text-align:center}' +
+    '.gga-btn{display:block;width:100%;border:2px solid #e4b33c;border-radius:0;padding:.7rem 1rem;background:#e4b33c;color:#1a1408;' +
+    'font-family:Anton,Fredoka,"DM Sans",sans-serif;font-weight:700;font-synthesis:none;font-size:1.2rem;letter-spacing:.04em;text-transform:uppercase;cursor:pointer}' +
     '.gga-btn:hover{background:#f6d77a}' +
     '.gga-btn.ghost{background:none;color:#f6d77a}' +
-    '.gga-btn.ghost:hover{background:rgba(228,179,60,.1)}' +
+    '.gga-btn.ghost:hover{background:#0f0d0a}' +
     '.gga-btn.rosso{background:none;border-color:#d2452f;color:#ff8b77}' +
     '.gga-btn[disabled]{opacity:.55;cursor:wait}' +
     '.gga-err{color:#ff8b77!important;min-height:1.2em}' +
     '.gga-ok{color:#9fd39a!important}' +
-    '.gga-codice{text-align:center;background:#0d0d0c;border:1px dashed #e4b33c;border-radius:14px;padding:1rem}' +
-    '.gga-codice b{display:block;font-family:"DM Mono",monospace;font-size:2.1rem;letter-spacing:.18em;color:#f6d77a}' +
-    '.gga-codice small{font-family:"DM Mono",monospace;color:#77715f;font-size:.75rem}' +
+    '.gga-codice{text-align:center;background:#f2ead6;color:#1a1408;border:0;border-radius:0;padding:1rem;transform:rotate(-1deg)}' +
+    '.gga-codice b{display:block;font-family:"Courier Prime","DM Mono",monospace;font-weight:700;font-size:2.1rem;letter-spacing:.18em;color:#1a1408}' +
+    '.gga-codice small{font-family:"Courier Prime","DM Mono",monospace;color:#6d624a;font-size:.88rem}' +
     '.gga ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.35rem}' +
-    '.gga li{display:flex;align-items:center;justify-content:space-between;gap:.6rem;background:#1d1d1a;border-radius:12px;padding:.55rem .75rem;font-size:.9rem}' +
-    '.gga li small{color:#77715f;font-family:"DM Mono",monospace;font-size:.7rem}' +
-    '.gga li button{background:none;border:1px solid #2a2a26;border-radius:999px;color:#c9c0a9;font:inherit;font-size:.78rem;padding:.3rem .7rem;cursor:pointer}' +
+    '.gga li{display:flex;align-items:center;justify-content:space-between;gap:.6rem;background:#221d15;border-radius:0;padding:.55rem .75rem;font-size:1rem}' +
+    '.gga li small{color:#877d66;font-family:"Courier Prime","DM Mono",monospace;font-size:.84rem}' +
+    '.gga li button{background:none;border:1px solid #3a3226;border-radius:0;color:#c9c0a9;font:inherit;font-size:.86rem;padding:.3rem .7rem;cursor:pointer}' +
     '.gga li button:hover{border-color:#d2452f;color:#ff8b77}' +
     '.gga-sez{display:flex;flex-direction:column;gap:.5rem}';
 
