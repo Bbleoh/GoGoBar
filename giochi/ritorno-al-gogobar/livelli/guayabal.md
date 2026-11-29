@@ -2,8 +2,9 @@
 
 Dal **Parque de las Chimeneas** (dove finisce il livello 2) verso nord lungo l'Avenida Guayabal, fino a dove comincia
 **El Poblado** (il livello 4). Mezzogiorno, sole forte. Niente uccelli. Vita di partenza: quella con cui si arriva.
-**Proposta, da approvare** (utente, 2026-11-29: "un livello in moto, una Suzuki GN 125 rossa sull'Avenida Guayabal";
-la moto è di Vito, parcheggiata vicino al parco; la camioneta di Migración lo insegue per tutto il livello).
+**Approvato** (utente, 2026-11-29: "un livello in moto, una Suzuki GN 125 rossa sull'Avenida Guayabal"; la moto è di
+Vito, parcheggiata vicino al parco; la camioneta di Migración lo insegue per tutto il livello; niente flash contro la
+camioneta, niente casco; prima un tutorial vuoto e facile, che si può saltare dopo).
 
 ## L'idea
 Excitebike + Celeste, sull'avenida più dritta di Medellín. Vista di lato come il resto del gioco; la strada ha **tre
@@ -17,7 +18,6 @@ corsie in profondità** (come nelle corse del livello 2) più la **ciclovia blu*
 - **In aria ← / →: si inclina la moto.** Atterrare dritti tiene la velocità e dà una piccola spinta; atterrare di muso
   o di coda fa sbandare e rallentare (non si cade).
 - **Shift: il dash-ombra** (la giacca del livello 2): si passa d'ombra nello spazio tra due veicoli.
-- **E: il flash** (la macchinetta): se la camioneta è sullo schermo, abbaglia l'autista, che frena e perde terreno.
 - **Cadere** (il muso di un veicolo, un tombino aperto, una fila di coni presa in pieno) costa una vita e si riparte
   dagli ultimi musicanti.
 
@@ -34,9 +34,13 @@ corsie in profondità** (come nelle corse del livello 2) più la **ciclovia blu*
   distanza di sicurezza.
 
 ## Le sezioni (una cosa nuova ciascuna, come le stanze di Celeste)
-0. **El parqueadero del parque** (a piedi, breve). Uscendo dal Parque de las Chimeneas: la **GN rossa** parcheggiata
-   sotto un albero, il cuidador col gilet arancione che fa segno. ↑ per salire. La camioneta arriva dall'altra parte del
-   parco: ¡ALTO AHÍ! e si parte. I cartelli dipinti del parqueadero insegnano i comandi (nelle due lingue).
+0. **El parqueadero: il tutorial** (vuoto e facile). Uscendo dal Parque de las Chimeneas: la **GN rossa** parcheggiata
+   nel parqueadero accanto al parco, il cuidador col gilet arancione. ↑ per salire. Nel parqueadero vuoto si fa un comando
+   alla volta, con l'istruzione chiara in alto (nelle due lingue) e la spunta quando è fatto: gas, freno, cambia corsia,
+   saltello (un cono), in aria inclina e atterra dritto (una rampetta), dash tra due macchine parcheggiate. Fatto tutto,
+   il cancello si apre sull'avenida: la camioneta di Migración lo vede (¡ALTO AHÍ!) e parte l'inseguimento.
+   **Si salta:** chi riparte dopo essere stato preso o caduto ricomincia al cancello; tornando al livello un'altra volta
+   il tutorial si salta con ↑.
 1. **La salida.** Viale largo, poco traffico: gas, freno, corsie; huecos e rattoppi da saltare o evitare. Qui si impara
    che la camioneta c'è.
 2. **Los talleres.** Officine e ricambi (AUTOMOTRIZ, BATERÍAS, RECTIFICADORA): macchine che escono in retromarcia
@@ -65,7 +69,6 @@ fuori da una tienda, un trío, una chirimía). **GoGoldBar:** 3–4, fuori dalla
   blu, lo spartitraffico verde con gli alberi, i lampioni a doppio braccio; i taxi gialli, le busetas, le moto, le
   tractomulas.
 
-## Da decidere con l'utente
-- Vito col **casco** sulla moto? (proposta: sì, un casco aperto nero; i capelli che escono dietro)
-- Il **flash** contro la camioneta: sì o no?
-- Gli **stili dei musicanti**.
+## Deciso
+- Niente casco (i capelli al vento). Niente flash contro la camioneta.
+- Gli stili dei musicanti (li sceglie Claude): vallenato fuori da una tienda, un trío di cuerdas, una chirimía.
