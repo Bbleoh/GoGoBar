@@ -3,7 +3,10 @@
    pogo alla Hollow Knight (qui un tuffo a piedi in giù). Niente armi: Vito evita i nemici
    e usa quello che trova per strada (arepas da lanciare, il flash del telefono): trovati, non finiscono, ma dopo ogni uso
    c'è da aspettare che si ricarichino.
-   I poteri si sbloccano coi livelli (il dash al livello 2, le cuffie al 4).
+   I poteri si sbloccano coi livelli (il dash al livello 2, il doppio salto al 4: le alpargatas della silletera).
+   Il doppio salto: lo spazio premuto in aria (fuori dal coyote e non contro un muro) è un secondo salto, uno per volta in
+   aria; torna toccando terra, scivolando su un muro, rimbalzando, e alla fine di un dash. Vicino a terra il salto premuto
+   resta prenotato per l'atterraggio (come prima). Fa una capriola in avanti (la disegna il gioco: v.giroDoppio).
    Tutti i numeri da tarare stanno in PARAMETRI (px, secondi).
 ════════════════════════════════════════════════════════════════ */
 import { Entita } from './entita.js';
@@ -26,6 +29,7 @@ export const PARAMETRI = {
   accovacciatoH: 10, accovacciatoVel: 24,                 // accovacciati (giù a terra): bassi come la capriola, si va piano
   attesaArepa: 1, attesaFlash: 2,     // gli oggetti non finiscono: dopo ogni uso c'è il conto alla rovescia (secondi)
   pogo: 239,             // rimbalzo del tuffo sulle cose elastiche (toldos, tetti, teste)
+  doppio: 262, giroDoppio: 0.3,   // il doppio salto (le alpargatas): ~38 px in più (~4,7 tile); la capriola dura 0,3 s
   invulnColpito: 1.0,
 };
 const P = PARAMETRI;
@@ -39,11 +43,11 @@ export function creaVito(x, y, poteri = {}, vitaMax = 3) {
     x, y, w: 6, h: 17, vx: 0, vy: 0, dir: 1, aTerra: false, muro: 0, soffitto: false,
     coyote: 0, muroCoyote: 0, muroDir: 0, sulMuro: false, bloccoX: 0, tagliato: true, attraversa: -1,
     feritoT: 0, graziaT: 0, atterraT: 0, partenza: { x, y },
-    dashT: 0, dashAttesa: 0, dashAria: true, invuln: 0,
+    dashT: 0, dashAttesa: 0, dashAria: true, invuln: 0, doppio: true, giroDoppio: 0,
     azione: null, tuffo: false, inAriaT: 0, rotolaT: 0, rotolaAttesa: 0,
     trovati: { arepa: false, flash: false },            // gli oggetti si trovano nel livello (le arepas, il telefono)
     attesa: { arepa: 0, flash: 0 },                     // e dopo ogni uso si ricaricano: quanto manca
-    poteri: { dash: false, cuffie: false, ...poteri },  // si sbloccano coi livelli
+    poteri: { dash: false, doppio: false, ...poteri },  // si sbloccano coi livelli (doppio: il doppio salto delle alpargatas)
     vita: vitaMax, vitaMax,                            // si comincia con 3; il venditore di mazamorra alla fine del livello 1 ne dà una in più
     alto: 26,                                           // il disegno (coi capelli) è più alto della scatola per i colpi
     anim: 'fermo', animT: 0, frame: 0,
@@ -63,9 +67,10 @@ export function aggiornaVito(v, input, m, dt, ev) {
   if (m.ombra) { m.ombra.attiva = false; m.ombra.attiva = v.dashT > 0 || dentroGrata(m, v); }
   v.atterraT -= dt; v.feritoT -= dt; v.graziaT -= dt; v.inAriaT += dt; v.rotolaAttesa -= dt;
   if (v.caffe > 0) v.caffe -= dt;
+  if (v.giroDoppio > 0) v.giroDoppio -= dt;
   for (const k of ['arepa', 'flash']) if (v.attesa[k] > 0 && (v.attesa[k] -= dt) <= 0) { v.attesa[k] = 0; ev('pronto', { ogg: k }); }
   if (v.attraversa >= 0 && v.y > (v.attraversa + 1) * T) v.attraversa = -1;      // passato sotto la piattaforma
-  if (v.aTerra) { v.coyote = P.coyote; v.dashAria = true; v.inAriaT = 0; }      // il tempo in aria conta da quando ci si stacca, in qualsiasi modo
+  if (v.aTerra) { v.coyote = P.coyote; v.dashAria = true; v.doppio = true; v.inAriaT = 0; v.giroDoppio = 0; }      // il tempo in aria conta da quando ci si stacca, in qualsiasi modo
 
   // ── capriola (finché il dash non è sbloccato, Shift a terra): una rotolata veloce e bassa, intoccabile.
   //    Non passa attraverso niente: si ferma contro i muri come la corsa. Il salto la interrompe.
@@ -104,6 +109,7 @@ export function aggiornaVito(v, input, m, dt, ev) {
       ev('salto', { x: v.x, y: v.y });
     }
     if (v.dashT <= 0 && v.vy === 0) v.vx = v.dir * P.corsa;
+    if (v.dashT <= 0) v.doppio = true;                                // alla fine del dash il doppio salto torna
   } else {
     // ── giù a terra: accovacciati (si passa sotto le cose basse), si va piano; ci si rialza se sopra c'è posto
     const giu = v.aTerra && input.tenuto('giu') && !v.azione && v.rotolaT <= 0;
@@ -124,7 +130,7 @@ export function aggiornaVito(v, input, m, dt, ev) {
     // ── muro: scivolare e saltare via
     v.sulMuro = false;
     if (!v.aTerra && !v.tuffo && v.vy > 0 && asse && v.y > m.quotaMuri && muroAccanto(m, v, asse)) {
-      v.sulMuro = true; v.muroDir = asse; v.muroCoyote = P.muroCoyote; if (!v.azione) v.dir = -asse; v.dashAria = true;
+      v.sulMuro = true; v.muroDir = asse; v.muroCoyote = P.muroCoyote; if (!v.azione) v.dir = -asse; v.dashAria = true; v.doppio = true; v.giroDoppio = 0;
     }
 
     // ── salto
@@ -141,8 +147,14 @@ export function aggiornaVito(v, input, m, dt, ev) {
         v.vx = -v.muroDir * P.muroSaltoX; v.vy = -P.muroSaltoY; v.dir = -v.muroDir;
         v.bloccoX = P.muroBlocco; v.muroCoyote = 0; v.sulMuro = false; v.tagliato = false; v.inAriaT = 0;
         ev('saltoMuro', { x: v.x + v.muroDir * 6, y: v.y - 20, dir: v.muroDir });
+      } else if (v.poteri.doppio && v.doppio && input.inBuffer('salto', tick(0.05)) && !(v.vy > 0 && terraVicina(m, v))) {
+        // il doppio salto (le alpargatas): appena premuto in aria (cadendo, non a un passo da terra: lì si aspetta l'atterraggio); anche dal tuffo (lo interrompe)
+        input.consuma('salto');
+        v.vy = -P.doppio; v.doppio = false; v.tagliato = false; v.tuffo = false; v.giroDoppio = P.giroDoppio;
+        if (asse) v.dir = asse;
+        ev('doppio', { x: v.x, y: v.y, dir: v.dir });
       }
-      // (il salto premuto in aria resta prenotato per quando si atterra: lo spazio non fa più il tuffo)
+      // (senza doppio salto, il salto premuto in aria resta prenotato per quando si atterra: lo spazio non fa più il tuffo)
     }
     // ── il tuffo: ↓ premuto in aria (non tenuto: accovacciati sul tetto della buseta e poi un salto non tuffano)
     if (input.appena('giu') && !v.aTerra && !v.tuffo && !v.azione && !v.sulMuro && v.inAriaT > 0.05 && !terraVicina(m, v)) tuffa(v, ev);
@@ -179,13 +191,13 @@ export function aggiornaVito(v, input, m, dt, ev) {
   if (ent.soffitto) v.tagliato = true;
   if (v.aTerra && !eraATerra && suTrampolino(m, v)) {                // il mini trampolino della palestra: rimbalza sempre (tenendo il salto, più in alto)
     const alto = input.tenuto('salto');
-    v.vy = -(alto ? P.salto * 1.25 : P.salto * 0.85); v.aTerra = false; v.tuffo = false; v.tagliato = !alto; v.dashAria = true; v.coyote = 0; v.inAriaT = 0;
+    v.vy = -(alto ? P.salto * 1.25 : P.salto * 0.85); v.aTerra = false; v.tuffo = false; v.tagliato = !alto; v.dashAria = true; v.doppio = true; v.coyote = 0; v.inAriaT = 0;
     ev('rimbalzo', { x: v.x, y: v.y + 4 });
   } else if (v.aTerra && !eraATerra && !v.tuffo && m.teloniElastici && vyPrima > 140 && soloPiattaforma(m, v) && suTelone(m, v)) {
     // i teloni del mercato (livello 1): cadendoci sopra si rimbalza (più da più in alto, fino a 3/4 di un salto); tenendo il
     // salto, poco più di un salto (il trampolino della palestra dà di più). Un passo giù no: ci si cammina sopra
     const alto = input.tenuto('salto');
-    v.vy = -(alto ? P.salto * 1.1 : P.salto * Math.min(0.75, 0.45 + (vyPrima / P.cadutaMax) * 0.3)); v.aTerra = false; v.tagliato = !alto; v.dashAria = true; v.coyote = 0; v.inAriaT = 0;
+    v.vy = -(alto ? P.salto * 1.1 : P.salto * Math.min(0.75, 0.45 + (vyPrima / P.cadutaMax) * 0.3)); v.aTerra = false; v.tagliato = !alto; v.dashAria = true; v.doppio = true; v.coyote = 0; v.inAriaT = 0;
     ev('rimbalzo', { x: v.x, y: v.y + 4 });
   } else if (v.aTerra && !eraATerra) {
     if (v.tuffo && ((soloPiattaforma(m, v) && suElastico(m, v)) || (v.piano && v.piano.elastico))) {   // teloni, chiome, tetti delle busetas: si rimbalza
@@ -289,7 +301,7 @@ function aggiornaAzione(v, input, dt, ev, asse) {
 /* Il tuffo ha preso qualcosa di elastico (una testa, un tetto): rimbalzo che ricarica il dash.
    forte = il salto è ancora tenuto: si rimbalza alto come un salto (e lasciandolo si taglia, come un salto) */
 export function rimbalza(v, ev, forte = false) {
-  v.vy = -(forte ? P.salto : P.pogo); v.aTerra = false; v.tuffo = false; v.tagliato = !forte; v.dashAria = true; v.coyote = 0; v.inAriaT = 0;
+  v.vy = -(forte ? P.salto : P.pogo); v.aTerra = false; v.tuffo = false; v.tagliato = !forte; v.dashAria = true; v.doppio = true; v.coyote = 0; v.inAriaT = 0;
   ev('rimbalzo', { x: v.x, y: v.y + 4 });
 }
 
@@ -308,7 +320,7 @@ export function ferisci(v, danno, ev, pericolo = false, da = null) {
   if (!pericolo && (v.invuln > 0 || v.feritoT > 0)) return;
   v.vita -= danno; v.feritoT = P.invulnColpito; v.invuln = Math.max(v.invuln, P.invulnColpito);
   v.azione = null; v.tuffo = false; v.dashT = 0; v.sulMuro = false; v.bloccoX = 0; v.coyote = 0; v.attraversa = -1;
-  v.rotolaT = 0; v.h = 17; v.accovacciato = false;
+  v.rotolaT = 0; v.h = 17; v.accovacciato = false; v.giroDoppio = 0;
   ev('ferito', { x: v.x, y: v.y - 20, pericolo });
   if (v.vita <= 0) {                                       // per ora si riparte dall'inizio; poi sarà l'ultima canna
     v.vita = v.vitaMax; v.x = v.partenza.x; v.y = v.partenza.y; v.vx = 0; v.vy = 0; v.sicuro = { ...v.partenza };

@@ -115,6 +115,43 @@ function spine(ctx, ox, oy, cx, rnd) {
   }
 }
 
+/* Le spine del livello 4: i rovi della mora de Castilla. Un groviglio spinoso che riempie il tile (si legge da tutti i
+   lati: sta sul terreno, sui tronchi, sotto i rami): i rami verde acido col contorno scuro, le spine bianche e rosse, le
+   more rosse e nere. Diverso da tutto il resto della montagna (l'erba è più scura e calma, i fiori non hanno spine) */
+function rovi(ctx, ox, oy, cx, cy, m) {
+  const r = casuale(cx * 7919 + cy * 104729), vuoto = (dx, dy) => m.tipo(cx + dx, cy + dy) !== 3;
+  // i rami: tre o quattro archi che si incrociano, spessi due px, col contorno
+  const archi = [];
+  for (let k = 0; k < 4; k++) {
+    const x0 = Math.floor(r() * 8), y0 = 7, x1 = Math.floor(r() * 8), su = 2 + Math.floor(r() * 3);
+    archi.push([x0, y0, x1, su]);
+  }
+  const punti = [];
+  for (const [x0, y0, x1, su] of archi) for (let i = 0; i <= 10; i++) {
+    const u = i / 10, x = Math.round(x0 + (x1 - x0) * u), y = Math.round(y0 - Math.sin(u * Math.PI) * (y0 - su));
+    punti.push([x, y]);
+  }
+  for (const [x, y] of punti) for (const [dx, dy] of [[-1, 0], [2, 0], [0, -1], [1, -1], [0, 1], [1, 1]]) {
+    const xx = x + dx, yy = y + dy; if (xx < 0 || xx > 7 || yy < 0 || yy > 7) continue;
+    px(ctx, ox + xx, oy + yy, '#14200e');                                                  // il contorno
+  }
+  for (const [x, y] of punti) { if (x < 0 || x > 6 || y < 0 || y > 7) continue; px(ctx, ox + x, oy + y, '#3a9a2a'); px(ctx, ox + x + 1, oy + y, '#6ac83a'); }
+  // le spine: punte bianche e rosse che escono dai rami (verso l'aria intorno)
+  for (let k = 0; k < 5; k++) {
+    const [x, y] = punti[Math.floor(r() * punti.length)];
+    const dx = r() < 0.5 ? -1 : 1, dy = -1;
+    if (x + dx < 0 || x + dx > 7 || y + dy < 0) continue;
+    px(ctx, ox + x + dx, oy + y + dy, k % 2 ? '#ffffff' : '#ff4a4a');
+  }
+  // le more: rosse (acerbe) e nere-viola (mature), col puntino di luce
+  for (let k = 0; k < 2; k++) {
+    const [x, y] = punti[Math.floor(r() * punti.length)], xx = Math.max(0, Math.min(6, x)), yy = Math.max(0, Math.min(6, y));
+    const mat = r() < 0.5;
+    px(ctx, ox + xx, oy + yy, mat ? '#4a1030' : '#d8202a', 2, 2); px(ctx, ox + xx, oy + yy, mat ? '#a04a7a' : '#ff8a7a');
+  }
+  if (vuoto(0, -1)) { px(ctx, ox + 1 + Math.floor(r() * 5), oy, '#ffffff'); }                // una spina in cima, contro il cielo
+}
+
 /* Telone di una bancarella: strisce di due colori viste un po' dall'alto, la frangia a smerli davanti,
    l'ombra sotto e un palo a ogni capo che scende fino a terra. I colori cambiano da un telone all'altro. */
 const TELONI = [['#e8473c', '#f4efe2'], ['#2f7bd6', '#f4efe2'], ['#3aa85a', '#f4e27a'], ['#f08a24', '#f4efe2'], ['#8a4fd6', '#f4c0e0']];
@@ -329,8 +366,9 @@ export function disegnaLivello(m, { seme = 7, graffiti = [], cartelli = [], fond
   for (let cy = 0; cy < m.a; cy++) for (let cx = 0; cx < m.l; cx++) {
     const t = m.tipo(cx, cy), ox = cx * T, oy = cy * T;
     const cod = m.righe[cy][cx];
-    if (t === 2) ({ t: telone, k: chioma, r: balcone, h: taquilla, n: banner, l: tavolo, m: trampolino, q: botola }[cod] || piattaforma)(ctx, ox, oy, cx, cy, m);
-    else if (t === 3) (pelle === 'lama' ? lama(ctx, ox, oy, cx) : spine(ctx, ox, oy, cx, rnd));
+    if (t === 2 && 'jei'.includes(cod)) {}                                    // (il legno, il ferro, la plastica delle serre: li dipinge il livello 4)
+    else if (t === 2) ({ t: telone, k: chioma, r: balcone, h: taquilla, n: banner, l: tavolo, m: trampolino, q: botola }[cod] || piattaforma)(ctx, ox, oy, cx, cy, m);
+    else if (t === 3) (pelle === 'lama' ? lama(ctx, ox, oy, cx) : pelle === 'rovi' ? rovi(ctx, ox, oy, cx, cy, m) : spine(ctx, ox, oy, cx, rnd));
     else if (cod === 'x') grata(ctx, ox, oy, cx, cy, m);
     else if (cod === 'w' || cod === 'W') tapis(ctx, ox, oy);
   }
