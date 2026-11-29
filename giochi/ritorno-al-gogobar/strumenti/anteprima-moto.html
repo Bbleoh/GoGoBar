@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8"/>
+<title>Anteprima: la moto, la camioneta, il cuidador (livello 3)</title>
+<style>body { background: #6a6a66; margin: 0; } canvas { image-rendering: pixelated; display: block; }</style>
+</head>
+<body>
+<canvas id="t"></canvas>
+<script type="module">
+/* gli sprite del livello 3 ingranditi: Vito in sella (le tre pose, i due frame, alcune inclinazioni, d'ombra),
+   la moto parcheggiata, la camioneta di Migración (megafono giù e su), il cuidador, il cono, la rampa */
+import { cuociSella, motoSola, camioneta, SPRITE_CUIDADOR, cono, rampa, SELLA } from '../sprite/moto.js';
+import { VEICOLI } from '../arte/traffico.js';
+const S = 5, W = 330, H = 190;
+const t = document.getElementById('t'); t.width = W * S; t.height = H * S;
+const c = t.getContext('2d'); c.imageSmoothingEnabled = false;
+const fondo = document.createElement('canvas'); fondo.width = W; fondo.height = H; const f = fondo.getContext('2d');
+f.fillStyle = '#7a7a76'; f.fillRect(0, 0, W, H);
+const sella = cuociSella({ colori: { maglia: '#2a3040', magliaOmbra: '#161a26' }, rampe: { maglia: ['#0e1018', '#161a26', '#2a3040', '#465068'] } });
+let x = 2;
+for (const nome of ['dritto', 'indietro', 'avanti']) for (const g of [0, 1]) { f.drawImage(sella[nome][g][0].vero, x, 2); x += 50; }
+x = 2;
+for (const a of [-30, -15, 15, 30]) { f.drawImage(sella.dritto[0][a].vero, x, 48); x += 50; }
+f.drawImage(sella.dritto[1][0].ombra, x, 48); x += 50;
+f.drawImage(motoSola(), x, 60); x += 40; f.drawImage(motoSola('#2a5ad8'), x, 60);
+f.drawImage(camioneta(0), 2, 96); f.drawImage(camioneta(1), 70, 96);
+f.drawImage(VEICOLI.taxi(), 140, 105); f.drawImage(VEICOLI.buseta('#e8473c'), 190, 97);
+x = 260; for (const s of SPRITE_CUIDADOR) { f.drawImage(s, x, 92); x += 22; }
+f.drawImage(cono(), 2, 140); f.drawImage(rampa(), 20, 140);
+c.drawImage(fondo, 0, 0, W * S, H * S);
+window.pronto = true;
+</script>
+</body>
+</html>

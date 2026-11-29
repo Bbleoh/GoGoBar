@@ -1,0 +1,431 @@
+/* ════════════════════════════════════════════════════════════════
+   LIVELLO 3 · L'AVENIDA GUAYABAL DIPINTA (riferimenti/vito-a-roma/guayabal/NOTE.md): dal Parque de las Chimeneas e il
+   parqueadero fino in fondo all'avenida. È troppo lunga per una tela sola: la si dipinge a pezzi larghi 256 px quando
+   entrano nell'inquadratura (e i pezzi lontani si buttano), sempre uguali (tutto viene dalla x, non da un dado che gira).
+   Due strati, perché in mezzo passano le cose che si muovono:
+     lontano  i palazzi di là (capannoni bianchi, officine con le insegne rosse e bianche, palazzi di mattoni, le tiende),
+              il marciapiede di là coi pali di cemento e i cavi dappertutto, l'altra carreggiata (i veicoli che vanno a
+              sinistra li disegna entita/moto.js tra i due strati, e lì anche i musicanti)
+     vicino   lo spartitraffico verde (gli alberi, i lampioni a doppio braccio, i cartelli verdi e i semafori gialli sui
+              bracci), le nostre tre corsie con le strisce, la ciclovia blu col cordolo giallo e nero, le strisce pedonali
+              degli incroci, il marciapiede di qua. Nel parqueadero: il parco a sinistra, il recinto con i cartelli, le
+              macchine e le moto nella fila di dietro, le righe dei posti, la caseta della talanquera
+   creaScenario(L) → { disegna(ctx, v, strato, tempo), cancello(ctx, v, k, tempo) }
+   Le y (px nel mondo): i palazzi coi piedi a 79; l'altra carreggiata da 86 a 101; lo spartitraffico da 101 a 111; le
+   nostre corsie da 111 (la 0 per terra a 120, la 1 a 131, la 2 a 142); la ciclovia a 154; il marciapiede da 157.
+════════════════════════════════════════════════════════════════ */
+import { COL, R, h2, mattoni, contorna, tono } from './moda.js';
+import { scrivi } from './scena.js';
+import { L } from '../motore/schermo.js';
+import { VEICOLI } from './traffico.js';
+import { motoSola } from '../sprite/moto.js';
+
+const CH = 256, H = 184;
+const tela = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
+const CONTORNO = '#1b1426';
+const scritta = (ctx, t, x, y, col, ombra = null) => { if (ombra) scrivi(ctx, t, x + 1, y + 1, ombra); scrivi(ctx, t, x, y, col); };
+const largo = (t) => t.length * 4 - 1;
+
+/* ════════════ i palazzi di là: ogni funzione dà una tela col contorno, i piedi sull'ultima riga ════════════ */
+const BIANCHI = ['#c8c4b8', '#dedad0', '#eeebe2', '#faf8f2'];
+/* il capannone bianco (bodega): il muro bianco, il tetto a shed grigio, le finestre alte con le grate, il portone a
+   saracinesca, il nome dipinto in rosso o in blu */
+function bodega(w, h, seme, nome) {
+  const [c, x] = tela(w, h + 8), base = h + 8;
+  const shed = h2(seme, 3) < 0.5;
+  // il tetto: a denti di sega (shed) o a due falde basse, lamiera grigia
+  if (shed) for (let k = 0; k < w; k += 16) for (let i = 0; i < 16 && k + i < w; i++) R(x, k + i, 8 - Math.round(i * 0.45), 1, Math.round(i * 0.45) + 1, i === 15 ? '#5a606c' : i % 3 ? '#9aa0aa' : '#b8bec8');
+  else for (let i = 0; i < w; i++) { const hh = Math.round(6 - Math.abs(i - w / 2) / (w / 2) * 5); R(x, i, 8 - hh, 1, hh, i % 4 ? '#9aa0aa' : '#7a808c'); }
+  R(x, 0, 8, w, h, BIANCHI[2]); R(x, 0, 8, w, 2, BIANCHI[3]); R(x, 0, base - 4, w, 4, BIANCHI[0]);            // il muro, lo zoccolo
+  for (let k = 6; k < w - 6; k += 22) R(x, k, 9, 2, h - 4, BIANCHI[1]);                                      // le lesene
+  // le finestre alte in fila, con le grate
+  for (let k = 10; k < w - 12; k += 22) { R(x, k, 14, 12, 6, '#3a4a5a'); R(x, k, 14, 12, 2, '#6a8a9a'); for (let j = k + 3; j < k + 12; j += 3) R(x, j, 14, 1, 6, '#26303a'); }
+  // il portone: la saracinesca grigia (aperta a metà nelle bodegas che lavorano)
+  const pw = Math.min(30, w - 20), px = Math.round(w * (0.3 + h2(seme, 5) * 0.4) - pw / 2), aperta = h2(seme, 6) < 0.5;
+  R(x, px - 1, base - 25, pw + 2, 25, '#7a808c');
+  for (let y = base - 24; y < base; y += 2) R(x, px, y, pw, 1, aperta && y > base - 12 ? '#26262e' : '#a8aeb8');
+  if (aperta) { R(x, px, base - 12, pw, 12, '#2a2a32'); R(x, px + 3, base - 9, 7, 9, '#c8a060'); R(x, px + 11, base - 7, 6, 7, '#b08a50'); }   // dentro: le casse, i bulti
+  // il nome, dipinto sul muro
+  const col = h2(seme, 7) < 0.5 ? '#c8282e' : '#1f4fae', t = nome, tx = Math.max(3, Math.round(w / 2 - largo(t) / 2));
+  scritta(x, t, tx, 24, col);
+  return contorna(c);
+}
+/* l'officina (taller): l'insegna rossa e bianca, il garage aperto con la macchina sul ponte, le gomme impilate fuori */
+function taller(w, h, seme, nome) {
+  const [c, x] = tela(w, h), muro = h2(seme, 2) < 0.5 ? '#e8e2d4' : '#d8d0c0';
+  R(x, 0, 6, w, h - 6, muro); R(x, 0, 6, w, 1, tono(muro, 1.06)); R(x, 0, 0, w, 6, tono(muro, 0.85));          // il muro, il cornicione
+  for (let k = 4; k < w - 4; k += 7) R(x, k, 1, 4, 3, '#7a808c');                                              // i forati del parapetto
+  // l'insegna: la fascia rossa con le lettere bianche (o bianca con le rosse), il bordo
+  const rossa = h2(seme, 4) < 0.65, ins = rossa ? '#c8282e' : '#f4f0ea', lett = rossa ? '#ffffff' : '#c8282e';
+  R(x, 2, 8, w - 4, 9, ins); R(x, 2, 8, w - 4, 1, tono(ins, 1.2)); R(x, 2, 16, w - 4, 1, tono(ins, 0.7));
+  scritta(x, nome, Math.max(4, Math.round(w / 2 - largo(nome) / 2)), 10, lett);
+  // il garage aperto: dentro scuro, il ponte con una macchina su, la luce in fondo
+  const gw = Math.min(w - 14, 40), gx = Math.round((w - gw) / 2), gy = 20;
+  R(x, gx, gy, gw, h - gy, '#24242c'); R(x, gx, gy, gw, 2, '#3a3a44'); R(x, gx + 3, gy + 3, gw - 6, 1, '#e8e8c8');
+  const tinte = ['#e8473c', '#2f7bd6', '#f4f0ea', '#3a3e48', '#f0c020'], tinta = tinte[Math.floor(h2(seme, 8) * tinte.length)];
+  R(x, gx + 4, gy + 9, gw - 8, 5, tinta); R(x, gx + 9, gy + 6, gw - 18, 4, tinta); R(x, gx + 10, gy + 7, gw - 20, 2, '#6a8cb0');   // la macchina sul ponte
+  R(x, gx + 6, gy + 14, 2, h - gy - 14, '#c8282e'); R(x, gx + gw - 8, gy + 14, 2, h - gy - 14, '#c8282e');      // le colonne del ponte
+  R(x, gx, h - 2, gw, 2, '#3a3a40'); R(x, gx + 8, h - 2, 8, 1, '#1a1a1e');                                     // la macchia d'olio
+  // le gomme impilate fuori, il bidone
+  const gom = (gx2, n) => { for (let k = 0; k < n; k++) { R(x, gx2, h - 4 - k * 4, 8, 4, '#1e1e24'); R(x, gx2 + 2, h - 3 - k * 4, 4, 2, '#4a4a52'); } };
+  gom(2, 2 + Math.floor(h2(seme, 9) * 2)); if (w > 56) gom(w - 10, 2);
+  if (h2(seme, 10) < 0.5) { R(x, gx + gw + 1, h - 9, 5, 9, '#2f6ad0'); R(x, gx + gw + 1, h - 7, 5, 1, '#1f4a90'); }
+  return contorna(c);
+}
+/* il palazzo di mattoni a 3-5 piani: le finestre col telaio (qualcuna con la reja), il negozio al piano terra, il
+   tanque sul tetto */
+function palazzo(w, piani, seme, negozio) {
+  const hp = 12, h = piani * hp + 16, [c, x] = tela(w, h + 6), base = h + 6;
+  mattoni(x, 0, 6, w, base - 6, seme);
+  R(x, 0, 6, w, 2, COL.cemento[3]); R(x, 0, 6, w, 1, COL.cemento[4]);                                          // il cornicione
+  if (h2(seme, 1) < 0.7) { R(x, Math.round(w * 0.7), 0, 8, 6, '#1e1e24'); R(x, Math.round(w * 0.7), 0, 8, 1, '#3a3a44'); }   // il tanque nero
+  for (let p = 0; p < piani; p++) {
+    const y = 10 + p * hp;
+    R(x, 0, y + hp - 2, w, 1, COL.cemento[2]);                                                                  // la soletta
+    for (let k = 4; k < w - 8; k += 12) {
+      R(x, k, y + 2, 8, 7, '#e8e4dc'); R(x, k + 1, y + 3, 6, 5, h2(k + p * 31, seme) < 0.25 ? '#e8d8a0' : '#3a4a5a'); R(x, k + 1, y + 3, 6, 1, '#6a8a9a');
+      if (h2(k * 3 + p, seme + 2) < 0.4) for (let j = k + 1; j < k + 7; j += 2) R(x, j, y + 3, 1, 5, '#1e1e24');   // la reja
+      if (h2(k + p, seme + 5) < 0.2) { R(x, k + 1, y + 8, 6, 2, '#b0582d'); R(x, k + 2, y + 6, 4, 2, '#3a8a2a'); R(x, k + 3, y + 6, 1, 1, '#e8473c'); }   // la matera
+    }
+  }
+  // il piano terra: il negozio con l'insegna e la saracinesca alzata, o il portone
+  const y = base - 14;
+  R(x, 0, y, w, 14, '#d8d0c0');
+  const [testo, colore] = negozio;
+  R(x, 2, y + 1, w - 4, 7, colore); scritta(x, testo, Math.max(3, Math.round(w / 2 - largo(testo) / 2)), y + 2, '#ffffff');
+  R(x, 4, y + 8, w - 8, 6, '#2a2a32'); R(x, 4, y + 8, w - 8, 1, '#8a909c');
+  return contorna(c);
+}
+/* la casa di due piani a intonaco colorato col negozio sotto (la tienda, la droguería, i minutos) */
+function casa(w, seme, colore, negozio) {
+  const h = 38, [c, x] = tela(w, h);
+  R(x, 0, 2, w, h - 2, colore); R(x, 0, 2, w, 1, tono(colore, 1.12)); R(x, 0, 0, w, 3, tono(colore, 0.7));
+  for (let k = 4; k < w - 8; k += 13) { R(x, k, 7, 9, 8, '#e8e4dc'); R(x, k + 1, 8, 7, 6, '#3a4a5a'); for (let j = k + 1; j < k + 8; j += 2) R(x, j, 8, 1, 6, '#1e1e24'); }
+  R(x, 0, 17, w, 2, tono(colore, 0.8));
+  const [testo, ins] = negozio;
+  R(x, 2, 20, w - 4, 7, ins); scritta(x, testo, Math.max(3, Math.round(w / 2 - largo(testo) / 2)), 21, '#ffffff');
+  R(x, 4, 27, w - 8, 11, '#e8dcc0'); R(x, 4, 27, w - 8, 1, '#fff4d8');
+  for (let k = 7; k < w - 8; k += 5) R(x, k, 30, 3, 6, ['#e8473c', '#f0c020', '#3aa85a', '#2f7bd6'][(k + seme) % 4]);   // la merce sugli scaffali
+  return contorna(c);
+}
+/* la tienda dei musicanti: gialla, l'insegna, la vetrina col frigo delle bibite, le sedie di plastica e le canastas */
+function tienda(w) {
+  const h = 40, [c, x] = tela(w, h);
+  R(x, 0, 2, w, h - 2, '#f0c84a'); R(x, 0, 2, w, 1, '#f8dc78'); R(x, 0, 0, w, 3, '#b08a20');
+  for (let k = 6; k < w - 10; k += 14) { R(x, k, 6, 9, 8, '#e8e4dc'); R(x, k + 1, 7, 7, 6, '#3a4a5a'); }
+  R(x, 2, 16, w - 4, 8, '#c8282e'); scritta(x, 'TIENDA DONDE CHUCHO', Math.max(3, Math.round(w / 2 - largo('TIENDA DONDE CHUCHO') / 2)), 18, '#ffffff');
+  R(x, 4, 24, w - 8, 16, '#2a2a32'); R(x, 6, 26, 10, 14, '#d8e8f0'); for (let k = 0; k < 4; k++) R(x, 7, 27 + k * 3, 8, 2, ['#c8282e', '#f08a24', '#3aa85a', '#2f6ad0'][k]);   // il frigo
+  R(x, 20, 30, w - 28, 2, '#a8743a'); R(x, 20, 32, 2, 8, '#7a5228'); R(x, w - 10, 32, 2, 8, '#7a5228');      // il bancone
+  R(x, w - 30, 6, 22, 7, '#f4f0ea'); scritta(x, 'FRIA', w - 27, 7, '#1f4fae');
+  return contorna(c);
+}
+/* il muro di un lotto vuoto, coi graffiti e la rete sopra */
+function lotto(w, seme) {
+  const h = 30, [c, x] = tela(w, h);
+  R(x, 0, 12, w, h - 12, '#c8c0b0'); R(x, 0, 12, w, 1, '#e0d8c8');
+  for (let k = 0; k < w; k += 4) R(x, k, 0, 1, 12, '#8a909c'); R(x, 0, 0, w, 1, '#8a909c'); R(x, 0, 6, w, 1, '#6a707c');
+  const t = ['MEDALLO', 'PARCE', 'GUAYABAL', 'LA 15'][Math.floor(h2(seme, 1) * 4)], cols = ['#e84a8a', '#2f7bd6', '#3aa85a', '#f08a24'];
+  const col = cols[Math.floor(h2(seme, 2) * 4)], tx = Math.round(w / 2 - largo(t) / 2);
+  R(x, tx - 3, 15, largo(t) + 6, 10, tono(col, 0.6)); scritta(x, t, tx, 18, '#ffffff', CONTORNO);
+  return contorna(c);
+}
+
+/* ════════════ lo spartitraffico e la strada: gli alberi, i lampioni, i cartelli ════════════ */
+const VERDI = ['#1e5a22', '#2e7a2a', '#4a9a3a', '#7ac458'];
+/* l'albero largo dello spartitraffico (carbonero, samán): la chioma larga e piatta sopra, il tronco che si apre */
+function alberone(w, h, seme) {
+  const [c, x] = tela(w, h), tt = Math.round(h * 0.45);
+  R(x, (w >> 1) - 2, tt, 4, h - tt, '#5a3a24'); R(x, (w >> 1) - 2, tt, 1, h - tt, '#8a5a3a');
+  for (const d of [-1, 1]) for (let k = 0; k < 8; k++) R(x, (w >> 1) + d * (2 + k), tt + 4 - Math.round(k * 0.7), 1, 2, '#5a3a24');   // i rami che si aprono
+  for (let n = 0; n < 110; n++) {
+    const u = h2(n, seme), bx = 3 + u * (w - 6), mezzo = 1 - Math.abs(bx - w / 2) / (w / 2), by = 4 + h2(seme, n) * (tt + 2) * (0.4 + mezzo * 0.6) + (1 - mezzo) * tt * 0.4;
+    const t = Math.max(0, Math.min(3, Math.round(2.6 - (by / tt) * 2.2 - (bx / w) * 0.7 + (h2(n, 5) - 0.5))));
+    R(x, bx - 3, by - 2, 6, 4, VERDI[t]);
+  }
+  return contorna(c);
+}
+/* la palma dello spartitraffico (più piccola) */
+function palmetta(seme) {
+  const W = 30, Hh = 70, [c, x] = tela(W, Hh);
+  for (let y = 14; y < Hh; y++) { const cx = 15 + Math.round(Math.sin(y * 0.05 + seme) * 1.2); R(x, cx - 1, y, 3, 1, y % 4 ? '#9e9a92' : '#7e7a72'); }
+  for (const [a, l] of [[-2.6, 14], [-0.5, 14], [-1.6, 10], [-3.1, 12], [0, 12], [-2.1, 13], [-1.1, 13]]) for (let i = 0; i < l; i++) { const u = i / l; R(x, 15 + Math.cos(a) * i, 12 + Math.sin(a) * i + u * u * l * 0.7, 2, 2, VERDI[1 + (i % 2)]); }
+  return contorna(c);
+}
+/* il lampione a doppio braccio dello spartitraffico: il palo grigio alto, i due bracci, le due lampade */
+function lampioneDoppio() {
+  const [c, x] = tela(44, 86), A = COL.acciaio;
+  R(x, 21, 6, 3, 80, A[2]); R(x, 21, 6, 1, 80, A[3]); R(x, 23, 6, 1, 80, A[1]); R(x, 19, 82, 7, 4, A[1]);
+  for (const d of [-1, 1]) {
+    for (let k = 0; k < 16; k++) R(x, 22 + d * (2 + k), 7 - Math.round(Math.sin(k / 16 * Math.PI / 2) * 4), 1, 2, A[2]);
+    R(x, 22 + d * 18 - (d < 0 ? 6 : 0), 3, 7, 3, A[1]); R(x, 22 + d * 18 - (d < 0 ? 6 : 0), 5, 7, 1, '#f4f0d8');
+  }
+  return contorna(c);
+}
+/* il cartello verde su palo a bandiera dallo spartitraffico: il braccio sopra le nostre corsie, la tabella con le scritte bianche */
+function cartelloVerde(righe) {
+  const tw = Math.max(...righe.map(largo)) + 16, [c, x] = tela(tw + 40, 96), A = COL.acciaio;
+  R(x, 6, 4, 4, 92, A[2]); R(x, 6, 4, 1, 92, A[3]); R(x, 4, 92, 8, 4, A[1]);                                     // il palo
+  R(x, 6, 6, tw + 26, 3, A[2]); R(x, 6, 6, tw + 26, 1, A[3]);                                                   // il braccio
+  for (let k = 0; k < 12; k++) R(x, 9 + k, 9 + Math.round(k * 0.6), 2, 1, A[1]);                                // il tirante
+  const tx = 24, ty = 10, th = righe.length * 8 + 6;
+  R(x, tx, ty, tw, th, '#f4f0ea'); R(x, tx + 1, ty + 1, tw - 2, th - 2, '#0e7a4a'); R(x, tx + 1, ty + 1, tw - 2, 1, '#2a9a6a');
+  righe.forEach((t, k) => { scrivi(x, t, tx + 10, ty + 4 + k * 8, '#ffffff'); R(x, tx + 4, ty + 5 + k * 8, 1, 3, '#ffffff'); R(x, tx + 3, ty + 6 + k * 8, 3, 1, '#ffffff'); R(x, tx + 4, ty + 4 + k * 8, 1, 1, '#ffffff'); });   // la freccia in su: dritto
+  return contorna(c);
+}
+/* il semaforo giallo sul braccio giallo, dallo spartitraffico sopra le nostre corsie (verde: si passa) */
+function semaforoGiallo() {
+  const [c, x] = tela(70, 96);
+  R(x, 6, 4, 4, 92, '#f2c200'); R(x, 6, 4, 1, 92, '#ffe066'); R(x, 4, 92, 8, 4, '#b08a20');
+  R(x, 6, 6, 56, 3, '#f2c200'); R(x, 6, 6, 56, 1, '#ffe066');
+  for (const lx of [40, 54]) { R(x, lx - 1, 9, 9, 22, '#f2c200'); R(x, lx, 10, 7, 20, '#16181e'); for (let k = 0; k < 3; k++) R(x, lx + 1, 11 + k * 6, 5, 5, k === 2 ? '#3aff6a' : '#2a2c34'); R(x, lx + 2, 24, 2, 2, '#c8ffd8'); }
+  return contorna(c);
+}
+/* il palo della luce di cemento coi cavi: il traverso, gli isolatori, il trasformatore, il rotolo di cavo appeso */
+function poste(ctx, x, terra, seme) {
+  const h = 70;
+  R(ctx, x, terra - h, 3, h, '#a8a498'); R(ctx, x, terra - h, 1, h, '#c8c4b8'); R(ctx, x + 2, terra - h, 1, h, '#7a766c');
+  R(ctx, x - 9, terra - h + 4, 21, 2, '#6a6660'); for (const k of [-8, -3, 5, 10]) R(ctx, x + k, terra - h + 2, 1, 2, '#e8e4dc');
+  if (h2(seme, 1) < 0.5) { R(ctx, x + 3, terra - h + 12, 7, 10, '#7a8088'); R(ctx, x + 3, terra - h + 12, 7, 1, '#9aa0a8'); }
+  if (h2(seme, 2) < 0.5) for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; R(ctx, x + 1 + Math.round(Math.cos(a) * 3), terra - h + 30 + Math.round(Math.sin(a) * 3), 1, 1, '#1b1b22'); }   // il rotolo di cavo, appeso al palo
+  R(ctx, x - 2, terra - 2, 7, 2, '#7a766c');
+}
+const filo = (ctx, x0, y0, x1, y1, cala, col) => {
+  const n = Math.max(2, Math.round(Math.abs(x1 - x0)));
+  ctx.fillStyle = col;
+  for (let k = 0; k <= n; k++) { const u = k / n; ctx.fillRect(Math.round(x0 + (x1 - x0) * u), Math.round(y0 + (y1 - y0) * u + Math.sin(u * Math.PI) * cala), 1, 1); }
+};
+
+export function creaScenario(LV) {
+  const M = LV.moto, Y0 = M.y, GATE = M.cancello, FINE = M.fine, PARCO = M.parco;
+  const yC = (k) => Y0 + M.corsie[k];
+  const PIEDI = 79, SU = Y0 - 9, GIU = yC(3) + 3, MEZZO_SU = 101;          // i piedi dei palazzi, la nostra strada da SU a GIU
+  const PERNO = GIU - 5, SBARRA = [28, PERNO - SU - 2];                    // la talanquera: il perno di qua, la sbarra fino di là
+  const sezioni = M.sezioni;
+  const ciclovie = sezioni.flatMap((s) => s.ciclovia), aperture = sezioni.flatMap((s) => s.aperture);
+  const inCiclo = (x) => ciclovie.some(([p, q]) => x >= p && x < q), aperta = (x) => aperture.some(([p, q]) => x >= p && x < q);
+  const lontano = [], vicino = [];
+  const metti = (lista, x0, x1, f) => lista.push({ x0, x1, f });
+  const pezzo = (lista, c, x, terra) => metti(lista, x, x + c.width, (ctx) => ctx.drawImage(c, x, terra - c.height));
+
+  // ── i palazzi di là: dal parco in fondo all'avenida, una facciata accanto all'altra
+  const TALLERES = ['TALLER AUTOMOTRIZ', 'MECANICA', 'BATERIAS', 'LLANTAS', 'LUJOS', 'RECTIFICADORA', 'AUTOPARTES', 'LUBRICANTES', 'PINTUEXPRESS', 'SINCRONIZACION'];
+  const BODEGAS = ['TEXTILES', 'DISTRIBUIDORA', 'ALUMINIOS', 'EMPAQUES', 'BODEGA 12', 'FRIGORIFICO', 'MADERAS', 'PLASTICOS'];
+  const NEGOZI = [['PANADERIA', '#c8782e'], ['DROGUERIA', '#2a9a3a'], ['MINUTOS', '#2f6ad0'], ['FERRETERIA', '#c8282e'], ['ASADERO', '#e8742a'], ['RESTAURANTE', '#8a3a6a'], ['CACHARRERIA', '#3a7ab0']];
+  const TINTE = ['#e8a8b8', '#a8d8c0', '#f0d080', '#b8c8f0', '#f0b890', '#d0e8a0'];
+  const tienda0 = sezioni.map((s) => s.arte.tienda).filter(Boolean);
+  const cruci = sezioni.flatMap((s) => s.arte.cruce || []);
+  let x = PARCO + 30, n = 0;
+  while (x < FINE + 400) {
+    n++;
+    const t = tienda0.find((q) => q - 42 >= x - 30 && q < x + 130);          // (ognuna una volta: dopo, x è già oltre)
+    if (t) { const c = tienda(84); pezzo(lontano, c, t - 42, PIEDI); x = t + 46; continue; }
+    const cr = cruci.find(([q]) => q - 30 >= x - 30 && q < x + 90);
+    if (cr) { cartelloCalle(cr[0], cr[1]); x = cr[0] + 44; continue; }
+    const s = h2(n, 77), zona = x < GATE ? 'barrio' : 'avenida';
+    let c;
+    if (zona === 'barrio') c = s < 0.5 ? casa(44 + Math.floor(h2(n, 2) * 24), n, TINTE[n % TINTE.length], NEGOZI[n % NEGOZI.length]) : palazzo(48 + Math.floor(h2(n, 3) * 20), 2 + Math.floor(h2(n, 4) * 2), n, NEGOZI[(n + 3) % NEGOZI.length]);
+    else if (s < 0.3) c = bodega(90 + Math.floor(h2(n, 2) * 70), 30 + Math.floor(h2(n, 3) * 14), n, BODEGAS[n % BODEGAS.length]);
+    else if (s < 0.6) { const nome = TALLERES[n % TALLERES.length]; c = taller(Math.max(56, largo(nome) + 14, 50 + Math.floor(h2(n, 2) * 30)), 30 + Math.floor(h2(n, 3) * 8), n, nome); }
+    else if (s < 0.82) c = palazzo(50 + Math.floor(h2(n, 3) * 26), 3 + Math.floor(h2(n, 4) * 3), n, NEGOZI[n % NEGOZI.length]);
+    else if (s < 0.92) c = casa(46 + Math.floor(h2(n, 2) * 20), n, TINTE[n % TINTE.length], NEGOZI[(n + 1) % NEGOZI.length]);
+    else c = lotto(40 + Math.floor(h2(n, 2) * 30), n);
+    pezzo(lontano, c, x, PIEDI);
+    x += c.width + (h2(n, 9) < 0.3 ? 2 + Math.floor(h2(n, 10) * 8) : 0);
+  }
+  // l'incrocio: la calle che entra di là (il palazzo all'angolo, la targa della calle)
+  function cartelloCalle(cx, nome) {
+    metti(lontano, cx - 30, cx + 40, (ctx) => {
+      R(ctx, cx - 30, PIEDI - 6, 70, 6, '#8a8a86');                                                             // la calle che va via, di là
+      for (let k = 0; k < 70; k += 8) R(ctx, cx - 30 + k, PIEDI - 3, 4, 1, '#e8e4d8');
+      R(ctx, cx + 30, PIEDI - 40, 2, 40, '#5a606c'); R(ctx, cx + 22, PIEDI - 44, largo(nome) + 6, 7, '#1f4fae'); scrivi(ctx, nome, cx + 25, PIEDI - 43, '#ffffff');
+    });
+  }
+  // i pali di cemento sul marciapiede di là, coi cavi da uno all'altro (a mazzi, storti) e verso i palazzi
+  const pali = []; for (let p = PARCO + 60, k = 0; p < FINE + 300; p += 104 + Math.floor(h2(k, 21) * 30), k++) pali.push(p);
+  for (let k = 0; k < pali.length; k++) {
+    const p = pali[k], q = pali[k + 1] || p + 120;
+    metti(lontano, p - 12, q + 12, (ctx) => {
+      poste(ctx, p, PIEDI + 3, k);
+      for (const [dy, cala, col] of [[3, 7, '#1b1b22'], [5, 9, '#2a2a30'], [9, 6, '#1b1b22'], [12, 11, '#3a2a2a'], [20, 8, '#2a2a30']]) filo(ctx, p + 1, PIEDI + 3 - 70 + dy, q + 1, PIEDI + 3 - 70 + dy + (k % 2), cala, col);
+      if (k % 3 === 1) filo(ctx, p + 2, PIEDI - 50, p + 30, PIEDI - 28, 3, '#2a2a30');                         // verso un palazzo
+      if (k % 4 === 2) { const sx = Math.round((p + q) / 2); R(ctx, sx, PIEDI - 60, 1, 6, '#2a2a30'); R(ctx, sx + 3, PIEDI - 60, 1, 8, '#2a2a30'); R(ctx, sx - 2, PIEDI - 54, 4, 2, '#f4f0ea'); R(ctx, sx + 2, PIEDI - 52, 4, 2, '#e8473c'); }   // le scarpe appese
+    });
+  }
+
+  // ── lo spartitraffico (sull'avenida): gli alberi, le palme, i lampioni a doppio braccio, i cartelli verdi, i semafori
+  const cartelli = sezioni.flatMap((s) => s.arte.cartelli || []);
+  const liberi = (cx, r) => !tienda0.some((t) => Math.abs(t - cx) < r) && !cartelli.some(([q]) => Math.abs(q - cx) < r * 0.6);
+  for (let p = GATE + 60, k = 0; p < FINE + 300; p += 70 + Math.floor(h2(k, 31) * 60), k++) {
+    if (!liberi(p, 60)) continue;
+    const c = h2(k, 32) < 0.18 ? palmetta(k) : alberone(48 + Math.floor(h2(k, 33) * 24), 52 + Math.floor(h2(k, 34) * 16), k);
+    pezzo(vicino, c, p - (c.width >> 1), 108);
+  }
+  for (let p = GATE + 130; p < FINE + 300; p += 190) if (liberi(p, 30)) { const c = lampioneDoppio(); pezzo(vicino, c, p - 22, 108); }
+  for (const [cx, righe] of cartelli) { const c = cartelloVerde(righe); pezzo(vicino, c, cx - 8, 108); }
+  for (const [cx] of cruci) { const c = semaforoGiallo(); pezzo(vicino, c, cx - 8 - 40, 108); }
+
+  // ── il parqueadero: il recinto di rete coi cartelli, la fila di dietro (macchine e moto), la caseta, i lampioni
+  const parcheggiate = [];
+  for (let p = PARCO + 60, k = 0; p < GATE - 120; p += 54 + Math.floor(h2(k, 41) * 30), k++) {
+    if (Math.abs(p - M.parcheggio.x) < 60 || Math.abs(p - M.cuidador.x) < 30) continue;
+    parcheggiate.push([p, k]);
+  }
+  const fondoParq = (ctx, x0, x1) => {
+    // il recinto: il muretto e la rete metallica sopra, i pali
+    const a = Math.max(x0, PARCO), b = Math.min(x1, GATE);
+    if (b <= a) return;
+    R(ctx, a, 86, b - a, 25, '#8a8a86');                                                                       // la strada dietro il recinto
+    R(ctx, a, 100, b - a, 9, '#b8b2a6'); R(ctx, a, 100, b - a, 1, '#d8d2c6'); R(ctx, a, 108, b - a, 3, '#8a8478');   // il muretto
+    for (let xx = a - (a % 3); xx < b; xx += 3) for (let yy = 66; yy < 100; yy += 3) { R(ctx, xx, yy, 1, 1, '#8a909c'); R(ctx, xx + 1, yy + 1, 1, 1, '#6a707c'); }   // la rete
+    R(ctx, a, 66, b - a, 1, '#5a606c');
+    for (let xx = Math.ceil(a / 48) * 48; xx < b; xx += 48) R(ctx, xx, 64, 2, 37, '#5a606c');
+  };
+  for (const [p, k] of parcheggiate) {
+    const moto = h2(k, 42) < 0.4, c = moto ? motoSola(['#2a5ad8', '#1e1e24', '#e8a020', '#3aa85a'][k % 4]) : VEICOLI[h2(k, 43) < 0.3 ? 'taxi' : 'carro'](['#e8473c', '#2f7bd6', '#f4f0ea', '#3a3e48', '#8a1a2a'][k % 5]);
+    pezzo(vicino, c, p - (c.width >> 1), 110);
+  }
+  // i cartelli del parqueadero, sul recinto
+  const cartelloP = (cx, righe, fondo, testo) => metti(vicino, cx - 30, cx + 30, (ctx) => {
+    const w = Math.max(...righe.map(largo)) + 8, hh = righe.length * 7 + 4;
+    R(ctx, cx - (w >> 1) - 1, 70, w + 2, hh + 2, CONTORNO); R(ctx, cx - (w >> 1), 71, w, hh, fondo);
+    righe.forEach((t, k) => scrivi(ctx, t, cx - (largo(t) >> 1), 73 + k * 7, testo));
+  });
+  cartelloP(PARCO + 120, ['PARQUEADERO', 'EL CHIMENEO'], '#1f4fae', '#ffffff');
+  cartelloP(PARCO + 420, ['MOTOS $1.500 HORA', 'CARROS $3.000 HORA'], '#f4f0ea', '#1b1426');
+  cartelloP(GATE - 300, ['VELOCIDAD', 'MAXIMA 10'], '#f4f0ea', '#c8282e');
+  // la caseta del cuidador alla talanquera: bianca e blu, la finestrella, SALIDA
+  metti(vicino, GATE - 40, GATE + 30, (ctx) => {
+    R(ctx, GATE - 34, 76, 30, 34, CONTORNO); R(ctx, GATE - 33, 77, 28, 32, '#f4f0ea'); R(ctx, GATE - 33, 77, 28, 5, '#1f4fae');
+    R(ctx, GATE - 29, 85, 20, 10, '#3a4a5a'); R(ctx, GATE - 29, 85, 20, 2, '#6a8a9a'); R(ctx, GATE - 33, 104, 28, 5, '#d8d0c0');
+    R(ctx, GATE - 6, 58, 34, 9, CONTORNO); R(ctx, GATE - 5, 59, 32, 7, '#2a9a3a'); scrivi(ctx, 'SALIDA', GATE - 1, 60, '#ffffff');
+    R(ctx, GATE + 10, 67, 2, 10, '#5a606c');
+  });
+
+  // ── il parco (a sinistra): la plaza, la ciminiera della ladrillera, i guayacanes
+  const ciminiera = (() => {
+    const [c, xx] = tela(18, 96); mattoni(xx, 2, 4, 14, 92, 3); R(xx, 2, 4, 2, 92, 'rgba(255,220,180,0.28)'); R(xx, 13, 4, 3, 92, 'rgba(40,10,10,0.32)');
+    R(xx, 0, 0, 18, 5, COL.cemento[2]); R(xx, 0, 0, 18, 1, COL.cemento[4]); R(xx, 5, 40, 8, 12, '#2a1a14'); return contorna(c);
+  })();
+  pezzo(lontano, ciminiera, 30, 96);
+  for (const [cx, k, fiori] of [[90, 1, '#f0c020'], [150, 2, null]]) {
+    const c = alberone(46, 60, k + 50);
+    if (fiori) { const xx = c.getContext('2d'); for (let q = 0; q < 30; q++) R(xx, 6 + h2(q, 9) * 34, 6 + h2(9, q) * 22, 2, 2, fiori); }
+    pezzo(vicino, c, cx - 23, 108);
+  }
+
+  // ── la terra di ogni pezzo: dal marciapiede di là al marciapiede di qua
+  function terraLontana(ctx, x0, x1) {
+    if (x1 > PARCO) {                                                                                          // il marciapiede di là, il cordolo, l'altra carreggiata
+      const a = Math.max(x0, PARCO);
+      R(ctx, a, PIEDI, x1 - a, 5, COL.cemento[3]); R(ctx, a, PIEDI, x1 - a, 1, COL.cemento[4]);
+      for (let xx = a - (a % 12); xx < x1; xx += 12) R(ctx, xx, PIEDI + 1, 1, 4, COL.cemento[2]);
+      R(ctx, a, PIEDI + 5, x1 - a, 2, '#9a968c');
+      asfalto(ctx, a, x1, PIEDI + 7, MEZZO_SU, ['#7e7e7a', '#868682', '#8e8e8a']);
+      for (let xx = a - (a % 24); xx < x1; xx += 24) R(ctx, xx, 93, 10, 1, '#d8d4c8');                          // la riga tratteggiata di là
+    }
+    if (x0 < PARCO) { const b = Math.min(x1, PARCO); R(ctx, x0, PIEDI - 2, b - x0, MEZZO_SU - PIEDI + 2, '#c8b8a0'); }   // il parco: la plaza fino in fondo
+  }
+  function asfalto(ctx, x0, x1, y0, y1, toni) {
+    R(ctx, x0, y0, x1 - x0, y1 - y0, toni[1]);
+    for (let xx = Math.floor(x0); xx < x1; xx += 3) for (let yy = y0; yy < y1; yy += 3) { const q = h2(xx, yy); if (q < 0.18) R(ctx, xx + (q * 10 % 3 | 0), yy, 1, 1, toni[0]); else if (q > 0.86) R(ctx, xx, yy + 1, 1, 1, toni[2]); }
+  }
+  function terraVicina(ctx, x0, x1) {
+    // il parco: la plaza di mattonelle calde
+    if (x0 < PARCO) {
+      const b = Math.min(x1, PARCO);
+      R(ctx, x0, MEZZO_SU, b - x0, H - MEZZO_SU, '#c8b8a0');
+      for (let yy = MEZZO_SU; yy < H; yy += 6) for (let xx = x0 - (x0 % 12) + (yy % 12 ? 6 : 0); xx < b; xx += 12) { R(ctx, xx, yy, 1, 6, '#a89880'); R(ctx, xx, yy, 12, 1, '#b8a890'); }
+      R(ctx, x0, 110, b - x0, 2, '#a89880');
+    }
+    const a = Math.max(x0, PARCO);
+    if (a >= x1) return;
+    const parq = (xx) => xx < GATE;
+    // lo spartitraffico (nell'avenida): il cordolo di là, l'erba, il cordolo di qua con la riga gialla
+    const sa = Math.max(a, GATE);
+    if (sa < x1) {
+      R(ctx, sa, MEZZO_SU, x1 - sa, 2, '#a8a498'); R(ctx, sa, MEZZO_SU + 2, x1 - sa, 6, '#5a9a3a');
+      for (let xx = sa; xx < x1; xx += 2) if (h2(xx, 7) < 0.5) R(ctx, xx, MEZZO_SU + 2 + Math.floor(h2(xx, 8) * 4), 1, 2, h2(xx, 9) < 0.5 ? '#3a7a2a' : '#7aba4a');
+      R(ctx, sa, 108, x1 - sa, 3, '#c8c4b8'); R(ctx, sa, 108, x1 - sa, 1, '#e8e4d8'); R(ctx, sa, 110, x1 - sa, 1, '#f2c200');
+    }
+    // le nostre corsie (e nel parqueadero il piazzale)
+    asfalto(ctx, a, x1, SU, GIU, ['#5e5e5c', '#6a6a66', '#787874']);
+    for (let xx = a; xx < x1; xx++) {
+      if (parq(xx)) {
+        // il parqueadero: le righe bianche dei posti nella prima e nell'ultima fila, le frecce in mezzo
+        if (xx % 30 === 0) { R(ctx, xx, SU + 1, 1, 9, '#e8e4d8'); R(ctx, xx + 1, GIU - 13, 1, 9, '#e8e4d8'); }
+        if (xx % 90 === 45) { R(ctx, xx, yC(1) - 5, 8, 1, '#e8e4d8'); R(ctx, xx + 6, yC(1) - 6, 1, 3, '#e8e4d8'); R(ctx, xx + 7, yC(1) - 5, 1, 1, '#e8e4d8'); }
+        continue;
+      }
+      R(ctx, xx, SU + 1, 1, 1, '#e8e4d8');                                                                      // la riga continua di là
+      if (xx % 700 === 350 && !cruci.some(([q]) => Math.abs(q - xx) < 80)) ovale(ctx, xx, yC(1) - 3);           // il 09 dipinto nella corsia di mezzo
+      if (Math.floor(xx / 12) % 2 === 0) { R(ctx, xx, Math.round((yC(0) + yC(1)) / 2) - 1, 1, 1, '#e8e4d8'); R(ctx, xx, Math.round((yC(1) + yC(2)) / 2) - 1, 1, 1, '#e8e4d8'); }   // le strisce tratteggiate
+      if (inCiclo(xx)) {
+        R(ctx, xx, yC(2) + 3, 1, GIU - yC(2) - 3, '#2e6fd0'); R(ctx, xx, yC(2) + 3, 1, 1, '#5a8ae0');            // la ciclovia blu
+        if (!aperta(xx)) { R(ctx, xx, yC(2) + 2, 1, 2, Math.floor(xx / 4) % 2 ? '#f2c200' : '#1e1e24'); }       // il cordolo giallo e nero
+        else if (xx % 6 < 3) R(ctx, xx, yC(2) + 2, 1, 1, '#f4f0ea');                                            // l'apertura: la riga tratteggiata
+      } else R(ctx, xx, GIU - 2, 1, 1, '#e8e4d8');                                                              // la riga continua di qua
+    }
+    // i bolardi della ciclovia (sul cordolo) e la bici dipinta
+    for (const [p, q] of ciclovie) for (let xx = Math.ceil(p / 16) * 16; xx < q; xx += 16) if (xx >= a && xx < x1 && !aperta(xx)) { R(ctx, xx, yC(2) - 3, 2, 6, CONTORNO); R(ctx, xx, yC(2) - 2, 2, 2, '#f2c200'); R(ctx, xx, yC(2), 2, 2, '#1e1e24'); }
+    for (const [p, q] of ciclovie) for (let xx = p + 60; xx < q - 30; xx += 150) if (xx >= a - 20 && xx < x1) bici(ctx, xx, yC(3) - 2);
+    // il cordolo e il marciapiede di qua
+    R(ctx, a, GIU, x1 - a, 3, '#d8d4c8'); R(ctx, a, GIU, x1 - a, 1, '#f4f0ea'); R(ctx, a, GIU + 3, x1 - a, H - GIU - 3, COL.cemento[3]);
+    for (let xx = a - (a % 16); xx < x1; xx += 16) R(ctx, xx, GIU + 3, 1, H - GIU - 3, COL.cemento[2]);
+    R(ctx, a, GIU + 13, x1 - a, 1, COL.cemento[2]);
+    // la zona verde in fondo al marciapiede: l'erba, il cordolo basso, le piante (basse: non coprono la strada)
+    R(ctx, a, GIU + 15, x1 - a, H - GIU - 15, '#5a9a3a'); R(ctx, a, GIU + 14, x1 - a, 1, '#a8a498');
+    for (let xx = a; xx < x1; xx += 2) if (h2(xx, 17) < 0.55) R(ctx, xx, GIU + 15 + Math.floor(h2(xx, 18) * 8), 1, 2, h2(xx, 19) < 0.5 ? '#3a7a2a' : '#7aba4a');
+    for (let xx = a - (a % 46); xx < x1 + 46; xx += 46) { const q = h2(xx, 23); if (q < 0.45) cespuglio(ctx, xx + Math.floor(q * 30), H - 1, xx); }
+    for (let xx = a - (a % 200); xx < x1; xx += 200) { if (h2(xx, 5) < 0.5) { R(ctx, xx + 40, GIU + 16, 10, 4, '#5a5a5e'); for (let k = 0; k < 10; k += 2) R(ctx, xx + 40 + k, GIU + 16, 1, 4, '#2a2a30'); } }   // le griglie dei tombini (chiusi)
+    for (let xx = a - (a % 340); xx < x1; xx += 340) if (xx > GATE) { R(ctx, xx + 120, GIU + 14, 5, 9, CONTORNO); R(ctx, xx + 121, GIU + 15, 3, 7, '#f2c200'); R(ctx, xx + 120, GIU + 17, 5, 1, '#c89a00'); }   // l'idrante giallo
+    // le strisce pedonali degli incroci (un po' in tralice: di là sono più a destra)
+    for (const [cx] of cruci) if (cx + 40 > a && cx - 20 < x1) for (let yy = SU; yy < GIU; yy++) if (((yy - SU) >> 1) % 2 === 0) R(ctx, Math.round(cx + (GIU - yy) * 0.4), yy, 14, 1, '#ece8dc');
+  }
+  function cespuglio(ctx, cx, terra, seme) {                                                                   // le piante basse della zona verde
+    if (h2(seme, 3) < 0.5) {                                                                                   // le heliconias: foglie larghe e i becchi rossi e gialli
+      for (let k = -2; k <= 2; k++) { R(ctx, cx + k * 3, terra - 9 + Math.abs(k), 2, 9 - Math.abs(k), k % 2 ? '#2e7a2a' : '#4a9a3a'); }
+      R(ctx, cx - 1, terra - 12, 2, 3, '#e8302a'); R(ctx, cx - 1, terra - 13, 1, 1, '#f2c200'); R(ctx, cx + 4, terra - 10, 2, 2, '#e8302a');
+    } else { for (let n = 0; n < 9; n++) R(ctx, cx - 6 + h2(seme, n) * 12, terra - 7 + h2(n, seme) * 4, 4, 4, VERDI[1 + (n % 3)]); }   // il cespuglio tondo
+  }
+  function ovale(ctx, cx, y) {                                                                                 // il numero della corsia nell'ovale bianco (come nella foto della Calle 14)
+    const B = '#dcd8cc';
+    for (let k = 0; k < 28; k++) { const a = k / 28 * Math.PI * 2; R(ctx, cx + Math.round(Math.cos(a) * 11), y + Math.round(Math.sin(a) * 2.5), 1, 1, B); }
+    scrivi(ctx, '09', cx - 4, y - 2, B);
+  }
+  function bici(ctx, cx, y) {                                                                                  // la bici dipinta sulla ciclovia
+    const B = '#e8eef8';
+    for (const dx of [-4, 4]) for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; R(ctx, cx + dx + Math.round(Math.cos(a) * 2), y - 2 + Math.round(Math.sin(a) * 1.2), 1, 1, B); }
+    R(ctx, cx - 3, y - 4, 6, 1, B); R(ctx, cx, y - 5, 1, 2, B); R(ctx, cx + 3, y - 5, 2, 1, B);
+  }
+
+  // ── i pezzi: dipinti la prima volta che servono, e tenuti (gli ultimi 12)
+  const cache = { lontano: new Map(), vicino: new Map() };
+  function dipingi(strato, k) {
+    const m = cache[strato];
+    if (m.has(k)) { const c = m.get(k); m.delete(k); m.set(k, c); return c; }
+    const [c, ctx] = tela(CH, H), x0 = k * CH, x1 = x0 + CH;
+    ctx.translate(-x0, 0);
+    if (strato === 'lontano') { terraLontana(ctx, x0, x1); for (const e of lontano) if (e.x1 > x0 && e.x0 < x1) e.f(ctx); }
+    else { fondoParq(ctx, x0, x1); terraVicina(ctx, x0, x1); for (const e of vicino) if (e.x1 > x0 && e.x0 < x1) e.f(ctx); }
+    m.set(k, c); if (m.size > 12) m.delete(m.keys().next().value);
+    return c;
+  }
+  return {
+    disegna(ctx, v, strato) {
+      for (let k = Math.floor(v.x / CH); k <= Math.floor((v.x + L) / CH); k++) if (k >= 0) ctx.drawImage(dipingi(strato, k), k * CH - v.x, -v.y);
+    },
+    /* la talanquera: il palo bianco e rosso dal pilastro di qua; giù sta di traverso sulle corsie, su punta al cielo */
+    cancello(ctx, v, k) {
+      const px = GATE - v.x, py = PERNO - v.y;
+      if (px < -60 || px > L + 60) return;
+      const a = (1 - k) * Math.atan2(SBARRA[0], SBARRA[1]), lung = Math.hypot(SBARRA[0], SBARRA[1]), ex = px + Math.sin(a) * lung, ey = py - Math.cos(a) * lung;
+      const n = Math.ceil(lung), punto = (i) => [Math.round(px + (ex - px) * i / n), Math.round(py + (ey - py) * i / n)];
+      ctx.fillStyle = CONTORNO; for (let i = 0; i <= n; i++) { const [xx, yy] = punto(i); ctx.fillRect(xx - 1, yy - 1, 3, 3); }
+      for (let i = 0; i <= n; i++) { const [xx, yy] = punto(i); ctx.fillStyle = Math.floor(i / 5) % 2 ? '#f4f0ea' : '#d8302a'; ctx.fillRect(xx, yy, 1, 1); }
+      R(ctx, px - 3, py - 4, 7, GIU + 2 - PERNO + 4, CONTORNO); R(ctx, px - 2, py - 3, 5, GIU + 1 - PERNO + 3, '#f2c200'); R(ctx, px - 2, py - 3, 5, 2, '#1e1e24');   // il pilastro
+      R(ctx, px - 1, py - 7, 3, 3, k > 0.5 ? '#3aff6a' : '#ff3a30');                                                     // la lucetta
+    },
+    /* dove la sbarra abbassata attraversa la corsia a quella y (lì la moto si ferma) */
+    xCancello: (y) => GATE + Math.max(0, PERNO - y) * SBARRA[0] / SBARRA[1],
+  };
+}

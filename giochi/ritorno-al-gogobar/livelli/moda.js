@@ -221,6 +221,7 @@ function glorieta() {
 
 export const LIVELLO = {
   id: 'moda', nome: 'La Vía de la Moda', arrivo: 'Parque de las Chimeneas', riepilogo: true,
+  prossimo: 'guayabal',                          // dopo il riepilogo, il livello 3 (in moto sull'Avenida Guayabal)
   stanze: STANZE,
   quotaMuri: px(1),
   vita: 4,                                       // dopo la mazamorra del livello 1
@@ -232,7 +233,7 @@ export const LIVELLO = {
   fintiDipinti: true,                            // i muri finti li dipinge il fondale (non sono mattoni di muri.js)
   // si torna al livello 1 dalla porta del portico; dal livello 1 si arriva qui
   uscite: [{ x: px(1) + 6, y: px(23 + 18), livello: 'ayura', porta: 'portico' }],   // le porte di vetro del Centro de la Moda (dipinte)
-  arrivi: {},
+  arrivi: { guayabal: { x: px(550 + 40) + 4, y: px(23 + 18), dir: -1 } },   // tornando dal livello 3: sulla plaza del parco (prima dell'arrivo)
   musica: 'reggaeton',
   quiete: [],
   musicanti: ['salsa', 'tango', 'carrilera'],

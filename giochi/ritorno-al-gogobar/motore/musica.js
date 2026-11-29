@@ -7,6 +7,8 @@
      salsa       la salsa dura: piano montuno, due trombe a terze in la minore, il tumbao del basso, congas, campana e clave 3-2
      tango       il tango marcato in re minore: bandoneón in ottava, chitarra e basso su tutti e quattro i tempi, l'arrastre
      carrilera   la música de carrilera delle cantinas: chitarra che fa bordón e rasgueo, requinto a terze in sol maggiore, maracas
+   e quella del livello 3 (l'Avenida Guayabal):
+     vallenato   il paseo fuori dalla tienda: l'acordeón a terze in sol maggiore, il bajo con la quinta e il colpetto in levare, caja, guacharaca
    Ogni banda suona sempre (anche quando non la si sente: così avvicinandosi la si trova a metà pezzo);
    il gioco le dà volume e panorama secondo dove sta Vito (più vicino = più forte, a destra = a destra).
    creaMusica() → { avvia(), banda(stile) → { vol, pan }, aggiorna() }
@@ -44,6 +46,15 @@ const STILI = {
     bpm: 124, passiBattuta: 4,
     melodia: [72, 74, 76, 79, 77, 76, 74, 72, 74, 76, 77, 74, 76, '-', 72, null, 72, 74, 76, 79, 81, 79, 77, 76, 74, 77, 76, 74, 72, '-', '-', null],
     accordi: [36, 41, 43, 36, 36, 41, 43, 36],
+  },
+  // il vallenato (paseo) fuori dalla tienda del livello 3, a 122 in sol maggiore: l'acordeón che corre a terze, il bajo
+  // sull'uno e sul tre col colpetto in levare, la caja, la guacharaca. G G D G | D D G G | G C G G | C G D G
+  vallenato: {
+    bpm: 122, passiBattuta: 4,
+    melodia: [74, 76, 74, 71, 74, '-', 71, 67, 69, 71, 72, 71, 69, '-', 67, null, 66, 69, 72, 74, 76, 74, 72, 69, 71, '-', 69, 66, 67, '-', '-', null,
+              79, 78, 76, 74, 76, '-', 72, 76, 74, 72, 71, 72, 74, '-', 71, null, 72, 74, 76, 72, 71, 69, 67, 71, 69, '-', 66, 69, 67, '-', '-', null],
+    accordi: [43, 43, 38, 43, 38, 38, 43, 43, 43, 36, 43, 43, 36, 43, 38, 43],
+    scala: [67, 69, 71, 72, 74, 76, 78],                     // sol maggiore: per la seconda voce dell'acordeón a terze
   },
   // la salsa dura (a 180, una battuta = 8 ottavi, la clave 3-2 su due battute): Am Dm E7 Am | F Dm E7 Am.
   // Le trombe attaccano in levare e anticipano l'accordo dopo; voci = le note del montuno, montuno = quale suona a ogni ottavo
@@ -185,6 +196,19 @@ export function creaMusica() {
       basso(p % 2 ? r + 7 : r, t, d * 0.7, out, 0.2);
       tamburo(t, out, { da: p === 0 ? 170 : 240, a: p === 0 ? 70 : 150, vol: p === 0 ? 0.3 : 0.14, dur: 0.14 });   // la caja
       colpo(t, out, { freq: 3800, q: 2.5, vol: 0.055, dur: d * 0.6 }); colpo(t + d / 2, out, { freq: 4500, q: 2.5, vol: 0.04, dur: d * 0.3 });
+    },
+    vallenato(s, i, t, d, out) {
+      const m = s.melodia, n = m[i % m.length], b = Math.floor(i / 4) % s.accordi.length, p = i % 4, r = s.accordi[b];
+      if (typeof n === 'number') {                                            // l'acordeón: la melodia e la seconda voce a terze, sotto
+        const dur = lunghezza(m, i) * d * 0.9; fisarmonica(n, t, dur, out, 0.075);
+        const h = terzaSotto(s.scala, n); if (h) fisarmonica(h, t, dur, out, 0.035);
+      }
+      if (p === 1 || p === 3) fisarmonica(r + 24 + 4, t, d * 0.35, out, 0.025);   // gli accordi della mano sinistra, in levare
+      if (p === 0) basso(r, t, d * 0.9, out, 0.24);                           // il bajo: la fondamentale sull'uno, la quinta sul tre,
+      if (p === 2) basso(r + 7, t, d * 0.6, out, 0.2);
+      if (p === 3) basso(r + 12, t + d * 0.5, d * 0.4, out, 0.1);             // e il colpetto in levare
+      tamburo(t, out, { da: p % 2 ? 300 : 190, a: p % 2 ? 200 : 80, vol: p === 0 ? 0.3 : p === 2 ? 0.22 : 0.1, dur: 0.12 });   // la caja: il colpo pieno e il bordo
+      colpo(t, out, { freq: 4200, q: 3, vol: 0.06, dur: d * 0.5 }); colpo(t + d * 0.5, out, { freq: 5200, q: 3, vol: 0.035, dur: d * 0.25 });   // la guacharaca: chuuu-ki
     },
     salsa(s, i, t, d, out) {
       const m = s.melodia, n = m[i % m.length], b = Math.floor(i / 8) % s.accordi.length, p = i % 8, r = s.accordi[b], dopo = (b + 1) % s.accordi.length;

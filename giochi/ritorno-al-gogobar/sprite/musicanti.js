@@ -8,6 +8,8 @@
      salsa       in guayabera dai colori accesi: congas (in piedi dietro, con la boina), tromba (col sombrero chiaro), bongó (seduto)
      tango       il cantante in abito scuro e sombrero de ala con la mano alzata, il bandoneón sulle ginocchia, la chitarra
      carrilera   chitarra (camicia a quadri, sombrero de paño), il cantante con le maracas (camicia di jeans, aguadeño), il requinto (baffi)
+   e quella del livello 3:
+     vallenato   fuori dalla tienda: l'acordeón (guayabera bianca, vueltiao), la caja (seduto su una canasta di birra, la boina), la guacharaca (canta, sombrero de paño chiaro)
    BANDE[stile] = [{ frame: [canvas, canvas], dx }]   (i piedi sulla riga 30 del canvas, il centro a 16)
 ════════════════════════════════════════════════════════════════ */
 import { framePosa, scheletro, POSA_BASE } from './vito.js';
@@ -110,6 +112,8 @@ const guayabera = ({ p, linea, P, S, pg }) => {
 const abito = (cravatta) => ({ p, S }) => { p(S[0] + 2, S[1], '#f0ece4'); p(S[0] + 2, S[1] + 1, '#f0ece4'); p(S[0] + 1, S[1], '#f0ece4'); p(S[0] + 1, S[1] + 1, cravatta); p(S[0] + 1, S[1] + 2, cravatta); };
 /* la bocca aperta di chi canta */
 const canta = ({ p, x0, y0 }) => p(x0 + 6, y0 + 5, '#5a1a20');
+/* la canasta di plastica rossa della birra, per sedersi (fuori dalla tienda) */
+const canasta = ({ R, P }) => { R(P[0] - 4, P[1] + 1, 9, 30 - P[1] - 1, '#c8282e'); R(P[0] - 4, P[1] + 1, 9, 1, '#e85a50'); for (let j = P[1] + 3; j < 30; j += 2) R(P[0] - 3, j, 7, 1, '#8a1a1e'); };
 const sgabello = ({ R, P }) => { R(P[0] - 3, P[1] + 1, 7, 1, '#8a5a34'); R(P[0] - 2, P[1] + 2, 1, 30 - P[1] - 2, '#5a3a22'); R(P[0] + 2, P[1] + 2, 1, 30 - P[1] - 2, '#5a3a22'); };
 
 /* ── gli strumenti ── */
@@ -242,6 +246,11 @@ export const BANDE = {
     { dx: -15, frame: due(aspetto('#e0b090', '#1a1418', '#3a3848', '#2e2c38'), { ...IN_PIEDI_SUONA, lean: 0, spalla: 130, gomito: -20, spalla2: 20, gomito2: 90 }, levare({ ...IN_PIEDI_SUONA, lean: 0, spalla: 95, gomito: 0, spalla2: 20, gomito2: 90 }), con(abito('#a01a2a'), canta, manoAlta, fedora('#2a2630', '#6a1a24')), con(abito('#a01a2a'), manoAlta, fedora('#2a2630', '#6a1a24'))) },
     { dx: 0, frame: due(aspetto('#d8a888', '#1a1418', '#4a4858', '#26242e'), { ...SEDUTO, spalla: 70, gomito: 15, spalla2: -20, gomito2: 110 }, { ...SEDUTO, spalla: 30, gomito: 80, spalla2: -20, gomito2: 110 }, con(sgabello, abito('#1a1418'), bandoneon(true)), con(sgabello, abito('#1a1418'), bandoneon(false))) },
     { dx: 15, frame: due(aspetto('#c48a66', '#2a1c16', '#ece8e0', '#2c2a32', '#1a1210'), { ...SEDUTO, spalla: 45, gomito: 40, spalla2: 70, gomito2: 20 }, { ...SEDUTO, spalla: 40, gomito: 30, spalla2: 70, gomito2: 20 }, con(sgabello, chitarra('#8a4a22')), con(sgabello, chitarra('#8a4a22')), true) },
+  ],
+  vallenato: [
+    { dx: -15, frame: due(aspetto('#a87050', '#141018', '#f4f0e8', '#3a3a48', '#141018'), { ...IN_PIEDI_SUONA, spalla: 40, gomito: 60, spalla2: 30, gomito2: 60 }, levare({ ...IN_PIEDI_SUONA, spalla: 44, gomito: 56, spalla2: 34, gomito2: 56 }), con(guayabera, fisarmonica(false), vueltiao), con(guayabera, fisarmonica(true), vueltiao)) },
+    { dx: 0, frame: due(aspetto('#7a4a34', '#141018', '#5aa8d8', '#2a2a34'), { ...SEDUTO, spalla: 30, gomito: 50, spalla2: 20, gomito2: 50 }, { ...SEDUTO, spalla: 40, gomito: 30, spalla2: 25, gomito2: 40 }, con(canasta, caja(), coppola('#3a3a42')), con(canasta, caja(), coppola('#3a3a42'))) },
+    { dx: 15, frame: due(aspetto('#c88a68', '#2a1a14', '#e8c040', '#2a2a34', '#2a1a14'), { ...IN_PIEDI_SUONA, spalla: 30, gomito: 60, spalla2: 40, gomito2: 70 }, levare({ ...IN_PIEDI_SUONA, spalla: 34, gomito: 50, spalla2: 40, gomito2: 70 }), con(guacharaca(false), canta, pano('#e8e0c8', '#2a2a30')), con(guacharaca(true), pano('#e8e0c8', '#2a2a30')), true) },
   ],
   carrilera: [
     { dx: -15, frame: due({ ...aspetto('#c88a68', '#2a1a14', '#c0303a', '#3a4a6e'), quadri: '#24182a' }, { ...SEDUTO, spalla: 45, gomito: 40, spalla2: 70, gomito2: 20 }, { ...SEDUTO, spalla: 40, gomito: 30, spalla2: 70, gomito2: 20 }, con(sgabello, chitarra('#c07030'), pano('#3a2a22', '#14100e')), con(sgabello, chitarra('#c07030'), pano('#3a2a22', '#14100e'))) },
