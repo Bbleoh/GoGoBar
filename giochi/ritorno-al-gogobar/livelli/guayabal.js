@@ -307,7 +307,7 @@ const PUENTE = {
     ...piloni(4340, 4960, 110, 2),                                                // sotto il primo ponte: lo slalom
     ...sparsi(5600, 6600, 240, 62, 0.25),
     ['hueco', 8200, 1, 18], ['tombino', 8500, 0, 12],
-    ...piloni(14150, 14960, 90, 3), ['fango', 14420, 2, 40], ['hueco', 14700, 3, 16],   // sotto il secondo: più fitti, il fango
+    ...piloni(14150, 14960, 90, 3), ['fango', 14650, 2, 40], ['hueco', 15030, 3, 16],   // sotto il secondo: più fitti, il fango tra due piloni (non sotto uno), la buca dopo
     ...sparsi(15600, 16600, 220, 63, 0.3),
     chiusa('barrera', 17600, 18300, 0), chiusa('barrera', 17600, 18300, 1), ['fango', 17950, 2, 80],
     ['hueco', 19300, 2, 18], ['hueco', 19500, 0, 18], ['tombino', 19800, 1, 12], ['hueco', 20200, 2, 16],

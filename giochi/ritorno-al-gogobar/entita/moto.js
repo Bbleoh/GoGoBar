@@ -79,7 +79,7 @@ export const PARAMETRI_MOTO = {
 };
 const P = PARAMETRI_MOTO;
 const GRADI = 180 / Math.PI;
-const MEZZA = 12, MEZZA_P = 31;                  // mezza lunghezza della moto (dal centro al muso) e della camioneta
+const MEZZA = 12, MEZZA_P = 31, CODA = 15;       // mezza lunghezza della moto (dal centro al muso) e della camioneta; dal centro della moto al fanalino e alla targa
 const ALTO = { buseta: 27, taxi: 19, carro: 19, camion: 31, moto: 22, metroplus: 28, camioneta: 31, tractomula: ALTO_TRACTOMULA };   // (alti come il disegno: il saltello non scavalca nessuno)
 /* i comportamenti del traffico, telegrafati (si vede prima cosa sta per fare): una voce del traffico con fa: { tipo, ... }
    chiama COMPORTAMENTI[tipo](q, dt, f, api) a ogni tick e ne usa il risultato come tetto della velocità; le luci le
@@ -285,6 +285,13 @@ export function creaMoto(LV, g) {
   const OLTRE = [{ y: Y0 - 27, t: 0.5 }, { y: Y0 - 20, t: 1.7 }], VELATI = {};
   // ── la camioneta
   const pk = { x: -9999, c: 2, meta: 2, v: 0, stato: 'via', attesa: 0, cambioT: 0, voce: null, megaT: 2, frase: 0, luce: 0, parla: 0, slancio: 0, prossimo: P.slancio[4] };
+  // ── gli ingombri lungo la x (le hitbox come il disegno): in salita e in discesa la moto, i veicoli e la camioneta si
+  //    disegnano girati con la strada, e lungo la x sono più corti (per il coseno della pendenza); in piano k = 1
+  const kPend = (c, x) => 1 / Math.sqrt(1 + pendC(c, x) ** 2);
+  const mezzaQ = (q) => (q.w / 2 - 2) * kPend(q.cv ?? q.c, q.x);                    // mezzo veicolo (senza il contorno)
+  const mezzaP = () => MEZZA_P * kPend(pk.c, pk.x);
+  const kMoto = () => (b.aria ? Math.cos(b.beccheggio / GRADI) : kPend(b.c, b.x));
+  const muso = () => b.x + (MEZZA + 1) * kMoto(), coda = () => b.x - CODA * kMoto();   // (davanti la ruota, dietro il fanalino e la targa)
   // ── il tutorial
   const conosciuto = fatto();
   const PASSI = [
@@ -342,8 +349,8 @@ export function creaMoto(LV, g) {
 
   // ── chi c'è in una corsia attorno a x (per cambiare corsia, per la camioneta)
   function occupata(corsia, x0, x1, salta = null) {
-    for (const q of veicoli) if (q !== salta && q.c === corsia && q.x + q.w / 2 - 2 > x0 && q.x - q.w / 2 + 2 < x1) return q;
-    if (salta !== pk && pk.stato !== 'via' && Math.round(pk.c) === corsia && pk.x + MEZZA_P > x0 && pk.x - MEZZA_P < x1) return pk;
+    for (const q of veicoli) if (q !== salta && q.c === corsia && q.x + mezzaQ(q) > x0 && q.x - mezzaQ(q) < x1) return q;
+    if (salta !== pk && pk.stato !== 'via' && Math.round(pk.c) === corsia && pk.x + mezzaP() > x0 && pk.x - mezzaP() < x1) return pk;
     return null;
   }
   const corsiaMoto = () => Math.round(b.c);
@@ -440,7 +447,7 @@ export function creaMoto(LV, g) {
       input.consuma(voglio < 0 ? 'su' : 'giu');
       const meta = b.meta + voglio, n = nCorsie(b.x);
       if (meta >= 0 && meta < n) {
-        const chi = b.dashT > 0 ? null : occupata(meta, b.x - MEZZA - 30, b.x + MEZZA + 3);
+        const chi = b.dashT > 0 ? null : occupata(meta, coda() - 6, muso() + 3);   // (chi è davvero accanto: la moto e un filo dietro, come si vede)
         const muro = ((meta === 3 || b.meta === 3) && cordolo(b.x) && b.z < 4) || (Math.min(meta, b.meta) === 1 && Math.max(meta, b.meta) === 2 && qPonte(b.x) > 1);   // (il cordolo della ciclovia; il ponte e la strada sotto)
         if (chi || muro) colpetto(chi);
         else { b.meta = meta; if (voglio < 0) tut.su = true; else tut.giu = true; g.audio.suona('dash', 0.12, 1.6); }
@@ -460,7 +467,7 @@ export function creaMoto(LV, g) {
     }
     if (b.dashT > 0) {
       b.dashT -= dt; b.scieT -= dt;
-      if (b.dashT <= 0) { const c = corsiaMoto(); b.dentro = veicoli.some((q) => q.c === c && b.x + MEZZA + 1 > q.x - q.w / 2 + 2 && b.x - MEZZA < q.x + q.w / 2 - 2) || (pk.stato !== 'via' && Math.round(pk.c) === c && b.x + MEZZA + 1 > pk.x - MEZZA_P + 2 && b.x - MEZZA < pk.x + MEZZA_P - 2); }
+      if (b.dashT <= 0) { const c = corsiaMoto(), x0 = coda(), x1 = muso(); b.dentro = veicoli.some((q) => q.c === c && x1 > q.x - mezzaQ(q) && x0 < q.x + mezzaQ(q)) || (pk.stato !== 'via' && Math.round(pk.c) === c && x1 > pk.x - mezzaP() + 2 && x0 < pk.x + mezzaP() - 2); }
       if (b.scieT <= 0) { b.scieT = 0.03; b.scie.push({ x: b.x, y: vito.y, a: angolo(), posa: posaVito(), vita: 0.24 }); }
     }
     for (const s of b.scie) s.vita -= dt;
@@ -581,18 +588,18 @@ export function creaMoto(LV, g) {
 
   /* ── gli urti: i veicoli nella propria corsia, le buche, i tombini, i coni ── */
   function urti() {
-    const c = corsiaMoto(), x0 = b.x - MEZZA, x1 = b.x + MEZZA + 1;
+    const c = corsiaMoto(), x0 = coda(), x1 = muso();
     const ombra = b.dashT > 0 || b.dentro;
-    if (b.dentro && !veicoli.some((q) => q.c === c && x1 > q.x - q.w / 2 + 2 && x0 < q.x + q.w / 2 - 2) && !(pk.stato !== 'via' && Math.round(pk.c) === c && x1 > pk.x - MEZZA_P + 2 && x0 < pk.x + MEZZA_P - 2)) b.dentro = false;   // uscito: l'ombra finisce
+    if (b.dentro && !veicoli.some((q) => q.c === c && x1 > q.x - mezzaQ(q) && x0 < q.x + mezzaQ(q)) && !(pk.stato !== 'via' && Math.round(pk.c) === c && x1 > pk.x - mezzaP() + 2 && x0 < pk.x + mezzaP() - 2)) b.dentro = false;   // uscito: l'ombra finisce
     if (!ombra) {
-      for (const q of veicoli) if (q.c === c && b.z < q.alto && x1 > q.x - q.w / 2 + 2 && x0 < q.x + q.w / 2 - 2) {
-        if (q.x < b.x && !q.investe && !q.parcheggiata) { q.x = x0 - q.w / 2 + 1; q.v = Math.min(q.v, b.v); continue; }   // da dietro (frenava): resta dietro, non investe
-        if (!tut.finito || q.parcheggiata) { b.x = q.x - q.w / 2 + 2 - MEZZA - 3; b.v = 0; colpetto(q); return; }
+      for (const q of veicoli) if (q.c === c && b.z < q.alto && x1 > q.x - mezzaQ(q) && x0 < q.x + mezzaQ(q)) {
+        if (q.x < b.x && !q.investe && !q.parcheggiata) { q.x = x0 - mezzaQ(q) - 1; q.v = Math.min(q.v, b.v); continue; }   // da dietro (frenava): resta dietro, non investe
+        if (!tut.finito || q.parcheggiata) { b.x = q.x - mezzaQ(q) - (MEZZA + 1) * kMoto() - 2; b.v = 0; colpetto(q); return; }
         if (q.investe && q.x < b.x) { cadi(); return; }                                           // investiti da quella che arriva da dietro
         tampona(q); return;
       }
-      if (pk.stato !== 'via' && Math.round(pk.c) === c && b.z < ALTO.camioneta && x1 > pk.x - MEZZA_P + 2 && x0 < pk.x + MEZZA_P - 2) {
-        if (pk.stato === 'reten') { if (b.x < pk.x) { b.x = pk.x - MEZZA_P + 2 - MEZZA - 3; b.v = 0; colpetto(pk); if (!pk.voce) parlaCamioneta(ALTO_LI, 1.6); } return; }   // ferma al retén: un colpetto (parte quando Vito le passa davanti)
+      if (pk.stato !== 'via' && Math.round(pk.c) === c && b.z < ALTO.camioneta && x1 > pk.x - mezzaP() + 2 && x0 < pk.x + mezzaP() - 2) {
+        if (pk.stato === 'reten') { if (b.x < pk.x) { b.x = pk.x - mezzaP() + 2 - (MEZZA + 1) * kMoto() - 2; b.v = 0; colpetto(pk); if (!pk.voce) parlaCamioneta(ALTO_LI, 1.6); } return; }   // ferma al retén: un colpetto (parte quando Vito le passa davanti)
         prendi(); return;
       }
     }
@@ -600,7 +607,7 @@ export function creaMoto(LV, g) {
     if (!ombra && b.z < 16) for (const s of semafori) for (const q of s.incrocio) {
       const yc = yCorsia(b.c); if (Math.abs(q.y - yc) > 5) continue;
       const xq = xIncrocio(s, q.y), mezza = q.moto ? 5 : 11;
-      if (b.x + MEZZA > xq - mezza && b.x - MEZZA < xq + mezza) { g.ambiente.clacson(0.9, 0.2); cadi(); return; }
+      if (muso() > xq - mezza && coda() < xq + mezza) { g.ambiente.clacson(0.9, 0.2); cadi(); return; }
     }
     // i reductores: per terra la ruota davanti ci sbatte (a tutta si cade); in aria si passa sopra pulito (il premio) o lo
     // si tocca con le ruote (troppo basso: una botta piccola)
@@ -642,7 +649,7 @@ export function creaMoto(LV, g) {
       if (o.volo || o.morta || o.c !== c) continue;
       const a = o.x - o.w / 2, z = o.x + o.w / 2;
       if (o.tipo === 'rampa' || o.tipo === 'rampaT') { if (!b.aria && !b.rampa && b.x + 9 > a && b.x + 9 < a + 8 && !ombra) { b.rampa = o; o.saltata = true; } continue; }
-      if (b.x + 11 <= a || b.x - 11 >= z) {
+      if (x1 - 2 <= a || x0 + 1 >= z) {
         // passato: il cono del tutorial saltato (o schivato)
         if (o.tut && x0 >= z && !o.passato) { o.passato = true; if (o.sopra) passoFatto(); else { o.morta = true; tut.oggetto = null; } }
         continue;
@@ -660,10 +667,10 @@ export function creaMoto(LV, g) {
   /* il tamponamento: la prima volta una botta (si rallenta sotto di lei, si sbanda, si rimbalza un po' indietro: per
      0,6 s la stessa non conta, ci si resta dietro); poi 5 s fragili, e la seconda botta è cadere */
   function tampona(q) {
-    if (b.grazia && b.grazia.q === q && b.grazia.t > 0) { b.x = q.x - q.w / 2 + 2 - MEZZA - 3; b.v = Math.min(b.v, Math.max(0, q.v - 20)); return; }
+    if (b.grazia && b.grazia.q === q && b.grazia.t > 0) { b.x = q.x - mezzaQ(q) - (MEZZA + 1) * kMoto() - 2; b.v = Math.min(b.v, Math.max(0, q.v - 20)); return; }
     if (b.fragile > 0) { suoni.crac(); g.audio.suona('vuoto', 0.6, 0.7); cadi(); return; }
     b.fragile = P.fragile; b.grazia = { q, t: 0.6 };
-    b.x = q.x - q.w / 2 + 2 - MEZZA - 3 - 7; b.v = Math.max(0, Math.min(b.v * 0.3, q.v - 50)); b.dashT = 0; b.scie = [];
+    b.x = q.x - mezzaQ(q) - (MEZZA + 1) * kMoto() - 2 - 7; b.v = Math.max(0, Math.min(b.v * 0.3, q.v - 50)); b.dashT = 0; b.scie = [];
     b.sbanda = Math.max(b.sbanda, 0.5); b.sobbalzo = 0.2; b.impennata = -6;
     g.audio.suona('rimbalzo', 0.7, 0.75); g.audio.suona('colpito', 0.45, 0.6); g.cam.trema(2.5, 0.22); g.ambiente.clacson(0.8, 0.1);
     g.scintille(b.x + MEZZA + 6, terra(b.c, b.x) - 8, 10, -1, ['#ffffff', '#ffe066', '#ff9a46']);
@@ -720,7 +727,7 @@ export function creaMoto(LV, g) {
     for (let i = cose.length - 1; i >= 0; i--) { const o = cose[i]; if (o.fisso) { o.volo = null; o.colpito = false; o.sopra = false; o.x = o.x0; } else cose.splice(i, 1); }
     segni.length = 0;
     ultimaRipresa = x;
-    if (pk.stato !== 'via' && pk.stato !== 'reten') { pk.stato = 'caccia'; pk.x = x - MEZZA - gap - MEZZA_P; pk.v = 0; pk.c = pk.meta = 1; pk.attesa = 0.9; pk.voce = null; pk.slancio = 0; pk.prossimo = Math.max(pk.prossimo, 8); }
+    if (pk.stato !== 'via' && pk.stato !== 'reten') { pk.stato = 'caccia'; pk.x = x - CODA - gap - MEZZA_P; pk.v = 0; pk.c = pk.meta = 1; pk.attesa = 0.9; pk.voce = null; pk.slancio = 0; pk.prossimo = Math.max(pk.prossimo, 8); }
     prossimaMoto = 3;
     camera(0, true);
   }
@@ -815,7 +822,7 @@ export function creaMoto(LV, g) {
       let gap = Infinity, vd = 0, moto = false;
       for (const o of veicoli) if (o !== q && o.c === q.c && o.x > q.x) { const d = o.x - o.w / 2 - (q.x + q.w / 2); if (d < gap) { gap = d; vd = o.v; } }
       if (inSella && !caduta && corsiaMoto() === q.c && b.x > q.x) {
-        const d = b.x - MEZZA - (q.x + q.w / 2);
+        const d = coda() - (q.x + q.w / 2);
         if (q.investe) {
           q.vMax = Math.max(q.vMax, b.v + P.daDietro[2]);                          // a tutta: gli arriva addosso anche se Vito accelera
           if (d / Math.max(1, q.v - b.v) < P.daDietro[1] && (q.clacsonT -= dt) <= 0) { q.clacsonT = 0.6; g.ambiente.clacson(0.8, -0.6); }
@@ -856,7 +863,7 @@ export function creaMoto(LV, g) {
   /* la macchina da dietro più vicina nella corsia di Vito (per la freccia sul bordo e il rombo) */
   function minacciaDietro() {
     let q0 = null, d0 = Infinity;
-    for (const q of veicoli) if (q.investe && q.x < b.x) { const d = b.x - MEZZA - (q.x + q.w / 2); if (d > -10 && d < d0) { d0 = d; q0 = q; } }
+    for (const q of veicoli) if (q.investe && q.x < b.x) { const d = coda() - (q.x + mezzaQ(q)); if (d > -10 && d < d0) { d0 = d; q0 = q; } }
     return q0 ? { q: q0, d: d0 } : null;
   }
 
@@ -879,13 +886,13 @@ export function creaMoto(LV, g) {
   }
 
   /* ── la camioneta: dietro, a elastico; il traffico la ferma; cambia corsia per stare dietro a Vito ── */
-  function distanza() { return (b.x - MEZZA) - (pk.x + MEZZA_P); }
+  function distanza() { return coda() - (pk.x + mezzaP()); }   // (dal fanalino della moto al muso della camioneta, lungo la x)
   function aggiornaCamioneta(dt) {
     pk.luce += dt;
     if (pk.stato === 'via') return;
     if (pk.stato === 'reten') {                                      // ferma al retén: vede Vito che passa
       if (!pk.avvisato && Math.abs(b.x - pk.x) < 130) { pk.avvisato = true; parlaCamioneta(FRASI[1], 1.6); }   // (avvicinandosi: i documenti!)
-      if (b.x - MEZZA > pk.x + MEZZA_P + 6) { pk.stato = 'caccia'; pk.attesa = 0.7; parlaCamioneta(ALTO_LI, 1.8); pk.megaT = 4; }   // Vito le passa davanti
+      if (coda() > pk.x + mezzaP() + 6) { pk.stato = 'caccia'; pk.attesa = 0.7; parlaCamioneta(ALTO_LI, 1.8); pk.megaT = 4; }   // Vito le passa davanti
       return;
     }
     const gap = distanza();
@@ -1157,12 +1164,15 @@ export function creaMoto(LV, g) {
       return;
     }
     if (o.tipo === 'fango') {
-      // la pozzanghera di fango: marrone, il bordo più scuro, il cielo riflesso a chiazze
+      // la pozzanghera di fango: dentro marrone scuro col cielo riflesso a chiazze, la crosta di fango secco chiara tutto
+      // intorno (si vede su ogni asfalto, anche sulle strisce rosse e gialle sotto il ponte), gli schizzi ai lati
       for (let k = 0; k < w; k++) {
         const u = (k + 0.5) / w, h = Math.max(1, Math.round(Math.sin(u * Math.PI) * 4 + ((k * 5) % 4 === 1 ? 0.6 : 0))), top = y - 1 - h;
-        ctx.fillStyle = '#4a3420'; ctx.fillRect(sx + k, top - 1, 1, 1); ctx.fillStyle = '#6a4a2a'; ctx.fillRect(sx + k, top, 1, h + 1);
-        if ((k + Math.floor(t * 2)) % 9 < 3 && h > 2) { ctx.fillStyle = '#9a8a7a'; ctx.fillRect(sx + k, top + 1, 1, 1); }
+        ctx.fillStyle = '#d2b07a'; ctx.fillRect(sx + k, top - 1, 1, 1); ctx.fillStyle = '#5a3a1e'; ctx.fillRect(sx + k, top, 1, h + 1);
+        ctx.fillStyle = '#b08a58'; ctx.fillRect(sx + k, y, 1, 1);
+        if ((k + Math.floor(t * 2)) % 9 < 3 && h > 2) { ctx.fillStyle = '#a8bccc'; ctx.fillRect(sx + k, top + 1, 1, 1); }
       }
+      ctx.fillStyle = '#d2b07a'; for (const [dx, dy] of [[-2, -1], [-1, 0], [w, 0], [w + 1, -1], [2, 1], [w - 3, 1]]) ctx.fillRect(sx + dx, y + dy - 1, 1, 1);
       return;
     }
     if (o.tipo === 'tombino') {
@@ -1203,7 +1213,7 @@ export function creaMoto(LV, g) {
         ctx.save(); ctx.translate(sx, sy - 4 - Math.round(o.volo.z)); ctx.rotate(o.volo.giro); ctx.drawImage(CONO, -4, -6); ctx.restore(); return;
       }
       ombraTerra(ctx, v, o.x, yt, 8, 0.3);
-      if (o.tipo === 'conos') for (let k = 0; k < o.w; k += 9) ctx.drawImage(CONO, sx - Math.round(o.w / 2) + k - 1, sy - 9);
+      if (o.tipo === 'conos') { const n = Math.max(1, Math.ceil((o.w - 6) / 9)); for (let i = 0; i <= n; i++) ctx.drawImage(CONO, sx - Math.round(o.w / 2) + Math.round(i * (o.w - 6) / n) - 1, sy - 9); }   // (la fila tutta dentro la sua hitbox: l'ultimo cono non sporge)
       else ctx.drawImage(CONO, sx - 4, sy - 9);
     } });
     // il cuidador (dietro la prima fila) e la GN parcheggiata
@@ -1480,6 +1490,7 @@ export function creaMoto(LV, g) {
     get vicinoAllaMoto() { return vicinoAllaMoto(); },
     // per i test e per tarare
     stato: { b, pk, veicoli, cose, buche, tut, PASSI, get caduta() { return caduta; }, get presa() { return presa; }, get grido() { return presa && presa.grido ? tx(presa.grido) : null; }, get distanza() { return pk.stato === 'caccia' ? distanza() : null; },
-             get ultimaRipresa() { return ultimaRipresa; }, yCorsia, cordolo, ciclovia, riparti, P, quota, pend, angoloStrada, minacciaDietro, reductores, xRed, righe, nuovoVeicolo, voci, semafori, xStop, xIncrocio, corsia3, strette, quotaC, PONTI, fotografi },
+             get ultimaRipresa() { return ultimaRipresa; }, yCorsia,
+             estensione: (q) => [q.x - mezzaQ(q), q.x + mezzaQ(q)], estensioneMoto: () => [coda(), muso()], estensioneP: () => [pk.x - mezzaP() + 2, pk.x + mezzaP() - 2], cordolo, ciclovia, riparti, P, quota, pend, angoloStrada, minacciaDietro, reductores, xRed, righe, nuovoVeicolo, voci, semafori, xStop, xIncrocio, corsia3, strette, quotaC, PONTI, fotografi },
   };
 }

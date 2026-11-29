@@ -35,6 +35,12 @@ corsie in profondità** (come nelle corse del livello 2) più la **ciclovia blu*
 - **Cadere** (investiti da quello che arriva da dietro, un tombino aperto, una fila di coni presa in pieno, il secondo
   tamponamento, il reductor preso a tutta) costa una vita e si riparte dall'ultima ripresa (finite le vite, dagli ultimi
   musicanti).
+- **Si urta solo quello che si vede** (richiesta dell'utente, 2026-11-29: "qualcosa urta senza essere disegnato"): le
+  hitbox coincidono col disegno, controllato in automatico pezzo per pezzo (riferimenti/prove-ritorno/livello3/
+  audit-ostacoli.py): la moto va dal fanalino dietro alla ruota davanti; in salita e in discesa (la loma, le rampe dei
+  ponti) la moto, i veicoli e la camioneta sono girati con la strada e lungo la x sono più corti, e così le loro
+  hitbox; cambiando corsia si urta solo chi è davvero accanto (prima bastava una macchina 30 px dietro); le file di
+  coni stanno tutte dentro la loro hitbox; il fango ha la crosta chiara, che si vede anche sotto il ponte.
 - **Tutto si annuncia prima** (a 420 px/s lo schermo davanti è poco più di mezzo secondo): quello che inchioda accende
   gli stop quando gli si arriverebbe addosso in 1,6 s (e lo si vede); quello che arriva da dietro parte a 2,6 s e suona
   a 1,1 s; sul **bordo destro** le buche (il triangolo ambra), i tombini e i coni (rosso) nella loro corsia, e il
@@ -127,7 +133,8 @@ corsie in profondità** (come nelle corse del livello 2) più la **ciclovia blu*
    **la GoGoldBar** nella corsia 3 tra i piloni. Tra il ponte e la strada sotto non si passa. **La camioneta prende
    sempre il ponte** (e da lassù non prende chi passa sotto). Tra un ponte e l'altro i remix di prima: il semaforo,
    la bahía con la retro, la tractomula, **due reductores di fila**. Il secondo ponte più alto (90 px) e più lungo:
-   sopra arriva quella da dietro, sotto i piloni più fitti col fango (lì conviene rallentare, o salire). Poi il tratto
+   sopra arriva quella da dietro, sotto i piloni più fitti col fango tra due piloni (lì conviene rallentare, o salire),
+   e la buca nella corsia 3 appena finiti i piloni (prima stavano sotto un pilone: non si vedevano). Poi il tratto
    fitto (quella che inchioda, quella da dietro, la strettoia col fango, la tractomula).
 5. **El mural** (~40 s, 16 000 px). Un momento di respiro: la strada si allarga (quattro corsie, la quarta con la sua
    riga), poco traffico; di là, al posto dei palazzi, **il muro di contenimento col murale gigante**, pannello dopo
