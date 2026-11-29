@@ -34,11 +34,21 @@ function piattaforma(ctx, ox, oy, cx) {
 }
 
 /* ── livello 2 ──
-   il banner magenta teso tra due pali (col tuffo ci si rimbalza): la tela col bordo, le scritte a righe chiare */
+   la sábana tesa tra due pali (col tuffo ci si rimbalza): la tela col bordo, i disegni chiari. Ogni sábana ha il suo
+   colore, scelto dal tile dove comincia (sabana(cx0)); la falda che pende sotto la dipinge il fondale con lo stesso */
+export const SABANE = [
+  { su: '#c84a92', tela: '#9a2a6e', giu: '#5a1038', luce: '#ec86ba', falda: '#80205a', piega: '#661444' },   // rosa coi fiori
+  { su: '#5ab8e8', tela: '#2f86c4', giu: '#164a78', luce: '#a8dcf8', falda: '#2a70a8', piega: '#1e5888' },   // celeste
+  { su: '#f6d24a', tela: '#d8a81e', giu: '#7a5a0a', luce: '#fff0a0', falda: '#c8961a', piega: '#a87a10' },   // gialla
+  { su: '#6ad0a0', tela: '#2fa070', giu: '#145a3a', luce: '#b0f0d0', falda: '#28885e', piega: '#1e6c4a' },   // verde menta
+];
+export const sabana = (cx0) => SABANE[((cx0 % SABANE.length) + SABANE.length) % SABANE.length];
 function banner(ctx, ox, oy, cx, cy, m) {
   const prima = m.codice(cx - 1, cy) !== 'n', ultima = m.codice(cx + 1, cy) !== 'n';
-  px(ctx, ox, oy, '#c84a92', T, 1); px(ctx, ox, oy + 1, '#9a2a6e', T, 4); px(ctx, ox, oy + 5, '#5a1038', T, 1);
-  if (cx % 3 === 1) px(ctx, ox + 1, oy + 2, '#ec86ba', 5, 1); if (cx % 3 === 2) px(ctx, ox + 2, oy + 3, '#ffffff', 4, 1);
+  let cx0 = cx; while (m.codice(cx0 - 1, cy) === 'n') cx0--;
+  const c = sabana(cx0);
+  px(ctx, ox, oy, c.su, T, 1); px(ctx, ox, oy + 1, c.tela, T, 4); px(ctx, ox, oy + 5, c.giu, T, 1);
+  if (cx % 3 === 1) px(ctx, ox + 1, oy + 2, c.luce, 5, 1); if (cx % 3 === 2) px(ctx, ox + 2, oy + 3, '#ffffff', 4, 1);
   if (prima) { px(ctx, ox, oy - 2, '#5a606c', 1, T * 3); px(ctx, ox + 1, oy - 2, '#8a909c', 1, T * 3); }   // i pali
   if (ultima) { px(ctx, ox + T - 2, oy - 2, '#5a606c', 1, T * 3); px(ctx, ox + T - 1, oy - 2, '#3a3e48', 1, T * 3); }
 }

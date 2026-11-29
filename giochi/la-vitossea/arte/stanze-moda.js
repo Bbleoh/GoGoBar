@@ -13,6 +13,7 @@
 import { T } from '../motore/mondo.js';
 import { COL, CONTORNO, tela, R, h2, scrivi, contorna, tono, mattoni, edificio, palma, vetrina, macchinaCucire } from './moda.js';
 import { VEICOLI } from './traffico.js';
+import { sabana } from './tile.js';
 import { passeggero, SEDUTO, SIGNORA, STUDENTE, NONNO } from '../sprite/passeggeri.js';
 
 const A = COL.acciaio;
@@ -1459,16 +1460,16 @@ function graffiti(ctx, r, nome) {
     R(ctx, X(66) + 2, r.y0, 4, 2, '#ff3a2a');
     // sulle case: il tanque e le materas della casa rosada, quelle della casita
     posa(ctx, tanque(14), X(77), Y(7)); posa(ctx, matera(11), X(79) + 2, Y(7)); posa(ctx, matera(12), X(63) + 6, Y(16)); posa(ctx, tanque(12), X(71) - 1, Y(16));
-    // le sábanas: la falda di dietro che pende sotto il filo (rosa coi fiori, l'orlo storto, gocciola), e i pali giù fino al
-    // loro tetto (il banner li fa lunghi tre tile)
+    // le sábanas: la falda di dietro che pende sotto il filo (del colore della sua sábana, coi fiori, l'orlo storto,
+    // gocciola), e i pali giù fino al loro tetto (il banner li fa lunghi tre tile)
     for (const [a, b, riga, ts, td] of [[35, 37, 16, Y(19), Y(19)], [50, 53, 12, Y(21) + 5, Y(21) + 5], [56, 61, 14, Y(21) + 5, Y(21) + 5]]) {
-      const y = Y(riga), x0 = X(a), x1 = X(b + 1);
+      const y = Y(riga), x0 = X(a), x1 = X(b + 1), sc = sabana(Math.round(x0 / T));
       for (let x = x0 + 2; x < x1 - 2; x++) {
         const l = 8 + Math.round(Math.sin((x - x0) * 0.4) * 1.5 + h2(x, riga) * 2);
-        R(ctx, x, y + 6, 1, l, (x - x0) % 6 === 0 ? '#661444' : '#80205a'); R(ctx, x, y + 6 + l, 1, 1, CONTORNO);
+        R(ctx, x, y + 6, 1, l, (x - x0) % 6 === 0 ? sc.piega : sc.falda); R(ctx, x, y + 6 + l, 1, 1, CONTORNO);
         if (h2(x, 33) < 0.12) R(ctx, x, y + 8 + l, 1, 2, 'rgba(190,214,240,0.7)');
       }
-      for (let x = x0 + 4; x < x1 - 5; x += 6) { const fy = y + 9 + ((x >> 3) % 2) * 3; R(ctx, x, fy, 3, 1, '#ec86ba'); R(ctx, x + 1, fy - 1, 1, 3, '#ec86ba'); R(ctx, x + 1, fy, 1, 1, '#ffffff'); }
+      for (let x = x0 + 4; x < x1 - 5; x += 6) { const fy = y + 9 + ((x >> 3) % 2) * 3; R(ctx, x, fy, 3, 1, sc.luce); R(ctx, x + 1, fy - 1, 1, 3, sc.luce); R(ctx, x + 1, fy, 1, 1, '#ffffff'); }
       for (const [px, t, sc] of [[x0, ts, '#8a909c'], [x1 - 2, td, '#3a3e48']]) { R(ctx, px, y + 22, 1, t - y - 22, '#5a606c'); R(ctx, px + 1, y + 22, 1, t - y - 22, sc); }
     }
   }
