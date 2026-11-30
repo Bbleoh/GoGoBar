@@ -39,7 +39,10 @@
      riprese   [dx]   dove si riparte dopo una caduta (l'ultima passata); i musicanti sono le riprese grosse
      ciclovia  [[da, a]]   dove c'è la ciclovia (la corsia 3); aperture [[da, a]] dove il cordolo non c'è (di lì ci si
                entra e si esce; altrove solo saltandolo)
-     arte      le cose dell'avenida che arte/guayabal.js dipinge in quel tratto (i cartelli verdi, gli incroci...)
+     arte      le cose dell'avenida che arte/guayabal.js dipinge in quel tratto (i cartelli verdi, gli incroci...);
+               aperti [[da, a, tipo]]: i tratti senza palazzi, dove di là si vede lo sfondo (lote, bodega, obra, quebrada,
+               cancha: il lote baldío, il parqueadero di una bodega chiusa, il campamento dei lavori, la riva della
+               quebrada, la unidad deportiva), in tutto circa un decimo del livello
 ════════════════════════════════════════════════════════════════ */
 import { stanza } from '../motore/stanze.js';
 import { T } from '../motore/mondo.js';
@@ -166,7 +169,7 @@ const SALIDA = {
   ciclovia: [[9400, 12000]], aperture: [[9400, 9500], [11900, 12000]],
   loma: { dx: 23500, alto: 220, piano: 760 },      // la loma: su a 45° fino a 220 px, il piano in cima (il mirador col panorama), giù a 45°
   arte: { seme: 3, cartelli: [[480, ['TERMINAL DEL SUR', 'EL POBLADO']], [5600, ['BARRIO GUAYABAL', 'AEROPUERTO']], [13400, ['PLAZA MAYORISTA', 'CRISTO REY']], [22950, ['LOMA DEL GUAYABAL', 'MIRADOR']]],
-          cruce: [[1880, 'CALLE 2 SUR']], tienda: 26000 },
+          cruce: [[1880, 'CALLE 2 SUR']], tienda: 26000, aperti: [[6000, 8300, 'lote']] },
 };
 
 /* 2 · Los talleres (~60 s): officine e ricambi di là (AUTOMOTRIZ, BATERÍAS, RECTIFICADORA...), di qua la bahía dove i
@@ -226,7 +229,7 @@ const TALLERES = {
   riprese: [200, 2200, 5200, 7200, 9000, 10900, 12900, 14400, 16300, 18000, 19900, 21800, 23200],
   ciclovia: [], aperture: [],
   oro: { dx: 12650, corsia: 3 },                   // la GoGoldBar nella bahía
-  arte: { seme: 5, talleres: true, cartelli: [[600, ['PLAZA MAYORISTA', 'ITAGUI']], [14300, ['CALLE 10', 'EL POBLADO']]] },
+  arte: { seme: 5, talleres: true, cartelli: [[600, ['PLAZA MAYORISTA', 'ITAGUI']], [14300, ['CALLE 10', 'EL POBLADO']]], aperti: [[6450, 8850, 'bodega']] },
 };
 
 /* chiudere una corsia coi lavori (le barriere, o i coni) da da ad a */
@@ -282,7 +285,7 @@ const OBRAS = {
   riprese: [200, 1600, 3200, 4800, 6600, 8300, 10000, 12300, 13800, 16300, 17800, 19300, 20800, 22300, 23300],
   ciclovia: [], aperture: [],
   oro: { dx: 8790, corsia: 0, alto: 86 },          // la GoGoldBar in aria, sopra la rampa della corsia 0 (solo a tutta ci si arriva)
-  arte: { seme: 7, obras: true, cartelli: [[700, ['CALLE 10', 'EL POBLADO']], [12000, ['METROPLUS', 'ESTACION GUAYABAL']]], tienda: 23300, insegna: ['ESTADERO EL TRIO', '#e8a8b8'] },
+  arte: { seme: 7, obras: true, cartelli: [[700, ['CALLE 10', 'EL POBLADO']], [12000, ['METROPLUS', 'ESTACION GUAYABAL']]], tienda: 23300, insegna: ['ESTADERO EL TRIO', '#e8a8b8'], aperti: [[13200, 15400, 'obra']] },
 };
 
 /* i piloni sotto il piano del ponte: uno ogni passo px, a turno nella corsia 2 e nella 3 (lo slalom) */
@@ -334,7 +337,7 @@ const PUENTE = {
   riprese: [200, 2000, 3800, 5400, 7000, 8800, 10800, 12300, 13600, 15400, 17000, 18700, 20500, 22300],
   ciclovia: [], aperture: [],
   oro: { dx: 4650, corsia: 3 },                    // la GoGoldBar sotto il primo ponte, tra i piloni della corsia 3
-  arte: { seme: 9, cartelli: [[3500, ['PUENTE CALLE 10', 'CENTRO']], [13300, ['CALLE 10', 'EL POBLADO']], [21000, ['AV. LAS VEGAS', 'EL POBLADO']]] },
+  arte: { seme: 9, cartelli: [[3500, ['PUENTE CALLE 10', 'CENTRO']], [13300, ['CALLE 10', 'EL POBLADO']], [21000, ['AV. LAS VEGAS', 'EL POBLADO']]], aperti: [[5250, 7250, 'quebrada']] },
 };
 
 /* 5 · El mural (~40 s): un momento di respiro. La strada si allarga (quattro corsie), di là al posto dei palazzi il muro
@@ -363,7 +366,7 @@ const MURAL = {
   ciclovia: [], aperture: [],
   foto: { dx: 6790 },                              // il fotografo davanti al pannello di MEDELLIN
   oro: { dx: 6790, corsia: 0, alto: 78 },          // la GoGoldBar sopra di lui (vola da Vito quando fa la foto)
-  arte: { seme: 11, murale: [2400, 9800], cartelli: [[1500, ['EL POBLADO', 'AV. 80']], [11400, ['CALLE 30', 'EL POBLADO']]], tienda: 15400, insegna: ['CAFE LA CHIRIMIA', '#a8d8c0'] },
+  arte: { seme: 11, murale: [2400, 9800], aperti: [[450, 2350, 'cancha']], cartelli: [[1500, ['EL POBLADO', 'AV. 80']], [11400, ['CALLE 30', 'EL POBLADO']]], tienda: 15400, insegna: ['CAFE LA CHIRIMIA', '#a8d8c0'] },
 };
 
 const SEZIONI_DATI = [SALIDA, TALLERES, OBRAS, PUENTE, MURAL];

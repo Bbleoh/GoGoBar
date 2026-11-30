@@ -159,6 +159,18 @@ fuori da una tienda, un trío, una chirimía). **GoGoldBar:** 3–4, fuori dalla
   sui pali di cemento, cartelli verdi ("Vía de la Moda", "Terminal del Sur"), semafori gialli sui bracci, la ciclovia
   blu, lo spartitraffico verde con gli alberi, i lampioni a doppio braccio; i taxi gialli, le busetas, le moto, le
   tractomulas.
+- **I tratti aperti** (richiesta dell'utente, 2026-11-29: "un 10% del livello senza palazzi"): cinque tratti lunghi
+  (1900-2400 px, in tutto ~10 800 px, quasi un decimo; con la cima della loma più di un decimo) in punti diversi di ogni
+  sezione, dove di là non c'è nessun palazzo e dietro si vedono le Ande e la città dello sfondo approvato (solo
+  scoperte, mai ridipinte). Per terra solo cose basse, e reti e pali sottili che lasciano vedere: nella 1 **el lote
+  baldío** (la terra rossa col monte a ciuffi, il muretto di blocchi rotto, gli escombros, le matas de plátano, SE VENDE
+  LOTE); nella 2 **il parqueadero di una bodega chiusa** (la malla, l'asfalto vuoto con le erbacce, il portón col
+  lucchetto e ARRIENDO, la caseta del vigilante, il camioncino sui blocchi, il lampione spento); nella 3 **el lote
+  despejado** dei lavori (la terra spianata, la rete arancione, la ghiaia e la sabbia, il container OBRA, i bagni blu, i
+  tubi, i ferri, OBRA METROPLUS); nella 4, appena sceso dal primo ponte, **la orilla de la quebrada** (la baranda,
+  l'acqua che scorre, la riva coi sassi, le heliconias, i guaduales); nella 5, prima del murale, **la unidad deportiva**
+  (la malla verde alta, le canchas con le righe, gli arcos, i tableros, i reflectores, i pelados che giocano, il
+  cartello). Sullo spartitraffico lì niente chiome larghe: qualche palma e i lampioni.
 
 ## Deciso
 - Niente casco (i capelli al vento). Niente flash contro la camioneta.

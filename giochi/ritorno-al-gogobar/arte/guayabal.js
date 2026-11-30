@@ -138,6 +138,76 @@ function lotto(w, seme) {
   return contorna(c);
 }
 
+/* ── le cose dei tratti aperti (basse, o sottili: dietro si deve vedere lo sfondo) ── */
+/* la mata de plátano: il fusto verde, le foglie larghe che pendono, una rotta e secca */
+function platano(seme) {
+  const [c, x] = tela(26, 30);
+  R(x, 12, 12, 3, 18, '#5a7a2a'); R(x, 12, 12, 1, 18, '#7a9a3a'); R(x, 14, 14, 1, 16, '#3a5a1e');
+  for (const [a, l, col] of [[-2.7, 12, '#3a8a2a'], [-0.4, 12, '#4a9a3a'], [-1.9, 10, '#2e7a24'], [-1.1, 11, '#5aaa42'], [-3.0, 9, '#8a8a3a']]) {
+    const aa = a + (h2(seme, l) - 0.5) * 0.3;
+    for (let i = 0; i < l; i++) { const u = i / l, px = 13 + Math.cos(aa) * i, py = 12 + Math.sin(aa) * i + u * u * l * 0.9; R(x, px, py, 2, 3 - Math.round(u * 1.5), col); }
+  }
+  return contorna(c);
+}
+/* il camioncino fermo da mesi sui blocchi (senza ruote), la cassa bianca, la cabina rossa sbiadita */
+function camioncinoFermo() {
+  const [c, x] = tela(44, 22);
+  R(x, 1, 2, 28, 14, '#e8e4d8'); R(x, 1, 2, 28, 1, '#f8f4ec'); R(x, 1, 14, 28, 2, '#b8b4a8'); for (let k = 6; k < 28; k += 7) R(x, k, 3, 1, 11, '#d0ccc0');
+  R(x, 30, 5, 12, 11, '#b8483a'); R(x, 30, 5, 12, 1, '#d8685a'); R(x, 33, 7, 8, 4, '#3a4a5a'); R(x, 34, 7, 3, 1, '#8aa0b0');
+  R(x, 1, 16, 41, 1, '#3a3a40');
+  for (const bx of [6, 22, 35]) { R(x, bx, 17, 5, 4, '#8a8a84'); R(x, bx, 17, 5, 1, '#aaa8a0'); }                                   // i blocchi al posto delle ruote
+  R(x, 4, 8, 12, 3, '#c8282e');                                                                                                   // la scritta sbiadita
+  return contorna(c);
+}
+/* il container dell'ufficio di cantiere: bianco, la fascia blu, la finestra con la grata, la porta, OBRA */
+function containerObra() {
+  const [c, x] = tela(40, 17);
+  R(x, 1, 1, 38, 15, '#eeebe2'); R(x, 1, 1, 38, 2, '#2f6ad0'); R(x, 1, 14, 38, 2, '#b8b4a8'); for (let k = 3; k < 38; k += 4) R(x, k, 3, 1, 11, '#dedad0');
+  R(x, 6, 6, 10, 5, '#3a4a5a'); for (let k = 7; k < 16; k += 2) R(x, k, 6, 1, 5, '#1e1e24'); R(x, 28, 5, 6, 10, '#8a909c'); R(x, 32, 10, 1, 1, '#1e1e24');
+  scrivi(x, 'OBRA', 17, 7, '#2f6ad0');
+  return contorna(c);
+}
+/* il bagno portatile blu del cantiere */
+function bagnoObra() {
+  const [c, x] = tela(9, 17);
+  R(x, 1, 2, 7, 14, '#2f7bd6'); R(x, 1, 1, 7, 2, '#e8e4d8'); R(x, 2, 4, 5, 11, '#2a6ac0'); R(x, 6, 9, 1, 2, '#e8e4d8');
+  return contorna(c);
+}
+/* il guadual: le canne sottili e alte di guadua, piegate, i ciuffi di foglie in cima (ci si vede attraverso) */
+function guadual(seme) {
+  const [c, x] = tela(30, 50);
+  for (let k = 0; k < 6; k++) {
+    const x0 = 9 + Math.round(h2(seme, k) * 12), pieg = (h2(k, seme) - 0.5) * 0.5, alto = 30 + Math.round(h2(k + 3, seme) * 16);
+    for (let i = 0; i < alto; i++) { const px = x0 + Math.round(Math.sin(pieg) * i * i / alto), py = 49 - i; R(x, px, py, 1, 1, i % 7 === 0 ? '#c8c070' : '#8aa040'); }
+    const tx = x0 + Math.round(Math.sin(pieg) * alto), ty = 49 - alto;
+    for (let j = 0; j < 7; j++) R(x, tx - 4 + Math.round(h2(j, k + seme) * 8), ty - 2 + Math.round(h2(k + seme, j) * 5), 3, 1, j % 2 ? '#4a8a2a' : '#6aaa3a');
+  }
+  return c;
+}
+/* l'arco de microfútbol: il telaio bianco, la rete */
+function arco(verso) {
+  const [c, x] = tela(13, 10);
+  R(x, 1, 1, 11, 1, '#f4f0ea'); R(x, verso > 0 ? 11 : 1, 1, 1, 9, '#f4f0ea'); R(x, verso > 0 ? 1 : 11, 1, 1, 9, '#c8c4b8');
+  for (let k = 2; k < 11; k += 2) for (let j = 2; j < 10; j += 2) R(x, k, j, 1, 1, 'rgba(240,240,232,0.55)');
+  return contorna(c);
+}
+/* il tablero de baloncesto sul palo: il palo blu, il tabellone bianco col quadrato, il canestro rosso, la retina */
+function tablero(verso) {
+  const [c, x] = tela(14, 30);
+  const px = verso > 0 ? 2 : 10;
+  R(x, px, 6, 2, 24, '#2f6ad0'); R(x, px, 6, 1, 24, '#4a8ae0');
+  const tx = verso > 0 ? 3 : 1; R(x, tx, 1, 10, 7, '#f4f0ea'); R(x, tx + 3, 3, 4, 3, '#c8282e'); R(x, tx + 4, 4, 2, 1, '#f4f0ea');
+  const rx = verso > 0 ? 9 : 1; R(x, rx, 8, 4, 1, '#e8302a'); for (let j = 9; j < 12; j++) R(x, rx + (j % 2), j, 1, 1, '#f4f0ea'), R(x, rx + 3 - (j % 2), j, 1, 1, '#f4f0ea');
+  return contorna(c);
+}
+/* la torre dei reflectores della cancha: il palo sottile, la testa con le lampade */
+function reflector() {
+  const [c, x] = tela(12, 60);
+  R(x, 5, 6, 2, 54, '#8a909c'); R(x, 5, 6, 1, 54, '#b8bec8');
+  R(x, 1, 1, 10, 5, '#3a3e48'); for (const k of [2, 5, 8]) R(x, k, 2, 2, 3, '#fff4c8');
+  return contorna(c);
+}
+
 /* ════════════ lo spartitraffico e la strada: gli alberi, i lampioni, i cartelli ════════════ */
 const VERDI = ['#1e5a22', '#2e7a2a', '#4a9a3a', '#7ac458'];
 /* l'albero largo dello spartitraffico (carbonero, samán): la chioma larga e piatta sopra, il tronco che si apre */
@@ -373,6 +443,10 @@ export function creaScenario(LV) {
   const insegne = Object.fromEntries(sezioni.filter((s) => s.arte.tienda).map((s) => [s.arte.tienda, s.arte.insegna || ['TIENDA DONDE CHUCHO', '#f0c84a']]));
   const obras = sezioni.filter((s) => s.arte.obras).map((s) => [s.x0 + 200, s.x1 - 600]), inObra = (x) => obras.some(([p, q]) => x >= p && x < q);   // i lavori del Metroplús sullo spartitraffico
   const cruci = sezioni.flatMap((s) => s.arte.cruce || []);
+  // i tratti aperti (richiesta dell'utente, 2026-11-29): di là niente palazzi, e dietro si vede lo sfondo del gioco (le
+  // Ande e la città di arte/sfondo.js: gli strati approvati, solo scoperti, pixel 1:1); per terra solo cose basse e sottili
+  const aperti = sezioni.flatMap((s) => (s.arte.aperti || []).map(([p, q, tipo]) => [s.x0 + p, s.x0 + q, tipo]));
+  const inAperto = (x) => aperti.some(([p, q]) => x >= p && x < q);
   let x = PARCO + 30, n = 0;
   while (x < FINE + 400) {
     n++;
@@ -383,6 +457,12 @@ export function creaScenario(LV) {
     if (cr) { cartelloCalle(cr[0], cr[1]); x = cr[0] + 44; continue; }
     // la loma: ai due piedi le torri alte di mattoni, per terra (da su per la salita, e dalla cresta in volo, si vedono
     // dall'alto); sulla loma niente palazzi né case: il muretto con la ringhiera, e dietro lo sfondo
+    const ap = aperti.find(([p, q]) => x + 60 > p && x < q);
+    if (ap) {                                                                // un tratto aperto: fino a lì un palazzo, poi niente
+      const [p, q, tipo] = ap, a = Math.max(x, p - 2);
+      if (a > x + 12) { const c = palazzo(a - x, 3, n, NEGOZI[n % NEGOZI.length]); pezzo(lontano, c, x, PIEDI); }
+      tratto(p, q, tipo); x = q + 2; continue;
+    }
     const mur = murali.find(([p, q]) => x + 60 > p && x < q);
     if (mur) {                                                               // il murale: il muro di contenimento coi pannelli
       const [p, q] = mur, a = Math.max(x, p - 2);
@@ -435,6 +515,153 @@ export function creaScenario(LV) {
       for (let k = 0; k < 70; k += 8) R(ctx, cx - 30 + k, PIEDI - 3, 4, 1, '#e8e4d8');
       R(ctx, cx + 30, PIEDI - 40, 2, 40, '#5a606c'); R(ctx, cx + 22, PIEDI - 44, largo(nome) + 6, 7, '#1f4fae'); scrivi(ctx, nome, cx + 25, PIEDI - 43, '#ffffff');
     });
+  }
+  /* ── i tratti aperti: cosa c'è di là al posto dei palazzi (basso, o sottile e trasparente come le reti) ── */
+  function tratto(a, b, tipo) { ({ lote: lote, bodega: parqueaderoBodega, obra: campamentoObra, quebrada: quebrada, cancha: cancha })[tipo](a, b); }
+  /* a pezzi larghi 128 (come il muro del murale): f(ctx, x0, x1) dipinge la terra e le cose lunghe di quel pezzo */
+  function aPezzi(a, b, f) { for (let xx = a; xx < b; xx += 128) { const x0 = xx, x1 = Math.min(b, xx + 128); metti(lontano, x0 - 2, x1 + 2, (ctx) => f(ctx, x0, x1)); } }
+  /* la rete metallica sui pali (si vede attraverso): i pali ogni passo, il tubo in cima, i rombi della maglia */
+  function malla(ctx, x0, x1, alto, passo, palo, maglia) {
+    const y0 = PIEDI - alto;
+    for (let k = x0; k < x1; k++) for (let y = y0 + 1; y < PIEDI - 1; y++) if ((k + y) % 6 === 0 || (k - y + 600) % 6 === 0) R(ctx, k, y, 1, 1, maglia);
+    R(ctx, x0, y0, x1 - x0, 1, palo);
+    for (let k = Math.ceil(x0 / passo) * passo; k < x1; k += passo) { R(ctx, k, y0 - 1, 2, alto + 1, palo); R(ctx, k, y0 - 1, 1, alto + 1, tono(palo, 1.3)); }
+  }
+  /* un cartello su due pali (bianco o colorato), le righe di testo */
+  function cartelloPali(ctx, cx, righe, fondo, testo, alto = 20) {
+    const w = Math.max(...righe.map(largo)) + 8, hh = righe.length * 7 + 3, y0 = PIEDI - alto;
+    R(ctx, cx - (w >> 1) + 3, y0 + hh, 2, alto - hh, '#6a4a2a'); R(ctx, cx + (w >> 1) - 5, y0 + hh, 2, alto - hh, '#6a4a2a');
+    R(ctx, cx - (w >> 1) - 1, y0 - 1, w + 2, hh + 2, CONTORNO); R(ctx, cx - (w >> 1), y0, w, hh, fondo); R(ctx, cx - (w >> 1), y0, w, 1, tono(fondo, 1.15));
+    righe.forEach((t, k) => scrivi(ctx, t, cx - (largo(t) >> 1), y0 + 2 + k * 7, testo));
+  }
+  /* un mucchio (di escombros, di ghiaia, di sabbia): un cumulo coi sassi di più colori */
+  function mucchio(ctx, x0, w, cols, seme) {
+    for (let k = 0; k < w; k++) {
+      const u = (k + 0.5) / w, h = Math.max(1, Math.round(Math.sin(u * Math.PI) * w * 0.32 + (h2(k, seme) - 0.5) * 2));
+      R(ctx, x0 + k, PIEDI - 1 - h, 1, 1, CONTORNO);
+      for (let j = 0; j < h; j++) R(ctx, x0 + k, PIEDI - h + j, 1, 1, cols[Math.floor(h2(k * 7 + j, seme) * cols.length)]);
+    }
+  }
+  /* 1 · el lote baldío (sezione 1): la terra rossa col monte (l'erba alta a ciuffi), il muretto di blocchi rotto a tratti
+     lungo il marciapiede, i mucchi di escombros, qualche mata de plátano, il cartello SE VENDE LOTE */
+  function lote(a, b) {
+    aPezzi(a, b, (ctx, x0, x1) => {
+      for (let k = x0; k < x1; k++) {
+        R(ctx, k, PIEDI - 4, 1, 4, h2(k >> 1, 31) < 0.5 ? '#8a5a36' : '#9a6a40');
+        const ciuffo = Math.floor(k / 7), dentro = (k % 7) / 6, alto = h2(ciuffo, 32) < 0.6 ? 3 + Math.floor(h2(ciuffo, 33) * 7) : 0;   // il monte a ciuffi
+        const hh = Math.round(alto * Math.sin(dentro * Math.PI) + (h2(k, 30) - 0.5) * 2);
+        if (hh > 0) R(ctx, k, PIEDI - 3 - hh, 1, hh, h2(k, 29) < 0.3 ? '#6aaa3a' : h2(ciuffo, 28) < 0.5 ? '#4a8a2a' : '#3a6a22');
+      }
+    });
+    for (let xx = a + 90, k = 0; xx < b - 60; xx += 240 + Math.floor(h2(k, 36) * 300), k++) { const x0 = xx, w = 16 + Math.floor(h2(k, 37) * 16), kk = k; metti(lontano, x0 - 2, x0 + w + 2, (ctx) => mucchio(ctx, x0, w, ['#9a968c', '#b04a22', '#c8c4b8', '#7a766c', '#d0632f'], kk + 40)); }
+    for (let xx = a + 180, k = 0; xx < b - 40; xx += 380 + Math.floor(h2(k, 38) * 360), k++) pezzo(lontano, platano(k), xx, PIEDI - 1);
+    const cx = a + Math.round((b - a) * 0.42);
+    metti(lontano, cx - 30, cx + 30, (ctx) => cartelloPali(ctx, cx, ['SE VENDE', 'LOTE'], '#f4f0ea', '#c8282e', 22));
+    aPezzi(a, b, (ctx, x0, x1) => { for (let k = x0; k < x1; k++) { const bl = Math.floor(k / 9); if (h2(bl, 34) < 0.4) { const hh = 4 + Math.floor(h2(bl, 35) * 4); R(ctx, k, PIEDI - hh, 1, hh, k % 9 === 0 ? '#8a8a84' : '#b0aea4'); R(ctx, k, PIEDI - hh, 1, 1, '#d0cec4'); } } });   // il muretto rotto, davanti
+  }
+  /* 2 · el parqueadero de una bodega cerrada (sezione 2): la malla sui pali, dietro l'asfalto vuoto con le righe dei posti
+     e le erbacce nelle crepe; il portón chiuso col lucchetto e lo striscione SE ARRIENDA, la caseta del vigilante, il
+     camioncino fermo sui blocchi, un lampione spento */
+  function parqueaderoBodega(a, b) {
+    const porta = a + Math.round((b - a) * 0.3);
+    aPezzi(a, b, (ctx, x0, x1) => {
+      for (let k = x0; k < x1; k++) {
+        R(ctx, k, PIEDI - 8, 1, 7, h2(k >> 2, 41) < 0.5 ? '#7a7a74' : '#82827c');
+        if (k % 34 === 0) R(ctx, k, PIEDI - 7, 1, 5, '#d8d4c8');
+        if (h2(k, 42) < 0.06) R(ctx, k, PIEDI - 9 - Math.floor(h2(k, 43) * 3), 1, 3, '#5a9a3a');
+      }
+      R(ctx, x0, PIEDI - 1, x1 - x0, 1, '#8a8a86');
+    });
+    metti(lontano, porta - 4, porta + 44, (ctx) => {                          // il portón chiuso: le sbarre, il lucchetto, lo striscione
+      R(ctx, porta - 1, PIEDI - 25, 40, 25, CONTORNO); R(ctx, porta, PIEDI - 24, 38, 1, '#7a808c'); R(ctx, porta, PIEDI - 2, 38, 1, '#7a808c');
+      for (let k = porta + 1; k < porta + 38; k += 3) R(ctx, k, PIEDI - 23, 1, 21, '#9aa0aa');
+      R(ctx, porta + 18, PIEDI - 23, 2, 21, '#5a606c'); R(ctx, porta + 17, PIEDI - 13, 4, 3, '#c8a020');
+      R(ctx, porta + 2, PIEDI - 21, 34, 9, '#f4f0ea'); R(ctx, porta + 2, PIEDI - 21, 34, 1, '#ffffff'); scrivi(ctx, 'ARRIENDO', porta + 3, PIEDI - 19, '#1f4fae');
+    });
+    metti(lontano, porta - 22, porta - 2, (ctx) => {                          // la caseta del vigilante, chiusa
+      R(ctx, porta - 20, PIEDI - 19, 16, 19, CONTORNO); R(ctx, porta - 19, PIEDI - 18, 14, 18, '#e8e4d8'); R(ctx, porta - 19, PIEDI - 18, 14, 3, '#2f6ad0');
+      R(ctx, porta - 17, PIEDI - 13, 10, 5, '#3a4a5a'); for (let k = porta - 17; k < porta - 7; k += 2) R(ctx, k, PIEDI - 13, 1, 5, '#1e1e24');
+    });
+    const cx = a + Math.round((b - a) * 0.64); pezzo(lontano, camioncinoFermo(), cx, PIEDI - 3);
+    const lx = a + Math.round((b - a) * 0.82);
+    metti(lontano, lx - 6, lx + 10, (ctx) => { R(ctx, lx, PIEDI - 50, 2, 47, '#6a707c'); R(ctx, lx, PIEDI - 50, 1, 47, '#8a909c'); R(ctx, lx - 4, PIEDI - 52, 10, 3, '#3a3e48'); R(ctx, lx - 3, PIEDI - 50, 8, 1, '#6a6a60'); });   // il lampione spento
+    aPezzi(a, b, (ctx, x0, x1) => {                                         // la malla, davanti (tranne dov'è il portón)
+      const p0 = Math.max(x0, porta - 22), p1 = Math.min(x1, porta + 40);
+      if (p1 <= p0) malla(ctx, x0, x1, 22, 32, '#5a606c', 'rgba(176,182,192,0.55)');
+      else { if (p0 > x0) malla(ctx, x0, p0, 22, 32, '#5a606c', 'rgba(176,182,192,0.55)'); if (p1 < x1) malla(ctx, p1, x1, 22, 32, '#5a606c', 'rgba(176,182,192,0.55)'); }
+    });
+  }
+  /* 3 · el lote despejado (sezione 3): il terreno spianato per il campamento dei lavori del Metroplús, le tracce delle
+     ruote, la rete arancione bassa, i mucchi di ghiaia e di sabbia, il container dell'ufficio, i bagni portatili, i tubi
+     di cemento, i fasci di ferri, il cartello OBRA METROPLUS */
+  function campamentoObra(a, b) {
+    aPezzi(a, b, (ctx, x0, x1) => {
+      for (let k = x0; k < x1; k++) { R(ctx, k, PIEDI - 6, 1, 6, h2(k >> 1, 51) < 0.5 ? '#b8945a' : '#ac8850'); if ((k >> 3) % 3 === 0) R(ctx, k, PIEDI - 4, 1, 1, '#8a6a3a'); if ((k >> 3) % 3 === 1) R(ctx, k, PIEDI - 2, 1, 1, '#8a6a3a'); }
+    });
+    const cose = [['mucchio', 0.08], ['container', 0.22], ['bagni', 0.36], ['mucchioS', 0.47], ['tubi', 0.6], ['ferri', 0.7], ['mucchio', 0.82], ['cartello', 0.93]];
+    for (const [cosa, u] of cose) {
+      const xx = Math.round(a + (b - a) * u);
+      if (cosa === 'mucchio' || cosa === 'mucchioS') { const w = cosa === 'mucchio' ? 30 : 22; metti(lontano, xx - 2, xx + w + 2, (ctx) => mucchio(ctx, xx, w, cosa === 'mucchio' ? ['#8a8a86', '#a8a8a2', '#6a6a66', '#c0c0b8'] : ['#d8b86a', '#c8a85a', '#e8c87a'], xx)); }
+      else if (cosa === 'container') pezzo(lontano, containerObra(), xx, PIEDI - 2);
+      else if (cosa === 'bagni') { pezzo(lontano, bagnoObra(), xx, PIEDI - 2); pezzo(lontano, bagnoObra(), xx + 10, PIEDI - 2); }
+      else if (cosa === 'tubi') metti(lontano, xx - 2, xx + 24, (ctx) => tubi(ctx, xx, PIEDI - 2));
+      else if (cosa === 'ferri') metti(lontano, xx - 2, xx + 34, (ctx) => { for (let j = 0; j < 4; j++) { R(ctx, xx, PIEDI - 4 - j * 2, 32, 1, j % 2 ? '#5a5a62' : '#8a6a5a'); } R(ctx, xx + 4, PIEDI - 9, 1, 8, '#3a3a40'); R(ctx, xx + 26, PIEDI - 9, 1, 8, '#3a3a40'); });
+      else { const c = cartelloObra(); metti(lontano, xx - 28, xx + 28, (ctx) => ctx.drawImage(c, xx - 26, PIEDI - 26)); }
+    }
+    aPezzi(a, b, (ctx, x0, x1) => {                                         // la rete arancione bassa, davanti
+      for (let k = x0; k < x1; k++) for (let y = PIEDI - 9; y < PIEDI - 1; y++) if ((k + y) % 3 === 0 && y % 2 === 0) R(ctx, k, y, 1, 1, 'rgba(240,106,20,0.8)');
+      R(ctx, x0, PIEDI - 10, x1 - x0, 1, 'rgba(240,106,20,0.9)');
+      for (let k = Math.ceil(x0 / 24) * 24; k < x1; k += 24) R(ctx, k, PIEDI - 11, 1, 11, '#8a909c');
+    });
+  }
+  /* 4 · la orilla de la quebrada (sezione 4): la baranda di ferro sul bordo del marciapiede, dietro l'acqua torbida che
+     scorre bassa, la riva di là coi sassi e l'erba, le heliconias, i guaduales radi */
+  function quebrada(a, b) {
+    aPezzi(a, b, (ctx, x0, x1) => {
+      for (let k = x0; k < x1; k++) {
+        R(ctx, k, PIEDI - 13, 1, 3, h2(k, 61) < 0.5 ? '#5a9a3a' : '#4a8a2a');                                // la riva di là: l'erba
+        R(ctx, k, PIEDI - 11, 1, 3, h2(k >> 2, 62) < 0.5 ? '#8a8a80' : '#a8a498'); if (h2(k >> 2, 63) < 0.3) R(ctx, k, PIEDI - 10, 1, 1, '#6a6a62');   // i sassi
+        for (let y = PIEDI - 8; y < PIEDI; y++) R(ctx, k, y, 1, 1, ((y * 7 + Math.floor((k + y * 5) / 9)) % 6 === 0) ? '#8aaea0' : y < PIEDI - 5 ? '#4a6e66' : '#5a8076');   // l'acqua che scorre
+        if (h2(k, 64) < 0.1) R(ctx, k, PIEDI - 7 + Math.floor(h2(k, 65) * 6), 3, 1, '#c8dcd2');             // i riflessi, la schiuma
+        if (h2(k, 66) < 0.35) R(ctx, k, PIEDI - 14 - Math.floor(h2(k, 67) * 3), 1, 2, '#6aaa3a');
+      }
+    });
+    for (let xx = a + 120, k = 0; xx < b - 60; xx += 340 + Math.floor(h2(k, 68) * 420), k++) { const c = guadual(k + 7); pezzo(lontano, c, xx, PIEDI - 11); }
+    for (let xx = a + 60, k = 0; xx < b - 20; xx += 110 + Math.floor(h2(k, 69) * 120), k++) { const x0 = xx; metti(lontano, x0 - 6, x0 + 8, (ctx) => cespuglio(ctx, x0, PIEDI - 11, x0 + 3)); }
+    aPezzi(a, b, (ctx, x0, x1) => {                                         // la baranda sul bordo del marciapiede, davanti
+      R(ctx, x0, PIEDI - 7, x1 - x0, 1, '#5a606c'); R(ctx, x0, PIEDI - 8, x1 - x0, 1, '#8a909c'); R(ctx, x0, PIEDI - 4, x1 - x0, 1, '#5a606c');
+      for (let k = Math.ceil(x0 / 12) * 12; k < x1; k += 12) R(ctx, k, PIEDI - 8, 1, 8, '#3a3e48');
+    });
+  }
+  /* 5 · la unidad deportiva (sezione 5, prima del murale): la malla verde alta sui pali (trasparente: dietro le Ande), la
+     cancha di cemento verde con le righe bianche, gli arcos de microfútbol, i tableros de baloncesto, le torri dei
+     reflectores, i pelados che giocano col pallone, il cartello UNIDAD DEPORTIVA */
+  function cancha(a, b) {
+    const campi = []; for (let xx = a + 40; xx + 150 < b - 30; xx += 190) campi.push(xx);
+    aPezzi(a, b, (ctx, x0, x1) => {
+      for (let k = x0; k < x1; k++) {
+        const campo = campi.some((p) => k >= p && k < p + 150);
+        R(ctx, k, PIEDI - 8, 1, 8, campo ? (h2(k >> 3, 71) < 0.5 ? '#3a8a5a' : '#36845a') : '#a8a498');
+        if (campo) { R(ctx, k, PIEDI - 8, 1, 1, '#e8f0e8'); R(ctx, k, PIEDI - 1, 1, 1, '#e8f0e8'); }
+      }
+      for (const p of campi) for (const xx of [p, p + 75, p + 149]) if (xx >= x0 && xx < x1) for (let y = PIEDI - 8; y < PIEDI; y++) R(ctx, xx + Math.round((PIEDI - y) * 0.4), y, 1, 1, '#e8f0e8');
+    });
+    campi.forEach((p, k) => {
+      if (k % 2 === 0) { pezzo(lontano, arco(1), p + 1, PIEDI - 1); pezzo(lontano, arco(-1), p + 136, PIEDI - 1); }
+      else { pezzo(lontano, tablero(1), p + 2, PIEDI - 1); pezzo(lontano, tablero(-1), p + 134, PIEDI - 1); }
+    });
+    for (let xx = a + 20; xx < b - 10; xx += 300) pezzo(lontano, reflector(), xx, PIEDI);
+    // i pelados che giocano (si cuociono al primo disegno: la gente è più sotto), il pallone
+    campi.forEach((p, k) => {
+      const xs = [p + 30 + (k * 17) % 30, p + 70, p + 104 - (k * 11) % 20];
+      metti(lontano, p, p + 150, (ctx) => {
+        xs.forEach((x0, j) => { const c = passeggero(GENTE[(k + j) % GENTE.length], POSE_GENTE[(k + j) % 2 ? 2 : 3], j % 2 === 1); ctx.drawImage(c, x0 - 16, PIEDI - 4 - 30); });
+        R(ctx, p + 58 + (k * 13) % 30, PIEDI - 7, 2, 2, '#ffffff'); R(ctx, p + 58 + (k * 13) % 30, PIEDI - 5, 2, 1, '#1b1426');
+      });
+    });
+    aPezzi(a, b, (ctx, x0, x1) => malla(ctx, x0, x1, 34, 40, '#2e6a3a', 'rgba(70,150,90,0.42)'));   // la malla verde alta, davanti ai pelados
+    const cx = a + 18 + Math.round((campi[0] ? campi[0] - a : 40) * 0.3);
+    metti(lontano, cx - 40, cx + 40, (ctx) => { const t1 = 'UNIDAD DEPORTIVA', t2 = 'GUAYABAL', w = largo(t1) + 8; R(ctx, cx - 1, PIEDI - 37, w + 2, 17, CONTORNO); R(ctx, cx, PIEDI - 36, w, 15, '#1e7a4a'); R(ctx, cx, PIEDI - 36, w, 1, '#3a9a6a'); scrivi(ctx, t1, cx + 4, PIEDI - 34, '#ffffff'); scrivi(ctx, t2, cx + Math.round(w / 2 - largo(t2) / 2), PIEDI - 27, '#f2c200'); });
   }
   // la gente sul marciapiede di là (davanti ai negozi, alla fermata, col carrito della fruta): piccola, lontana, viva
   const GENTE = [SIGNORA, STUDENTE, NONNO,
@@ -528,7 +755,7 @@ export function creaScenario(LV) {
       poste(ctx, p, PIEDI + 3 - qa, k);
       if (!cavi) return;
       for (const [dy, cala, col] of [[3, 7, '#1b1b22'], [5, 9, '#2a2a30'], [9, 6, '#1b1b22'], [12, 11, '#3a2a2a'], [20, 8, '#2a2a30']]) filo(ctx, p + 1, PIEDI + 3 - 70 + dy - qa, q + 1, PIEDI + 3 - 70 + dy + (k % 2) - qb, cala, col);
-      if (k % 3 === 1 && !sullaLoma(p, p + 30)) filo(ctx, p + 2, PIEDI - 50, p + 30, PIEDI - 28, 3, '#2a2a30');   // verso un palazzo
+      if (k % 3 === 1 && !sullaLoma(p, p + 30) && !inAperto(p + 15)) filo(ctx, p + 2, PIEDI - 50, p + 30, PIEDI - 28, 3, '#2a2a30');   // verso un palazzo
       if (k % 4 === 2) { const sx = Math.round((p + q) / 2); R(ctx, sx, PIEDI - 60 - qm, 1, 6, '#2a2a30'); R(ctx, sx + 3, PIEDI - 60 - qm, 1, 8, '#2a2a30'); R(ctx, sx - 2, PIEDI - 54 - qm, 4, 2, '#f4f0ea'); R(ctx, sx + 2, PIEDI - 52 - qm, 4, 2, '#e8473c'); }   // le scarpe appese
     }, null);
   }
@@ -540,7 +767,9 @@ export function creaScenario(LV) {
   const liberi = (cx, r) => !tienda0.some((t) => Math.abs(t - cx) < r) && !cartelli.some(([q]) => Math.abs(q - cx) < r * 0.6) && !segnali.some((q) => Math.abs(q - cx) < r * 0.5);
   for (let p = GATE + 60, k = 0; p < FINE + 300; p += 70 + Math.floor(h2(k, 31) * 60), k++) {
     if (!liberi(p, 60) || aperto(p - 36, p + 36) || inObra(p - 36) || inObra(p + 36)) continue;
-    const c = h2(k, 32) < 0.18 ? palmetta(k) : alberone(48 + Math.floor(h2(k, 33) * 24), 52 + Math.floor(h2(k, 34) * 16), k);
+    const vista = inAperto(p - 36) || inAperto(p + 36);                     // (nei tratti aperti niente chiome larghe: qualche palma, la vista resta aperta)
+    if (vista && h2(k, 39) < 0.55) continue;
+    const c = vista || h2(k, 32) < 0.18 ? palmetta(k) : alberone(48 + Math.floor(h2(k, 33) * 24), 52 + Math.floor(h2(k, 34) * 16), k);
     pezzo(vicino, c, p - (c.width >> 1), 108);
   }
   for (let p = GATE + 130; p < FINE + 300; p += 190) if (liberi(p, 30) && !aperto(p - 22, p + 22) && !inObra(p)) { const c = lampioneDoppio(); pezzo(vicino, c, p - 22, 108); }
