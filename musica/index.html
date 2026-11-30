@@ -8,24 +8,25 @@
   <title>Musica · GoGoBar</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Fredoka:wght@700&family=Archivo:wght@400;500;700&family=Courier+Prime:wght@400;700&family=Permanent+Marker&display=swap" rel="stylesheet">
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
-      --bg: #0d0d0c; --surface: #161614; --raised: #1d1d1a; --line: #2a2a26;
-      --ivory: #f4efe2; --cream: #c9c0a9; --muted: #77715f;
-      --gold: #e4b33c; --gold-2: #f6d77a;
-      --display: 'Fredoka', 'DM Sans', sans-serif; --mono: 'DM Mono', monospace; --sans: 'DM Sans', sans-serif;
+      --bg: #0f0d0a; --surface: #18150f; --raised: #221d15; --line: #3a3226;
+      --ivory: #f4efe2; --cream: #cfc4a8; --muted: #877d66;
+      --gold: #e4b33c; --gold-2: #f6d77a; --red: #d2452f; --carta: #f2ead6; --inchiostro: #1a1408;
+      --display: 'Anton', 'Archivo', Impact, sans-serif; --mono: 'Courier Prime', 'Courier New', monospace; --sans: 'Archivo', system-ui, sans-serif;
       --pad: clamp(1rem, 4vw, 4rem);
     }
+    html { font-synthesis: none; }
     body { background: var(--bg); color: var(--ivory); font-family: var(--sans); min-height: 100vh; }
     button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
 
     /* barra in alto */
     .top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem var(--pad); border-bottom: 1px solid var(--line); }
-    .top a { color: var(--cream); text-decoration: none; font-family: var(--mono); font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; }
+    .top a { color: var(--cream); text-decoration: none; font-family: var(--mono); font-weight: 700; font-size: 0.9rem; letter-spacing: .06em; text-transform: uppercase; }
     .top a:hover { color: var(--gold); }
-    .top a.logo { font-family: var(--display); font-size: 2rem; line-height: 1; letter-spacing: 0; text-transform: none; color: var(--ivory); font-weight: 700; }
+    .top a.logo { font-family: 'Fredoka', 'Archivo', sans-serif; font-size: 2rem; line-height: 1; letter-spacing: 0; text-transform: none; color: var(--ivory); font-weight: 700; }
     .top a.logo { display: inline-flex; align-items: center; gap: .4rem; }
     .top a.logo img { width: 1.15em; height: 1.15em; display: block; }
     .logo em { color: var(--gold); font-style: normal; }
@@ -63,23 +64,23 @@
     @media (prefers-reduced-motion: reduce) { .disc { animation: none; } .eq i { animation: none !important; } }
 
     .info { min-width: 0; }
-    .kicker { font-family: var(--mono); font-size: .7rem; letter-spacing: .16em; text-transform: uppercase; color: var(--gold); }
-    .info h1 { font-family: var(--display); font-weight: 700; font-size: clamp(2rem, 5vw, 3.6rem); line-height: 1; margin: .5rem 0 .6rem; overflow-wrap: anywhere; }
-    .artisti { color: var(--cream); font-size: 1.05rem; line-height: 1.45; }
-    .prod { margin-top: .25rem; font-family: var(--mono); font-size: .75rem; color: var(--muted); letter-spacing: .06em; }
+    .kicker { display: inline-block; font-family: var(--mono); font-weight: 700; font-size: 0.87rem; letter-spacing: .06em; text-transform: uppercase; color: var(--inchiostro); background: var(--gold); padding: .1rem .4rem; transform: rotate(-1.5deg); }
+    .info h1 { font-family: var(--display); font-weight: 400; font-size: clamp(2.3rem, 5.5vw, 4rem); line-height: 1; letter-spacing: .01em; text-transform: uppercase; margin: .5rem 0 .6rem; overflow-wrap: anywhere; }
+    .artisti { color: var(--cream); font-size: 1.18rem; line-height: 1.45; }
+    .prod { margin-top: .25rem; font-family: var(--mono); font-size: 0.92rem; color: var(--muted); letter-spacing: .03em; }
 
-    .seek { margin-top: 1.6rem; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .8rem; font-family: var(--mono); font-size: .75rem; color: var(--cream); }
-    input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 999px; background: var(--line); outline-offset: 4px; cursor: pointer;
+    .seek { margin-top: 1.6rem; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .8rem; font-family: var(--mono); font-weight: 700; font-size: 0.92rem; color: var(--cream); }
+    input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 0; background: var(--line); outline-offset: 4px; cursor: pointer;
       background-image: linear-gradient(var(--gold), var(--gold)); background-size: var(--p, 0%) 100%; background-repeat: no-repeat; }
-    input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--gold-2); border: 3px solid var(--bg); }
-    input[type=range]::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--gold-2); border: 3px solid var(--bg); }
+    input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 20px; border-radius: 0; background: var(--gold-2); border: 3px solid var(--bg); }
+    input[type=range]::-moz-range-thumb { width: 8px; height: 16px; border-radius: 0; background: var(--gold-2); border: 3px solid var(--bg); }
 
     .controls { margin-top: 1.4rem; display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; }
-    .ctrl { width: 3rem; height: 3rem; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--line); transition: border-color .2s, color .2s, transform .15s; }
+    .ctrl { width: 3rem; height: 3rem; border-radius: 0; display: grid; place-items: center; border: 1px solid var(--line); transition: border-color .2s, color .2s, transform .15s, box-shadow .15s; }
     .ctrl:hover { border-color: var(--gold); color: var(--gold-2); }
     .ctrl svg { width: 1.1rem; height: 1.1rem; fill: currentColor; }
-    .ctrl.play { width: 4rem; height: 4rem; background: var(--gold); color: #1a1408; border-color: var(--gold); }
-    .ctrl.play:hover { background: var(--gold-2); color: #1a1408; transform: scale(1.05); }
+    .ctrl.play { width: 4rem; height: 4rem; border-radius: 50%; background: var(--gold); color: var(--inchiostro); border-color: var(--gold); }
+    .ctrl.play:hover { background: var(--gold-2); color: var(--inchiostro); transform: scale(1.05); }
     .ctrl.play svg { width: 1.5rem; height: 1.5rem; }
     .ctrl.on { color: var(--gold); border-color: var(--gold); }
     .ctrl.play.riprendi { animation: riprendi 1.4s ease-in-out infinite; }
@@ -89,37 +90,37 @@
 
     /* ── ALBUM: una copertina per album ── */
     .shelf { max-width: 1200px; margin: 0 auto; padding: 2.5rem var(--pad) 0; }
-    .shelf h2 { font-family: var(--display); font-weight: 700; font-size: 1.8rem; margin-bottom: 1rem; }
+    .shelf h2 { font-family: var(--display); font-weight: 400; font-size: 2.46rem; line-height: 1; letter-spacing: .01em; text-transform: uppercase; margin-bottom: 1rem; border-bottom: 3px solid var(--ivory); padding-bottom: .4rem; }
     .shelf-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 1rem; }
     .album { text-align: left; display: flex; flex-direction: column; gap: .55rem; }
-    .album .gg-cover { border-radius: 14px; border: 1px solid var(--line); transition: transform .25s, border-color .25s, box-shadow .25s; }
-    .album:hover .gg-cover { transform: translateY(-4px); border-color: var(--gold); box-shadow: 0 14px 30px rgba(0,0,0,.5); }
-    .album.attivo .gg-cover { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold); }
-    .album .nome { font-family: var(--display); font-weight: 600; font-size: 1.15rem; line-height: 1.1; }
+    .album .gg-cover { border-radius: 0; border: 1px solid var(--line); transition: transform .25s, border-color .25s, box-shadow .25s; }
+    .album:hover .gg-cover { transform: rotate(-1.5deg) translateY(-3px); border-color: var(--gold); box-shadow: 6px 6px 0 rgba(0,0,0,.6); }
+    .album.attivo .gg-cover { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold), 6px 6px 0 rgba(0,0,0,.6); }
+    .album .nome { font-family: var(--display); font-weight: 400; font-size: 1.46rem; line-height: 1.1; letter-spacing: .01em; text-transform: uppercase; }
     .album.attivo .nome { color: var(--gold-2); }
-    .album .quanti { font-family: var(--mono); font-size: .72rem; color: var(--muted); }
+    .album .quanti { font-family: var(--mono); font-size: 0.9rem; color: var(--muted); }
 
     /* ── SCALETTA ── */
     .list { max-width: 1200px; margin: 0 auto; padding: 2.5rem var(--pad) 4rem; }
-    .list h2 { font-family: var(--display); font-weight: 700; font-size: 1.8rem; margin-bottom: 1rem; }
-    .list h2 small { font-family: var(--mono); font-weight: 400; font-size: .8rem; color: var(--muted); margin-left: .5rem; }
+    .list h2 { font-family: var(--display); font-weight: 400; font-size: 2.46rem; line-height: 1; letter-spacing: .01em; text-transform: uppercase; margin-bottom: 1rem; border-bottom: 3px solid var(--ivory); padding-bottom: .4rem; }
+    .list h2 small { font-family: var(--mono); font-weight: 700; font-size: 0.95rem; color: var(--gold); margin-left: .5rem; letter-spacing: .04em; text-transform: none; vertical-align: super; }
     .list ol + h2 { margin-top: 2.5rem; }
     ol { list-style: none; display: flex; flex-direction: column; gap: 2px; }
     .track {
       display: grid; grid-template-columns: 2.4rem minmax(0, 1fr) auto; align-items: center; gap: 1rem;
-      width: 100%; text-align: left; padding: .85rem 1rem; border-radius: 12px; transition: background .2s;
+      width: 100%; text-align: left; padding: .85rem 1rem; border-radius: 0; border-bottom: 1px dashed var(--line); transition: background .2s, box-shadow .2s;
     }
     .track:hover { background: var(--surface); }
-    .track .n { font-family: var(--mono); font-size: .8rem; color: var(--muted); text-align: center; }
-    .track .t { font-family: var(--display); font-weight: 600; font-size: 1.1rem; }
-    .track .a { display: block; font-size: .85rem; color: var(--cream); margin-top: .15rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .track .d { font-family: var(--mono); font-size: .8rem; color: var(--muted); }
-    .track.attivo { background: var(--raised); }
+    .track .n { font-family: var(--mono); font-weight: 700; font-size: 0.95rem; color: var(--muted); text-align: center; }
+    .track .t { font-family: var(--display); font-weight: 400; font-size: 1.4rem; letter-spacing: .01em; }
+    .track .a { display: block; font-size: 0.95rem; color: var(--cream); margin-top: .15rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .track .d { font-family: var(--mono); font-size: 0.95rem; color: var(--muted); }
+    .track.attivo { background: var(--raised); box-shadow: inset 4px 0 0 var(--gold); }
     .track.attivo .t { color: var(--gold-2); }
     .track .eq { display: none; height: 14px; align-items: flex-end; justify-content: center; gap: 2px; }
     .track.attivo .eq { display: flex; }
     .track.attivo .num { display: none; }
-    .eq i { width: 3px; background: var(--gold); border-radius: 2px; height: 30%; animation: eq .9s ease-in-out infinite; animation-play-state: paused; }
+    .eq i { width: 3px; background: var(--gold); border-radius: 0; height: 30%; animation: eq .9s ease-in-out infinite; animation-play-state: paused; }
     .eq i:nth-child(2) { animation-delay: -.3s; } .eq i:nth-child(3) { animation-delay: -.6s; }
     .playing .eq i { animation-play-state: running; }
     @keyframes eq { 0%,100% { height: 25%; } 50% { height: 100%; } }
@@ -146,24 +147,24 @@
     .gruppo[hidden] { display: none; }
     /* album a pagamento (GoGoldBar) */
     .album { position: relative; }
-    .album .lucchetto, .gruppo .lucchetto { display: inline-flex; align-items: center; gap: .3rem; font-family: var(--display); font-weight: 700; color: var(--gold-2); }
-    .album .lucchetto { position: absolute; top: .5rem; left: .5rem; z-index: 2; background: rgba(13,13,12,.88); border: 1px solid var(--gold); border-radius: 999px; padding: .25rem .6rem; font-size: .85rem; }
+    .album .lucchetto, .gruppo .lucchetto { display: inline-flex; align-items: center; gap: .3rem; font-family: var(--display); font-weight: 400; letter-spacing: .03em; color: var(--gold-2); }
+    .album .lucchetto { position: absolute; top: .5rem; left: .5rem; z-index: 2; background: var(--carta); color: var(--inchiostro); border: 0; border-radius: 0; padding: .25rem .6rem; font-size: 1.06rem; transform: rotate(-3deg); box-shadow: 2px 2px 0 rgba(0,0,0,.6); }
     .album.chiuso .gg-cover { filter: grayscale(.85) brightness(.55); }
     .gruppo .sblocca { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin: 0 auto 1rem; max-width: 760px;
-      background: var(--surface, #161614); border: 1px solid var(--gold); border-radius: 14px; padding: .9rem 1.1rem; }
-    .gruppo .sblocca button { border: 1px solid var(--gold); background: var(--gold); color: #1a1408; border-radius: 999px; padding: .55rem 1.1rem; font-family: var(--display); font-weight: 600; font-size: 1rem; cursor: pointer; }
+      background: var(--surface, #18150f); border: 2px solid var(--gold); border-radius: 0; padding: .9rem 1.1rem; }
+    .gruppo .sblocca button { border: 2px solid var(--gold); background: var(--gold); color: var(--inchiostro); border-radius: 0; padding: .5rem 1.1rem; font-family: var(--display); font-weight: 400; font-size: 1.23rem; letter-spacing: .04em; text-transform: uppercase; cursor: pointer; box-shadow: 3px 3px 0 var(--red); }
     .gruppo.chiuso ol { opacity: .45; }
     .ggb-ico { width: 1em; height: 1em; }
     .retro-vinile img { display: block; width: 100%; height: 100%; object-fit: cover; }
-    .retro-vinile .hot { position: absolute; border-radius: 8px; transition: background .2s; }
+    .retro-vinile .hot { position: absolute; border-radius: 0; transition: background .2s; }
     .retro-vinile .hot:hover, .retro-vinile .hot:focus-visible { background: rgba(255, 236, 170, .22); outline: none; }
     .retro-vinile .hot.attivo { background: rgba(228, 179, 60, .32); }
     .retro-vinile .hot .eq { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); display: none; height: 14px; align-items: flex-end; gap: 2px; }
     .retro-vinile .hot.attivo .eq { display: flex; }
     .retro-vinile .hot .eq i { background: #1a1408; }
-    .retro-nota { text-align: center; margin: 1.6rem 0 0; font-family: var(--mono); font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+    .retro-nota { text-align: center; margin: 1.6rem 0 0; font-family: var(--mono); font-weight: 700; font-size: 0.9rem; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
 
-    .empty { font-family: var(--mono); color: var(--muted); padding: 3rem var(--pad); }
+    .empty { font-family: var(--mono); font-weight: 700; color: var(--muted); padding: 3rem var(--pad); }
 
     @media (max-width: 760px) {
       .player { grid-template-columns: 1fr; justify-items: center; text-align: center; }
@@ -219,11 +220,11 @@
 <section class="list" id="scaletta"></section>
 
 <script src="../contenuti.js?v=29"></script>
-<script src="../risorse/js/copertina.js?v=3"></script>
+<script src="../risorse/js/copertina.js?v=4"></script>
 <script src="../risorse/js/database.js?v=1"></script>
 <script src="../risorse/js/account.js?v=6"></script>
-<script src="../risorse/js/gogoldbar.js?v=7"></script>
-<script src="../risorse/js/radio.js?v=16"></script>
+<script src="../risorse/js/gogoldbar.js?v=10"></script>
+<script src="../risorse/js/radio.js?v=17"></script>
 <script>
 /*
  * Player musicale: legge i brani da contenuti.js (sezione musica).

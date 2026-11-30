@@ -77,6 +77,11 @@
   .gg-icona:hover{background:#1d1d1a;color:#f6d77a;}
   .gg-icona.radio-on{color:#e4b33c;}
   .gg-icona svg{width:1.6rem;height:1.6rem;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;}
+  /* radio come nel resto del sito: tassello giallo, rosso (ON AIR) quando suona */
+  .gg-icona[data-gogobar-radio]{border-radius:0;background:#e4b33c;color:#1a1408;box-shadow:3px 3px 0 #d2452f;transition:transform .15s,box-shadow .15s,background .2s,color .2s;}
+  .gg-icona[data-gogobar-radio]:hover{background:#f6d77a;color:#1a1408;transform:translate(-1px,-1px);box-shadow:4px 4px 0 #d2452f;}
+  .gg-icona[data-gogobar-radio].radio-on{background:#d2452f;color:#f2ead6;box-shadow:3px 3px 0 #e4b33c;}
+  .gg-icona[data-gogobar-radio].radio-on:hover{background:#e0553d;color:#f2ead6;box-shadow:4px 4px 0 #e4b33c;}
   .gg-account{font-family:'DM Mono',monospace;font-size:.8rem;letter-spacing:.06em;color:#f6d77a;background:none;cursor:pointer;
     border:1px solid rgba(228,179,60,.45);border-radius:999px;padding:0 .9rem;height:40px;
     max-width:11rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:none;transition:background .2s;}
