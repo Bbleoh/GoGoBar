@@ -8,17 +8,18 @@ Pixel art dipinta alla Dead Cells: luce, atmosfera, peso nelle animazioni.
 Documento vivo: i numeri qui sotto sono il punto di partenza da provare col pad in mano.
 
 ## Livelli (in ordine geografico)
+_(Aggiornato 2026-11-30: niente El Poblado né bus per Rionegro; il resto di questo documento è la prima idea, in parte superata: valgono i piani in livelli/*.md e TODO.md.)_
+
 
 | # | Livello | Direzione | Note |
 | --- | --- | --- | --- |
-| 1 | Stazione Ayurá (metro, Linea A) | orizzontale + un po' di verticale | partenza, tutorial del movimento sotto e sopra il viadotto |
-| 2 | Centro de la Moda (Itagüí) | orizzontale | primo combattimento vero |
-| 3 | Parque de las Chimeneas (Itagüí) | verticale | arrampicata sulle ciminiere di mattoni |
-| 4 | Avenida Guayabal | orizzontale, lungo | buche nell'asfalto, bus e moto, velocità, **il grande murale famoso** ricreato |
-| 5 | El Poblado | verticale | torri di mattoni: sopra i tetti si vede la Cordillera |
-| 6 | Sul tetto del bus per Rionegro | orizzontale, a scorrimento | tramonto → notte, la valle con le luci della città; nemici con le casse di reggaeton |
-| – | Aeroporto di Rionegro | scena | l'aereo che decolla |
-| 7 | Roma, verso il GoGoBar | solo platform | Viale dell'Aeronautica, Laurentina, il bar col logo GoGoBar |
+| – | Il Metro all'alba e il prologo (`metro`) | scena + tutorial | il treno nella valle, i cartelli del Metro |
+| 1 | Ayurá → Centro de la Moda (`ayura`) | platform, orizzontale + verticale | il río, il mercato, il tintero, il mazamorrero |
+| 2 | La Vía de la Moda, Itagüí (`moda`) | corse sui tetti del traffico + stanze | la palestra di Pauli, i tetti, il vicolo, il Parque de las Chimeneas |
+| 3 | Avenida Guayabal (`guayabal`) | in moto (la GN rossa), inseguiti dalla Migración | sei sezioni, **il grande murale** ricreato, la fuga verso Las Palmas |
+| 4 | Las Palmas (`laspalmas`) | platform puro, in salita | dal pomeriggio alla notte, il doppio salto (le alpargatas), fino all'aeroporto JMC |
+| – | L'aeroporto e il decollo (`?scena=decollo`) | scena | l'aereo che decolla, la valle accesa, Roma dall'alto |
+| 5 | Roma, verso il GoGoBar | solo platform | da fare dopo Medellín (proposta in livelli/roma.md): dal 568 alla Laurentina e al GoGoBar |
 
 Graffiti sui muri delle strade (Guayabal, Centro de la Moda, Roma); le stazioni della metro invece restano pulite come nella realtà.
 
