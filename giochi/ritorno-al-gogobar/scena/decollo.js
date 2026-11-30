@@ -11,9 +11,9 @@
                        EMBARQUE, l'annuncio dell'ultima chiamata; Vito di spalle col naso sul vetro, poi via di corsa:
                        è lui l'ultimo della fila che sale
      3 · il decollo    la pista di notte: l'aereo rulla tra le luci blu, prende velocità (le luci che sfrecciano), si
-                       stacca; poi l'altopiano di Rionegro sotto la luna (i tetti bianchi delle serre, le fincas, i robles),
-                       la cresta, e per un attimo la valle di Aburrá accesa: la città, le luci della Guayabal, le Ande
-                       (quelle del gioco, ricolorate per la notte come la scena iniziale le ricolora per l'alba)
+                       stacca; poi si passa sopra la cresta coi robles e si vede la valle di Aburrá accesa: le Ande
+                       (quelle del gioco, ricolorate per la notte come la scena iniziale le ricolora per l'alba), la città,
+                       le luci della Guayabal; l'aereo vira sopra la valle (niente altopiano con le serre: utente, 2026-11-30)
      4 · sopra le      la luna, il mare di nuvole (quelle approvate, ricolorate di notte), l'aereo piccolo che passa;
          nuvole        poi l'alba: il mare, la costa, Roma dall'alto (il Tevere, le cupole, i pini) e la scritta ROMA
    La musica: la papayera di dicembre rallentata dal decollo, poi lo stornello quando appare Roma (scena/suono-decollo.js).
@@ -157,70 +157,6 @@ function cittaDiNotte(src) {
   }
   id.data.set(out); x.putImageData(id, 0, 0); return c;
 }
-/* l'altopiano di Rionegro di notte, una striscia alla volta (s = quanto è vicina): i pascoli scuri, le serre dei fiori
-   coi tetti a capanna in fila, bianchi di luna, i frangivento di robles de tierra fría (la quercia delle Ande) con
-   qualche sietecueros fiorito in mezzo, le fincas imbiancate con una finestra accesa, le strade. W = 640 si ripete
-   senza cuciture */
-/* una fila di alberi tondi (niente coni): chiome bitorzolute che si toccano, su tronchi corti e scuri; la luna sul
-   bordo di sopra e di sinistra delle chiome. I sietecueros (uno ogni tre o quattro) hanno i grappoli di fiori viola,
-   qualcuno preso dalla luna. r0 = il raggio di una chioma (px), base = la riga dei piedi */
-function filaDiAlberi(x, x0, w, base, r0, seme) {
-  const M = 12, W = w + M * 2, H = base + 1, mappa = new Uint8Array(W * H), at = (i, j) => (i < 0 || j < 0 || i >= W || j >= H ? 0 : mappa[j * W + i]);
-  const tondo = (cx, cy, r, v) => { const R0 = Math.ceil(r); for (let j = -R0; j <= R0; j++) for (let i = -R0; i <= R0; i++) if (i * i + j * j <= r * r + r * 0.4) { const a = Math.round(cx + i), b = Math.round(cy + j); if (a >= 0 && b >= 0 && a < W && b < H && mappa[b * W + a] !== 3) mappa[b * W + a] = v; } };
-  for (let k = 0; k <= w; ) {
-    const q = h2(x0 + k, seme), r = Math.max(1.2, r0 * (0.8 + q * 0.45)), tipo = h2(x0 + k, seme + 7) < 0.27 ? 2 : 1;
-    const cx = M + k, cy = base - Math.max(1, Math.round(r * 0.55)) - r;
-    for (let j = Math.round(cy + r * 0.5); j <= base; j++) mappa[j * W + cx] = 3;                   // il tronco corto
-    tondo(cx, cy, r, tipo);                                                                            // la chioma, e le gobbe sopra
-    if (r > 1.6) { tondo(cx - r * 0.55, cy - r * 0.3, r * 0.62, tipo); tondo(cx + r * 0.5, cy - r * 0.4, r * 0.6, tipo); }
-    if (r > 2.5 && q < 0.6) tondo(cx + r * 0.05, cy - r * 0.75, r * 0.5, tipo);
-    k += Math.max(2, Math.round(r * (0.85 + h2(x0 + k, seme + 9) * 0.35)));                       // le chiome si toccano
-  }
-  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
-    const v = at(i, j); if (!v) continue;
-    let col;
-    if (v === 3) col = '#080c12';
-    else {
-      const luna = !at(i, j - 1) || !at(i - 1, j - 1), ombra = !at(i, j + 1) || !at(i + 1, j);
-      col = luna ? '#2e3e58' : ombra ? '#080e14' : h2(i + x0, j + seme) < 0.3 ? '#14202a' : '#0e161e';
-      if (v === 2) {                                                                                   // il sietecueros: i grappoli viola
-        const f = h2(Math.floor((i + x0) / 2), Math.floor(j / 2) * 3 + seme), g = h2(i + x0, j + seme);
-        if (luna && f < 0.4) col = '#a878d0'; else if (f < 0.26) col = g < 0.5 ? '#5e3680' : '#7a4aa0'; else if (!luna) col = g < 0.3 ? '#16222c' : '#101820';
-      }
-    }
-    R(x, x0 - M + i, j, 1, 1, col);
-  }
-}
-
-function campagnaDiNotte(s, h, seme) {
-  const W = 640, [c, x] = tela(W, h);
-  for (let i = 0; i < W; i++) { const v = h2(Math.floor(i / (22 * s)), seme); R(x, i, 0, 1, h, v < 0.33 ? '#121c24' : v < 0.66 ? '#162028' : '#1a262e'); }
-  for (let j = 0; j < h; j += 2) for (let i = (j / 2) % 2; i < W; i += 2) if (h2(i, j + seme) < 0.12) R(x, i, j, 1, 1, '#1e2c36');
-  const base = Math.round(h * 0.82);
-  let px = 0;
-  while (px < W - 40 * s) {
-    const tipo = h2(px, seme + 1), w = Math.round((14 + h2(px, seme + 2) * 30) * s);
-    if (tipo < 0.42) {                                                     // una serra: tanti tetti a capanna, la luna sul lato di sinistra
-      const p = Math.max(3, Math.round(5 * s)), alto = Math.max(3, Math.round(h * 0.42)), colmo = Math.max(1, Math.round(p / 2));
-      for (let i = 0; i < w; i++) {
-        const f = (i % p) / p, su = Math.round((f < 0.5 ? f : 1 - f) * 2 * colmo), top = base - alto - su;
-        R(x, px + i, top, 1, base - top, f < 0.5 ? '#9aa8cc' : '#6a789e');
-        R(x, px + i, top, 1, 1, f < 0.5 ? '#dce6f8' : '#8a98c0');
-        R(x, px + i, base - Math.max(1, Math.round(alto * 0.4)), 1, Math.max(1, Math.round(alto * 0.4)), (i % p) === 0 ? '#3a4664' : '#56648a');   // il fianco
-      }
-      R(x, px, base, w, 1, '#0e161e');
-    } else if (tipo < 0.66) {                                               // un frangivento di robles, con qualche sietecueros
-      filaDiAlberi(x, px, w, base, Math.max(1.3, h * 0.27), seme);
-    } else if (tipo < 0.76) {                                               // una finca: i muri bianchi alla luna, il tetto di tegole, la finestra
-      const fw = Math.max(4, Math.round(9 * s)), fh = Math.max(2, Math.round(h * 0.3)), tet = Math.max(1, Math.round(s * 2.5));
-      R(x, px, base - fh, fw, fh, '#8a8ea8'); R(x, px + fw - Math.max(1, Math.round(s)), base - fh, Math.max(1, Math.round(s)), fh, '#5e6278');
-      for (let j = 0; j < tet; j++) R(x, px - 1 + j, base - fh - tet + j, fw + 2 - j * 2, 1, j === 0 ? '#7a3a34' : '#5a2a2a');
-      R(x, px + Math.round(fw * 0.3), base - Math.round(fh * 0.7), Math.max(1, Math.round(s)), Math.max(1, Math.round(s)), '#ffcf80');
-    } else if (tipo < 0.82) R(x, px, base - 1, w, Math.max(1, Math.round(s)), '#2e3444');                 // una strada
-    px += w + Math.round((3 + h2(px, seme + 4) * 12) * s);
-  }
-  return c;
-}
 /* il pavimento di nuvole sotto la luna: file di gobbe che si sovrappongono (le cime prese dalla luna), più piccole e
    più chiare verso l'orizzonte; ci si appoggiano sopra le nuvole approvate. W = 640 si ripete senza cuciture */
 function pavimentoDiNuvole() {
@@ -285,17 +221,8 @@ export async function creaDecollo(opz = {}) {
   const PI = cuociPista();
   const medio = { ruote: [], senza: [] };
   { const base = aereo(1.1, { carrello: true }), base2 = aereo(1.1, {}); for (let g = 0; g <= 10; g++) { for (const [k, b] of [['ruote', base], ['senza', base2]]) { const r = ruotato(b, g); medio[k].push({ ...r, tela: tinta(r.tela, LUNARE) }); } } }
-  const piccolo = (() => { const a = ruotato(aereo(0.6, {}), 5); return { ...a, tela: tinta(a.tela, LUNARE) }; })();
   const minuscolo = (() => { const a = aereo(0.5, {}); return { ...a, tela: tinta(a.tela, LUNARE) }; })();
   const romano = (() => { const a = ruotato(aereo(0.48, { carrello: true }), -2); return { ...a, tela: tinta(a.tela, ALBEGGIA) }; })();
-  // l'altopiano: sei strisce, dalla più lontana; le colline in fondo con le luci dei paesi
-  const STRISCE = [[0.28, 6], [0.4, 8], [0.55, 10], [0.75, 13], [1, 17], [1.3, 22], [1.7, 30]].map(([s, h], k) => ({ s, h, tela: campagnaDiNotte(s, h, 10 + k * 7) }));
-  const orizzonteCampagna = (() => {
-    const W = 640, [c, x] = tela(W, 14);
-    for (let i = 0; i < W; i++) { const hh = 4 + Math.round(3 * Math.sin(i * 0.02) + 2 * Math.sin(i * 0.063 + 1)); R(x, i, 14 - hh, 1, hh, '#141a30'); R(x, i, 14 - hh, 1, 1, '#2a3458'); }
-    for (const p0 of [70, 260, 410, 560]) for (let k = 0; k < 26; k++) R(x, p0 + Math.floor(h2(k, p0) * 40), 9 + Math.floor(h2(k, p0 + 1) * 5), 1, 1, h2(k, p0 + 2) < 0.7 ? '#ffc070' : '#fff0c8');
-    return c;
-  })();
   // la valle di Aburrá di notte: il cielo col bagliore arancio, le Ande ricolorate, la città accesa
   const cieloValle = dipingiCielo(rampaHex([[0, '#070a1e'], [0.45, '#111838'], [0.75, '#2a2650'], [0.92, '#5a3a58'], [1, '#8a5050']]), 132, null, 20);
   const X0 = 372;
@@ -580,7 +507,7 @@ export async function creaDecollo(opz = {}) {
     if (evento('carrello', t, 7.3)) suoni.carrello();
   }
 
-  /* ════════ 3 · il decollo: l'altopiano, la cresta, la valle ════════ */
+  /* ════════ 3 · il decollo: la cresta, poi la valle e le Ande (niente altopiano con le serre: utente, 2026-11-30) ════════ */
   const chioma = (xx) => {                                             // quanto sale il bosco sulla cresta: chiome tonde che si toccano
     let h = 0;
     for (let k = Math.floor(xx / 8) - 1; k <= Math.floor(xx / 8) + 1; k++) {
@@ -590,24 +517,11 @@ export async function creaDecollo(opz = {}) {
     }
     return h;
   };
-  const cresta = (t) => (t < 3.0 ? A + 4 : t < 3.45 ? A + 4 - (A - 26) * ease((t - 3.0) / 0.45) : t < 3.6 ? 30 : 30 + 128 * ease((t - 3.6) / 0.75));
+  // la cresta: all'inizio copre lo schermo (l'aereo ci passa sopra), poi scende e resta davanti, in basso
+  const cresta = (t) => (t < 0.5 ? 30 : 30 + 128 * ease((t - 0.5) / 0.9));
   function valle(ctx, t) {
-    if (t < 3.55) {                                                    // l'altopiano di Rionegro sotto la luna
-      ctx.drawImage(cieloValle, 0, 0);
-      stelle(ctx, it.tempo, 70, 60, 13);
-      luna(ctx, 250, 30, 5);
-      ripeti(ctx, orizzonteCampagna, t * 3, 54);
-      let y = 66;
-      STRISCE.forEach((st, k) => {
-        ripeti(ctx, st.tela, t * 40 * st.s + 100, y);
-        const velo = 0.42 * (1 - k / STRISCE.length);                     // la foschia di luna verso l'orizzonte
-        if (velo > 0.02) { ctx.fillStyle = `rgba(52,62,104,${velo.toFixed(2)})`; ctx.fillRect(0, y, L, st.h); }
-        y += st.h - 1;
-      });
-      const x0 = Math.round(110 + t * 12), y0 = Math.round(66 - t * 5);
-      ctx.drawImage(piccolo.tela, x0, y0); luciAereo(ctx, piccolo, x0, y0, it.tempo);
-    } else {                                                           // la valle di Aburrá, accesa
-      const u = t - 3.55, pan = u * 5;
+    {                                                                  // la valle di Aburrá, accesa, con le Ande
+      const u = t, pan = u * 5;
       ctx.drawImage(cieloValle, 0, 0);
       stelle(ctx, it.tempo, 70, 60, 13);
       luna(ctx, 250, 30, 5);
@@ -629,14 +543,14 @@ export async function creaDecollo(opz = {}) {
       for (let k = 0; k < 14; k++) { const dir = k % 2 ? 1 : -1, x = ((h2(k, 5) * 400 + dir * it.tempo * (20 + h2(k, 6) * 14) - off) % 400 + 400) % 400 - 40; R(ctx, x, gy + 1, 2, 1, dir > 0 ? '#fff4d8' : '#ff4030'); }
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,150,70,0.07)'; ctx.fillRect(0, 140, L, 18); ctx.restore();
       // l'aereo visto da dietro che vira sopra la valle (davanti alla luna) e si allontana
-      const k = fra(t, 3.7, 9), sx = 262 - 112 * k, sy = 40 + 58 * k, ap = 5 + 30 * Math.pow(1 - k, 1.5);
+      const k = fra(t, 0.4, SCENE[3].durata - 0.4), sx = 262 - 112 * k, sy = 40 + 58 * k, ap = 5 + 30 * Math.pow(1 - k, 1.5);
       daDietro(ctx, sx, sy, ap, 0.42 * Math.sin(k * 2.6 + 0.4), it.tempo);
     }
     // la cresta: sale da sotto, copre tutto (si passa sopra), scende e resta davanti; sopra il bosco controluce, le
     // chiome tonde dei robles (e dei sietecueros, con qualche fiore preso dalla luna)
     const yc = cresta(t);
     if (yc < A + 2) {
-      const off = t < 3.55 ? 0 : (t - 3.55) * 8;
+      const off = t * 8;
       for (let x = 0; x < L; x++) {
         const xx = Math.round(x + off), prof = yc + Math.round(5 * Math.sin(xx * 0.03) + 3 * Math.sin(xx * 0.091 + 1));
         const top = prof - chioma(xx), fiore = h2(Math.floor((xx + 2) / 8), 12) < 0.25 && h2(xx, 13) < 0.35;
@@ -746,7 +660,7 @@ export async function creaDecollo(opz = {}) {
     else roma(ctx, t);
     ctx.drawImage(corniceScura, 0, 0);
     bande(ctx);
-    // le dissolvenze tra un'inquadratura e l'altra (tra l'altopiano e la valle no: c'è la cresta)
+    // le dissolvenze tra un'inquadratura e l'altra
     let buio = 0;
     if (it.scena > 0) buio = Math.max(0, 1 - t / 0.6);
     if (it.scena >= 0 && n < SCENE.length - 1) buio = Math.max(buio, (t - (sc.durata - 0.6)) / 0.6);

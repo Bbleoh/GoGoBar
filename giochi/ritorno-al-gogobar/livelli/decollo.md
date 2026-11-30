@@ -63,10 +63,10 @@ Dura **58 s**; il salto due volte (o Esc) la salta, come quella iniziale.
    appanna); poi scatta via, e l'ultimo della fila che corre nel finger è lui.
 3. **Il decollo (8 + 9 s).** La pista: l'aereo rulla, si ferma coi motori che salgono di giri, corre (le luci della
    pista con la scia, le luci blu della via di rullaggio davanti, il fascio dei fari d'atterraggio), alza il muso e
-   si stacca, tira su il carrello. Poi l'altopiano di Rionegro sotto la luna: le serre coi tetti bianchi, i frangivento
-   di robles de tierra fría (la quercia delle Ande: chiome tonde e bitorzolute su tronchi corti) con qualche sietecueros
-   fiorito di viola in mezzo, le fincas imbiancate con la finestra accesa, le luci dei paesi in fondo; la cresta col
-   bosco tondo controluce sale da sotto (ci si passa sopra) e scende: la valle di Aburrá accesa. Le Ande sono quelle del gioco (dati/ande-0..3.png) ricolorate per la
+   si stacca, tira su il carrello. Poi (9 s) si passa sopra la cresta col bosco tondo controluce (robles de tierra fría e
+   qualche sietecueros fiorito di viola): copre lo schermo, scende, e per tutta l'inquadratura restano le Ande e la valle
+   di Aburrá accesa. **Niente altopiano con le serre** (utente, 2026-11-30: «togli la scena delle serre, deve mostrare le
+   montagne»). Le Ande sono quelle del gioco (dati/ande-0..3.png) ricolorate per la
    notte con `ricolora` (MONTI.notte in arte/alba.js: il filo di luna sulle creste, il bagliore arancio in basso, le
    comunas accese); la città è lo strato di arte/sfondo.js ricolorato (le finestre accese); la Guayabal è la fila dei
    lampioni al sodio con le macchine. L'aereo, visto da dietro, vira davanti alla luna e si allontana sopra la valle.
@@ -100,7 +100,7 @@ saluta da dentro (non parla: un gesto); il cartello SALIDAS e il tabellone solo 
 l'aereo visto da dietro nella valle (per far vedere la virata senza girare le Ande); l'alba con Roma vista dal
 finestrino guardando a nord (il sole a destra); il sottotitolo ITALIA.
 
-**Niente pini e niente triangoli (utente, 2026-11-30):** sull'altopiano e sulla cresta della valle gli alberi sono
+**Niente pini e niente triangoli (utente, 2026-11-30):** sulla cresta della valle gli alberi sono
 robles de tierra fría con qualche sietecueros (gli alberi veri di Rionegro e Santa Elena), tondi; le araucarie del
 terminal sono adulte, a ombrello. Restano solo i pini a ombrello di Roma (sono di Roma, e sono piatti).
 
