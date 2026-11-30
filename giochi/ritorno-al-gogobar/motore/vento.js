@@ -8,6 +8,7 @@
    gioco.js non chiama più aggiorna), o subito con muto(); la scena del decollo lo spegne con gli altri rumori del posto.
    zone: [{ stanza, x0, x1, y0, y1 (tile della stanza), verso: -1 | 1, forza (px/s), fase (s), bandiera?: [x, y] (tile) }]
      creaVento(zone, STANZE)  → { zone (in px), t, aggiorna(dt), spinta(v), fase(z) }   (lo usa anche l'esploratore dei test)
+     soffia(m, v, dx)         sposta Vito di lato per la spinta (anche l'esploratore): in aria resta in aria
      effettoVento(zone)(g)    → il meccanismo per LIVELLO.meccanismi: spinge Vito, disegna l'erba, le foglie, la bandiera;
                                 muto(): il soffio tace (da richiamare dove il gioco ammutolisce i rumori, se serve)
 ════════════════════════════════════════════════════════════════ */
@@ -51,6 +52,14 @@ export function creaVento(zone, STANZE) {
   return v;
 }
 
+/* la spinta sposta Vito di lato e basta: in aria resta in aria (muovi con dy = 0 guarda se c'è qualcosa sotto i piedi, e salendo
+   attraverso un palo del recinto, una piattaforma, lo darebbe a terra: il doppio salto e il coyote di nuovo, gratis) */
+export function soffia(m, v, dx) {
+  const aTerra = v.aTerra, piano = v.piano;
+  muovi(m, v, dx, 0);
+  if (!aTerra) { v.aTerra = false; v.piano = piano; }
+}
+
 /* ── l'effetto: la spinta, e quel che la annuncia ── */
 const ERBA = ['#3e7a2a', '#5a9a34', '#7ab84a', '#9ad05a', '#c8d870'];
 const FOGLIE = ['#7a9a3a', '#c8b040', '#a86a2a', '#e8e0c8', '#5a8a3a', '#f0a0c0'];
@@ -73,12 +82,13 @@ export function effettoVento(zone) {
         vivo = 0.6;                                                   // (il gioco va: il soffio può suonare; il passaggio tra due stanze dura meno)
         vento.aggiorna(dt);
         const s = vento.spinta(g.vito);
-        if (s) muovi(m, g.vito, s * dt, 0);
+        if (s) soffia(m, g.vito, s * dt);
         // le foglie: qualcuna nell'avviso, tante nella raffica, dal lato da cui viene il vento
         let forte = 0;
         for (const z of vento.zone) {
           const f = vento.fase(z), quante = f.nome === 'raffica' ? 26 * f.spinta : f.nome === 'avviso' ? 5 * f.k : 0;
-          const vicino = Math.max(0, 1 - Math.max(0, Math.abs(g.vito.x - (z.x0 + z.x1) / 2) - (z.x1 - z.x0) / 2) / 200);
+          const fuori = Math.hypot(Math.max(0, z.x0 - g.vito.x, g.vito.x - z.x1), Math.max(0, z.y0 - (g.vito.y - 8), g.vito.y - 8 - z.y1));   // (anche in verticale: giù nella neblina non si sente)
+          const vicino = Math.max(0, 1 - fuori / 200);
           forte = Math.max(forte, vicino * (f.nome === 'raffica' ? 0.5 + 0.5 * f.spinta : f.nome === 'avviso' ? f.k * 0.4 : 0.05));
           if (rnd() < quante * dt && vicino > 0) {
             const da = z.verso > 0 ? z.x0 - 20 : z.x1 + 20;

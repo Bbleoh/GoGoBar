@@ -271,7 +271,7 @@ function terraVicina(m, v) {
   return false;
 }
 function tuffa(v, ev) {
-  v.tuffo = true; v.vy = Math.max(v.vy, P.tuffoVel); v.vx *= 0.4; v.sulMuro = false;
+  v.tuffo = true; v.vy = Math.max(v.vy, P.tuffoVel); v.vx *= 0.4; v.sulMuro = false; v.giroDoppio = 0;   // (il tuffo interrompe la capriola del doppio salto)
   ev('tuffo', { x: v.x, y: v.y });
 }
 function aggiornaAzione(v, input, dt, ev, asse) {
@@ -297,6 +297,7 @@ function aggiornaAzione(v, input, dt, ev, asse) {
   if (asse && !v.sulMuro) v.dir = asse;
   const anim = ANIMAZIONI[nome];
   v.azione = { nome, t: 0, durata: durata(nome), rilascio: anim.rilascio, fatto: false, dir: v.dir };
+  v.giroDoppio = 0;                                                   // (un lancio interrompe la capriola del doppio salto: si vede il gesto)
 }
 
 /* Il tuffo ha preso qualcosa di elastico (una testa, un tetto): rimbalzo che ricarica il dash.

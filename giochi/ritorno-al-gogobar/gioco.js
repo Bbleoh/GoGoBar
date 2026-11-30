@@ -153,6 +153,7 @@ let regalo = null;             // { t } mentre il venditore porge la mazamorra (
    k, t, tot, fine? }: testo lo dice chi, vito lo dice Vito; fa() parte quando la riga compare */
 let colloquio = null;
 let vitaNuova = 0;             // il rombo nuovo che si accende nell'HUD
+let guidato = false;           // in questo tick Vito lo muove un meccanismo (la GN che arriva): niente ↑ (uscite, porte, panchine)
 const FERMO = { asse: () => 0, tenuto: () => false, appena: () => false, inBuffer: () => false, consuma: () => {}, eta: () => Infinity };   // Vito senza comandi
 const sfondo = creaSfondo(11, { alba: !!LIVELLO.alba, sera: !!LIVELLO.sera });
 sfondo.primoPiano = piantePrimoPiano(LIVELLO.primoPiano || [], mondo, STANZE);
@@ -511,7 +512,7 @@ function aggiorna(dt) {
   tempoGioco += dt;
   aggiornaAlba(dt);
   const xPrima = vito.x, yPrima = vito.y;
-  let guidato = false;                                       // i meccanismi del livello (la garrucha si muove prima di Vito; la GN che arriva lo porta lei)
+  guidato = false;                                           // i meccanismi del livello (la garrucha si muove prima di Vito; la GN che arriva lo porta lei)
   for (const mc of meccanismi) if (mc.aggiorna && mc.aggiorna(dt)) guidato = true;
   if (nelFiume) nuota(dt);                                   // nel río Medellín si nuota (niente danno): la corrente porta verso la banchina
   else if (guidato) scegliAnimazione(vito, dt);
@@ -527,7 +528,7 @@ function aggiorna(dt) {
     if (seduto.t > 0.4 && (input.appena('su') || input.appena('salto') || input.appena('sinistra') || input.appena('destra'))) { seduto = null; input.consuma('salto'); }
     if (seduto && seduto.t > 1 && rnd() < dt * 2.5) particelle.push({ x: cam.x + rnd() * L, y: cam.y - 4, vx: -8 - rnd() * 10, vy: 12 + rnd() * 10, g: 0, vita: 8, col: rnd() < 0.7 ? '#ffd84a' : '#f0a020', d: 1 });   // i fiori del guayacán che cadono
   } else for (const b of panchine) {
-    b.davanti = vito.aTerra && Math.abs(vito.x - b.x) < 10 && Math.abs(vito.y - b.y) < 4;
+    b.davanti = !guidato && vito.aTerra && Math.abs(vito.x - b.x) < 10 && Math.abs(vito.y - b.y) < 4;
     if (b.davanti && input.appena('su')) { seduto = { b, t: 0 }; b.davanti = false; vito.rotolaT = 0; vito.h = 17; vito.accovacciato = false; }
   }
   // il mazamorrero: Vito gli passa davanti (a terra) e lui gli porge un bicchiere: +1 alla vita massima, piena
@@ -627,15 +628,15 @@ function aggiorna(dt) {
   }
   // davanti a una porta aperta: ↑ e si esce dalla porta
   for (const p of porte) {
-    p.davanti = p.a && p.apertura > 0.8 && Math.abs(vito.x - p.x) < 10 && Math.abs(vito.y - p.y) < 4 && vito.aTerra;
+    p.davanti = !guidato && p.a && p.apertura > 0.8 && Math.abs(vito.x - p.x) < 10 && Math.abs(vito.y - p.y) < 4 && vito.aTerra;
     if (p.davanti && input.appena('su')) {
       dissolvi(() => { Object.assign(vito, { x: p.a.x, y: p.a.y, vx: 0, vy: 0 }); vito.sicuro = { x: p.a.x, y: p.a.y }; rimettiCamera(); });
       audio.suona('passo', 0.4);
     }
   }
-  // le uscite verso il livello di prima: davanti, a terra, ↑
+  // le uscite verso il livello di prima: davanti, a terra, ↑ (non mentre Vito lo porta un meccanismo: la GN che arriva)
   for (const u of usciteLivello) {
-    u.davanti = vito.aTerra && Math.abs(vito.x - u.x) < 8 && Math.abs(vito.y - u.y) < 4;
+    u.davanti = !guidato && vito.aTerra && Math.abs(vito.x - u.x) < 8 && Math.abs(vito.y - u.y) < 4;
     if (u.davanti && input.appena('su')) { audio.suona('passo', 0.4); cambiaLivello(u.livello); }
   }
   // un livello col "prossimo" (il prologo): all'arrivo si passa al livello dopo, senza riepilogo
@@ -875,7 +876,7 @@ function aggiornaPauli(dt) {
   const P = LIVELLO.pauli || {}, c = P.circuito;
   if (vito.giroLancio > 0) vito.giroLancio -= dt;
   if (pauli.posaT > 0 && (pauli.posaT -= dt) <= 0) pauli.posa = null;
-  pauli.davanti = !lancio && !circuito && vito.aTerra && Math.abs(vito.x - pauli.x) < 16 && Math.abs(vito.y - pauli.y) < 6;
+  pauli.davanti = !guidato && !lancio && !circuito && vito.aTerra && Math.abs(vito.x - pauli.x) < 16 && Math.abs(vito.y - pauli.y) < 6;
   if (pauli.davanti && input.appena('su')) {
     lancio = { t: 0 }; pauli.posa = 'solleva'; pauli.posaT = 0; pauli.davanti = false; pauli.voce = { testo: D('SU, FIGLIOLO!', 'ARRIBA MIJO!'), t: 1.1 };
     audio.suona('raccogli', 0.5, 0.6);
@@ -894,7 +895,7 @@ function aggiornaPauli(dt) {
   if (!c || vito.trovati.batido) { circuito = null; tornaPauli(dt); return; }   // (anche dopo che Vito l'ha battuta torna al suo posto)
   // la gara: ↑ sul tappetino; Pauli salta al tappetino, il conto alla rovescia, poi tutti e due il giro
   const su = (q, r) => Math.abs(vito.x - q.x) < r && Math.abs(vito.y - q.y) < 8;
-  c.davanti = !circuito && !lancio && vito.aTerra && su(c.inizio, 8);   // sul tappetino: ↑ per cominciare (passarci sopra non conta)
+  c.davanti = !guidato && !circuito && !lancio && vito.aTerra && su(c.inizio, 8);   // sul tappetino: ↑ per cominciare (passarci sopra non conta)
   if (c.davanti && input.appena('su')) {
     circuito = { via: -2, k: 0, pk: 0, pt: 0, da: { x: pauli.x, y: pauli.y } }; c.davanti = false;
     pauli.voce = { testo: D('SCOMMETTO CHE NON MI BATTI!', 'A QUE NO ME GANA FLACO!'), t: 1.8 }; pauli.posa = 'fa'; pauli.posaT = 2; audio.suona('raccogli', 0.5, 1.2);

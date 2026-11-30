@@ -162,7 +162,9 @@ con le Ande di fronte): gli strati scendono soltanto, il loro bordo di sotto non
 
 **I meccanismi di qui**: `creaBenzina` (entita/benzina.js: la GN che arriva tossendo, si ferma sotto la tettoia, il
 quadrante della benzina con la lancetta sulla E e la spia rossa, Vito scende; il salto salta la scena) e `creaGarrucha`
-(entita/garrucha.js: il cesto, piano mobile, che va e viene sul cavo).
+(entita/garrucha.js: il cesto, piano mobile, che va e viene sul cavo; le ringhiere basse alle due testate sono piene e vanno
+col cesto: da dentro non si cade, da fuori ci si sale con un saltello). Mentre un meccanismo muove Vito (`aggiorna` → `true`:
+la GN che arriva) le cose col ↑ (le uscite, le porte, le panchine) sono spente: niente ritorno alla Guayabal durante la scena.
 
 **Altro.** Si arriva con la vita e gli oggetti che si hanno (la partita); `arrivi.guayabal` è sotto la tettoia (dopo la scena
 della GN); davanti alla GN parcheggiata, ↑: si torna alla Guayabal (in discesa va anche senza benzina; il livello 3 ha
@@ -258,5 +260,8 @@ la chitarra in levare, il basso, guacharaca e maracas). Le bande in `sprite/musi
   luce da sé e di notte non va scurito (le lucciole del bosco, le lampadine del chiosco, il fuoco del fogón, le luci
   dell'aereo e del terminal).
 - `g.ambiente` (il soffio del vento, `ambiente.vento(vol)`) e `g.lingotti` (la nebbia lascia luccicare la GoGoldBar della
-  neblina) sono nel contesto dei meccanismi. Il soffio tace da solo quando il gioco si ferma, e `avviaDecollo` lo zittisce.
+  neblina) sono nel contesto dei meccanismi. Il soffio tace da solo quando il gioco si ferma, e `avviaDecollo` lo zittisce;
+  si sente avvicinandosi alle zone del vento, anche in verticale (giù nella neblina no). La spinta (`soffia` di
+  motore/vento.js, la usa anche l'esploratore) sposta Vito di lato e basta: in aria resta in aria (niente doppio salto gratis
+  passando attraverso i pali del recinto).
 - Le spine sono quelle del livello (`spine: 'rovi'`); `quotaMuri` è quello del livello (8 px: la riga più alta del mondo).

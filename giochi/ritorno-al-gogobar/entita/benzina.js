@@ -40,8 +40,8 @@ export function creaBenzina(def) {
         quadro.t += dt;
         if (!scena) return false;
         scena.t += dt;
-        const x = xMoto();
-        Object.assign(g.vito, { x, y: def.y, vx: 0, vy: 0, dir: 1, aTerra: true, invuln: Math.max(g.vito.invuln, 0.3) });
+        const x = xMoto();                                                     // (sceso dalla moto, Vito sta già dove resta: accanto, a destra)
+        Object.assign(g.vito, { x: scena.t >= SCENDE ? def.x + 13 : x, y: def.y, vx: 0, vy: 0, dir: 1, aTerra: true, invuln: Math.max(g.vito.invuln, 0.3) });
         if (scena.t < DURATA && Math.random() < dt * 14) fumo(x - 14, def.y - 6, 1, false);   // lo scarico che fuma ancora un po'
         while (scena.tossi < TOSSI.length && scena.t >= TOSSI[scena.tossi]) {                     // tossisce: lo sbuffo nero, lo strattone
           fumo(x - 14, def.y - 6, 7); g.audio.suona('pesante', 0.28, 0.55 + scena.tossi * 0.08); g.cam.trema(0.6, 0.08);

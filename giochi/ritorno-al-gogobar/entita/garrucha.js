@@ -4,6 +4,8 @@
    basse e i bultos di fiori legati agli angoli). Va e viene da una sponda all'altra: si ferma un attimo a ogni sponda
    (all'altezza della piattaforma della torretta), parte piano, va, rallenta. Il pavimento del cesto è un piano mobile
    (m.piani, come i tetti dei veicoli del livello 2): ci si atterra sopra, si va con lui, si salta via quando conviene.
+   Le ringhiere basse alle due testate del cesto sono piene e vanno col cesto: da dentro non si cade, da fuori ci si salta
+   sopra (un saltello: sono alte 9 px).
    Il cavo e le torrette li dipinge la stanza (arte/laspalmas.js); qui la carrucola, le corde e il cesto, che si muovono.
      def = { x0, x1: dove si ferma il centro del cesto (px), y: il piano del cesto (px), cavo: la y del cavo (px),
              largo: quanto è largo il cesto (px), vel: px/s, sosta: s, fase: s (da dove parte) }
@@ -21,6 +23,18 @@ export function creaGarrucha(def) {
     g.mondo.piani.push(piano);
     metti();
     function metti() { piano.x0 = st.x - largo / 2; piano.x1 = st.x + largo / 2; }
+    /* le testate: Vito (i piedi sotto il corrimano, il corpo dentro l'altezza della ringhiera) resta dalla sua parte del
+       montante; prima di Vito a ogni tick (gioco.js), quindi in un tick ci entra al più di un passo, e la volta dopo torna fuori */
+    const RINGHIERA = 9;
+    function ringhiere(v) {
+      if (!(v.y > def.y - RINGHIERA + 1 && v.y - v.h < def.y + 1)) return;
+      for (const rx of [piano.x0 + 0.5, piano.x1 - 0.5]) {
+        const d = v.x - rx, lim = v.w / 2 + 1.5;
+        if (Math.abs(d) >= lim) continue;
+        v.x = rx + (d >= 0 ? lim : -lim);
+        if ((d >= 0 && v.vx < 0) || (d < 0 && v.vx > 0)) v.vx = 0;
+      }
+    }
     function passo(dt) {
       if (st.ferma > 0) { st.ferma -= dt; piano.vx = 0; return; }
       const verso = st.dir > 0 ? def.x1 - st.x : st.x - def.x0;                 // quanto manca alla sponda
@@ -31,10 +45,10 @@ export function creaGarrucha(def) {
       piano.vx = (nx - st.x) / dt; st.x = nx;
     }
     return {
-      piano, stato: st,
+      piano, stato: st, ringhiera: RINGHIERA,
       aggiorna(dt) {
         const fermaPrima = st.ferma > 0;
-        passo(dt); metti();
+        passo(dt); metti(); ringhiere(g.vito);
         if (fermaPrima && st.ferma <= 0 && g.audio) g.audio.suona('rimbalzo', 0.18, 0.6);   // il colpo della partenza
         st.cigola -= dt;
         if (Math.abs(piano.vx) > 8 && st.cigola <= 0 && g.audio) {                // la carrucola che cigola sul cavo, ogni tanto
