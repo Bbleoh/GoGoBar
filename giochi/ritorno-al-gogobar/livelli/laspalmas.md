@@ -168,3 +168,68 @@ nell'aperto (2, 3, 5, 6). Le spine sono i rovi di mora (più spine bianche in ci
 ancora): all'arrivo (la `F` nella stanza 12) gioco.js chiama la scena dell'aereo che decolla (scena/decollo.js) e poi il
 riepilogo col titolo `arrivo: 'AEROPUERTO JMC'` (senza maiuscole accentate: il font non le ha). Suoni nuovi che si ripetono:
 nessuno (la carrucola della garrucha cigola a colpi singoli e solo mentre il gioco va: con `finito` i meccanismi si fermano).
+## Stanze 7–12 (come costruite)
+Le stanze della parte alta stanno in `livelli/laspalmas-alto.js` (un blocco per stanza: la pianta e il suo contorno), dipinte da
+`arte/laspalmas-alto.js`. Si provano da sole con `?livello=provaalto` (`&stanza=neblina` per cominciare da una stanza): un livello
+di prova col doppio salto e un cielo finto per stanza, da togliere quando entrano nel livello vero.
+
+1. **El bosque** (48×46) — si entra in basso a sinistra sul sentiero (riga 41: `INGRESSO_ALTO`), sotto la scarpata con le
+   radici. Il ruscello coi sassi, attraversato dal pino caduto; i primi rovi di mora ai piedi del pino grande. Il pino grande ha
+   tre palchi di rami (il tronco è dietro: ci si passa davanti), uno ogni sette righe: doppi salti. Dal palco più alto un doppio
+   salto a sinistra sul masso muschioso attaccato alla scarpata, e su per la scarpata coi salti dal muro fino all'eucalipto caduto,
+   incastrato da una parte all'altra sotto il terrapieno della strada: ci si corre sopra tra i rovi che pendono dal terrapieno e
+   quelli cresciuti sul tronco (un saltello, non di più). In fondo il muro della alcantarilla, col tubo da cui esce la cascatella
+   del ruscello; dal muro un doppio salto e si è sulla prima curva. La parete di roccia a destra è tutta coperta di rovi (non è una
+   scorciatoia). Il bosco chiude tutto (i pini a file su per la montagna, gli eucalipti, i raggi del sole del pomeriggio): la valle
+   non si vede, la si vede uscendo. Le lucciole.
+2. **Las curvas** (56×46) — i tornanti visti dalla valle: quattro tratti di strada sui loro muri di contenimento (l'asfalto, la
+   riga bianca, il guard-rail), ognuno attaccato alla montagna da una parte; dietro, le scarpate d'erba tagliate nella montagna
+   (chiazze di terra rossa, fiorellini, cespugli). Si sale a zig-zag: il cartello giallo della curva (frecce nere) fino alla 2ª,
+   l'animita della Virgen del Carmen (il tettuccio di tegole) fino alla 3ª, il derrumbe che si è mangiato un pezzo della 3ª proprio
+   sotto la piazzola (non c'è posto per saltarlo: col dash; o, dalla 2ª curva, su dritti dal buco col doppio salto), il cartello del
+   limite (30) fino alla piazzola. Barriera bianca e arancio, il rombo giallo, i coni. In cima la piazzola del mirador: le moto
+   parcheggiate e la **trova paisa** (musicanti 2: due trovadores con la ruana che si alternano, la chitarra in mezzo). Un perico.
+3. **El mirador** (64×23) — la vista: il marciapiede, il chiosco di legno verde col tetto di lamiera rossa e le lampadine, la
+   venditrice, la pentola del canelazo che fuma; il balcone d'acciaio sospeso sul vuoto con la ringhiera e il cannocchiale a
+   gettone: sotto si vede la città (lo sfondo approvato, com'è). I tre lampioni si accendono uno dopo l'altro quando arriva Vito
+   (prima tremolano). **GoGoldBar 1**: in cima all'insegna OBLEAS · CANELAZO, sopra il tetto del chiosco: un doppio salto preciso dal
+   bordo del tetto (in cima si arriva 5 px sopra l'insegna) o un salto dal muro sul fianco dell'insegna. A destra le rocce salgono
+   verso la nebbia. Un perico.
+4. **La neblina** (44×46) — la nebbia dell'Alto (`arte/nebbia.js`): un velo a pixel di 2 col retino, coi banchi che scorrono, che
+   si apre attorno a Vito: entro 64 px niente nebbia (le piattaforme, le rocce e le spine lì vicino si vedono come senza), poi si
+   infittisce fino a 150 px. Le **rocce che si sbriciolano** (`entita/sbriciola.js`, i tile `R`): più chiare, con le crepe e i
+   sassolini sotto; salendoci (o scivolandoci contro) tremano 0,6 s (si scuotono, le crepe si aprono, polvere, scricchiolio), poi
+   cadono a pezzi; tornano dopo 2,4 s. Il punto sicuro non si segna mai su di loro. Il percorso: dal ripiano d'ingresso tre salti di
+   fila sulle rocce sopra il burrone fino al pinnacolo; su a zig-zag (due rocce, la sporgenza della parete, due rocce) fino alla
+   cengia sotto la cresta; un doppio salto e si sbuca sull'Alto. **GoGoldBar 2**: giù in fondo, su una cengia della parete di
+   destra, nascosta nella nebbia (ogni tanto luccica attraverso il velo); si risale col salto dal muro. Dietro, le creste e i
+   robles coi licheni; felci e sietecueros viola sulle cenge.
+5. **El Alto de Las Palmas** (96×23) — la cresta, di notte. Si sbuca accanto al cartello verde ALTO DE LAS PALMAS 2512 M (ci si
+   sale sopra). Il **vento** (`motore/vento.js`): tre zone, ognuna sfasata e col suo verso (la bandiera di Colombia dice da dove
+   viene), a cicli di calma 2,4 s, avviso 1,1 s (l'erba comincia a piegarsi e a tremare, partono le prime foglie, la bandiera si
+   alza, il fischio sale) e raffica 1,7 s (l'erba si stende, foglie e righe bianche, la bandiera sbatte: spinge Vito di lato,
+   tutta in aria, metà a terra, quasi niente accovacciati). Il fosso da saltare con la calma (la raffica spinge indietro), i pali
+   del recinto sopra i rovi (la raffica spinge avanti, giù dai pali: non ci si ferma), l'ultimo fosso. In mezzo la **fonda** (muri
+   bianchi, zoccolo e porte rosse, il balcone coi gerani, le tegole, il comignolo che fuma, FONDA EL ALTO) col fogón acceso davanti
+   e la **parranda** (musicanti 3: la fisarmonica con la ruana rossa, la chitarra seduta, la guacharaca che canta). Un velo di
+   nebbia leggero.
+6. **La bajada al aeropuerto** (64×34) — dall'altra parte, di notte: la terrazza della finca dei fiori con la serra accesa (i
+   crisantemi fioriscono con la luce), la quebrada coi rovi in fondo e un'altra serra in mezzo (col tuffo sulla plastica tesa si
+   rimbalza fino al pascolo), le vacche che dormono, la recinzione dell'aeroporto col filo spinato, il lampione e il cancello
+   aperto (AEROPUERTO JMC): l'**arrivo** `F`. Dietro, l'altopiano di Rionegro, i filari di eucalipti, il terminal con le volte a
+   botte e le vetrate accese, la torre di controllo col faro verde e bianco, le luci della pista, un aereo che arriva.
+
+**La musica nuova** (`motore/musica.js`): `trova` (a 112 in re: la chitarra col bordón e il rasgueo, due voci sintetizzate che si
+alternano a strofe sulla stessa tonada, il requinto tra una strofa e l'altra) e `parrandera` (a 136 in la: la fisarmonica a terze,
+la chitarra in levare, il basso, guacharaca e maracas). Le bande in `sprite/musicanti.js`. Il soffio del vento in
+`motore/ambiente.js` (`vento(vol)`).
+
+**Per attaccarle al livello** (`livelli/laspalmas.js`): `STANZE_ALTO` (spostate di `OX, OY` in testa al file), `INGRESSO_ALTO`
+(`{ stanza: 'bosque', riga: 41, x: 0 }`: la stanza 6 esce dal bordo destro su un ripiano alla riga 41 della stanza 7),
+`FONDALI_ALTO` per `LIVELLO.fondali`, `EFFETTI_ALTO` per `LIVELLO.effetti`, `MUSICANTI_ALTO` (`['trova', 'parrandera']`, da
+mettere in coda a `LIVELLO.musicanti`: i musicanti si contano da sinistra), `UCCELLI_ALTO`, `PRIMO_PIANO_ALTO`, `spine: 'rovi'`.
+Il gancio nel gioco: `LIVELLO.effetti` (gioco.js), una lista di `crea(g)` che restituiscono `{ aggiorna(dt), sfondo, mondo,
+davanti }` (disegnati dopo lo sfondo, dopo la tela del livello, davanti a tutto prima delle piante). Le luci (lampioni, fuoco,
+serre, lucciole) sono aloni nel passo `davanti`: un velo di sera/notte va disegnato prima di loro, se no le spegne.
+Gli ingombri: le sei stanze occupano (in tile, con `OX = OY = 0`) da x 0 a 279 e da y 0 a 137; il bosco è la più bassa a sinistra,
+la bajada la più alta a destra.
