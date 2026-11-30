@@ -63,6 +63,91 @@ pericoli chiari, Vito non parla.
 - Il doppio salto: le **alpargatas** della silletera di Santa Elena.
 - Uccelli: pochi e facili, **solo pericos**.
 
+## Più difficile come platform, con le idee di Silksong — APPROVATA (utente, 2026-11-30)
+L'utente (2026-11-30): «il livello va bene, ma come platform è un po' facile: guarda il level design di Hollow Knight: Silksong
+e prendi ispirazione per come impostarlo». Si prendono le **tecniche**, non i contenuti (niente nomi, posti, arte di Silksong).
+
+**Perché adesso è facile** (dalle piante delle stanze):
+- **Si sale arrampicandosi sul bordo.** Ogni muro di terra o di roccia si scala da solo (salto dal muro tenendo verso il muro), e
+  quasi ogni stanza ha un muro alto e continuo sul bordo: il bosque (la scarpata a sinistra, righe 3–33), le escaleras (righe
+  0–28), la neblina, le curvas. Si salta quasi tutta la stanza.
+- **Il punto sicuro è l'ultimo appoggio.** Spine e vuoto riportano all'ultimo pezzo di terra toccato (`vito.sicuro`, aggiornato a
+  ogni atterraggio): sbagliare costa un appoggio e un rombo.
+- **Si cammina tanto, si concatena poco.** I invernaderos sono quasi tutti a terra (le serre sono un extra), l'Alto è una cresta
+  piatta con tre fossi, le curvas una passeggiata a tornanti. Pochi tratti chiedono più mosse di fila senza terra in mezzo.
+
+**Le tecniche di Silksong che si prendono** (dalla ricerca; le fonti sono in fondo):
+1. **Ogni stanza nasce da un posto vero** (Pellen, Team Cherry: si parte da «una caverna con un lago», non da uno spazio vuoto
+   da riempire di piattaforme). È già la regola del gioco; qui vuol dire: i salti vengono dalla cosa (il muro di contenimento,
+   la fila di serre, il tronco caduto), non da tavole aggiunte.
+2. **Tratti corti, ripartenza all'inizio del tratto.** In Silksong i pericoli rimettono poco prima, ma ogni tratto ha la sua
+   posta. Qui: ogni stanza si divide in 2–3 **tratti** da 10–25 s; spine o vuoto rimettono **all'inizio del tratto** (non
+   all'ultimo appoggio), segnato da una cosa vera: l'**animita** della Virgen (c'è già nelle curvas), un mojón di pietra, il
+   portone di una finca. Il danno resta **un rombo** (Silksong fa due maschere e i recensori se ne lamentano: no).
+3. **Più mosse di fila, senza terra in mezzo** (le catene di Silksong: aggrapparsi, saltare, aprire il mantello in cima).
+   Qui: salto dal muro → dash attraverso la reja → doppio salto → tuffo sulla plastica, e solo alla fine un appoggio.
+4. **Una mossa, bersagli sempre diversi** (in Silksong il rimbalzo prima su un bocciolo fermo, poi su tre sopra le spine, poi su
+   campane appese, ruote, seghe). Qui per il tuffo: la plastica ferma della serra → la plastica sopra i rovi → il telone che il
+   vento fa ondeggiare → le teste dei musicanti/campesinos (storditi, mai feriti: la regola del tuffo).
+5. **Il lucchetto subito dopo la chiave** (in Silksong l'ostacolo che chiede la mossa nuova è «dietro l'angolo»). Dopo le
+   alpargatas: un doppio salto sicuro, poi uno sopra i rovi, poi doppio salto + muro liscio.
+6. **Terreno che avvisa e poi cede** (piattaforme che tremano e cadono, e poi tornano). Le rocce della neblina ci sono già: le
+   si usa **in fila**, così non ci si può fermare.
+7. **Un ritmo da posto riparato a posto riparato** (sul monte di Silksong il freddo sale lontano dalle luci: non si sta fermi).
+   Sull'Alto il vento: tra una raffica e l'altra si corre al prossimo riparo (un muretto, la fermata del bus, l'animita); la
+   raffica spinge verso i fossi coi rovi.
+8. **Pericoli che si mettono in moto** (trappole che si fanno scattare, la cosa che insegue). Nelle curvas: passando sotto il
+   derrumbe si staccano sassi che rotolano giù per il tornante (telegrafati: la polvere, il primo sasso piccolo).
+9. **La strada difficile che paga, e la scorciatoia indietro.** Ogni GoGoldBar in fondo a un tratto più duro e facoltativo; in
+   fondo, una cosa da far cadere (una tavola, un cancello) che riapre la strada verso l'inizio del tratto.
+10. **Segnali leggeri.** Il muro finto un filo diverso dagli altri; nella nebbia qualcosa che indica la strada senza parole.
+
+**Cosa non prendere** (le critiche a Silksong): tratti lunghi da rifare per arrivare al punto difficile (qui: ripartenza sempre
+all'inizio del tratto, mai più di ~25 s); danno doppio; pericoli nascosti o bordi che non si leggono; spinte di vento che
+arrivano senza avviso.
+
+**Stanza per stanza** (si tiene il percorso, i posti e l'arte che ci sono; si cambiano muri, appoggi e pericoli):
+1. **La fonda** — resta il riscaldamento (un tratto solo, facile); i muri del barrio in fondo diventano lisci (intonaco).
+2. **Las escaleras** — il pozzo tra le case diventa un camino di salti dal muro **alternati**: rejas e balconi da un lato,
+   intonaco liscio dall'altro, a tratti; in cima un dash attraverso la reja di un cancello. Il muro di bordo diventa una casa
+   intonacata (niente scalata gratis).
+3. **Los invernaderos** — la strada passa **sopra** le serre: tuffo sulla plastica → trave → tuffo, coi fossi di drenaggio pieni
+   di rovi tra una serra e l'altra (a terra si può camminare solo nei pezzi tra le serre). La GoGoldBar resta sopra la serra
+   grande, in fondo a un rimbalzo più lungo.
+4. **La silletera** — non cambia (il regalo; un posto tranquillo).
+5. **Las terrazas** — il doppio salto insegnato come in Silksong: prima un fosso largo senza rovi, poi lo stesso coi rovi, poi
+   doppio salto + muro liscio + salto dal muro di roccia, in un tratto solo.
+6. **La garrucha** — salire sul cesto in corsa (c'è già), e in mezzo al burrone **scendere al momento giusto** su una sporgenza
+   della parete (il passaggio dura poco): lì comincia il tratto facoltativo della GoGoldBar; restando sul cesto si arriva come
+   adesso.
+7. **El bosque** — la scarpata a sinistra diventa terra franata con rovi a chiazze (non si scala tutta); si sale sul yarumo e
+   sull'eucalipto con salti dal muro tra tronco e scarpata, doppi salti tra i piani di foglie e i rovi che pendono.
+8. **Las curvas** — si taglia dritto da un tornante all'altro sui muri di contenimento **lisci** (cemento), coi guard-rail e i
+   cartelli come appoggi; il derrumbe fa rotolare i sassi giù per il tornante quando ci si passa sotto. L'animita è la ripartenza.
+9. **El mirador** — resta il momento di pausa dopo le curvas (in Silksong dopo un tratto duro si respira); la GoGoldBar del
+   chiosco diventa un tratto facoltativo vero (tettoia, lampione, insegna, tuffo sul telone del chiosco).
+10. **La neblina** — le rocce che si sbriciolano in fila, due o tre senza appoggio fisso in mezzo; i muri di bordo coperti di
+    rovi o lisci di brina; la strada indicata nella nebbia.
+11. **El Alto** — la cresta diventa una corsa al riparo: muretti, la fermata del bus, l'animita; i fossi più larghi e coi rovi in
+    fondo; le raffiche (già telegrafate dall'erba) spingono verso i fossi. La parranda resta il punto di ripartenza a metà.
+12. **La bajada** — l'ultimo tratto, in discesa: si scende **rimbalzando** sui tetti delle serre dell'altopiano fino alla
+    recinzione dell'aeroporto (una discesa veloce, il finale).
+
+**Il motore**: (a) i tratti con la loro ripartenza (`LIVELLO.tratti`: rettangoli in tile e il punto di ripartenza; nel livello 4
+`vito.sicuro` lo decidono i tratti); (b) il telone mosso dal vento (piattaforma morbida che oscilla); (c) i sassi del derrumbe.
+**Come si costruisce**: una stanza alla volta, con l'esploratore e l'autopilota che provano che ogni stanza si attraversa (e che
+non si scala più dal bordo), le foto prima di passare alla stanza dopo. Durata attesa: 12–15 minuti la prima volta (ora 8–10).
+
+**Deciso (utente, 2026-11-30)**: (1) spine e vuoto rimettono **all'inizio del tratto**; (2) nelle escaleras la spina sono i
+**vetri rotti sui muri** (i cocci di bottiglia nel cemento in cima ai muri), una seconda spina solo per il barrio; nel resto i
+rovi; (3) nella neblina la strada la indicano le **catarifrangenti** dei paletti bianchi della strada (niente animali nuovi);
+(4) **chiaramente più difficile**: chi gioca la prima volta sbaglia ogni tratto qualche volta, 12–15 minuti; le strade
+facoltative delle GoGoldBar sono i pezzi più duri.
+
+Fonti (ricerca 2026-11-30): ACMI su Team Cherry e Pellen (acmi.net.au/stories-and-ideas/from-ludum-dare-to-pharloom), Kotaku
+(intervista a Team Cherry sulla difficoltà), Fextralife (Mount Fay, Cogwork Core, Bilewater, Underworks, Game Progress Route),
+Gamer Guides (Hunter's March), GMTK (world design), Game Informer e VGC (le critiche: runback, danno doppio), Aftermath.
+
 ## Costruito: le stanze 1-6 e il motore del livello (livelli/laspalmas.js)
 Le stanze in cima (7-12) sono in `livelli/laspalmas-alto.js` (`STANZE_ALTO`, `LIVELLO_ALTO`, `SERA_ALTO`) e
 `arte/laspalmas-alto.js` (`ARTE_ALTO`): vedi «Stanze 7–12» in fondo. Gli alberi di sfondo di qui sono eucaliptos, aguacates e
