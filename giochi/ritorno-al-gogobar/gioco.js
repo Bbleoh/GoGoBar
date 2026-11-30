@@ -1407,7 +1407,7 @@ function tingiSera(v) {
     x.drawImage(fondoLivello, -v.x, -v.y);
     x.fillStyle = '#000';
     for (const q of Entita.daNonCoprire()) x.fillRect(Math.floor(q.x0 - v.x) - 1, Math.floor(q.y0 - v.y) - 4, Math.ceil(q.x1 - q.x0) + 2, Math.ceil(q.y1 - q.y0) + 4);
-  });
+  }, tempo);
   if (SERA.luci <= 0.01 || !LIVELLO.luci) return;
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   for (const l of LIVELLO.luci) {

@@ -352,7 +352,9 @@ export function creaSfondo(seme = 11, opz = {}) {
    velatura del colore dell'ora (fino alla sagoma scura del tramonto) e il filo di luce sulla cresta (la luce di contorno,
    da sopra: l'immagine sotto resta com'è); i cumuli diventano rosa. Le luci della città sono a parte (disegnaLuciSera):
    puntini caldi sulle finestre della città e dei barrios e sulle comunas dipinte sui pendii (i pixel di mattone delle
-   Ande vicine), che si accendono col buio, sopra la velatura e la tinta della notte.
+   Ande vicine), che si accendono col buio, sopra la velatura e la tinta della notte. Come le luci vere viste da lontano
+   attraverso l'aria della valle, non stanno ferme: tremolano (ogni luce in uno di GRUPPI gruppi sparsi, ognuno col suo
+   respiro), di più quelle più lontane; e sono un filo più basse di una lampadina vista da vicino.
 ════════════════════════════════════════════════════════════════ */
 const CIELO_IMBRUNIRE = rampaHex([[0, '#0c1236'], [0.35, '#1a2052'], [0.58, '#33306a'], [0.75, '#5c4078'], [0.88, '#a05c78'], [1, '#d88066'], [1.3, '#f0a070']]);
 const CIELO_NOTTE = rampaHex([[0, '#03050e'], [0.45, '#080d24'], [0.8, '#111a3c'], [1, '#1c2448']]);
@@ -374,6 +376,8 @@ export function tinta(nome, k) {
 }
 const rgba = (c, molt = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${Math.max(0, Math.min(1, c[3] * molt)).toFixed(3)})`;
 const liscio = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
+const GRUPPI = 6;                                          // le luci lontane tremolano a gruppi sparsi: ogni luce sta in uno
+const gruppi = (w, h) => Array.from({ length: GRUPPI }, () => tela(w, h));
 function preparaSera(s) {
   const se = {
     oro: dipingiCielo(CIELO_ORO, 150, null, 18),
@@ -396,7 +400,7 @@ function preparaSera(s) {
   for (const a of s.ande) {
     const img = ANDE[a.fascia], W = img.width, H = img.height, [c0, x0] = tela(W, H); x0.drawImage(img, 0, 0);
     const d = x0.getImageData(0, 0, W, H).data, pieno = (i, j) => j >= 0 && j < H && d[(j * W + ((i % W) + W) % W) * 4 + 3] > 100;
-    const [cb, xb] = tela(W, H), [cl, xl] = tela(W, H);
+    const [cb, xb] = tela(W, H), gl = gruppi(W, H);
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
       if (!pieno(i, j)) continue;
       if (!pieno(i, j - 1)) { xb.fillStyle = '#ffd890'; xb.fillRect(i, j, 1, 1); }
@@ -405,22 +409,22 @@ function preparaSera(s) {
       const k = (j * W + i) * 4, rosso = d[k] > d[k + 1] + 25 && d[k] > d[k + 2] + 25;
       const quota = a.fascia === 0 ? 0.16 : a.fascia === 1 ? 0.12 : 0.08;
       if (rosso && a.fascia <= 2 && h2(i * 3 + a.fascia, j * 7) < quota) {
-        const q = h2(i, j + 99);
+        const q = h2(i, j + 99), xl = gl[Math.floor(h2(i + 13, j * 5 + a.fascia) * GRUPPI)][1];
         xl.fillStyle = q < 0.55 ? '#ffc864' : q < 0.85 ? '#fff0c0' : '#ff9a48';
         xl.fillRect(i, j, 1, 1);
       }
     }
-    se.bordi.set(a, sfoca(cb, 0.2)); se.luciStrato.set(a, cl);
+    se.bordi.set(a, sfoca(cb, 0.2)); se.luciStrato.set(a, gl.map(([c]) => c));
   }
   // le finestre della città e delle case del barrio (dove le ha messe citta() e strada()): quasi una su due accesa
   const finestreAccese = (src, w, h, quota) => {
-    const [c, x] = tela(src.width, src.height), f = src.finestre || [];
+    const g = gruppi(src.width, src.height), f = src.finestre || [];
     for (let i = 0; i < f.length; i += 2) {
       if (h2(f[i], f[i + 1] * 3 + 5) > quota) continue;
-      const q = h2(f[i] + 7, f[i + 1]);
+      const q = h2(f[i] + 7, f[i + 1]), x = g[Math.floor(h2(f[i] * 3 + 1, f[i + 1] + 17) * GRUPPI)][1];
       x.fillStyle = q < 0.6 ? '#ffd27a' : q < 0.85 ? '#fff4d0' : '#ffb060'; x.fillRect(f[i], f[i + 1], w, h);
     }
-    return c;
+    return g.map(([c]) => c);
   };
   se.luciCitta = finestreAccese(s.citta, 1, 2, 0.42);
   se.luciStrada = finestreAccese(s.strada, 3, 4, 0.45);
@@ -440,20 +444,38 @@ function cieloSera(ctx, se, k) {
   for (const [c, a] of passi) if (a > 0.003) { ctx.globalAlpha = a; ctx.drawImage(c, 0, 0); }
   ctx.globalAlpha = 1;
 }
+/* il tremolio di un gruppo di luci lontane (0 = piena, 1 = la più bassa): tre respiri a frequenze che non si ripetono
+   (l'aria calda che sale dalla valle), con ogni tanto un calo veloce; ogni gruppo coi suoi tempi */
+const FASI = Array.from({ length: GRUPPI }, (_, g) => [0, 1, 2, 3].map((i) => h2(g * 7 + i, 31) * 6.283));
+const VELOCITA = Array.from({ length: GRUPPI }, (_, g) => 1 + h2(g, 47) * 0.6);
+function tremolio(g, t) {
+  const [a, b, c, d] = FASI[g], v = VELOCITA[g] * t;
+  const s = 0.42 * Math.sin(v * 2.1 + a) + 0.3 * Math.sin(v * 5.3 + b) + 0.18 * Math.sin(v * 12.7 + c);
+  const calo = Math.max(0, Math.sin(v * 0.63 + d) * 1.6 - 0.6) * (0.5 + 0.5 * Math.sin(v * 14.7 + b));   // il calo veloce, ogni tanto
+  return Math.max(0, Math.min(1, 0.35 + 0.5 * s + 0.6 * calo));
+}
 /* le luci della sera (le finestre della città, dei barrios, delle comunas sui pendii): sopra tutto lo sfondo e sopra la
-   tinta della notte (si chiama dopo, da gioco.js), tolte dove le copre il livello (maschera: disegna lì quel che c'è davanti) */
-export function disegnaLuciSera(ctx, s, cam, k, maschera = null) {
+   tinta della notte (si chiama dopo, da gioco.js), tolte dove le copre il livello (maschera: disegna lì quel che c'è davanti).
+   t: il tempo, per il tremolio (più forte per le luci più lontane: le Ande lontane e la città; meno per i barrios vicini) */
+export function disegnaLuciSera(ctx, s, cam, k, maschera = null, t = 0) {
   const se = s.sera; if (!se) return;
   const forza = liscio((k - 0.5) / 0.3);
   if (forza <= 0.003) return;
   const x = se.luci.getContext('2d');
   x.clearRect(0, 0, L, A);
-  for (const a of s.ande) if (a.fascia <= 2) ripeti(x, se.luciStrato.get(a), a.f, cam.x, yStrato(cam, a.f, ORIZZONTE - ANDE_ORIZZONTE));
-  ripeti(x, se.luciCitta, 0.36, cam.x, yStrato(cam, 0.36, -18));
-  ripeti(x, se.luciStrada, 0.62, cam.x, yStrato(cam, 0.62, 2));
+  for (let g = 0; g < GRUPPI; g++) {
+    const tr = tremolio(g, t);
+    for (const a of s.ande) if (a.fascia <= 2) {
+      x.globalAlpha = 1 - tr * (a.fascia === 0 ? 0.45 : 0.6);
+      ripeti(x, se.luciStrato.get(a)[g], a.f, cam.x, yStrato(cam, a.f, ORIZZONTE - ANDE_ORIZZONTE));
+    }
+    x.globalAlpha = 1 - tr * 0.5; ripeti(x, se.luciCitta[g], 0.36, cam.x, yStrato(cam, 0.36, -18));
+    x.globalAlpha = 1 - tr * 0.35; ripeti(x, se.luciStrada[g], 0.62, cam.x, yStrato(cam, 0.62, 2));
+  }
+  x.globalAlpha = 1;
   if (maschera) { x.globalCompositeOperation = 'destination-out'; maschera(x); x.globalCompositeOperation = 'source-over'; }
-  ctx.save(); ctx.globalAlpha = forza; ctx.drawImage(se.luci, 0, 0);
-  ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = forza * 0.35; ctx.drawImage(se.luci, 0, 0); ctx.restore();   // (un filo d'alone)
+  ctx.save(); ctx.globalAlpha = forza * 0.92; ctx.drawImage(se.luci, 0, 0);
+  ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = forza * 0.25; ctx.drawImage(se.luci, 0, 0); ctx.restore();   // (un filo d'alone)
 }
 
 function ripeti(ctx, c, f, camx, y) {
