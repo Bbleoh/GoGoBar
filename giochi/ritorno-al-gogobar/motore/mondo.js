@@ -20,7 +20,7 @@
    Livello 4 (Las Palmas, la montagna):
      T  terra della montagna (l'erba, la terra rossa)   K  roccia   (pieni disegnati dal livello)
      P  muro liscio (l'intonaco dipinto delle terrazze): pieno, ma non ci si aggrappa (lì serve il doppio salto)
-     R  roccia che si sbriciola: piena finché ci si sta sopra troppo (la disegna e la toglie entita/montagna.js)
+     R  roccia che si sbriciola: piena finché ci si sta sopra troppo (la disegna e la toglie entita/sbriciola.js)
      j  legno: le travi delle serre, le tavole, i rami degli alberi (piattaforma rigida, la disegna il livello)
      e  ferro: il guard-rail, i cartelli, le ringhiere (piattaforma rigida, la disegna il livello)
      i  la plastica tesa delle serre: piattaforma morbida (il tuffo ci rimbalza), la disegna il livello

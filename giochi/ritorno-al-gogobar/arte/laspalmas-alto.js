@@ -494,3 +494,36 @@ function vivoMirador(g) {
 }
 
 ARTE_ALTO.mirador = (ctx, r, m) => { miradorDisegna(ctx, r, m); miradorInsegna(ctx, r); }; SFONDO_ALTO.mirador = miradorSfondo; VIVO_ALTO.mirador = vivoMirador;
+
+/* ════════════ 10 · LA NEBLINA ════════════ */
+function nebbiaDisegna(ctx, r, m) {
+  pieni(ctx, r, m, () => 'roccia');
+  // felci e sietecueros (i fiori viola) sulle cenge; i licheni
+  for (const [x, y] of [[3, 32], [7, 32], [29, 26], [31, 26], [2, 12], [5, 12], [30, 3], [36, 3], [37, 40]]) felce(ctx, X(r, x), Y(r, y) - 1, 4, PAL.erba[2]);
+  for (const [x, y] of [[5, 32], [32, 3], [4, 12]]) sietecueros(ctx, X(r, x), Y(r, y));
+}
+// il sietecueros: l'arbusto coi fiori viola
+function sietecueros(ctx, x, terra) {
+  R(ctx, x, terra - 8, 1, 8, '#4a3020');
+  for (let k = 0; k < 10; k++) { const fx = x - 5 + Math.floor(h2(k, x) * 11), fy = terra - 8 - Math.floor(h2(x, k) * 7); R(ctx, fx, fy, 2, 2, k % 3 ? '#7a3aa8' : '#a85ad8'); R(ctx, fx, fy, 1, 1, '#d8a0f0'); }
+  for (let k = 0; k < 6; k++) R(ctx, x - 4 + k * 2, terra - 5 - (k % 2), 2, 1, '#2e5a24');
+}
+function nebbiaSfondo(ctx, r, m) {
+  // dietro la nebbia: le creste rocciose una dietro l'altra e gli alberi del bosco di nebbia (i robles dalle chiome larghe,
+  // coi licheni che pendono), sempre più chiari quanto più sono lontani (tanto la nebbia li vela ancora)
+  const W = r.x1 - r.x0;
+  for (const [k, col, alto, f] of [[0, '#8a94a8', 0.25, 0.013], [1, '#77829a', 0.45, 0.021], [2, '#646f88', 0.65, 0.034]]) {
+    for (let x = r.x0; x < r.x1; x++) {
+      const top = r.y0 + (r.y1 - r.y0) * alto + Math.sin(x * f + k * 2) * 26 + Math.sin(x * f * 2.7 + k) * 10;
+      R(ctx, x, top, 1, r.y1 - top, col);
+    }
+    for (let x = r.x0 + k * 17; x < r.x1; x += 46 + k * 9) {           // i robles su quella cresta
+      const base = r.y0 + (r.y1 - r.y0) * alto + Math.sin(x * f + k * 2) * 26 + Math.sin(x * f * 2.7 + k) * 10 + 4, h = 26 + k * 6;
+      R(ctx, x, base - h, 2 + k, h, tono(col, 0.85));
+      for (let i = 0; i < 6; i++) { const cx = x + Math.round((h2(x, i) - 0.5) * 22), cy = base - h - 4 + Math.round(h2(i, x) * 8), rr = 5 + k + Math.floor(h2(x + i, 3) * 3); for (let yy = -rr; yy <= rr * 0.6; yy++) { const w = Math.round(Math.sqrt(rr * rr - yy * yy) * 1.3); R(ctx, cx - w, cy + yy, w * 2, 1, tono(col, 0.9)); } }
+      for (let i = 0; i < 5; i++) R(ctx, x - 8 + i * 4, base - h + 2, 1, 4 + (i % 3) * 2, tono(col, 1.15));   // i licheni che pendono
+    }
+  }
+}
+
+ARTE_ALTO.neblina = nebbiaDisegna; SFONDO_ALTO.neblina = nebbiaSfondo;

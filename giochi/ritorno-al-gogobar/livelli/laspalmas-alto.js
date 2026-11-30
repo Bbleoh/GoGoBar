@@ -24,6 +24,8 @@
 import { stanza } from '../motore/stanze.js';
 import { T } from '../motore/mondo.js';
 import { ARTE_ALTO, SFONDO_ALTO, VIVO_ALTO } from '../arte/laspalmas-alto.js';
+import { effettoSbriciole } from '../entita/sbriciola.js';
+import { effettoNebbia } from '../arte/nebbia.js';
 
 const OX = 0, OY = 0;                    // dove sta il gruppo nel livello (tile); con 0, 0 ogni stanza ha y >= 0
 
@@ -98,6 +100,23 @@ const STANZE = [
       r(46, 14, 54, 22, 'K'); r(55, 9, 63, 22, 'K');   // le rocce della montagna, verso la nebbia
     }),
     partenza: [2, 16], pericos: [[34, 7, 30]] },
+
+  /* 10 · La neblina: la nebbia dell'Alto (si vede meno lontano, ma vicino a Vito tutto resta chiaro). Le rocce muschiose, le
+     felci, i sietecueros viola; le rocce che si sbriciolano se ci si sta troppo, sopra il burrone. Si entra dalle rocce del
+     mirador, si passa il burrone sulle rocce che si sbriciolano fino al pinnacolo, poi su a zig-zag fino alla cengia sotto la
+     cresta. La GoGoldBar nascosta nella nebbia: giù in fondo, su una cengia della parete di destra (ogni tanto luccica). */
+  { s: stanza('neblina', OX + 120, OY + 23, 44, 46, (r, p) => {
+      r(0, 32, 9, 45, 'K');                        // si entra dalle rocce del mirador
+      r(0, 0, 3, 22, 'K'); r(0, 12, 7, 22, 'K');   // la parete a sinistra, con la sporgenza
+      r(40, 0, 43, 45, 'K'); r(39, 9, 39, 24, '^');   // la parete a destra (i rovi a metà)
+      r(13, 31, 15, 31, 'R'); r(20, 29, 22, 29, 'R');  // le rocce che si sbriciolano, sul burrone
+      r(27, 26, 32, 45, 'K');                      // il pinnacolo, dal fondo del burrone
+      r(19, 21, 21, 21, 'R'); r(11, 17, 13, 17, 'R');
+      r(12, 8, 15, 8, 'R'); r(20, 5, 23, 5, 'R');
+      r(28, 3, 39, 4, 'K');                        // la cengia sotto la cresta, attaccata alla parete
+      r(35, 40, 39, 41, 'K'); p(37, 39, 'g');      // la cengia nascosta, con la GoGoldBar
+    }),
+    partenza: [3, 32], nebbia: { forza: 1, colore: [150, 160, 182] }, felci: [[20, 46, 0.55]] },
 ];
 
 /* dove si entra (la stanza 6 esce dal bordo destro su un ripiano alla stessa riga) */
@@ -108,7 +127,7 @@ export const FONDALI_ALTO = STANZE_ALTO.map((q) => ({ stanza: q.nome, disegna: A
 /* il vento della cresta e la nebbia: le zone delle stanze (in tile della stanza) */
 export const ZONE_VENTO = STANZE.flatMap((q) => (q.vento || []).map((z) => ({ stanza: q.s.nome, ...z })));
 export const ZONE_NEBBIA = STANZE.filter((q) => q.nebbia).map((q) => ({ stanza: q.s.nome, ...q.nebbia }));
-export const EFFETTI_ALTO = STANZE_ALTO.filter((q) => VIVO_ALTO[q.nome]).map((q) => VIVO_ALTO[q.nome]);
+export const EFFETTI_ALTO = [effettoSbriciole, ...STANZE_ALTO.filter((q) => VIVO_ALTO[q.nome]).map((q) => VIVO_ALTO[q.nome]), effettoNebbia(ZONE_NEBBIA)];
 /* i musicanti, da sinistra: la trova paisa nella piazzola del mirador, la parranda alla fonda dell'Alto */
 export const MUSICANTI_ALTO = STANZE.filter((q) => q.musicanti).map((q) => q.musicanti);
 /* pochi pericos, facili, dove è aperto (tile del mondo, come LIVELLO.uccelli) */
