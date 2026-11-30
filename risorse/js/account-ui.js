@@ -82,6 +82,7 @@
   var timerCodice = null;
   function chiudi() { clearInterval(timerCodice); if (dlg.open) dlg.close(); }
   dlg.addEventListener('close', function () { clearInterval(timerCodice); });
+  document.addEventListener('gogofilo:uscita', chiudi);   // cambio di pagina (anche avanti/indietro): via il pannello
 
   function testa(titolo) {
     var t = el('div', 'gga-testa');
@@ -145,6 +146,12 @@
     // area personale: GoGoldBar, statistiche e trofei
     var area = el('a', 'gga-btn', '📊 Area personale');
     area.href = radice + 'profilo/'; area.style.textAlign = 'center'; area.style.textDecoration = 'none';
+    // il pannello si chiude da solo: con la filodiffusione la pagina cambia sotto la finestra aperta.
+    // Se sei già nell'area personale basta chiuderlo: niente ricarica (la radio non si interrompe)
+    area.addEventListener('click', function (e) {
+      chiudi();
+      if (area.pathname === location.pathname && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) e.preventDefault();
+    });
     if (window.GoGoldBar) {
       var st = window.GoGoldBar.stato();
       if (st.saldo != null) area.textContent = '📊 Area personale · ' + window.GoGoldBar.valuta(st.saldo);
