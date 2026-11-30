@@ -7,7 +7,7 @@
    riapparendo lì, la roccia potrebbe non esserci.
      creaSbriciole(m)     → { rocce, aggiorna(dt, vito, ev), ripristina() }   (solo il mondo: lo usa anche l'esploratore dei test)
      suSbriciola(m, v)    → Vito ha sotto i piedi (o accanto, a un passo) una roccia che si sbriciola?
-     effettoSbriciole(g)  → l'effetto per gioco.js (LIVELLO.effetti): le aggiorna e le disegna sopra il livello
+     effettoSbriciole(g)  → il meccanismo per LIVELLO.meccanismi (livelli/laspalmas.js): le aggiorna e le disegna sopra il livello
 ════════════════════════════════════════════════════════════════ */
 import { T } from '../motore/mondo.js';
 import { casuale } from '../arte/tile.js';
@@ -119,7 +119,7 @@ export function effettoSbriciole(g) {
       for (const p of pezzi) { p.vy += 600 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vita -= dt; }
       for (let i = pezzi.length - 1; i >= 0; i--) if (pezzi[i].vita <= 0) pezzi.splice(i, 1);
     },
-    mondo(ctx, v, t) {
+    disegna(ctx, v, t) {
       s.rocce.forEach((q, i) => {
         if (q.x1 < v.x - 8 || q.x0 > v.x + 330 || q.y1 < v.y - 8 || q.y0 > v.y + 190) return;
         let dx = 0, dy = 0, a = 1;

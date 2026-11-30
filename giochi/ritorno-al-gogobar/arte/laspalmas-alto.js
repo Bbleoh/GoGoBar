@@ -1,17 +1,19 @@
 /* ════════════════════════════════════════════════════════════════
    LIVELLO 4 · LAS PALMAS, LA PARTE ALTA: le stanze 7–12 dipinte (le stanze: livelli/laspalmas-alto.js).
    Stesso stile del resto: pixel col contorno scuro, luce da sinistra in alto, toni a bande. Ogni stanza ha due mani:
-     ARTE_ALTO[nome](ctx, r, m)    la stanza (il "disegna" dei fondali, come dipingiModa): i pieni T/K coi loro materiali
+     ARTE_ALTO[nome] = { disegna, sopra } (l'interfaccia di livelli/laspalmas.js: i fondali del livello)
+     disegna(ctx, r, m)            la stanza (come dipingiModa): i pieni T/K coi loro materiali
                                    (la terra del bosco, la roccia muschiosa, il cemento dei muri di contenimento, l'asfalto),
                                    le piattaforme j/e/i come cose vere (rami, tronchi, cartelli, tettoie, serre) e le cose
                                    piantate lì; tile.js poi fa il contorno scuro attorno a tutto
-     SFONDO_ALTO[nome](ctx, r, m)  quel che sta dietro (il "sopra" dei fondali: si dipinge dietro a quel che c'è già, senza
+     sopra(ctx, r, m)              quel che sta dietro (si dipinge dietro a quel che c'è già, senza
                                    contorno): il bosco lontano, le palmas de cera, il tronco del yarumo dietro i suoi rami, il chiosco, la fonda,
                                    l'aeroporto. Lo sfondo approvato (le Ande, la città) resta com'è: qui si lascia vuoto dove
                                    si deve vedere (il mirador soprattutto)
    r = il rettangolo della stanza (px), m = il mondo. Le rocce che si sbriciolano (R) qui non si dipingono: le disegna
    entita/sbriciola.js, perché spariscono. Le cose che si muovono (l'acqua, i lampioni che si accendono, il fuoco, le luci
-   dell'aeroporto) le disegna VIVO_ALTO, in fondo a questo file (un effetto per stanza, per LIVELLO.effetti).
+   dell'aeroporto) le disegna VIVO_ALTO[nome](g): un meccanismo per stanza (LIVELLO.meccanismi), in fondo a ogni stanza. Le
+   luci che di notte restano accese (i lampioni, il fuoco, le serre, l'aeroporto) sono LIVELLO.luci: luciAlto(STANZE_ALTO).
 ════════════════════════════════════════════════════════════════ */
 import { T } from '../motore/mondo.js';
 import { R, h2, tono } from './moda.js';
@@ -33,19 +35,52 @@ export const PAL = {
   foglia: ['#1e3a1e', '#2e5a2a', '#3e7034', '#5a8a44'], argento: ['#a8b4a4', '#c8d2c4', '#e2e8dc'],   // il yarumo: verde sopra, argento sotto
 };
 
-/* le stanze si iscrivono qui, ognuna in fondo alla sua parte: ARTE_ALTO[nome], SFONDO_ALTO[nome], VIVO_ALTO[nome] */
-export const ARTE_ALTO = {}, SFONDO_ALTO = {}, VIVO_ALTO = {};
+/* le stanze si iscrivono qui, ognuna in fondo alla sua parte: ARTE_ALTO[nome] = { disegna, sopra }, VIVO_ALTO[nome] */
+export const ARTE_ALTO = {}, VIVO_ALTO = {};
 
-/* ════════════ quel che si muove: VIVO_ALTO[nome](g) → un effetto per LIVELLO.effetti, uno per stanza (in fondo a ogni stanza) ════════════
+/* ════════════ quel che si muove: VIVO_ALTO[nome](g) → un meccanismo per LIVELLO.meccanismi, uno per stanza (in fondo a ogni stanza) ════════════
+   (disegna: dopo il livello, prima della gente; disegnaLuce: dopo la luce della sera, quel che fa luce da sé)
    il ruscello del bosco e le lucciole; i lampioni del mirador che si accendono uno dopo l'altro quando arriva Vito, le
    lampadine del chiosco, il vapore del canelazo; il fuoco della fonda (le fiamme, le scintille, il fumo dal comignolo);
-   le luci dell'aeroporto (le piste, il faro che gira, un aereo che arriva). Le luci (gli aloni) si disegnano davanti a tutto,
-   così di sera e di notte restano accese anche sotto il velo scuro. */
+   le luci dell'aeroporto (le piste, il faro che gira, un aereo che arriva). Le luci (gli aloni) sono LIVELLO.luci (luciAlto,
+   qui sotto) e quel che fa luce da sé (le fiamme, le lucciole, le lampadine) va in disegnaLuce: dopo il velo scuro della sera,
+   così di notte restano accese. */
 const LUCINE = ['#ff4a4a', '#5ad25a', '#ffd84a', '#5aa8ff', '#ff8ad8'];
 function alone(ctx, x, y, r, col, a) {
   const g = ctx.createRadialGradient(x, y, 0, x, y, r);
   g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(1, `rgba(${col},0)`);
   ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+}
+/* le luci che di notte restano accese (LIVELLO.luci: { x, y, r, col: 'rgba(r,g,b,A)', punto, w, h, fuoco } in px del mondo):
+   le teste e le pozze di luce dei lampioni del mirador (le accende vivoMirador), la lampada del chiosco, il fuoco e le finestre
+   della fonda, le serre accese, il lampione del cancello, le vetrate e le luci della pista dell'aeroporto, il faro della torre */
+const SPENTA = 'rgba(0,0,0,A)', LAMPADE = [];
+let FARO = null;
+export function luciAlto(stanze) {
+  const Q = (n) => { const s = stanze.find((q) => q.nome === n); return s && { x0: s.x * T, y0: s.y * T, x1: (s.x + s.w) * T, y1: (s.y + s.h) * T }; };
+  const out = [], mir = Q('mirador'), alto = Q('alto'), baj = Q('bajada');
+  LAMPADE.length = 0; FARO = null;
+  if (mir) {
+    for (const [x, y] of [[26, 16], [40, 16], [52, 14]]) {
+      const lx = X(mir, x) - 3, ly = Y(mir, y) - 38;
+      const testa = { x: lx, y: ly, r: 26, col: SPENTA, acceso: 'rgba(255,190,110,A)', punto: null, w: 6, h: 2 }, pozza = { x: lx, y: ly + 30, r: 34, col: SPENTA, acceso: 'rgba(255,170,90,A)' };
+      LAMPADE.push([testa, pozza]); out.push(testa, pozza);
+    }
+    out.push({ x: X(mir, 15), y: Y(mir, 14), r: 24, col: 'rgba(255,200,120,A)' });                              // la lampada dentro il chiosco
+  }
+  if (alto) {
+    out.push({ x: X(alto, 70) + 4, y: Y(alto, 19) - 8, r: 34, col: 'rgba(255,140,50,A)', fuoco: true });       // il fogón
+    for (const fx of [16, 35, 52, 88]) out.push({ x: X(alto, 66) + fx, y: Y(alto, 19) - 16, r: 16, col: 'rgba(255,200,110,A)' });   // le finestre e la porta della fonda
+  }
+  if (baj) {
+    for (const [a, b, y] of [[15, 23, 21], [31, 37, 26]]) out.push({ x: (X(baj, a) + X(baj, b)) / 2, y: Y(baj, y) + 10, r: 34, col: 'rgba(255,236,170,A)' });   // le serre
+    out.push({ x: X(baj, 55), y: Y(baj, 29) - 44, r: 30, col: 'rgba(255,220,150,A)', punto: '#fff2c8', w: 6, h: 1 });                        // il lampione del cancello
+    const tx = X(baj, 34), base = Y(baj, 29) - 18;
+    for (let k = 0; k < 6; k++) out.push({ x: tx + 18 + k * 33, y: base - 6, r: 14, col: 'rgba(255,210,140,A)', punto: '#ffd890', w: 20, h: 2 });   // le vetrate del terminal
+    for (let k = 0; k < 17; k++) out.push({ x: tx - 30 + k * 16, y: base + 2, r: 4, col: k % 2 ? 'rgba(200,220,255,A)' : 'rgba(255,240,200,A)', punto: k % 2 ? '#6aa8ff' : '#f4f0e0', w: 1, h: 1 });   // la pista
+    FARO = { x: X(baj, 52) + 7, y: base - 84, r: 10, col: SPENTA, punto: null, w: 2, h: 2 }; out.push(FARO);  // il faro della torre (lo fa lampeggiare vivoBajada)
+  }
+  return out;
 }
 const vista = (r, v, m = 0) => r && r.x1 > v.x - m && r.x0 < v.x + 320 + m && r.y1 > v.y && r.y0 < v.y + 180;
 const stanzaDi = (g, nome) => g.STANZE.find((q) => q.nome === nome);
@@ -170,7 +205,7 @@ function tronco(ctx, x0, x1, y, h = 7, cor = PAL.legno, eucalipto = false, palma
     R(ctx, ex + verso, y + 2, 1, h - 4, eucalipto ? '#cfc2a8' : '#a87848');
   }
 }
-/* ════════════ dietro (SFONDO_ALTO): la pittura velata, senza contorno ════════════ */
+/* ════════════ dietro (il "sopra" dei fondali): la pittura velata, senza contorno ════════════ */
 // la palma de cera del Quindío (Ceroxylon, l'albero nazionale: cresce proprio qui, nel bosco di nebbia tra i 2000 e i 3000 m):
 // il fusto altissimo e sottile, grigio-bianco con gli anelli, un po' curvo; in cima la piccola chioma tonda di foglie, più su di
 // tutto. velo: quanto è persa nel colore dell'aria (0 vicina, 1 tutta aria)
@@ -316,7 +351,7 @@ function vivoBosque(g) {
   const lucciole = Array.from({ length: 14 }, (_, k) => ({ x: X(bosco, 4 + h2(k, 1) * 32), y: Y(bosco, 24 + h2(k, 2) * 16), f: h2(k, 3) * 6, v: 0.4 + h2(k, 4) }));
   return {
     aggiorna(dt) { for (const l of lucciole) { l.f += dt * l.v; l.x += Math.cos(l.f * 0.7) * 6 * dt; l.y += Math.sin(l.f) * 4 * dt; } },
-    mondo(ctx, v, t) {
+    disegna(ctx, v, t) {
       if (!vista(bosco, v)) return;
       // il ruscello sotto la palma caduta: l'acqua che scorre verso sinistra, i riflessi che corrono
       const x0 = X(bosco, 12), x1 = X(bosco, 19), y = Y(bosco, 42) + 2;
@@ -326,7 +361,7 @@ function vivoBosque(g) {
       for (let yy = py; yy < Y(bosco, 11); yy++) { const k = (yy - Math.floor(t * 40)) % 5; ctx.fillStyle = k < 2 ? '#d8f4f8' : '#7ac8d8'; ctx.fillRect(px - Math.round((yy - py) * 0.15) - v.x, yy - v.y, 3, 1); }
       for (let k = 0; k < 4; k++) { const s = (t * 3 + k * 0.25) % 1; ctx.fillStyle = '#e8f8fc'; ctx.fillRect(Math.round(px - 3 + k * 2 - v.x), Math.round(Y(bosco, 11) - 1 - Math.sin(s * Math.PI) * 4 - v.y), 1, 1); }
     },
-    davanti(ctx, v) {
+    disegnaLuce(ctx, v) {
       if (!vista(bosco, v)) return;
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
       for (const l of lucciole) {                                       // le lucciole: si accendono e si spengono
@@ -338,7 +373,7 @@ function vivoBosque(g) {
   };
 }
 
-ARTE_ALTO.bosque = boscoDisegna; SFONDO_ALTO.bosque = boscoSfondo; VIVO_ALTO.bosque = vivoBosque;
+ARTE_ALTO.bosque = { disegna: boscoDisegna, sopra: boscoSfondo }; VIVO_ALTO.bosque = vivoBosque;
 
 /* ════════════ 8 · LAS CURVAS ════════════ */
 // il cartello giallo della curva: le frecce nere a punta (chevron) sul giallo; la riga di sopra è dove si sta; il palo fino a terra
@@ -488,7 +523,7 @@ function contornoCurve(ctx, r, m) {
     if (ty < 45 && !pieno(tx, ty + 1)) R(ctx, x, y + 8, 8, 1, VELO_CURVE('#5e5a52'));
   }
 }
-ARTE_ALTO.curvas = curveDisegna; SFONDO_ALTO.curvas = curveSfondo;
+ARTE_ALTO.curvas = { disegna: curveDisegna, sopra: curveSfondo };
 
 /* ════════════ 9 · EL MIRADOR ════════════ */
 function miradorDisegna(ctx, r, m) {
@@ -546,38 +581,39 @@ function miradorSfondo(ctx, r, m) {
 
 function vivoMirador(g) {
   const mir = stanzaDi(g, 'mirador');
-  const lampioni = [[26, 16], [40, 16], [52, 14]].map(([x, y], k) => ({ x: X(mir, x) - 2, y: Y(mir, y) - 40, accesa: 0, quando: 0.6 + k * 0.7 }));
-  let tMirador = 0;
+  const lampioni = [[26, 16], [40, 16], [52, 14]].map(([x, y], k) => ({ x: X(mir, x) - 2, y: Y(mir, y) - 40, accesa: 0, quando: 0.6 + k * 0.7, luci: LAMPADE[k] || [] }));
+  let tMirador = 0, orologio = 0;
+  const trema = (l, t) => l.accesa > 0 && l.accesa < 0.6 && Math.sin(t * 40 + l.x) > 0.2;
   return {
     lampioni,
     aggiorna(dt) {
-      const v = g.vito;
+      const v = g.vito; orologio += dt;
       if (v.x >= mir.x0 && v.x < mir.x1 && v.y - 8 >= mir.y0 && v.y - 8 < mir.y1) tMirador += dt;   // arrivando al mirador si accendono, uno dopo l'altro
-      for (const l of lampioni) if (tMirador > l.quando) l.accesa = Math.min(1, l.accesa + dt * 0.8);
+      for (const l of lampioni) {
+        if (tMirador > l.quando) l.accesa = Math.min(1, l.accesa + dt * 0.8);
+        const on = l.accesa > 0 && !trema(l, orologio);                // la luce vera (LIVELLO.luci, accesa anche sotto il buio): prima tremola
+        for (const q of l.luci) { q.col = on ? q.acceso : SPENTA; if ('punto' in q) q.punto = on ? '#ffd890' : null; }
+      }
     },
-    mondo(ctx, v, t) {
+    disegna(ctx, v, t) {
       if (!vista(mir, v)) return;
       // le lampadine del chiosco lungo il bordo del tetto, che lampeggiano a turno; il vapore del canelazo
       const y = Y(mir, 12) + 5;
-      for (let k = 0; k < 22; k++) { const x = X(mir, 9) + k * 4, acc = (k + Math.floor(t * 3)) % 3 !== 0; ctx.fillStyle = '#2a2430'; ctx.fillRect(x - v.x, y - v.y, 3, 1); ctx.fillStyle = acc ? LUCINE[k % 5] : '#4a4450'; ctx.fillRect(x + 1 - v.x, y + 1 - v.y, 1, 2); }
+      for (let k = 0; k < 22; k++) { const x = X(mir, 9) + k * 4; ctx.fillStyle = '#2a2430'; ctx.fillRect(x - v.x, y - v.y, 3, 1); ctx.fillStyle = '#4a4450'; ctx.fillRect(x + 1 - v.x, y + 1 - v.y, 1, 2); }   // (accese: disegnaLuce)
       for (let k = 0; k < 3; k++) { const s = (t * 0.6 + k / 3) % 1; ctx.fillStyle = `rgba(240,240,240,${(0.5 * (1 - s)).toFixed(2)})`; ctx.fillRect(Math.round(X(mir, 10) + 9 + Math.sin(s * 6 + k) * 2 - v.x), Math.round(Y(mir, 12) + 13 - s * 14 - v.y), 2, 2); }
       for (const l of lampioni) {                                       // le teste dei lampioni: spente grigie, accese arancio (prima tremolano)
-        const trema = l.accesa > 0 && l.accesa < 0.6 && Math.sin(t * 40 + l.x) > 0.2;
-        ctx.fillStyle = l.accesa > 0 && !trema ? '#ffd890' : '#6a6e78'; ctx.fillRect(Math.round(l.x - 4 - v.x), Math.round(l.y + 1 - v.y), 6, 2);
+        ctx.fillStyle = l.accesa > 0 && !trema(l, t) ? '#ffd890' : '#6a6e78'; ctx.fillRect(Math.round(l.x - 4 - v.x), Math.round(l.y + 1 - v.y), 6, 2);
       }
     },
-    davanti(ctx, v, t) {
+    disegnaLuce(ctx, v, t) {                                            // le lampadine del chiosco accese, a turno
       if (!vista(mir, v)) return;
-      ctx.save(); ctx.globalCompositeOperation = 'lighter';
-      for (const l of lampioni) if (l.accesa > 0 && !(l.accesa < 0.6 && Math.sin(t * 40 + l.x) > 0.2)) {
-        alone(ctx, l.x - 1 - v.x, l.y + 2 - v.y, 26, '255,190,110', 0.35 * l.accesa); alone(ctx, l.x - 1 - v.x, l.y + 30 - v.y, 34, '255,170,90', 0.12 * l.accesa);
-      }
-      ctx.restore();
+      const y = Y(mir, 12) + 5;
+      for (let k = 0; k < 22; k++) if ((k + Math.floor(t * 3)) % 3 !== 0) { ctx.fillStyle = LUCINE[k % 5]; ctx.fillRect(X(mir, 9) + k * 4 + 1 - v.x, y + 1 - v.y, 1, 2); }
     },
   };
 }
 
-ARTE_ALTO.mirador = (ctx, r, m) => { miradorDisegna(ctx, r, m); miradorInsegna(ctx, r); }; SFONDO_ALTO.mirador = miradorSfondo; VIVO_ALTO.mirador = vivoMirador;
+ARTE_ALTO.mirador = { disegna: (ctx, r, m) => { miradorDisegna(ctx, r, m); miradorInsegna(ctx, r); }, sopra: miradorSfondo }; VIVO_ALTO.mirador = vivoMirador;
 
 /* ════════════ 10 · LA NEBLINA ════════════ */
 function nebbiaDisegna(ctx, r, m) {
@@ -634,7 +670,7 @@ function aghiNebbia(ctx, r, m) {
   }
 }
 
-ARTE_ALTO.neblina = nebbiaDisegna; SFONDO_ALTO.neblina = (ctx, r, m) => { nebbiaSfondo(ctx, r, m); aghiNebbia(ctx, r, m); };
+ARTE_ALTO.neblina = { disegna: nebbiaDisegna, sopra: (ctx, r, m) => { nebbiaSfondo(ctx, r, m); aghiNebbia(ctx, r, m); } };
 
 /* ════════════ 11 · EL ALTO DE LAS PALMAS ════════════ */
 // l'erba della cresta: più chiara e corta (spazzata dal vento), la terra nera del páramo sotto
@@ -700,26 +736,21 @@ function vivoAlto(g) {
       for (const f of fumo) { f.y -= 9 * dt; f.x -= 6 * dt; f.r += 2 * dt; f.vita -= dt; }
       scintille = scintille.filter((s) => s.vita > 0); fumo = fumo.filter((f) => f.vita > 0);
     },
-    mondo(ctx, v, t) {
+    disegna(ctx, v, t) {
       if (!vista(alto, v)) return;
-      // il fuoco nel fogón della fonda: le fiamme che saltano, e il fumo dal comignolo
+      // il fumo dal comignolo della fonda (il fuoco del fogón: disegnaLuce)
+      for (const f of fumo) { ctx.fillStyle = `rgba(180,176,170,${(f.vita / 3 * 0.45).toFixed(2)})`; ctx.fillRect(Math.round(f.x - f.r - v.x), Math.round(f.y - f.r - v.y), Math.round(f.r * 2), Math.round(f.r * 2)); }
+    },
+    disegnaLuce(ctx, v, t) {                                            // il fuoco nel fogón: le fiamme che saltano, le scintille
+      if (!vista(alto, v)) return;
       const fx = X(alto, 70), fy = Y(alto, 19) - 4;
       for (let k = 0; k < 8; k++) { const h = 2 + Math.floor((Math.sin(t * 13 + k * 1.7) + 1) * 2.2); ctx.fillStyle = k % 3 ? '#ff8a20' : '#ffd040'; ctx.fillRect(fx + k - v.x, fy - h - v.y, 1, h); }
-      for (const f of fumo) { ctx.fillStyle = `rgba(180,176,170,${(f.vita / 3 * 0.45).toFixed(2)})`; ctx.fillRect(Math.round(f.x - f.r - v.x), Math.round(f.y - f.r - v.y), Math.round(f.r * 2), Math.round(f.r * 2)); }
       for (const s of scintille) { ctx.fillStyle = s.vita > 0.5 ? '#ffe070' : '#ff7020'; ctx.fillRect(Math.round(s.x - v.x), Math.round(s.y - v.y), 1, 1); }
-    },
-    davanti(ctx, v, t) {
-      if (!vista(alto, v)) return;
-      ctx.save(); ctx.globalCompositeOperation = 'lighter';
-      const fl = 0.75 + 0.25 * Math.sin(t * 17) * Math.sin(t * 5.3);
-      alone(ctx, X(alto, 70) + 4 - v.x, Y(alto, 19) - 8 - v.y, 34, '255,140,50', 0.42 * fl);
-      for (const fx of [X(alto, 66) + 16, X(alto, 66) + 35, X(alto, 66) + 52, X(alto, 66) + 88]) alone(ctx, fx - v.x, Y(alto, 19) - 16 - v.y, 16, '255,200,110', 0.22);
-      ctx.restore();
     },
   };
 }
 
-ARTE_ALTO.alto = altoDisegna; SFONDO_ALTO.alto = altoSfondo; VIVO_ALTO.alto = vivoAlto;
+ARTE_ALTO.alto = { disegna: altoDisegna, sopra: altoSfondo }; VIVO_ALTO.alto = vivoAlto;
 
 /* ════════════ 12 · LA BAJADA ════════════ */
 // i pascoli dell'altopiano: verde, il kikuyo, qualche fiore bianco
@@ -791,29 +822,27 @@ function bajadaSfondo(ctx, r, m) {
 
 function vivoBajada(g) {
   const baj = stanzaDi(g, 'bajada');
+  let orologio = 0;
   return {
-    sfondo(ctx, v, t) {                                                 // nel cielo: un aereo che scende verso la pista, con le luci
+    aggiorna(dt) {                                                      // il faro della torre: verde e bianco, a lampi (una luce: LIVELLO.luci)
+      orologio += dt;
+      if (FARO) { const on = Math.floor(orologio * 1.2) % 2 === 0, verde = Math.floor(orologio * 2.4) % 2; FARO.col = on ? (verde ? 'rgba(120,255,140,A)' : 'rgba(255,255,255,A)') : SPENTA; FARO.punto = on ? (verde ? '#9aff9a' : '#ffffff') : null; }
+    },
+    disegna(ctx, v, t) {
+      if (!vista(baj, v, 200)) return;
+      const ax = ((t * 22) % 700) - 200, ay = 30 + Math.sin(t * 0.3) * 4;   // nel cielo: un aereo che scende verso la pista, con le luci
+      ctx.fillStyle = '#e8ecf4'; ctx.fillRect(Math.round(ax), Math.round(ay), 7, 2); ctx.fillStyle = '#d8202a'; ctx.fillRect(Math.round(ax + 5), Math.round(ay - 2), 2, 2);
+    },
+    disegnaLuce(ctx, v, t) {                                            // le luci dell'aereo e quelle rosse in cima alle volte del terminal
       if (!vista(baj, v, 200)) return;
       const ax = ((t * 22) % 700) - 200, ay = 30 + Math.sin(t * 0.3) * 4;
-      ctx.fillStyle = '#e8ecf4'; ctx.fillRect(Math.round(ax), Math.round(ay), 7, 2); ctx.fillStyle = '#d8202a'; ctx.fillRect(Math.round(ax + 5), Math.round(ay - 2), 2, 2);
       if (Math.floor(t * 3) % 3 === 0) { ctx.fillStyle = '#ffffff'; ctx.fillRect(Math.round(ax - 1), Math.round(ay), 1, 1); }
       ctx.fillStyle = '#ff3030'; ctx.fillRect(Math.round(ax + 3), Math.round(ay + 2), 1, 1);
-    },
-    mondo(ctx, v, t) {                                                  // l'aeroporto di notte: il faro della torre, le luci rosse sulle volte (le vetrate e la pista sono dipinte, dietro)
       if (!vista(baj, v)) return;
       const tx = X(baj, 34) - v.x, base = Y(baj, 29) - 18 - v.y;
-      const tw = X(baj, 52) - v.x + 7, ty = base - 84;
-      if (Math.floor(t * 1.2) % 2 === 0) alone(ctx, tw, ty, 10, Math.floor(t * 2.4) % 2 ? '120,255,140' : '255,255,255', 0.9);   // il faro: verde e bianco
-      for (let k = 0; k < 6; k++) { ctx.fillStyle = '#ff3a2a'; if (Math.floor(t * 1.5 + k * 0.3) % 2 === 0) ctx.fillRect(Math.round(tx + 18 + k * 33), Math.round(base - 25), 1, 1); }   // le luci rosse in cima alle volte
-    },
-    davanti(ctx, v) {                                                   // le serre accese nella notte, il lampione del cancello
-      if (!vista(baj, v)) return;
-      ctx.save(); ctx.globalCompositeOperation = 'lighter';
-      for (const [a, b, y] of [[15, 23, 21], [31, 37, 26]]) alone(ctx, (X(baj, a) + X(baj, b)) / 2 - v.x, Y(baj, y) + 10 - v.y, 34, '255,236,170', 0.25);
-      alone(ctx, X(baj, 55) - v.x, Y(baj, 29) - 44 - v.y, 30, '255,220,150', 0.3);
-      ctx.restore();
+      for (let k = 0; k < 6; k++) { ctx.fillStyle = '#ff3a2a'; if (Math.floor(t * 1.5 + k * 0.3) % 2 === 0) ctx.fillRect(Math.round(tx + 18 + k * 33), Math.round(base - 25), 1, 1); }
     },
   };
 }
 
-ARTE_ALTO.bajada = bajadaDisegna; SFONDO_ALTO.bajada = bajadaSfondo; VIVO_ALTO.bajada = vivoBajada;
+ARTE_ALTO.bajada = { disegna: bajadaDisegna, sopra: bajadaSfondo }; VIVO_ALTO.bajada = vivoBajada;

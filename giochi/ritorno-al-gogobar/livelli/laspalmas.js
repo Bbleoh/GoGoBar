@@ -30,7 +30,7 @@ import * as ARTE from '../arte/laspalmas-alto.js';
 
 const px = (tile) => tile * T;
 // la base del gruppo delle stanze basse (in tile): tutto quel che sta qui sotto è relativo a questa
-export const BX = 0, BY = 250;
+export const BX = 0, BY = 210;
 
 /* le stanze, con le loro coordinate in tile relative a (BX, BY) */
 const S = {
@@ -45,9 +45,10 @@ const S = {
 const W = (nome, tx, ty) => ({ x: px(BX + S[nome].x + tx), y: px(BY + S[nome].y + ty) });
 const sta = (nome, f) => stanza(nome, BX + S[nome].x, BY + S[nome].y, S[nome].w, S[nome].h, f);
 
-/* USCITA_BASSO: x=368, riga=173 (in tile, assolute con BX = 0 e BY = 250: x = BX + 368, riga = BY - 77).
+/* USCITA_BASSO: x=368, riga=133 (in tile, assolute con BX = 0 e BY = 210: x = BX + 368, riga = BY - 77).
    La stanza 6 (la garrucha) finisce alla colonna x - 1; la sporgenza della sponda di là esce dal bordo destro col
-   pavimento alla riga 173 (la prima riga piena; Vito ci sta sopra a y = 173·8 px), tre righe d'aria libera sopra.
+   pavimento alla riga 133 (la prima riga piena; Vito ci sta sopra a y = 133·8 px), tre righe d'aria libera sopra.
+   (BY = 210: il mondo è compatto, le stanze più in alto, l'Alto e la bajada, stanno a y = 0.)
    La stanza 7 comincia alla colonna 368 con una sporgenza alla stessa riga. */
 export const USCITA_BASSO = { x: BX + S.garrucha.x + S.garrucha.w, riga: BY + S.garrucha.y + 13 };
 
@@ -164,13 +165,14 @@ const fondali = [
 
 /* ── l'ora: dall'altezza (motore/sera.js). Tardo pomeriggio alla fonda; il sole d'oro basso ai invernaderos; il tramonto
    dalla silletera alla garrucha (il sole che scende dietro la cordigliera di fronte); poi, salendo nelle stanze in cima,
-   l'imbrunire, le luci della città al mirador e la notte all'Alto. Le tappe in cima vengono dalle stanze di là: la più
-   alta (la cima della stanza più in alto, meno 10 tile) è la notte piena; senza, si conta su altre 140 tile di salita */
+   l'imbrunire, le luci della città al mirador e la notte all'Alto. Le tappe in cima vengono dalle stanze di là
+   (ALTO.SERA_ALTO, in mezzo); la più alta (la cima della stanza più in alto, meno 10 tile) è la notte piena; senza, si
+   conta su altre 140 tile di salita */
 const tappa = (nome, ty) => W(nome, 0, ty).y;
 const cimaBassa = tappa('garrucha', 13);
 const cimaAlta = STANZE_ALTO.length ? Math.min(...STANZE_ALTO.map((s) => s.y * T)) + px(10) : cimaBassa - px(140);
 const SERA_TAPPE = [[tappa('fonda', 18), 0], [tappa('escaleras', 5), 0.1], [tappa('invernaderos', 17), 0.2], [tappa('silletera', 9), 0.3],
-                    [tappa('terrazas', 4), 0.4], [cimaBassa, 0.45], [cimaAlta, 1]];
+                    [tappa('terrazas', 4), 0.4], [cimaBassa, 0.45], ...(ALTO.SERA_ALTO || []), [cimaAlta, 1]];
 
 /* lo sfondo inquadrato come per strada: la camera sale sempre, lo sfondo la segue (un filo di parallasse: salendo la città
    si abbassa appena) */

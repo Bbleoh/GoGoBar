@@ -4,12 +4,14 @@
    intorno si vedono sempre come senza nebbia; poi si infittisce fino a LONTANO px, e oltre resta un velo (mai nero: le
    sagome lontane si indovinano). Dentro, banchi più densi che scorrono piano col vento.
    Una GoGoldBar nascosta nella nebbia ogni tanto luccica attraverso il velo (è l'indizio).
-   zone: [{ stanza, forza (0..1), colore? }]; la forza segue piano Vito da una stanza all'altra.
-     effettoNebbia(zone)(g) → l'effetto per gioco.js (LIVELLO.effetti): disegna il velo (davanti)
+   zone: [{ stanza, forza (0..1), colore? }]; la forza segue piano Vito da una stanza all'altra, ed è anche SERA.nebbia
+   (motore/sera.js: chi vuole sa quanta nebbia c'è).
+     effettoNebbia(zone)(g) → il meccanismo per LIVELLO.meccanismi: disegna il velo (disegnaSopra: prima della luce della sera)
      velo(forza, d, n)       → quanto copre un punto a d px da Vito (n: il rumore dei banchi), per i test
 ════════════════════════════════════════════════════════════════ */
 import { L, A } from '../motore/schermo.js';
 import { BAYER } from './alba.js';
+import { SERA } from '../motore/sera.js';
 
 export const CHIARO = 64, LONTANO = 150, MASSIMO = 0.88;
 const liscio = (a, b, x) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
@@ -32,12 +34,13 @@ export function effettoNebbia(zone) {
     const neb = {
       get forza() { return forza; },
       aggiorna(dt) {
-        const z = forzaDi(g.stanza());
+        const z = forzaDi(g.stanza);
         const voluta = z ? z.forza : 0;
         forza += (voluta - forza) * Math.min(1, dt * 1.2);
         if (z && z.colore) col = z.colore;
+        SERA.nebbia = forza;
       },
-      davanti(ctx, v, t) {
+      disegnaSopra(ctx, v, t) {
         if (forza < 0.01) return;
         const cx = g.vito.x - v.x, cy = g.vito.y - 9 - v.y;
         for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {

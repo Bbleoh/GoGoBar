@@ -44,8 +44,7 @@ import { creaMoto } from './entita/moto.js';
 import { SERA, aggiornaSera, fissaSera, oraAllAltezza } from './motore/sera.js';
 
 /* il livello: dall'indirizzo (?livello=...), di default il primo */
-const LIVELLI = { metro: './livelli/metro.js', ayura: './livelli/ayura.js', moda: './livelli/moda.js', guayabal: './livelli/guayabal.js', laspalmas: './livelli/laspalmas.js', palestra: './livelli/palestra.js',
-  provaalto: './livelli/prova-alto.js' };   // (provaalto: solo le stanze 7-12 del livello 4, per provarle)
+const LIVELLI = { metro: './livelli/metro.js', ayura: './livelli/ayura.js', moda: './livelli/moda.js', guayabal: './livelli/guayabal.js', laspalmas: './livelli/laspalmas.js', palestra: './livelli/palestra.js' };
 const nomeLivello = new URLSearchParams(location.search).get('livello');
 // da quale livello si arriva (?da=ayura: tornando indietro dal livello 1 si rientra nella stazione, già di giorno)
 const DA = new URLSearchParams(location.search).get('da');
@@ -363,15 +362,12 @@ function scintille(x, y, n, dir = 0, colori = ['#fff7e0', '#ffd678', '#ff9a46'])
 }
 /* i meccanismi del livello (livello 4: la GN senza benzina, la garrucha; e quelli delle stanze in cima): LIVELLO.meccanismi = [crea(g)],
    ognuno → { aggiorna(dt): true se muove lui Vito (allora Vito non si aggiorna), disegna(ctx, v, t): dopo il livello, prima della gente,
-   disegnaSopra(ctx, v, t): dopo Vito, hud(ctx, v, t): sopra l'HUD, nascondiVito(): true se Vito lo disegna lui }.
+   disegnaSopra(ctx, v, t): dopo Vito, disegnaLuce(ctx, v, t): dopo la luce della sera (quel che fa luce da sé), hud(ctx, v, t): sopra l'HUD,
+   nascondiVito(): true se Vito lo disegna lui }.
    g = quel che sanno del gioco (qui sotto) */
-const meccanismi = (LIVELLO.meccanismi || []).map((crea) => crea({ mondo, vito, input, audio, ev, cam, STANZE, polvere, scintille, avvisa, particelle, LIVELLO, DA, FERMO,
+const meccanismi = (LIVELLO.meccanismi || []).map((crea) => crea({ mondo, vito, input, audio, ambiente, ev, cam, STANZE, polvere, scintille, avvisa, particelle, lingotti, LIVELLO, DA, FERMO,
   get stanza() { return stanza; }, get tempo() { return tempo; }, ferisci, rimettiCamera }));
 if (meccanismi.length) rimettiCamera();                  // (la GN che arriva mette Vito più indietro)
-/* gli effetti del livello, in moduli a parte (il livello 4: le rocce che si sbriciolano, le raffiche della cresta, la nebbia):
-   LIVELLO.effetti = [crea(g)], ognuno → { aggiorna(dt), sfondo(ctx, v, t), mondo(ctx, v, t), davanti(ctx, v, t) } (tutti facoltativi) */
-const effetti = (LIVELLO.effetti || []).map((crea) => crea({ vito, mondo, STANZE, ev, ferisci, audio, ambiente, cam, polvere, scintille, particelle, lingotti, fondo: fondoLivello, stanza: () => stanza }));
-mondo.effetti = effetti;
 
 /* ── eventi di Vito: suoni, polvere, scossa ── */
 let fermo = 0;           // hit-stop: il mondo si ferma un attimo quando il colpo arriva
@@ -522,7 +518,6 @@ function aggiorna(dt) {
   else if (!(moto && moto.aggiorna(dt))) aggiornaVito(vito, regalo || seduto || lancio ? FERMO : input, mondo, dt, ev);   // (in sella la moto muove Vito)
   if (LIVELLO.sera) aggiornaSera(LIVELLO.sera.tappe, vito.y, dt);   // l'ora del livello 4: dall'altezza, mai indietro
   strada2.aggiorna(dt, { vito, ferisci, ev, tempo });
-  for (const e of effetti) if (e.aggiorna) e.aggiorna(dt);
   for (const c of corse) c.aggiorna(dt, gCorsa);
   if (vito.aTerra) { const n = mondo.nastro(Math.floor(vito.x / T), Math.floor((vito.y + 1) / T)); if (n) muovi(mondo, vito, n * 55 * dt, 0); }   // il tapis porta
   // seduti in panchina davanti alla strada viene l'ora di punta: più traffico, e le moto che lo scartano
@@ -1045,13 +1040,11 @@ function disegna() {
   if (LIVELLO.rifSfondo) v.rif = LIVELLO.rifSfondo(v.y);   // (livello 4: si sale sempre, lo sfondo resta inquadrato come per strada)
   if (moto) { v.rif -= moto.salitaCamera(); v.alza = moto.alzaSfondo(); }   // (livello 3: lo sfondo più su, sopra i palazzi dell'avenida; sulla loma segue la camera)
   disegnaSfondo(ctx, sfondo, v, meteo, tempo, albaVista, LIVELLO.sera ? SERA.k : 0);
-  for (const e of effetti) if (e.sfondo) e.sfondo(ctx, v, tempo);
   pioggia.disegnaDietro(ctx, v);
   disegnaArcobaleno();
   // in moto: i palazzi di là, l'altra carreggiata, lo spartitraffico, la strada (i musicanti sul marciapiede di là, in mezzo)
   if (moto) moto.disegnaFondo(ctx, v, tempo, { musicanti: () => { for (const c of musicanti) disegnaMusicanti(c, v); } });
   ctx.drawImage(fondoLivello, -v.x, -v.y);
-  for (const e of effetti) if (e.mondo) e.mondo(ctx, v, tempo);
   for (const p of porte) {                                     // le porte del treno, che si aprono sulla banchina
     const fuori = (c, x, y, w, h) => { c.fillStyle = '#bfe0f8'; c.fillRect(x, y, w, h); c.fillStyle = '#3e8e6a'; c.fillRect(x, y, w, 3); c.fillStyle = '#c8c8c0'; c.fillRect(x, y + h - 5, w, 5); c.fillStyle = '#f0c020'; c.fillRect(x, y + h - 5, w, 1); };
     disegnaPorta(ctx, Math.round(p.x - PORTA.w / 2 - v.x), Math.round(p.y - PORTA.h - v.y), p.apertura, fuori);
@@ -1249,7 +1242,6 @@ function disegna() {
   }
   for (const p of particelle) { ctx.fillStyle = p.col; ctx.fillRect(Math.round(p.x - v.x), Math.round(p.y - v.y), p.d, p.d); }
   for (const mc of meccanismi) if (mc.disegnaSopra) mc.disegnaSopra(ctx, v, tempo);
-  for (const e of effetti) if (e.davanti) e.davanti(ctx, v, tempo);
   if (moto) moto.disegnaSopra(ctx, v, tempo);                  // il rosso e blu della camioneta sul bordo, il megafono
   // le piante davanti: si fanno trasparenti se dietro c'è un'Entita (Vito, i nemici, i veicoli, i personaggi: entita/entita.js)
   const importanti = Entita.daNonCoprire().map((q) => ({ x0: q.x0 - v.x, x1: q.x1 - v.x, y0: q.y0 - v.y, y1: q.y1 - v.y }));
@@ -1267,6 +1259,7 @@ function disegna() {
   }
 
   if (LIVELLO.sera) tingiSera(v);                           // la luce della sera (livello 4) su tutto, poi le luci accese
+  for (const mc of meccanismi) if (mc.disegnaLuce) mc.disegnaLuce(ctx, v, tempo);   // quel che fa luce da sé (le fiamme, le lucciole): sopra il buio
   // seduti in panchina: le bande del cinema entrano, il nome del posto, niente HUD
   if (seduto) {
     const k = Math.min(1, seduto.t / 0.8), h = Math.round(16 * k * k * (3 - 2 * k));
@@ -1438,7 +1431,7 @@ function avviaDecollo() {
   if (!finito) finito = { t: 0, tempo: tempoGioco, lingotti: 0, totale: 0, canne: 0, totaleCanne: 0, cadute, arrivo: 'Aeropuerto JMC' };   // (da sola: il riepilogo vuoto)
   for (const c of musicanti) c.voce.vol = 0;                    // il gioco tace (la musica e i rumori si aggiornano solo giocando)
   if (radio) radio.vol = 0;
-  musica.aggiorna(); ambiente.fiume(0); ambiente.traffico(0); ambiente.uccellini(0); ambiente.aggiorna(); if (moto) moto.muto();
+  musica.aggiorna(); ambiente.fiume(0); ambiente.traffico(0); ambiente.uccellini(0); ambiente.vento(0); ambiente.aggiorna(); if (moto) moto.muto();
   import('./scena/decollo.js').then((m) => m.creaDecollo({ attendi: !!SCENA })).then((s) => { decollo.scena = s; window.__ritorno.decollo = s; })
     .catch((e) => { console.warn('scena del decollo saltata:', e); decollo.saltata = true; });   // se non si carica: il riepilogo, come sempre
 }

@@ -64,13 +64,14 @@ pericoli chiari, Vito non parla.
 - Uccelli: pochi e facili, **solo pericos**.
 
 ## Costruito: le stanze 1-6 e il motore del livello (livelli/laspalmas.js)
-Le stanze in cima (7-12) le fa un altro ramo in `livelli/laspalmas-alto.js` (`STANZE_ALTO`) e `arte/laspalmas-alto.js`
-(`ARTE_ALTO`); qui ci sono dei segnaposto vuoti.
+Le stanze in cima (7-12) sono in `livelli/laspalmas-alto.js` (`STANZE_ALTO`, `LIVELLO_ALTO`, `SERA_ALTO`) e
+`arte/laspalmas-alto.js` (`ARTE_ALTO`): vedi «Stanze 7–12» in fondo.
 
-**Dove stanno.** Il gruppo delle stanze basse è tutto relativo a `BX = 0, BY = 250` (tile): si sposta in blocco.
-`USCITA_BASSO: x=368, riga=173` (tile assolute, cioè `x = BX + 368`, `riga = BY - 77`): la stanza 6 finisce alla colonna 367 e
-la sponda di là esce dal bordo destro col pavimento alla riga 173 (la prima riga piena; Vito ci sta sopra a y = 173·8 px),
-con almeno tre righe d'aria libera sopra. La stanza 7 entra dal bordo sinistro su una sporgenza a quella riga.
+**Dove stanno.** Il gruppo delle stanze basse è tutto relativo a `BX = 0, BY = 210` (tile): si sposta in blocco.
+`USCITA_BASSO: x=368, riga=133` (tile assolute, cioè `x = BX + 368`, `riga = BY - 77`): la stanza 6 finisce alla colonna 367 e
+la sponda di là esce dal bordo destro col pavimento alla riga 133 (la prima riga piena; Vito ci sta sopra a y = 133·8 px),
+con almeno tre righe d'aria libera sopra. La stanza 7 entra dal bordo sinistro su una sporgenza a quella riga (il gruppo in
+cima sta in `OX = 368, OY = 0`). `BY = 210` fa il mondo compatto: le stanze più alte (l'Alto e la bajada) stanno a y = 0.
 `livelli/laspalmas.js` esporta anche `USCITA_BASSO`, `BX`, `BY`.
 
 | # | Stanza (nome) | Tile (x, y, w, h rel. a BX, BY) | Cosa c'è |
@@ -105,10 +106,11 @@ con almeno tre righe d'aria libera sopra. La stanza 7 entra dal bordo sinistro s
 **L'ora del giorno** (`motore/sera.js`): `SERA = { k, tramonto, notte, luci, nebbia }`, da leggere ovunque. `k` viene
 dall'altezza di Vito (`LIVELLO.sera.tappe = [[y px, k], ...]`), non torna mai indietro e si muove piano: 0 alla fonda (tardo
 pomeriggio), 0.2 ai invernaderos (il sole d'oro), 0.3-0.45 dalla silletera alla garrucha (il tramonto: il sole dietro la
-cordigliera di fronte, la cresta nera col filo arancio, i cumuli rosa), poi su fino alla cima della stanza più alta di
-STANZE_ALTO (meno 10 tile) dove `k = 1` (notte). `tramonto` è il picco dei colori (k ≈ 0.38), `notte` cresce da k 0.45,
-`luci` (le finestre della città e dei barrios) da k 0.5 a 0.8. `nebbia` resta 0: è lì per la nebbia dell'Alto (stanza 10),
-che può scriverla. `fissaSera(k)` la fissa (test, foto). Lo sfondo approvato non si ridipinge: `arte/sfondo.js` mette sopra il
+cordigliera di fronte, la cresta nera col filo arancio, i cumuli rosa), poi le tappe delle stanze in cima (`SERA_ALTO`: 0.5
+in cima al bosco, 0.62 alla piazzola del mirador, 0.86 in cima alla neblina, 0.97 sull'Alto) fino alla cima della stanza più
+alta di STANZE_ALTO (meno 10 tile) dove `k = 1` (notte). `tramonto` è il picco dei colori (k ≈ 0.38), `notte` cresce da k 0.45,
+`luci` (le finestre della città e dei barrios) da k 0.5 a 0.8. `nebbia` la scrive la nebbia della neblina e dell'Alto
+(arte/nebbia.js: 1 nella neblina, 0.3 sull'Alto, 0 altrove, cambia piano). `fissaSera(k)` la fissa (test, foto). Lo sfondo approvato non si ridipinge: `arte/sfondo.js` mette sopra il
 cielo del giorno i cieli della sera (oro, tramonto in controluce, imbrunire, notte con le stelle), vela ogni fascia delle Ande
 col colore dell'ora e ci aggiunge il filo di luce sulla cresta; le luci della città (`disegnaLuciSera`) sono puntini caldi
 sulle finestre della città e dei barrios e sulle comunas dipinte sui pendii delle Ande vicine, sopra tutto (anche sopra la
@@ -133,19 +135,21 @@ con un filo di parallasse).
   propria funzione: `dipingiTerreno(ctx, r, m)` da `arte/laspalmas.js` (la terra T, la roccia K, il muro liscio P, il cemento
   S, l'asfalto A, il legno j, la lamiera e, la plastica i, col contorno scuro). I `&` li dipinge la stanza.
 - `LIVELLO.meccanismi` (gioco.js): un array di `crea(g)`, chiamate una volta al caricamento, con `g = { mondo, vito, input,
-  audio, ev, cam, STANZE, polvere, scintille, avvisa, particelle, LIVELLO, DA, FERMO, stanza (getter), tempo (getter), ferisci,
-  rimettiCamera }`. Ognuna restituisce un oggetto con, a piacere:
+  audio, ambiente, ev, cam, STANZE, polvere, scintille, avvisa, particelle, lingotti, LIVELLO, DA, FERMO, stanza (getter),
+  tempo (getter), ferisci, rimettiCamera }`. Ognuna restituisce un oggetto con, a piacere:
   - `aggiorna(dt)`: a ogni tick di gioco, prima di Vito (non durante i passaggi di stanza, i colloqui, le schede, il volo da
     investito, né dopo l'arrivo: con `finito` i meccanismi si fermano); `true` = in questo tick Vito lo muove lui (la fisica di
     Vito non gira);
   - `disegna(ctx, v, t)`: dopo il livello e il traffico, prima della gente, degli uccelli e di Vito (`v` = la camera: sullo
     schermo `x - v.x`, `y - v.y`);
   - `disegnaSopra(ctx, v, t)`: dopo Vito e le particelle, prima delle piante davanti e della luce della sera;
+  - `disegnaLuce(ctx, v, t)`: dopo la luce della sera e `LIVELLO.luci` (quel che fa luce da sé e non va scurito: le fiamme,
+    le lucciole, le lampadine che lampeggiano);
   - `hud(ctx, v, t)`: sopra l'HUD, in coordinate di schermo;
   - `nascondiVito()`: `true` = Vito lo disegna il meccanismo.
   Un piano mobile: `{ x0, x1, y, vx, elastico }` dentro `g.mondo.piani`, aggiornato a ogni tick (come entita/garrucha.js).
   Suoni: niente anelli che restano accesi; se se ne aggiunge uno, va spento quando c'è `finito` (la scena del decollo
-  zittisce solo musicanti, radio, rumori del posto e moto).
+  zittisce musicanti, radio, rumori del posto, il vento della cresta e moto).
 - `LIVELLO.luci`: `{ x, y, r, col: 'rgba(r,g,b,A)', punto, w, h, fuoco }` in px del mondo (`A` = l'alfa; `r` l'alone; `punto`
   il colore del pixel acceso, `w × h`; `fuoco` = tremola), accese con `SERA.luci`. Vanno messe dove c'è davvero la lampadina o
   la finestra dipinta.
@@ -170,8 +174,8 @@ riepilogo col titolo `arrivo: 'AEROPUERTO JMC'` (senza maiuscole accentate: il f
 nessuno (la carrucola della garrucha cigola a colpi singoli e solo mentre il gioco va: con `finito` i meccanismi si fermano).
 ## Stanze 7–12 (come costruite)
 Le stanze della parte alta stanno in `livelli/laspalmas-alto.js` (un blocco per stanza: la pianta e il suo contorno), dipinte da
-`arte/laspalmas-alto.js`. Si provano da sole con `?livello=provaalto` (`&stanza=neblina` per cominciare da una stanza): un livello
-di prova col doppio salto e un cielo finto per stanza, da togliere quando entrano nel livello vero.
+`arte/laspalmas-alto.js`, e sono attaccate al livello con l'interfaccia qui sopra (vedi «Come sono attaccate», in fondo).
+Si provano nel livello vero (`?livello=laspalmas`); i test mettono Vito in una stanza con `PARTENZE_ALTO`.
 
 1. **El bosque** (48×46) — il bosco di nebbia. Si entra in basso a sinistra sul sentiero (riga 41: `INGRESSO_ALTO`), sotto la
    scarpata con le radici. Il ruscello coi sassi, attraversato da una palma de cera caduta; i primi rovi di mora ai piedi del
@@ -232,12 +236,25 @@ alternano a strofe sulla stessa tonada, il requinto tra una strofa e l'altra) e 
 la chitarra in levare, il basso, guacharaca e maracas). Le bande in `sprite/musicanti.js`. Il soffio del vento in
 `motore/ambiente.js` (`vento(vol)`).
 
-**Per attaccarle al livello** (`livelli/laspalmas.js`): `STANZE_ALTO` (spostate di `OX, OY` in testa al file), `INGRESSO_ALTO`
-(`{ stanza: 'bosque', riga: 41, x: 0 }`: la stanza 6 esce dal bordo destro su un ripiano alla riga 41 della stanza 7),
-`FONDALI_ALTO` per `LIVELLO.fondali`, `EFFETTI_ALTO` per `LIVELLO.effetti`, `MUSICANTI_ALTO` (`['trova', 'parrandera']`, da
-mettere in coda a `LIVELLO.musicanti`: i musicanti si contano da sinistra), `UCCELLI_ALTO`, `PRIMO_PIANO_ALTO`, `spine: 'rovi'`.
-Il gancio nel gioco: `LIVELLO.effetti` (gioco.js), una lista di `crea(g)` che restituiscono `{ aggiorna(dt), sfondo, mondo,
-davanti }` (disegnati dopo lo sfondo, dopo la tela del livello, davanti a tutto prima delle piante). Le luci (lampioni, fuoco,
-serre, lucciole) sono aloni nel passo `davanti`: un velo di sera/notte va disegnato prima di loro, se no le spegne.
-Gli ingombri: le sei stanze occupano (in tile, con `OX = OY = 0`) da x 0 a 279 e da y 0 a 137; il bosco è la più bassa a sinistra,
-la bajada la più alta a destra.
+**Come sono attaccate** (`livelli/laspalmas.js` le prende con `import * as ALTO`):
+- **Dove.** Il gruppo sta in `OX = 368, OY = 0` (tile): la stanza 7 comincia alla colonna `USCITA_BASSO.x` col ripiano
+  d'ingresso alla sua riga 41 (`INGRESSO_ALTO`), cioè alla riga `USCITA_BASSO.riga` (133); sopra il ripiano quattro righe d'aria
+  (la scarpata del bosco finisce alla riga 36). Il mondo è compatto: l'Alto e la bajada stanno a y = 0. Gli ingombri (tile
+  assolute): il bosco x 368-415, y 92-137 (la più bassa, a sinistra: la garrucha finisce alla colonna 367); las curvas 368-423,
+  46-91; il mirador 424-487, 46-68; la neblina 488-531, 23-68; l'Alto 488-583, 0-22; la bajada 584-647, 0-33. Nessuna si
+  sovrappone a un'altra (le stanze basse stanno tutte a x < 368).
+- **`LIVELLO_ALTO`**: `musicanti` (`['trova', 'parrandera']`: da sinistra, dopo il pasillo della stanza 3), `uccelli` (i due
+  pericos), `primoPiano` (le felci davanti), `luci` (`luciAlto`: le teste e le pozze dei lampioni del mirador, la lampada del
+  chiosco, il fuoco e le finestre della fonda dell'Alto, le serre, il lampione del cancello, le vetrate del terminal, le luci
+  della pista, il faro della torre), `meccanismi` (le rocce che si sbriciolano, `entita/sbriciola.js`; il vento della cresta,
+  `motore/vento.js`; le cose vive di ogni stanza, `VIVO_ALTO` di arte/laspalmas-alto.js; la nebbia, `arte/nebbia.js`),
+  `meteoStanze`. I lampioni del mirador e il faro si accendono e si spengono cambiando le loro voci di `luci`.
+- **`ARTE_ALTO[nome] = { disegna, sopra }`**: `disegna` la stanza (prima del contorno), `sopra` lo sfondo vicino (le chiome, le
+  creste, le palme, dietro a quel che c'è già). Lo sfondo approvato non si tocca: si vede attraverso.
+- **`SERA_ALTO`**: le tappe dell'ora (motore/sera.js) di queste stanze, messe tra quella della garrucha e la notte in cima.
+- **Il gancio `disegnaLuce(ctx, v, t)`** dei meccanismi (gioco.js): dopo la luce della sera e `LIVELLO.luci`, per quel che fa
+  luce da sé e di notte non va scurito (le lucciole del bosco, le lampadine del chiosco, il fuoco del fogón, le luci
+  dell'aereo e del terminal).
+- `g.ambiente` (il soffio del vento, `ambiente.vento(vol)`) e `g.lingotti` (la nebbia lascia luccicare la GoGoldBar della
+  neblina) sono nel contesto dei meccanismi. Il soffio tace da solo quando il gioco si ferma, e `avviaDecollo` lo zittisce.
+- Le spine sono quelle del livello (`spine: 'rovi'`); `quotaMuri` è quello del livello (8 px: la riga più alta del mondo).

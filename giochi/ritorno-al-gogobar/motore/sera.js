@@ -10,7 +10,7 @@
      tramonto   0..1..0, il picco dei colori del tramonto (arancio, salmone, i cumuli rosa) intorno a k = 0.38
      notte      0..1, quanto è buio (da k = 0.45 a 1)
      luci       0..1, le luci della città e delle case (si accendono da k = 0.5, tutte a k = 0.8)
-     nebbia     0..1, la nebbia dell'Alto: la mette chi fa le stanze in cima (qui resta 0; è qui perché tutti la leggano)
+     nebbia     0..1, la nebbia dell'Alto: la scrive arte/nebbia.js (1 nella neblina, 0.3 sull'Alto, 0 altrove; qui resta 0)
 ════════════════════════════════════════════════════════════════ */
 export const SERA = { k: 0, tramonto: 0, notte: 0, luci: 0, nebbia: 0, attiva: false };
 
