@@ -1,8 +1,78 @@
 /* ════════════════════════════════════════════════════════════════
-   LIVELLO 4 · Las Palmas, LE STANZE IN CIMA (7-12: el bosque, las curvas, el mirador, la neblina, el Alto, la bajada al
-   aeropuerto). Segnaposto: le fa un altro ramo (questo file viene sostituito). Esporta STANZE_ALTO, un array di stanze
-   fatte con stanza() (motore/stanze.js), in tile assolute del mondo; la stanza 7 entra dal bordo sinistro su una
-   sporgenza allineata a USCITA_BASSO (livelli/laspalmas.js). Facoltativo: LIVELLO_ALTO = { musicanti, personaggi,
-   uccelli, cartelli, graffiti, primoPiano, luci, meccanismi, meteoStanze, panchine, quiete }, che si somma al livello.
+   LIVELLO 4 · LAS PALMAS, LA PARTE ALTA: le stanze 7–12 (il piano: livelli/laspalmas.md)
+   Dal bosco sopra la garrucha fino all'aeroporto: el bosque, las curvas, el mirador, la neblina, el Alto de Las Palmas,
+   la bajada. Tutte pensate per il doppio salto (le alpargatas della stanza 4) insieme al dash, al salto dal muro e al tuffo.
+   Le stanze 1–6 e il livello (livelli/laspalmas.js) li fa un altro pezzo del livello: qui c'è quel che serve per attaccarle.
+     STANZE_ALTO     le sei stanze (stanza() di motore/stanze.js), spostate di OX, OY (in tile): per metterle nel livello
+                     basta cambiare OX, OY; tutte le posizioni qui sotto vengono dalle stanze (niente px fissi)
+     INGRESSO_ALTO   dove si entra nella stanza 7: il ripiano sul bordo sinistro (la stanza 6 esce dal suo bordo destro su un
+                     ripiano alla stessa riga): { stanza, riga: la riga del pavimento (i piedi a riga * 8), x }
+     FONDALI_ALTO    i fondali dipinti delle sei stanze, per LIVELLO.fondali (arte/laspalmas-alto.js: ARTE_ALTO, SFONDO_ALTO)
+     EFFETTI_ALTO    per LIVELLO.effetti: le rocce che si sbriciolano (entita/sbriciola.js), il vento della cresta
+                     (motore/vento.js), la nebbia (arte/nebbia.js), le cose che si muovono nelle stanze (l'acqua, i
+                     lampioni, il fuoco della fonda, le luci dell'aeroporto: VIVO_ALTO di arte/laspalmas-alto.js)
+     MUSICANTI_ALTO  gli stili dei due musicanti di queste stanze, nell'ordine (da sinistra): la trova paisa, la parranda
+     UCCELLI_ALTO    i pochi pericos (per LIVELLO.uccelli)   PRIMO_PIANO_ALTO  le piante davanti (per LIVELLO.primoPiano)
+     ZONE_VENTO, ZONE_NEBBIA   le zone del vento e della nebbia (in tile della stanza)
+     PARTENZE_ALTO   un punto di partenza per stanza (per provarle: livelli/prova-alto.js)
+   Ogni stanza è un blocco { s: stanza(...), e il suo contorno: partenza, musicanti, pericos, felci, nebbia, vento }.
+   Legenda (motore/mondo.js):  T terra   K roccia, muri di contenimento, cemento (pieni dipinti dal livello)
+     R roccia che si sbriciola (entita/sbriciola.js)   j legno: rami, tronchi caduti, tavole, tettoie (piattaforma)
+     e ferro: guard-rail, cartelli, ringhiere, lamiere (piattaforma)   ^ rovi di mora (le spine: LIVELLO.spine = 'rovi')
+     c musicanti (punto di ripresa)   g GoGoldBar   F arrivo   o perico
 ════════════════════════════════════════════════════════════════ */
-export const STANZE_ALTO = [];
+import { stanza } from '../motore/stanze.js';
+import { T } from '../motore/mondo.js';
+import { ARTE_ALTO, SFONDO_ALTO, VIVO_ALTO } from '../arte/laspalmas-alto.js';
+
+const OX = 0, OY = 0;                    // dove sta il gruppo nel livello (tile); con 0, 0 ogni stanza ha y >= 0
+
+const STANZE = [
+  /* 7 · El bosque: pini ed eucalipti sopra la garrucha, sotto la strada. Si entra in basso a sinistra sul sentiero, si passa
+     il ruscello sul pino caduto (i primi rovi di mora), si sale da un palco di rami all'altro del pino grande, si salta sul
+     masso muschioso attaccato alla scarpata e su per la scarpata (salti dal muro) fino all'eucalipto caduto, incastrato da
+     una parte all'altra sotto il terrapieno della strada: ci si corre sopra tra i rovi che pendono e quelli che ci sono
+     cresciuti sopra; in fondo il muro della alcantarilla da cui esce il ruscello, e di lì un doppio salto: la strada.
+     La parete di roccia a destra è tutta coperta di rovi (non ci si arrampica). */
+  { s: stanza('bosque', OX + 0, OY + 92, 48, 46, (r, p) => {
+      r(0, 0, 5, 33, 'T'); r(0, 0, 2, 40, 'T');    // la scarpata a sinistra; sotto, il sentiero ci passa (sporge con le radici)
+      r(0, 41, 11, 45, 'T');                       // il sentiero: l'ingresso
+      r(12, 43, 18, 45, 'K');                      // il letto del ruscello, coi sassi (l'acqua è dipinta)
+      r(19, 41, 47, 45, 'T');                      // l'altra sponda
+      r(10, 40, 19, 40, 'j');                      // il pino caduto sul ruscello
+      r(22, 40, 24, 40, '^');                      // i primi rovi di mora, ai piedi del pino grande
+      // il pino grande: i palchi di rami, uno ogni sette (il tronco è dietro: ci si passa davanti)
+      r(21, 36, 32, 36, 'j'); r(22, 29, 31, 29, 'j'); r(23, 22, 30, 22, 'j');
+      // il masso muschioso attaccato alla scarpata: dal palco a 22 un doppio salto a sinistra
+      r(6, 21, 15, 23, 'K');
+      r(10, 20, 11, 20, '^');                      // un ciuffo di rovi sul masso
+      // la parete di roccia a destra, coperta di rovi; sopra, il muro della alcantarilla col tubo (il ruscello cade di lì)
+      r(37, 11, 47, 40, 'K'); r(36, 12, 36, 39, '^');
+      r(41, 4, 47, 11, 'K');
+      // l'eucalipto caduto, incastrato tra la scarpata e il muro della alcantarilla; sopra il terrapieno della strada coi rovi
+      // che pendono, e rovi cresciuti sul tronco (un saltello, non di più)
+      r(6, 8, 40, 8, 'j');
+      r(0, 0, 36, 1, 'T');
+      r(12, 2, 16, 2, '^'); r(27, 2, 31, 2, '^');
+      r(21, 7, 22, 7, '^');
+    }),
+    partenza: [2, 41], felci: [[6, 46, 0.6], [40, 46, 0.5, true]] },
+];
+
+/* dove si entra (la stanza 6 esce dal bordo destro su un ripiano alla stessa riga) */
+export const INGRESSO_ALTO = { stanza: 'bosque', riga: 41, x: 0 };
+
+export const STANZE_ALTO = STANZE.map((q) => q.s);
+export const FONDALI_ALTO = STANZE_ALTO.map((q) => ({ stanza: q.nome, disegna: ARTE_ALTO[q.nome], sopra: SFONDO_ALTO[q.nome] }));
+/* il vento della cresta e la nebbia: le zone delle stanze (in tile della stanza) */
+export const ZONE_VENTO = STANZE.flatMap((q) => (q.vento || []).map((z) => ({ stanza: q.s.nome, ...z })));
+export const ZONE_NEBBIA = STANZE.filter((q) => q.nebbia).map((q) => ({ stanza: q.s.nome, ...q.nebbia }));
+export const EFFETTI_ALTO = STANZE_ALTO.filter((q) => VIVO_ALTO[q.nome]).map((q) => VIVO_ALTO[q.nome]);
+/* i musicanti, da sinistra: la trova paisa nella piazzola del mirador, la parranda alla fonda dell'Alto */
+export const MUSICANTI_ALTO = STANZE.filter((q) => q.musicanti).map((q) => q.musicanti);
+/* pochi pericos, facili, dove è aperto (tile del mondo, come LIVELLO.uccelli) */
+export const UCCELLI_ALTO = STANZE.flatMap((q) => (q.pericos || []).map(([x, y, raggio]) => ({ tipo: 'perico', x: q.s.x + x, y: q.s.y + y, raggio })));
+/* le felci davanti, vicinissime alla camera (px del mondo, come LIVELLO.primoPiano) */
+export const PRIMO_PIANO_ALTO = STANZE.flatMap((q) => (q.felci || []).map(([x, y, scala, specchia]) => ({ pianta: 'felce', x: (q.s.x + x) * T, y: (q.s.y + y) * T + 10, ancora: 'basso', scala, specchia: !!specchia })));
+/* per provarle una per una: dove mettere Vito in ogni stanza (tile della stanza: x, riga dei piedi) */
+export const PARTENZE_ALTO = Object.fromEntries(STANZE.map((q) => [q.s.nome, q.partenza]));
