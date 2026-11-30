@@ -27,7 +27,7 @@ import { creaSuoniDecollo } from './suono-decollo.js';
 import { frame as frameVito, framePosa, scheletro, POSA_BASE, ANIMAZIONI } from '../sprite/vito.js';
 import { camioneta, CAMIONETA } from '../sprite/moto.js';
 import { aereo, ruotato, luciAereo, daDietro, omino } from '../sprite/aereo.js';
-import { cuociTerminal, porte, TERMINAL, cuociGate, tabellone, finger, GATE, cuociPista, stelle, luna, cerchio, CIELO_NOTTE } from '../arte/aeroporto.js';
+import { cuociTerminal, porte, TERMINAL, cuociGate, tabellone, finger, GATE, cuociPista, stelle, luna, cerchio } from '../arte/aeroporto.js';
 import { cuociRoma, colliRoma } from '../arte/roma-alto.js';
 import { tela, hex, mix, h2, stringi, rampaHex, dipingiCielo, ORIZ, MONTI, ricolora } from '../arte/alba.js';
 import { creaSfondo } from '../arte/sfondo.js';
@@ -549,7 +549,6 @@ export async function creaDecollo(opz = {}) {
     // le luci blu della via di rullaggio, vicine, davanti
     R(ctx, 0, yp + 13, L, A, '#0e1420');
     luci(46, 1.25, 150 + giu, 2, '#4a7aff', 'rgba(70,120,255,0.25)');
-    if (evento('stacco', t, 6.6)) suoni.vento = 0.5;
     if (evento('carrello', t, 7.3)) suoni.carrello();
   }
 

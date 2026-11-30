@@ -12,10 +12,9 @@
 ════════════════════════════════════════════════════════════════ */
 import { L, A } from '../motore/schermo.js';
 import { scrivi } from './scena.js';
-import { tela, hex, mix, BAYER, h2, rampaHex, dipingiCielo } from './alba.js';
+import { tela, h2, rampaHex, dipingiCielo } from './alba.js';
 
 const R = (ctx, x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
-const rgb = (c) => `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`;
 
 // il cielo di notte sull'altopiano: blu notte in alto, il bagliore viola e arancio delle luci in basso
 export const CIELO_NOTTE = rampaHex([[0, '#070a1e'], [0.4, '#0f1638'], [0.7, '#1c2352'], [0.88, '#2e2d5e'], [1, '#4c3c64']]);
