@@ -4,7 +4,8 @@
    la sua GN 125 rossa; ↑ per salire. Nel parqueadero vuoto il tutorial, un comando alla volta (entita/moto.js); poi la
    talanquera si apre sull'avenida, la camioneta di Migración lo vede e lo insegue fino alla fine del livello: in fondo,
    nell'ora di punta, Vito prende l'uscita per Las Palmas sotto il cartello verde LAS PALMAS / AEROPUERTO JMC e la
-   camioneta resta in coda al semaforo dietro una buseta. Dopo il riepilogo, il livello 4 (livelli/laspalmas.js).
+   camioneta resta in coda al semaforo dietro una buseta. Dopo il riepilogo, il livello 4 (livelli/laspalmas.js); da lì
+   (↑ alla GN parcheggiata alla fonda) si torna qui in sella, alla chirimía, con la camioneta dietro.
    Il mondo a tile è solo il parqueadero (lì si cammina): l'avenida è una fascia lunga senza tile, fatta di stanze
    "virtuali" una dopo l'altra (una per sezione, per le GoGoldBar e il tempo che fa), dipinta a pezzi da arte/guayabal.js.
    In moto non ci sono passaggi di stanza: la camera scorre su tutta la fascia.
@@ -518,6 +519,7 @@ const FINE = x0;
 const LOME = SEZIONI.map((s) => s.loma).filter(Boolean);
 const PONTI = SEZIONI.flatMap((s) => s.ponti);
 const USCITA = SEZIONI.map((s) => s.uscita).find(Boolean);        // l'uscita per Las Palmas, in fondo all'ultima sezione
+const CHIRIMIA = SEZIONI.filter((s) => s.arte.tienda).pop().arte.tienda;   // gli ultimi musicanti (in fondo al murale)
 
 export const LIVELLO = {
   id: 'guayabal', nome: 'Avenida Guayabal', arrivo: 'Las Palmas', riepilogo: true,
@@ -532,7 +534,8 @@ export const LIVELLO = {
   poteri: { dash: true },                        // la giacca del sarto
   giacca: true,
   uscite: [{ x: px(2) + 4, y: Y, livello: 'moda' }],   // dalla plaza si torna al parco del livello 2
-  arrivi: { moda: { x: px(7) + 4, y: Y, dir: 1 } },
+  arrivi: { moda: { x: px(7) + 4, y: Y, dir: 1 },
+            laspalmas: { x: CHIRIMIA, y: Y + CORSIE[1], dir: 1, moto: true } },   // tornando dal livello 4 (la GN alla fonda): in sella alla chirimía, la camioneta dietro
   musica: 'reggaeton',
   musicanti: ['vallenato', 'bambuco', 'chirimia'],   // fuori dalla tienda in fondo alla sezione 1, fuori dall'estadero in fondo alla 3, fuori dal café in fondo alla 5
   meteoStanze: { parqueadero: 'sereno', salida: 'sereno', talleres: 'sereno', obras: 'sereno', puente: 'sereno', mural: 'sereno', horapico: 'sereno' },

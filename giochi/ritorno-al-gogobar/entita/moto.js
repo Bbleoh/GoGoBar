@@ -416,6 +416,7 @@ export function creaMoto(LV, g) {
       return false;
     }
     if (accensione > 0) accensione -= dt;
+    if (pk.attesa === Infinity && b.v > 30) pk.attesa = 0.9;        // (tornati dal livello 4: la camioneta aspetta che Vito dia gas)
     if (b.grazia && (b.grazia.t -= dt) <= 0) b.grazia = null;
     if (b.fragile > 0 && !caduta && !presa) {                                // fragili: la moto fuma
       b.fragile -= dt;
@@ -1565,6 +1566,18 @@ export function creaMoto(LV, g) {
       ctx.fillStyle = '#1b1426'; ctx.fillRect(x - 2, y - 2, 9, 9);
       ctx.fillStyle = lampo ? '#ff4a3a' : '#ffd0c8'; ctx.fillRect(x - 1, y - 1, 7, 7);
       ctx.fillStyle = '#1b1426'; for (const [i, j] of [[3, -1], [2, 0], [3, 1], [1, 2], [2, 3], [1, 4], [2, 5]]) ctx.fillRect(x + i, y + j, 1, 1);   // la crepa
+    }
+  }
+
+  // tornando dal livello 4 (?da=laspalmas: LV.arrivi[da] con moto): di nuovo in sella dove dice il livello (la chirimía,
+  // l'ultima ripresa grossa), il tutorial già fatto e la talanquera aperta, la camioneta dietro a distanza di sicurezza
+  // come dopo una ripresa
+  {
+    const da = new URLSearchParams(location.search).get('da'), ar = da && LV.arrivi && LV.arrivi[da];
+    if (ar && ar.moto) {
+      inSella = true; tut.finito = true; tut.k = PASSI.length; apriCancello(true);
+      pk.stato = 'caccia'; riparti(ar.x, P.gapRipresa); pk.attesa = Infinity;   // (la camioneta parte quando parte Vito: si arriva dal nero di un altro livello)
+      vito.partenza = { x: ar.x, y: ar.y }; vito.sicuro = { ...vito.partenza };
     }
   }
 
