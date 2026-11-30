@@ -185,9 +185,10 @@ export function motoSola(colore = '#d42a2a', cavalletto = true) {
 }
 
 /* ── la camioneta di Migración: 64 × 32, guarda a destra, le ruote per terra alla riga 31 ──
-   megafono: 0 abbassato, 1 alzato (parla). La barra delle luci la accende il gioco (barra: dove sta) */
+   megafono: 0 abbassato, 1 alzato (parla). La barra delle luci la accende il gioco (barra: dove sta).
+   vuota: senza i due funzionari (sono scesi: la scena del decollo) */
 export const CAMIONETA = { w: 64, h: 32, terra: 31, barra: { x: 26, y: 4, w: 14 }, bocca: [53, 6], ruote: [12, 48] };
-export function camioneta(megafono = 0) {
+export function camioneta(megafono = 0, vuota = false) {
   const [c, x] = tela(64, 32);
   const B = ['#a8a6a0', '#cfcdc6', '#f2f0ea', '#ffffff'];
   // il cassone (dietro) e la cabina doppia, il montante del parabrezza inclinato, il cofano
@@ -219,8 +220,9 @@ export function camioneta(megafono = 0) {
   // la barra delle luci (spenta: la accende il gioco)
   R(x, 25, 5, 16, 1, '#2a2a30'); R(x, 26, 4, 7, 1, '#7a2a2a'); R(x, 33, 4, 7, 1, '#2a3a7a');
   // l'autista, dietro il parabrezza: il cappello, gli occhiali scuri, i baffi
-  R(x, 46, 9, 3, 1, '#2a4a2a'); R(x, 46, 10, 2, 3, '#c88a68'); P(x, 47, 10, '#14141a'); P(x, 46, 11, '#1a1210');
+  if (!vuota) { R(x, 46, 9, 3, 1, '#2a4a2a'); R(x, 46, 10, 2, 3, '#c88a68'); P(x, 47, 10, '#14141a'); P(x, 46, 11, '#1a1210'); }
   contorno(c);
+  if (vuota) return c;
   // il passeggero sporto dal finestrino col megafono (su una tela sua, col suo contorno): la camicia verde oliva,
   // la gorra con la visiera, gli occhiali scuri, i baffoni; il megafono bianco col bordo rosso, puntato avanti
   const [u, y] = tela(64, 32), my = megafono ? -1 : 0;

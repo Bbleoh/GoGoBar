@@ -41,7 +41,9 @@ export function dipingiCielo(stops, orizzonte, sole = null, bande = 22) {
 
 /* ── le Ande vere (dati/ande-0..3.png, viste da Ayurá), ricolorate per l'alba ──
    controluce: sagome viola sempre più chiare e rosate con la distanza, la nebbia d'oro in basso,
-   il bordo acceso dal sole dietro (più forte vicino al sole). enrosadira: le facce rivolte a noi prendono il rosa. */
+   il bordo acceso dal sole dietro (più forte vicino al sole). enrosadira: le facce rivolte a noi prendono il rosa.
+   notte (la scena del decollo): blu notte col filo di luna sulle creste, il bagliore arancio della città in basso
+   e le comunas accese (opz: finestre = quante case hanno la luce, casa = il colore delle case al buio). */
 export const ORIZ = 78;                                 // la riga dell'orizzonte nelle immagini
 export const MONTI = {
   controluce: [
@@ -56,13 +58,19 @@ export const MONTI = {
     { ombra: '#4c4278', luce: '#c47c84', foschia: '#7a72a6', bordo: '#ffb890' },
     { ombra: '#302a58', luce: '#86587a', foschia: '#5e5888', bordo: '#f0a080' },
   ],
+  notte: [
+    { ombra: '#2a2c58', luce: '#3c4076', foschia: '#7a4e6a', bordo: '#8e98cc' },
+    { ombra: '#202250', luce: '#30356a', foschia: '#86505e', bordo: '#7682bc' },
+    { ombra: '#181a40', luce: '#262a58', foschia: '#96564e', bordo: '#5c68a2' },
+    { ombra: '#10122c', luce: '#1c2046', foschia: '#a25c42', bordo: '#48528a' },
+  ],
 };
-export function ricolora(img, p, quale, sole, x0) {
+export function ricolora(img, p, quale, sole, x0, opz = {}) {
   const W = img.width, H = img.height, [c, x] = tela(W, H); x.drawImage(img, 0, 0);
   const id = x.getImageData(0, 0, W, H), d = id.data, out = new Uint8ClampedArray(d.length);
   const [om, lu, fo, bo] = [p.ombra, p.luce, p.foschia, p.bordo].map(hex);
   const pieno = (i, j) => j >= 0 && j < H && d[(j * W + ((i % W) + W) % W) * 4 + 3] > 100;
-  const vicina = quale >= 2, casa = hex('#c0644a'), finestra = hex('#ffe0a0');
+  const vicina = quale >= 2, casa = hex(opz.casa || '#c0644a'), finestra = hex(opz.finestra || '#ffe0a0'), luci = opz.finestre ?? (sole ? 0.035 : 0.015);
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
     const k = (j * W + i) * 4; if (d[k + 3] < 100) continue;
     const l = (0.3 * d[k] + 0.59 * d[k + 1] + 0.11 * d[k + 2]) / 255;
@@ -75,7 +83,7 @@ export function ricolora(img, p, quale, sole, x0) {
       if (r < Math.min(0.55, sotto / (quale === 3 ? 34 : 26)) && (j % 2 === 0 || h2(cx, cy - 1) < 0.5)) {
         const tono = mix(col, mix(casa, fo, quale === 3 ? 0.3 : 0.55), quale === 3 ? 0.55 : 0.4);    // le case: un velo di mattone sul pendio
         col = h2(cx + 7, cy) < 0.25 ? mix(tono, hex('#f0d8c8'), 0.25) : tono;
-        if (h2(cx, cy + 9) < (sole ? 0.035 : 0.015)) col = mix(finestra, fo, quale === 3 ? 0 : 0.35);
+        if (h2(cx, cy + 9) < luci) col = mix(finestra, fo, quale === 3 ? 0 : 0.35);
       }
     }
     // la nebbia del fondovalle, che si alza verso l'orizzonte

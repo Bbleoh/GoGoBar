@@ -47,6 +47,8 @@ const LIVELLI = { metro: './livelli/metro.js', ayura: './livelli/ayura.js', moda
 const nomeLivello = new URLSearchParams(location.search).get('livello');
 // da quale livello si arriva (?da=ayura: tornando indietro dal livello 1 si rientra nella stazione, già di giorno)
 const DA = new URLSearchParams(location.search).get('da');
+// ?scena=decollo: la scena del decollo da sola (per provarla e per guardarla), senza la scena iniziale
+const SCENA = new URLSearchParams(location.search).get('scena');
 const { LIVELLO } = await import(LIVELLI[nomeLivello] || LIVELLI.metro);
 
 const tela = document.getElementById('gioco');
@@ -60,7 +62,7 @@ const { ctx } = creaSchermo(tela);
 }
 
 // la scena iniziale (il Metro nella valle all'alba) prima del prologo; ?nointro la salta (per i test)
-const intro = LIVELLO.intro === 'metro' && !DA && !/[?&]nointro\b/.test(location.search)
+const intro = LIVELLO.intro === 'metro' && !DA && !SCENA && !/[?&]nointro\b/.test(location.search)
   ? await import('./scena/intro.js').then((m) => m.creaIntro()).catch((e) => { console.warn('scena iniziale saltata:', e); return null; })   // se non si carica, si gioca e basta
   : null;
 const input = creaInput();
@@ -459,10 +461,10 @@ function aggiorna(dt) {
     finito.t += dt; aggiornaParticelle(dt); pioggia.aggiorna(dt, meteo, cam, mondo);
     if (moto) moto.muto();                                     // (la sirena e il motore tacciono)
     if (finito.t > 1.2 && input.appena('salto')) {
-      if (LIVELLO.prossimo) cambiaLivello(LIVELLO.prossimo);      // avanti, al livello dopo, con quel che ci si porta dietro
+      if (LIVELLO.prossimo && !SCENA) cambiaLivello(LIVELLO.prossimo);      // avanti, al livello dopo, con quel che ci si porta dietro
       else {                                                      // si ricomincia il livello da capo: niente di quel che ci si era portati dietro
         try { sessionStorage.removeItem(PARTITA); } catch (e) {}
-        location.search = `?livello=${LIVELLO.id}`;
+        location.search = decollo ? '' : `?livello=${LIVELLO.id}`;   // (dopo il decollo, finché Roma non c'è: di nuovo al titolo)
       }
     }
     return;
@@ -616,6 +618,7 @@ function aggiorna(dt) {
     finito = { t: 0, tempo: tempoGioco, lingotti: lingotti.filter((g) => g.fantasma).length, totale: lingotti.length,
                canne: musicanti.filter((c) => c.accesa).length, totaleCanne: musicanti.length, cadute };
     ev('arrivo', a);
+    if (LIVELLO.scenaFinale === 'decollo') avviaDecollo();      // il livello 4: l'aeroporto, l'aereo, Roma; poi il riepilogo
   }
   // muri finti: diventano trasparenti quando Vito ci entra
   if (finti.tela) for (const z of finti.zone) {
@@ -1336,7 +1339,7 @@ function disegnaFine() {
   const f = finito, a = Math.min(1, f.t * 2.5);
   ctx.globalAlpha = a * 0.85; ctx.fillStyle = '#120d1e'; ctx.fillRect(0, 48, L, 86); ctx.globalAlpha = a;
   ctx.fillStyle = '#e4b33c'; ctx.fillRect(0, 48, L, 1); ctx.fillRect(0, 133, L, 1);
-  testoGrande((LIVELLO.arrivo || tr('ARRIVATO', 'LLEGASTE')).toUpperCase(), L / 2, 58, '#ffe066', 3);
+  testoGrande((f.arrivo || LIVELLO.arrivo || tr('ARRIVATO', 'LLEGASTE')).toUpperCase(), L / 2, 58, '#ffe066', 3);
   const min = Math.floor(f.tempo / 60), sec = Math.floor(f.tempo % 60);
   testoGrande(`${tr('TEMPO', 'TIEMPO')} ${min}:${String(sec).padStart(2, '0')}`, L / 2, 82, '#f4efe2');
   if (f.totale) testoGrande(`GOGOLDBAR ${f.lingotti}/${f.totale}`, L / 2, 96, '#f4efe2');
@@ -1346,10 +1349,41 @@ function disegnaFine() {
   ctx.globalAlpha = 1;
 }
 
+/* ── la scena del decollo (scena/decollo.js): l'aeroporto di notte, l'aereo, Roma dall'alto ──
+   La fa partire l'arrivo di un livello con scenaFinale: 'decollo' (il livello 4, Las Palmas, insieme a riepilogo: true),
+   o ?scena=decollo da sola. Il gioco si ferma e tace, la scena va (si salta come quella iniziale), poi il riepilogo
+   sopra la sua ultima immagine; col salto si va al livello dopo (LIVELLO.prossimo) o, finché Roma non c'è, al titolo */
+let decollo = null;
+function avviaDecollo() {
+  if (decollo) return;
+  decollo = { scena: null, saltata: false };
+  if (!finito) finito = { t: 0, tempo: tempoGioco, lingotti: 0, totale: 0, canne: 0, totaleCanne: 0, cadute, arrivo: 'Aeropuerto JMC' };   // (da sola: il riepilogo vuoto)
+  for (const c of musicanti) c.voce.vol = 0;                    // il gioco tace (la musica e i rumori si aggiornano solo giocando)
+  if (radio) radio.vol = 0;
+  musica.aggiorna(); ambiente.fiume(0); ambiente.traffico(0); ambiente.uccellini(0); ambiente.aggiorna(); if (moto) moto.muto();
+  import('./scena/decollo.js').then((m) => m.creaDecollo({ attendi: !!SCENA })).then((s) => { decollo.scena = s; window.__ritorno.decollo = s; })
+    .catch((e) => { console.warn('scena del decollo saltata:', e); decollo.saltata = true; });   // se non si carica: il riepilogo, come sempre
+}
+
 /* ── ciclo ── */
 let ultimo = performance.now(), resto = 0;
 function ciclo(ora) {
   resto = Math.max(0, resto + Math.min(0.25, (ora - ultimo) / 1000)); ultimo = ora;   // (mai sotto zero: dopo il caricamento lungo il primo fotogramma può arrivare "prima")
+  if (decollo && !decollo.saltata) {                          // la scena del decollo; finita, il riepilogo sopra la sua ultima immagine
+    const s = decollo.scena;
+    if (!s) { ctx.fillStyle = 'rgba(5,3,10,0.15)'; ctx.fillRect(0, 0, L, A); resto = 0; }   // si carica: il gioco fermo si spegne nel nero
+    else if (!s.finita) {
+      while (resto >= TICK && !s.finita) { s.aggiorna(TICK); resto -= TICK; }
+      s.disegna(ctx);
+      if (s.finita) { finito.t = 0; if (input.svuota) input.svuota(); else input.consuma('salto'); }
+    } else {
+      while (resto >= TICK) { aggiorna(TICK); resto -= TICK; }
+      s.disegna(ctx); disegnaFine();
+      if (velo > 0) { ctx.fillStyle = `rgba(6,4,12,${velo})`; ctx.fillRect(0, 0, L, A); }
+    }
+    requestAnimationFrame(ciclo);
+    return;
+  }
   if (intro && !intro.finita) {                               // prima la scena iniziale; finita, il gioco si accende dal nero
     while (resto >= TICK && !intro.finita) { intro.aggiorna(TICK); resto -= TICK; }
     intro.disegna(ctx);
@@ -1373,3 +1407,4 @@ window.__ritorno = { strada2, corsa, corse, intro, vito, input, mondo, manichini
   get investito() { return investito; }, get alba() { return albaVista; }, forzaAlba(k) { alba = albaVista = k; }, get nelFiume() { return nelFiume; }, get regalo() { return regalo; }, get colloquio() { return colloquio; }, get scheda() { return scheda; }, get lingua() { return LINGUA; }, cambiaLingua, get battuta() { return battuta; }, get seduto() { return seduto; }, venditore, usciteLivello, personaggi,
   get tempo() { return tempo; }, get resto() { return resto; }, get ultimo() { return ultimo; },
   get stanza() { return stanza; }, get finito() { return finito; }, get passaggio() { return passaggio; }, finti, LIVELLO, fondoLivello };
+if (SCENA === 'decollo') avviaDecollo();
