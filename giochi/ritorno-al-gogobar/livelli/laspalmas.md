@@ -35,7 +35,7 @@ il salto dal muro e il tuffo).
    lungo, poi doppio salto + salto dal muro).
 6. **La garrucha** — il carrello a cavo dei contadini che attraversa il burrone (una piattaforma che va e viene): ci si
    salta sopra, e si scende al momento giusto.
-7. **El bosque** — pini ed eucalipti, tronchi e rami, muschio; i rovi di **mora de Castilla** (le spine di questo
+7. **El bosque** — il bosco di nebbia: palmas de cera, yarumos ed eucalipti, tronchi e rami, muschio; i rovi di **mora de Castilla** (le spine di questo
    livello: verdi e rosse, si leggono subito); un ruscello.
 8. **Las curvas** — i tornanti della strada: si sale tagliando dritto, da un tornante all'altro, sui muri di
    contenimento, i guardrail, i cartelli; le moto parcheggiate al mirador. *Musicanti 2: una trova paisa (due
@@ -65,7 +65,8 @@ pericoli chiari, Vito non parla.
 
 ## Costruito: le stanze 1-6 e il motore del livello (livelli/laspalmas.js)
 Le stanze in cima (7-12) sono in `livelli/laspalmas-alto.js` (`STANZE_ALTO`, `LIVELLO_ALTO`, `SERA_ALTO`) e
-`arte/laspalmas-alto.js` (`ARTE_ALTO`): vedi «Stanze 7–12» in fondo.
+`arte/laspalmas-alto.js` (`ARTE_ALTO`): vedi «Stanze 7–12» in fondo. Gli alberi di sfondo di qui sono eucaliptos, aguacates e
+**palmas de cera** (`palmaCera` di arte/laspalmas-alto.js): niente pini nel livello 4 (utente, 2026-11-30).
 
 **Dove stanno.** Il gruppo delle stanze basse è tutto relativo a `BX = 0, BY = 210` (tile): si sposta in blocco.
 `USCITA_BASSO: x=368, riga=133` (tile assolute, cioè `x = BX + 368`, `riga = BY - 77`): la stanza 6 finisce alla colonna 367 e

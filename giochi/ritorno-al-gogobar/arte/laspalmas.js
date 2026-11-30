@@ -12,6 +12,7 @@
 ════════════════════════════════════════════════════════════════ */
 import { T } from '../motore/mondo.js';
 import { CONTORNO, R, h2, scrivi, tono } from './moda.js';
+import { palmaCera } from './laspalmas-alto.js';   // la palma de cera (l'albero di Las Palmas: niente pini nel livello)
 
 const casualeH = (a, b, s = 0) => h2(a * 7 + s * 131, b * 13 + s * 71);
 
@@ -248,7 +249,7 @@ function ciuffi(ctx, x0, y, w, palette, alto = 5, seme = 1) {
     if (casualeH(gx, seme + 9) < 0.3) R(ctx, gx, y - a, 1, 1, palette[(gx + seme) % palette.length]);
   }
 }
-/* un albero di sfondo (eucalipto, pino, aguacate): il fusto, la chioma a palle con la luce da sinistra */
+/* un albero di sfondo (eucalipto, aguacate): il fusto, la chioma a palle con la luce da sinistra */
 function albero(ctx, x, terra, alto, raggio, verdi, seme = 1) {
   R(ctx, x - 1, terra - alto, 3, alto, '#5a3a24'); R(ctx, x - 1, terra - alto, 1, alto, '#8a6a4a');
   for (let i = 0; i < 9; i++) {
@@ -271,7 +272,7 @@ function chioma(ctx, cx, cy, raggio, verdi, seme = 1) {
     }
   }
 }
-const VERDI = { eucalipto: ['#3a5a4a', '#5a7a5a', '#8aa07a'], pino: ['#1e4a32', '#2e6a3e', '#4a8a4a'], aguacate: ['#2a5a2a', '#3e7a32', '#6aa04a'] };
+const VERDI = { eucalipto: ['#3a5a4a', '#5a7a5a', '#8aa07a'], aguacate: ['#2a5a2a', '#3e7a32', '#6aa04a'] };
 /* il palo della luce di cemento coi trasformatori (i fili li fa sopraStanza) */
 function paloLuce(ctx, x, terra, alto) {
   R(ctx, x - 1, terra - alto, 3, alto, '#8a8a84'); R(ctx, x - 1, terra - alto, 1, alto, '#b0b0aa');
@@ -436,7 +437,8 @@ const DIETRO = {
      appoggiate al muro, le ortensie */
   silletera(ctx, r, m) {
     const X = Xs(r), Y = Ys(r), terra = Y(18);
-    for (let k = 0; k < 6; k++) albero(ctx, X(2 + k * 9), terra - 2, 34 + (k % 2) * 10, 10, k % 2 ? VERDI.pino : VERDI.eucalipto, k + 7);
+    // gli eucaliptos e, in mezzo, le palmas de cera più alte
+    for (let k = 0; k < 6; k++) if (k % 2) palmaCera(ctx, X(2 + k * 9), terra - 2, 50, k + 7); else albero(ctx, X(2 + k * 9), terra - 2, 34, 10, VERDI.eucalipto, k + 7);
     velo(ctx, r, 'rgba(210,214,230,0.28)');
     const hx = X(3), hw = X(24) - hx;
     R(ctx, hx, terra - 40, hw, 40, '#f6f2e6'); R(ctx, hx, terra - 6, hw, 6, '#2a7a4a');                     // il bahareque, lo zoccolo verde
@@ -481,7 +483,8 @@ const DIETRO = {
     const fondo = Y(28);
     const fianco = (x) => { const u = (x - X(13)) / (X(58) - X(13)); return fondo - Math.max(0, Math.min(1, Math.abs(u - 0.5) * 2.4 - 0.25)) * (fondo - Y(16)); };   // la V del burrone
     for (let x = X(12); x < X(60); x++) for (let y = Math.round(fianco(x)); y < r.y1; y++) { const d = y - fianco(x); R(ctx, x, y, 1, 1, d < 2 ? '#3a5a2e' : (x + y) & 1 ? '#2a3e26' : '#24361f'); }
-    for (let k = 0; k < 18; k++) { const x = X(13 + k * 2.6); albero(ctx, x, fianco(x) + 4, 14 + (k % 4) * 5, 6, k % 2 ? VERDI.pino : VERDI.aguacate, k + 31); }
+    // sui fianchi gli aguacates e le palmas de cera che spuntano sopra
+    for (let k = 0; k < 18; k++) { const x = X(13 + k * 2.6); if (k % 2) palmaCera(ctx, x, fianco(x) + 4, 22 + (k % 4) * 5, k + 31); else albero(ctx, x, fianco(x) + 4, 14 + (k % 4) * 5, 6, VERDI.aguacate, k + 31); }
     for (let x = X(24); x < X(48); x++) { R(ctx, x, fondo + Math.round(Math.sin(x * 0.1) * 1.5), 1, 2, casualeH(x, 1) < 0.3 ? '#e8f4f8' : '#5a8aa8'); }   // il torrente
     for (let k = 0; k < 7; k++) { const sx = X(25 + k * 3), sy = fondo - 1; R(ctx, sx, sy, 5, 3, PIETRA[2]); R(ctx, sx, sy, 5, 1, PIETRA[4]); }
     velo(ctx, r, 'rgba(180,196,216,0.3)');

@@ -209,7 +209,7 @@ function tronco(ctx, x0, x1, y, h = 7, cor = PAL.legno, eucalipto = false, palma
 // la palma de cera del Quindío (Ceroxylon, l'albero nazionale: cresce proprio qui, nel bosco di nebbia tra i 2000 e i 3000 m):
 // il fusto altissimo e sottile, grigio-bianco con gli anelli, un po' curvo; in cima la piccola chioma tonda di foglie, più su di
 // tutto. velo: quanto è persa nel colore dell'aria (0 vicina, 1 tutta aria)
-function palmaCera(ctx, cx, base, alto, seme = 1, velo = 0, aria = [70, 100, 96]) {
+export function palmaCera(ctx, cx, base, alto, seme = 1, velo = 0, aria = [70, 100, 96]) {
   const col = (h) => { const n = parseInt(h.slice(1), 16), f = (v, a) => Math.round(v * (1 - velo) + a * velo); return `rgb(${f(n >> 16 & 255, aria[0])},${f(n >> 8 & 255, aria[1])},${f(n & 255, aria[2])})`; };
   const curva = (h2(seme, 7) - 0.5) * alto * 0.12, fx = (k) => Math.round(cx + Math.sin((k / alto) * Math.PI * 0.8) * curva);
   const chiaro = col(PAL.cera[3]), anello = col(PAL.cera[1]), ombra = col(PAL.cera[2]);
