@@ -398,6 +398,40 @@ export const FRAME_PAULI = (() => {
   return { w: PW, h: PH, piedi: 38, centro: 20, mani: { sinistra: a, destra: b, vito, dx: vito[0] - 20, dy: vito[1] - 38 } };
 })();
 
+/* ════════════════════════════════════════════════════════════════
+   LIVELLO 4 (Las Palmas):
+     silletera  la silletera anziana di Santa Elena: il sombrero aguadeño di paglia con la cinta nera, la crocchia grigia,
+                la blusa bianca col ricamo rosso, la gonna lunga col bordo colorato, il bastone; sulla schiena la silleta
+                di legno piena di fiori. Porge a Vito le alpargatas (il doppio salto)
+════════════════════════════════════════════════════════════════ */
+const SILLETERA = aspetto('#c89070', '#b0b0b8', '#f2eee4', '#3a3048', ['..hhh..', '.hhhhh.', 'hhhssss', 'hhhsses', 'hhhssss', 'hhhssss', '..sss..']);
+const sombrero = ({ p, x0, y0 }) => {                                  // il sombrero aguadeño: l'ala larga, la cinta nera, la cupola
+  for (let i = -2; i <= 8; i++) p(x0 + i, y0 + 1, i < 0 || i > 6 ? '#b89650' : '#e8d49a');
+  p(x0 - 2, y0 + 2, '#8a6c34'); p(x0 + 8, y0 + 2, '#8a6c34');            // l'ala che scende un filo ai lati
+  for (let i = 0; i <= 5; i++) { p(x0 + i, y0, '#2a2228'); p(x0 + i, y0 - 1, i < 1 ? '#c8a860' : '#ecdaa4'); }
+  for (let i = 1; i <= 4; i++) p(x0 + i, y0 - 2, i < 2 ? '#c8a860' : '#f6e8b8');
+};
+const blusa = ({ p, S }) => { for (let i = -2; i <= 2; i++) p(S[0] + i, S[1] + 1, i % 2 ? '#d8303e' : '#3a8a4a'); };   // il ricamo sul collo
+const gonna = ({ p, P }) => {                                          // la gonna lunga fino alle caviglie, col bordo a righe
+  for (let j = P[1] - 1; j <= 28; j++) {
+    const w = 2 + Math.floor((j - P[1] + 1) / 3);
+    for (let i = -w; i <= w; i++) p(P[0] + i, j, j >= 27 ? (i % 2 ? '#e8b030' : '#c83a4a') : i === -w ? '#241a30' : i === w ? '#5a4470' : '#3e2e52');
+  }
+};
+const bastone = ({ linea, W2 }) => linea([W2[0] + 1, W2[1] - 1], [W2[0] + 2, 29], '#6a4424');
+const silleta = ({ dietro, S, P }) => {                                // la silleta sulla schiena: il telaio di legno pieno di fiori
+  const x0 = S[0] - 8, x1 = S[0] - 2, y0 = S[1] - 9, y1 = P[1] + 3, FIORI = ['#ff3a6a', '#ffd84a', '#ffffff', '#ff8a2a', '#c84aff', '#ff5a3a'];
+  for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) {
+    const bordo = i === x0 || i === x1 || j === y1;
+    if (bordo) dietro(i, j, '#7a5030');
+    else if (j < y0 + 8) dietro(i, j, (i * 7 + j * 13) % 5 === 0 ? '#2a7a3a' : FIORI[(i * 3 + j * 5) % FIORI.length]);
+    else dietro(i, j, (i + j) % 2 ? '#8a6038' : '#6a4426');
+  }
+  for (let j = y0 - 2; j < y0; j++) for (let i = x0 + 1; i < x1; i += 2) dietro(i, j, '#3a9a4a');                 // le foglie che sporgono in cima
+};
+const alpargateInMano = ({ R, p, W }) => { R(W[0], W[1] - 3, 4, 2, '#f6f2e8'); p(W[0] + 1, W[1] - 3, '#d8303e'); R(W[0], W[1] - 1, 5, 1, '#c89a52'); };
+const vestiSilletera = (...extra) => con(blusa, gonna, sombrero, silleta, ...extra);
+
 export const SPRITE_PERSONAGGI = {
   tintero: {
     fermo: [personaggio(TINTERO, tinteroPosa(20, 30, 40, 50), con(righe, gorra, termo(false))), personaggio(TINTERO, { ...tinteroPosa(20, 30, 40, 50), y: 2 }, con(righe, gorra, termo(false)))],
@@ -419,6 +453,11 @@ export const SPRITE_PERSONAGGI = {
   empanadas: {
     fermo: POSE_EMPANADERA.mescola.map((posa, i) => conCarretto(personaggio(EMPANADERA, posa, con(grembiule, panoleta, mestolo), true), i)),
     fa: conCarretto(personaggio(EMPANADERA, POSE_EMPANADERA.offre, con(grembiule, panoleta, empanadaInMano), true), 0),
+  },
+  silletera: {
+    fermo: [personaggio(SILLETERA, { ...tinteroPosa(10, 30, 30, 20), lean: 7 }, vestiSilletera(bastone), true),
+            personaggio(SILLETERA, { ...tinteroPosa(12, 28, 30, 20), lean: 7, y: 2 }, vestiSilletera(bastone), true)],
+    fa: personaggio(SILLETERA, { ...tinteroPosa(78, 4, 30, 20), lean: 5 }, vestiSilletera(bastone, alpargateInMano), true),
   },
   pauli: {
     fermo: POSE_PAULI.flex.map(pauli),

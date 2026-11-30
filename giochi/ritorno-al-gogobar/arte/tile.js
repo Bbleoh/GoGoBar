@@ -135,9 +135,9 @@ function rovi(ctx, ox, oy, cx, cy, m) {
     const xx = x + dx, yy = y + dy; if (xx < 0 || xx > 7 || yy < 0 || yy > 7) continue;
     px(ctx, ox + xx, oy + yy, '#14200e');                                                  // il contorno
   }
-  for (const [x, y] of punti) { if (x < 0 || x > 6 || y < 0 || y > 7) continue; px(ctx, ox + x, oy + y, '#3a9a2a'); px(ctx, ox + x + 1, oy + y, '#6ac83a'); }
+  for (const [x, y] of punti) { if (x < 0 || x > 6 || y < 0 || y > 7) continue; px(ctx, ox + x, oy + y, '#2e7a22'); px(ctx, ox + x + 1, oy + y, '#5ab832'); }
   // le spine: punte bianche e rosse che escono dai rami (verso l'aria intorno)
-  for (let k = 0; k < 5; k++) {
+  for (let k = 0; k < 9; k++) {
     const [x, y] = punti[Math.floor(r() * punti.length)];
     const dx = r() < 0.5 ? -1 : 1, dy = -1;
     if (x + dx < 0 || x + dx > 7 || y + dy < 0) continue;
@@ -146,10 +146,13 @@ function rovi(ctx, ox, oy, cx, cy, m) {
   // le more: rosse (acerbe) e nere-viola (mature), col puntino di luce
   for (let k = 0; k < 2; k++) {
     const [x, y] = punti[Math.floor(r() * punti.length)], xx = Math.max(0, Math.min(6, x)), yy = Math.max(0, Math.min(6, y));
-    const mat = r() < 0.5;
+    const mat = r() < 0.7;
     px(ctx, ox + xx, oy + yy, mat ? '#4a1030' : '#d8202a', 2, 2); px(ctx, ox + xx, oy + yy, mat ? '#a04a7a' : '#ff8a7a');
   }
-  if (vuoto(0, -1)) { px(ctx, ox + 1 + Math.floor(r() * 5), oy, '#ffffff'); }                // una spina in cima, contro il cielo
+  if (vuoto(0, -1)) for (let k = 0; k < 3; k++) {                                          // le spine in cima, dritte contro il cielo
+    const sx = ox + 1 + k * 3 + Math.floor(r() * 2);
+    px(ctx, sx, oy - 1, '#14200e'); px(ctx, sx, oy - 2, '#ffffff'); px(ctx, sx, oy, '#d8d8c8');
+  }
 }
 
 /* Telone di una bancarella: strisce di due colori viste un po' dall'alto, la frangia a smerli davanti,

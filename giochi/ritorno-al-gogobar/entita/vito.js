@@ -5,8 +5,9 @@
    c'è da aspettare che si ricarichino.
    I poteri si sbloccano coi livelli (il dash al livello 2, il doppio salto al 4: le alpargatas della silletera).
    Il doppio salto: lo spazio premuto in aria (fuori dal coyote e non contro un muro) è un secondo salto, uno per volta in
-   aria; torna toccando terra, scivolando su un muro, rimbalzando, e alla fine di un dash. Vicino a terra il salto premuto
-   resta prenotato per l'atterraggio (come prima). Fa una capriola in avanti (la disegna il gioco: v.giroDoppio).
+   aria; torna toccando terra, scivolando su un muro e rimbalzando (il dash no: come le ali di Hollow Knight). Vicino a
+   terra il salto premuto resta prenotato per l'atterraggio (come prima). Fa una capriola in avanti (la disegna il gioco:
+   v.giroDoppio).
    Tutti i numeri da tarare stanno in PARAMETRI (px, secondi).
 ════════════════════════════════════════════════════════════════ */
 import { Entita } from './entita.js';
@@ -109,7 +110,6 @@ export function aggiornaVito(v, input, m, dt, ev) {
       ev('salto', { x: v.x, y: v.y });
     }
     if (v.dashT <= 0 && v.vy === 0) v.vx = v.dir * P.corsa;
-    if (v.dashT <= 0) v.doppio = true;                                // alla fine del dash il doppio salto torna
   } else {
     // ── giù a terra: accovacciati (si passa sotto le cose basse), si va piano; ci si rialza se sopra c'è posto
     const giu = v.aTerra && input.tenuto('giu') && !v.azione && v.rotolaT <= 0;
@@ -147,10 +147,11 @@ export function aggiornaVito(v, input, m, dt, ev) {
         v.vx = -v.muroDir * P.muroSaltoX; v.vy = -P.muroSaltoY; v.dir = -v.muroDir;
         v.bloccoX = P.muroBlocco; v.muroCoyote = 0; v.sulMuro = false; v.tagliato = false; v.inAriaT = 0;
         ev('saltoMuro', { x: v.x + v.muroDir * 6, y: v.y - 20, dir: v.muroDir });
-      } else if (v.poteri.doppio && v.doppio && input.inBuffer('salto', tick(0.05)) && !(v.vy > 0 && terraVicina(m, v))) {
-        // il doppio salto (le alpargatas): appena premuto in aria (cadendo, non a un passo da terra: lì si aspetta l'atterraggio); anche dal tuffo (lo interrompe)
+      } else if (v.poteri.doppio && v.doppio && !v.tuffo && input.inBuffer('salto', tick(0.05)) && !(v.vy > 0 && terraVicina(m, v))) {
+        // il doppio salto (le alpargatas): appena premuto in aria (cadendo, non a un passo da terra: lì si aspetta l'atterraggio).
+        // Nel tuffo no: lì il salto premuto resta per il rimbalzo (tenuto, si rimbalza alti: come s'impara nel livello 1)
         input.consuma('salto');
-        v.vy = -P.doppio; v.doppio = false; v.tagliato = false; v.tuffo = false; v.giroDoppio = P.giroDoppio;
+        v.vy = -P.doppio; v.doppio = false; v.tagliato = false; v.giroDoppio = P.giroDoppio;
         if (asse) v.dir = asse;
         ev('doppio', { x: v.x, y: v.y, dir: v.dir });
       }

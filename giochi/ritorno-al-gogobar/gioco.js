@@ -23,7 +23,7 @@ import { scrivi } from './arte/scena.js';
 import { ANIMAZIONI, FRAME, frame as frameVito, LUCI } from './sprite/vito.js';
 import { FRAME_M, frameManichino } from './sprite/manichino.js';
 import { disegnaLivello, casuale } from './arte/tile.js';
-import { creaSfondo, disegnaSfondo, disegnaPrimoPiano, piantePrimoPiano } from './arte/sfondo.js';
+import { creaSfondo, disegnaSfondo, disegnaPrimoPiano, piantePrimoPiano, disegnaLuciSera } from './arte/sfondo.js';
 import { creaPioggia } from './arte/pioggia.js';
 import { creaTraffico, disegnaStrada } from './arte/traffico.js';
 import { porta as disegnaPorta, PORTA } from './arte/metro.js';
@@ -32,7 +32,7 @@ import { SPRITE_MAZAMORRERO, CARRETTO, MANO_OFFRE } from './sprite/mazamorrero.j
 import { BANDE } from './sprite/musicanti.js';
 import { SPRITE_PERSONAGGI, SPRITE_PERRO, FRAME_PAULI, FRAME_EMPANADAS } from './sprite/personaggi.js';
 import { passeggero, SEDUTO } from './sprite/passeggeri.js';
-import { creaPersonaggio, aggiornaPersonaggio, riceviArepa, daiGiacca, BATTUTE } from './entita/personaggi.js';
+import { creaPersonaggio, aggiornaPersonaggio, riceviArepa, daiGiacca, daiAlpargatas, BATTUTE } from './entita/personaggi.js';
 import { tr, D, tx, LINGUA, cambiaLingua, quandoCambia } from './motore/lingua.js';
 import { creaMusica } from './motore/musica.js';
 import { creaAmbiente } from './motore/ambiente.js';
@@ -41,6 +41,7 @@ import { creaCorse } from './entita/corsa.js';
 import { creaMeteo } from './motore/meteo.js';
 import { Entita } from './entita/entita.js';
 import { creaMoto } from './entita/moto.js';
+import { SERA, aggiornaSera, fissaSera, oraAllAltezza } from './motore/sera.js';
 
 /* il livello: dall'indirizzo (?livello=...), di default il primo */
 const LIVELLI = { metro: './livelli/metro.js', ayura: './livelli/ayura.js', moda: './livelli/moda.js', guayabal: './livelli/guayabal.js', laspalmas: './livelli/laspalmas.js', palestra: './livelli/palestra.js' };
@@ -90,13 +91,13 @@ const SPRITE_LOQUITO = {};
 for (const luce of ['sole', 'coperto']) for (const verso of [1, -1]) SPRITE_LOQUITO[`${luce}-${verso}`] = cuociPg(LOQUITO, { luce, specchio: verso < 0 });
 const MANICHINO = {};
 for (let a = -40; a <= 40; a += 4) { MANICHINO[a] = inTela(frameManichino(a)); MANICHINO['L' + a] = inTela(frameManichino(a, true)); }
-const OGGETTO = { arepa: spriteOggetto('arepa'), telefono: spriteOggetto('telefono'), bunuelo: spriteOggetto('bunuelo'), mazamorra: spriteOggetto('mazamorra') };
+const OGGETTO = { arepa: spriteOggetto('arepa'), telefono: spriteOggetto('telefono'), bunuelo: spriteOggetto('bunuelo'), mazamorra: spriteOggetto('mazamorra'), chocolo: spriteOggetto('chocolo') };
 const LINGOTTO = { pieno: spriteOggetto('gogoldbar'), fantasma: spriteOggetto('fantasma') };
-const ICONA = { giacca: spriteOggetto('giacca'), tinto: spriteOggetto('tinto') };   // nell'HUD: il dash-ombra, il caffè che fa correre
+const ICONA = { giacca: spriteOggetto('giacca'), tinto: spriteOggetto('tinto'), alpargatas: spriteOggetto('alpargatas') };   // nell'HUD: il dash-ombra, il caffè che fa correre, il doppio salto
 
 /* ── livello ── */
 const LEGENDA = { V: 'vito', M: 'manichino', a: 'arepa', f: 'telefono', b: 'bunuelo', z: 'mazamorra', c: 'musicanti', g: 'gogoldbar', F: 'arrivo', L: 'loquito',
-  u: 'gallinazo', p: 'paloma', o: 'perico', D: 'porta', d: 'uscitaPorta' };
+  u: 'gallinazo', p: 'paloma', o: 'perico', D: 'porta', d: 'uscitaPorta', y: 'chocolo' };
 const { righe, rettangoli: STANZE } = componi(LIVELLO.stanze);
 STANZE.push(...(LIVELLO.stanzeVirtuali || []));          // le stanze senza tile (l'avenida del livello 3: ci si va solo in moto)
 const mondo = creaMondo(righe, LEGENDA, { quotaMuri: LIVELLO.quotaMuri, fintiDipinti: LIVELLO.fintiDipinti, teloniElastici: LIVELLO.teloniElastici });
@@ -153,7 +154,7 @@ let regalo = null;             // { t } mentre il venditore porge la mazamorra (
 let colloquio = null;
 let vitaNuova = 0;             // il rombo nuovo che si accende nell'HUD
 const FERMO = { asse: () => 0, tenuto: () => false, appena: () => false, inBuffer: () => false, consuma: () => {}, eta: () => Infinity };   // Vito senza comandi
-const sfondo = creaSfondo(11, { alba: !!LIVELLO.alba });
+const sfondo = creaSfondo(11, { alba: !!LIVELLO.alba, sera: !!LIVELLO.sera });
 sfondo.primoPiano = piantePrimoPiano(LIVELLO.primoPiano || [], mondo, STANZE);
 const meteo = creaMeteo();
 // il tempo che fa stanza per stanza (livello 2: sole, poi le nuvole, l'aguacero, il sole di nuovo)
@@ -190,6 +191,8 @@ if (DA) {
   alba = albaVista = 0;
 }
 if (venditore && vito.vitaMax > (LIVELLO.vita || 3)) venditore.dato = true;      // la mazamorra l'ha già avuta
+// la sera del livello 4: l'ora viene dall'altezza (motore/sera.js); si parte da quella del punto dove si arriva
+if (LIVELLO.sera) fissaSera(oraAllAltezza(LIVELLO.sera.tappe, vito.y));
 function cambiaLivello(id) {
   if (cambio) return;
   try { sessionStorage.setItem(PARTITA, JSON.stringify({ vita: vito.vita, vitaMax: vito.vitaMax, trovati: vito.trovati, poteri: vito.poteri })); } catch (e) {}
@@ -198,7 +201,7 @@ function cambiaLivello(id) {
 // le uscite verso un altro livello (la porta della stazione, nel livello 1): davanti, ↑
 const usciteLivello = (LIVELLO.uscite || []).map((u) => ({ ...u, davanti: false }));
 const pronto = { arepa: 0, flash: 0 };                   // l'oggetto si è appena ricaricato: la casella lampeggia
-const nuovoOgg = { arepa: 0, flash: 0, giacca: 0 };      // appena avuto: la casella nuova nell'HUD salta e il suo tasto lampeggia
+const nuovoOgg = { arepa: 0, flash: 0, giacca: 0, alpargatas: 0 };      // appena avuto: la casella nuova nell'HUD salta e il suo tasto lampeggia
 let fotoPulse = 0;                                       // una foto in più: il contatore accanto alla macchinetta pulsa
 /* la scheda di un oggetto appena scoperto: il gioco si ferma, la scheda dice come si usa (il tasto) e cosa fa; col salto
    (o ↑) si chiude. Una volta sola per oggetto (vito.trovati.schede) */
@@ -213,6 +216,9 @@ const SCHEDE = {
   giacca: { img: () => ICONA.giacca, nome: () => tr('GIACCA NERA', 'CHAQUETA NEGRA'), tasto: () => (input.padUsato ? 'B' : 'SHIFT'), azione: () => tr('DASH-OMBRA', 'DASH-SOMBRA'),
             testo: () => tr("UNO SCATTO D'OMBRA: PASSI\nLE GRATE E LE COSE SOTTILI.\nFUNZIONA ANCHE IN ARIA.",
                             'UN IMPULSO DE SOMBRA: PASAS\nREJAS Y COSAS DELGADAS.\nFUNCIONA EN EL AIRE.') },
+  alpargatas: { img: () => ICONA.alpargatas, nome: () => 'ALPARGATAS', tasto: () => (input.padUsato ? 'A' : tr('SPAZIO', 'ESPACIO')), azione: () => tr('IN ARIA', 'EN EL AIRE'),
+                testo: () => tr('UN SECONDO SALTO, LEGGERO\nCOME I FIORI. UNO PER VOLTA: TORNA\nA TERRA, SUI MURI, RIMBALZANDO.',
+                                'UN SEGUNDO SALTO, LIVIANO\nCOMO LAS FLORES. UNO A LA VEZ:\nVUELVE EN EL SUELO, MUROS, REBOTES.') },
 };
 function mostraScheda(k) {
   vito.trovati.schede = vito.trovati.schede || {};
@@ -245,7 +251,7 @@ const personaggi = (LIVELLO.personaggi || []).map(creaPersonaggio);
 const pauli = personaggi.find((p) => p.tipo === 'pauli') || null;
 let lancio = null;             // { t } mentre Pauli tiene Vito sopra la testa
 let circuito = null;           // { t: secondi che restano, k: la prossima tappa }
-for (const p of personaggi) if ((p.tipo === 'sastre' && vito.poteri.dash) || (p.tipo === 'empanadas' && vito.trovati.empanada)) p.dato = true;   // già fatto (tornando)
+for (const p of personaggi) if ((p.tipo === 'sastre' && vito.poteri.dash) || (p.tipo === 'empanadas' && vito.trovati.empanada) || (p.tipo === 'silletera' && vito.poteri.doppio)) p.dato = true;   // già fatto (tornando)
 const RIPARO = { x: 120, y: 64 };                    // quanto vicino ai musicanti (e alla loro altezza) gli uccelli lasciano stare Vito
 const ORECCHIO = 700;                                // fin dove si sente la loro musica (px)
 // i rumori del posto: il fiume e l'Autopista, più forti avvicinandosi
@@ -354,6 +360,13 @@ function scintille(x, y, n, dir = 0, colori = ['#fff7e0', '#ffd678', '#ff9a46'])
     particelle.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 13, g: 160, vita: 0.15 + rnd() * 0.2, col: colori[Math.floor(rnd() * colori.length)], d: 1 });
   }
 }
+/* i meccanismi del livello (livello 4: la GN senza benzina, la garrucha; e quelli delle stanze in cima): LIVELLO.meccanismi = [crea(g)],
+   ognuno → { aggiorna(dt): true se muove lui Vito (allora Vito non si aggiorna), disegna(ctx, v, t): dopo il livello, prima della gente,
+   disegnaSopra(ctx, v, t): dopo Vito, hud(ctx, v, t): sopra l'HUD, nascondiVito(): true se Vito lo disegna lui }.
+   g = quel che sanno del gioco (qui sotto) */
+const meccanismi = (LIVELLO.meccanismi || []).map((crea) => crea({ mondo, vito, input, audio, ev, cam, STANZE, polvere, scintille, avvisa, particelle, LIVELLO, DA, FERMO,
+  get stanza() { return stanza; }, get tempo() { return tempo; }, ferisci, rimettiCamera }));
+if (meccanismi.length) rimettiCamera();                  // (la GN che arriva mette Vito più indietro)
 
 /* ── eventi di Vito: suoni, polvere, scossa ── */
 let fermo = 0;           // hit-stop: il mondo si ferma un attimo quando il colpo arriva
@@ -361,6 +374,14 @@ function ev(nome, d) {
   switch (nome) {
     case 'salto': audio.suona('salto', 0.5); polvere(d.x, d.y, 6, 0.7); scala.x = 0.72; scala.y = 1.3; break;
     case 'saltoMuro': audio.suona('salto', 0.5, 1.1); polvere(d.x, d.y, 6, 0.8); scala.x = 0.75; scala.y = 1.25; break;
+    case 'doppio':                                           // il doppio salto delle alpargatas: un fruscio leggero e uno sbuffo di petali
+      audio.suona('salto', 0.42, 1.38); audio.suona('dash', 0.16, 1.7); scala.x = 0.78; scala.y = 1.22;
+      for (let i = 0; i < 12; i++) {
+        const a = Math.PI * (0.15 + 0.7 * (i / 11)), v = 22 + rnd() * 26;
+        particelle.push({ x: d.x + Math.cos(a) * 3, y: d.y + 1, vx: Math.cos(a) * v * 1.4, vy: Math.sin(a) * v * 0.6 + 6, g: 40, vita: 0.35 + rnd() * 0.25,
+                          col: ['#ffffff', '#ffd84a', '#ff6a9a', '#f4f0e6', '#ff9a3a'][i % 5], d: 1 });
+      }
+      break;
     case 'atterra': if (d.forza > 0.35) { audio.suona('atterra', 0.25 + d.forza * 0.4); polvere(d.x, d.y, 4 + Math.round(d.forza * 8), d.forza); }
       scala.x = 1 + 0.35 * d.forza; scala.y = 1 - 0.3 * d.forza; break;
     case 'dash': audio.suona('dash', 0.55); polvere(d.x - d.dir * 2, d.y, 8, 1, ['#33285a', '#221a38', '#8a6bff']); scala.x = 1.35; scala.y = 0.75; break;
@@ -489,8 +510,12 @@ function aggiorna(dt) {
   tempoGioco += dt;
   aggiornaAlba(dt);
   const xPrima = vito.x, yPrima = vito.y;
+  let guidato = false;                                       // i meccanismi del livello (la garrucha si muove prima di Vito; la GN che arriva lo porta lei)
+  for (const mc of meccanismi) if (mc.aggiorna && mc.aggiorna(dt)) guidato = true;
   if (nelFiume) nuota(dt);                                   // nel río Medellín si nuota (niente danno): la corrente porta verso la banchina
+  else if (guidato) scegliAnimazione(vito, dt);
   else if (!(moto && moto.aggiorna(dt))) aggiornaVito(vito, regalo || seduto || lancio ? FERMO : input, mondo, dt, ev);   // (in sella la moto muove Vito)
+  if (LIVELLO.sera) aggiornaSera(LIVELLO.sera.tappe, vito.y, dt);   // l'ora del livello 4: dall'altezza, mai indietro
   strada2.aggiorna(dt, { vito, ferisci, ev, tempo });
   for (const c of corse) c.aggiorna(dt, gCorsa);
   if (vito.aTerra) { const n = mondo.nastro(Math.floor(vito.x / T), Math.floor((vito.y + 1) / T)); if (n) muovi(mondo, vito, n * 55 * dt, 0); }   // il tapis porta
@@ -509,6 +534,11 @@ function aggiorna(dt) {
     venditore.dato = true;
     parla(venditore, [{ testo: D('EHI FIGLIOLO! UNA\nMAZAMORRITA?', 'QUIUBO MIJO! UNA\nMAZAMORRITA?') },
       { testo: D('CON LA PANELITA,\nCOSI PRENDE FORZA', 'CON PANELITA, PA QUE\nCOJA FUERZAS'), fa: () => { regalo = { t: 0, bevuto: false }; audio.suona('raccogli', 0.5, 0.9); } }, { testo: D('BUON VIAGGIO, FIGLIOLO!', 'BUEN VIAJE MIJO!') }]);
+    return;
+  }
+  // la silletera (livello 4): la prima volta che Vito le arriva vicino, il colloquio e le alpargatas (il doppio salto)
+  for (const p of personaggi) if (p.tipo === 'silletera' && !p.dato && !colloquio && vito.aTerra && Math.abs(vito.x - p.x) < 30 && Math.abs(vito.y - p.y) < 20) {
+    parla(p, BATTUTE.silletera.dono.map((r) => ({ ...r, fa: r.fa && (() => daiAlpargatas(p, gp())) })), () => { nuovoOgg.alpargatas = 6; mostraScheda('alpargatas'); });
     return;
   }
   // il sarto: la prima volta che Vito gli arriva vicino si presenta; con le due arepas, la giacca (appena Vito tocca terra)
@@ -1006,8 +1036,9 @@ function disegna() {
   scala.x += (1 - scala.x) * 0.2; scala.y += (1 - scala.y) * 0.2;
   const v = cam.vista();
   v.rif = (LIVELLO.terra ?? mondo.altezza) - A - 3 * T;     // (la fogna sotto il livello non sposta lo sfondo)                       // la camera "a terra": riferimento verticale dello sfondo
+  if (LIVELLO.rifSfondo) v.rif = LIVELLO.rifSfondo(v.y);   // (livello 4: si sale sempre, lo sfondo resta inquadrato come per strada)
   if (moto) { v.rif -= moto.salitaCamera(); v.alza = moto.alzaSfondo(); }   // (livello 3: lo sfondo più su, sopra i palazzi dell'avenida; sulla loma segue la camera)
-  disegnaSfondo(ctx, sfondo, v, meteo, tempo, albaVista);
+  disegnaSfondo(ctx, sfondo, v, meteo, tempo, albaVista, LIVELLO.sera ? SERA.k : 0);
   pioggia.disegnaDietro(ctx, v);
   disegnaArcobaleno();
   // in moto: i palazzi di là, l'altra carreggiata, lo spartitraffico, la strada (i musicanti sul marciapiede di là, in mezzo)
@@ -1020,6 +1051,7 @@ function disegna() {
   traffico.disegna(ctx, v, tempo);
   strada2.disegna(ctx, v, tempo, fondoLivello);
   for (const c of corse) c.disegna(ctx, v, tempo, fondoLivello);
+  for (const mc of meccanismi) if (mc.disegna) mc.disegna(ctx, v, tempo);
   // i tapis roulant: le righe del nastro che scorrono
   for (let cy = Math.floor(v.y / T); cy <= Math.floor((v.y + A) / T); cy++) for (let cx = Math.floor(v.x / T); cx <= Math.floor((v.x + L) / T); cx++) {
     const n = mondo.nastro(cx, cy); if (!n) continue;
@@ -1156,6 +1188,12 @@ function disegna() {
   ctx.globalAlpha = 1;
   const lampeggia = vito.feritoT > 0 && Math.floor(vito.feritoT * 14) % 2 === 0;
   if (moto && moto.inSella) {                                  // in sella lo disegna la moto
+  } else if (meccanismi.some((mc) => mc.nascondiVito && mc.nascondiVito())) {   // (lo disegna un meccanismo: la GN che arriva)
+  } else if (vito.giroDoppio > 0 && !vito.aTerra && !vito.sulMuro && vito.dashT <= 0 && !lampeggia) {   // il doppio salto: la capriola in avanti
+    const img = SPRITE_VITO[`${capelli}-sole-${vito.dir >= 0 ? 1 : -1}`].rotola[0];
+    const ang = (1 - vito.giroDoppio / PARAMETRI.giroDoppio) * Math.PI * 2 * (vito.dir >= 0 ? 1 : -1);
+    ctx.save(); ctx.translate(Math.round(vito.x - v.x), Math.round(vito.y - v.y - 8)); ctx.rotate(ang);
+    ctx.drawImage(img, -FRAME.ox, -FRAME.piedi + 9); ctx.restore();
   } else if (vito.rotolaT > 0) {                               // la capriola: la palla che gira su sé stessa
     const img = SPRITE_VITO[`${capelli}-sole-${vito.dir >= 0 ? 1 : -1}`].rotola[0];
     const ang = (1 - vito.rotolaT / PARAMETRI.rotola) * Math.PI * 2 * (vito.dir >= 0 ? 1 : -1);
@@ -1202,6 +1240,7 @@ function disegna() {
     ctx.globalAlpha = 1;
   }
   for (const p of particelle) { ctx.fillStyle = p.col; ctx.fillRect(Math.round(p.x - v.x), Math.round(p.y - v.y), p.d, p.d); }
+  for (const mc of meccanismi) if (mc.disegnaSopra) mc.disegnaSopra(ctx, v, tempo);
   if (moto) moto.disegnaSopra(ctx, v, tempo);                  // il rosso e blu della camioneta sul bordo, il megafono
   // le piante davanti: si fanno trasparenti se dietro c'è un'Entita (Vito, i nemici, i veicoli, i personaggi: entita/entita.js)
   const importanti = Entita.daNonCoprire().map((q) => ({ x0: q.x0 - v.x, x1: q.x1 - v.x, y0: q.y0 - v.y, y1: q.y1 - v.y }));
@@ -1218,6 +1257,7 @@ function disegna() {
     ctx.restore();
   }
 
+  if (LIVELLO.sera) tingiSera(v);                           // la luce della sera (livello 4) su tutto, poi le luci accese
   // seduti in panchina: le bande del cinema entrano, il nome del posto, niente HUD
   if (seduto) {
     const k = Math.min(1, seduto.t / 0.8), h = Math.round(16 * k * k * (3 - 2 * k));
@@ -1247,7 +1287,7 @@ function disegna() {
   // in tasca: gli oggetti trovati, una casella ciascuno col suo tasto sotto (un tastino: si capisce che va premuto);
   // dopo ogni uso la casella si riempie dal basso e conta i secondi; quando è di nuovo pronto lampeggia. Appena avuto,
   // la casella salta e il tasto lampeggia giallo. Poi la giacca (il dash-ombra) e, finché fa correre, il tinto
-  const tasti = input.padUsato ? { arepa: 'X', flash: 'Y', giacca: 'B' } : { arepa: 'Q', flash: 'E', giacca: 'SHIFT' };
+  const tasti = input.padUsato ? { arepa: 'X', flash: 'Y', giacca: 'B', alpargatas: 'A' } : { arepa: 'Q', flash: 'E', giacca: 'SHIFT', alpargatas: tr('SPAZIO', 'ESPACIO') };
   const tastino = (t, cx, y, acceso) => {
     const w = t.length * 4 + 3, x = Math.round(cx - w / 2);
     ctx.fillStyle = '#1b1426'; ctx.fillRect(x, y, w, 9);
@@ -1259,6 +1299,7 @@ function disegna() {
   if (vito.trovati.arepa) caselle.push({ k: 'arepa', img: OGGETTO.arepa, att: Math.max(0, vito.attesa.arepa), tot: PARAMETRI.attesaArepa });
   if (vito.trovati.flash) caselle.push({ k: 'flash', img: OGGETTO.telefono, att: Math.max(0, vito.attesa.flash), tot: PARAMETRI.attesaFlash });
   if (vito.poteri.dash) caselle.push({ k: 'giacca', img: ICONA.giacca, att: moto && moto.inSella ? Math.max(0, moto.stato.b.dashAttesa) : 0, tot: moto ? moto.stato.P.dashAttesa : 1 });   // (in moto il dash si ricarica)
+  if (vito.poteri.doppio) caselle.push({ k: 'alpargatas', img: ICONA.alpargatas, att: 0, tot: 1, spento: !vito.aTerra && !vito.doppio });   // (in aria, usato: spenta finché non torna)
   let hx = 5;
   const Q = 14;                                               // il lato della casella
   for (const c of caselle) {
@@ -1273,7 +1314,7 @@ function disegna() {
       ctx.globalAlpha = 0.35; ctx.drawImage(c.img, ix, iy); ctx.globalAlpha = 1;
       const n = String(Math.ceil(c.att)), nx = bx + 8 - n.length * 2;
       scrivi(ctx, n, nx + 1, by + 5, '#1b1426'); scrivi(ctx, n, nx, by + 4, '#ffe066');
-    } else ctx.drawImage(c.img, ix, iy);
+    } else { if (c.spento) ctx.globalAlpha = 0.3; ctx.drawImage(c.img, ix, iy); ctx.globalAlpha = 1; }
     tastino(tasti[c.k], hx + slot / 2, 30, nu > 0 && Math.floor(nu * 4) % 2 === 0);
     // le foto per il tintero, sotto la macchinetta (solo dopo che le ha chieste); pulsano quando se ne fa una
     if (c.k === 'flash' && vito.trovati.fotoChieste && ((vito.trovati.foto || 0) < 3 || fotoPulse > 0)) {
@@ -1302,6 +1343,7 @@ function disegna() {
   }
 
   if (moto) moto.disegnaHUD(ctx, v, tempo);                    // l'istruzione del tutorial in alto, ¡DEPORTADO!
+  for (const mc of meccanismi) if (mc.hud) mc.hud(ctx, v, tempo);
   // avvisi in basso al centro
   avvisi.forEach((a, k) => {
     const w = a.testo.length * 4 + 7, x = Math.round(L / 2 - w / 2), y = A - 16 - (avvisi.length - 1 - k) * 11;
@@ -1328,6 +1370,33 @@ function disegna() {
   }
 }
 
+/* la luce della sera (livello 4, motore/sera.js): tutto prende il colore dell'ora (moltiplicato: il pomeriggio caldo, il
+   tramonto arancio, la notte blu ma leggibile), col tramonto un filo d'arancio in più; poi le luci accese, che il buio non
+   spegne: quelle della città e dei barrios lontani (dove il livello non le copre) e quelle del livello (LIVELLO.luci:
+   le lampadine, i lampioni, le finestre; { x, y, r, col } in px del mondo, r = l'alone) */
+const TINTA_SERA = [[0, [255, 246, 232]], [0.2, [255, 228, 200]], [0.38, [252, 198, 172]], [0.55, [196, 164, 196]], [0.75, [138, 142, 196]], [1, [118, 128, 188]]];
+function tingiSera(v) {
+  const k = SERA.k;
+  let c = TINTA_SERA[TINTA_SERA.length - 1][1];
+  for (let i = 1; i < TINTA_SERA.length; i++) if (k <= TINTA_SERA[i][0]) { const [k0, a] = TINTA_SERA[i - 1], [k1, b] = TINTA_SERA[i], u = (k - k0) / (k1 - k0); c = a.map((q, j) => q + (b[j] - q) * u); break; }
+  ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`; ctx.fillRect(0, 0, L, A);
+  if (SERA.tramonto > 0.01) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(255,110,50,${(0.07 * SERA.tramonto).toFixed(3)})`; ctx.fillRect(0, 0, L, A); }
+  ctx.restore();
+  disegnaLuciSera(ctx, sfondo, v, k, (x) => x.drawImage(fondoLivello, -v.x, -v.y));
+  if (SERA.luci <= 0.01 || !LIVELLO.luci) return;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (const l of LIVELLO.luci) {
+    const x = Math.round(l.x - v.x), y = Math.round(l.y - v.y), r = l.r || 6;
+    if (x < -r || x > L + r || y < -r || y > A + r) continue;
+    const tremola = l.fuoco ? 0.8 + 0.2 * Math.sin(tempo * 13 + l.x) : 1;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, l.col.replace('A)', `${(0.5 * SERA.luci * tremola).toFixed(3)})`)); g.addColorStop(1, l.col.replace('A)', '0)'));
+    ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  for (const l of LIVELLO.luci) if (l.punto) { ctx.globalAlpha = SERA.luci; ctx.fillStyle = l.punto; ctx.fillRect(Math.round(l.x - v.x) - (l.w || 1) / 2 | 0, Math.round(l.y - v.y) - (l.h || 1) / 2 | 0, l.w || 1, l.h || 1); }
+  ctx.restore();
+}
 /* la schermata d'arrivo: il posto raggiunto, il tempo, le GoGoldBar e i musicanti trovati; col salto si ricomincia */
 function testoGrande(t, x, y, col, k = 2) {
   const c = document.createElement('canvas'); c.width = t.length * 4; c.height = 5;
@@ -1406,5 +1475,6 @@ addEventListener('keydown', (e) => { if (e.code === 'F3') { DEBUG.attivo = !DEBU
 window.__ritorno = { strada2, corsa, corse, intro, vito, input, mondo, manichini, cam, PARAMETRI, DEBUG, meteo, arepas, raccogli, canne: musicanti, musicanti, musica, radio, ambiente, lingotti, loquitos, uccelli, STANZE, traffico, porte, moto,
   get investito() { return investito; }, get alba() { return albaVista; }, forzaAlba(k) { alba = albaVista = k; }, get nelFiume() { return nelFiume; }, get regalo() { return regalo; }, get colloquio() { return colloquio; }, get scheda() { return scheda; }, get lingua() { return LINGUA; }, cambiaLingua, get battuta() { return battuta; }, get seduto() { return seduto; }, venditore, usciteLivello, personaggi,
   get tempo() { return tempo; }, get resto() { return resto; }, get ultimo() { return ultimo; },
-  get stanza() { return stanza; }, get finito() { return finito; }, get passaggio() { return passaggio; }, finti, LIVELLO, fondoLivello };
+  get stanza() { return stanza; }, get finito() { return finito; }, get passaggio() { return passaggio; }, finti, LIVELLO, fondoLivello,
+  SERA, fissaSera, meccanismi, sfondo };
 if (SCENA === 'decollo') avviaDecollo();

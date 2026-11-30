@@ -12,6 +12,9 @@
      pauli     la padrona del Wellness center: chiama; il lancio sui tetti e il circuito li fa gioco.js (↑ davanti a lei)
      radio     il signore del vicolo con la radio: ascolta la partita, e ogni tanto il gol
      empanadas la venditrice sul tetto del chiosco: un'empanada, +1 vita (una volta)
+   Livello 4:
+     silletera la silletera anziana di Santa Elena, davanti alla casa dei silleteros: chiama; arrivandole vicino un
+               colloquio (gioco.js: parla) e regala a Vito le alpargatas → il doppio salto (daiAlpargatas)
    creaPersonaggio(o) → Entita;  aggiornaPersonaggio(p, g, dt)  con g = { vito, mondo, uccelli, avvisa, fluttua (+n sopra Vito), nuovo (la casella nuova nell'HUD), suona, stanzaDi, STANZE, giacca, tastoDash }
 ════════════════════════════════════════════════════════════════ */
 import { Entita } from './entita.js';
@@ -43,6 +46,12 @@ export const BATTUTE = {
   empanadas: { chiama: D('EMPANADAS CALDE CALDE!', 'EMPANADAS CALIENTICAS!'), fa: D("TENGA, CON L'AJICITO", 'TOME MIJO, CON AJICITO'), dopo: D('BUON APPETITO', 'QUE LE APROVECHE') },
   pauli: { chiama: [D('EHI! TI LANCIO SUL TETTO?', 'QUIUBO PUES! LO TIRO AL TECHO?'), D('O FAI IL MIO CIRCUITO, SECCO', 'O HAGA MI CIRCUITO, FLACO')],
            dopo: [D("QUESTO E' MUSCOLO!", 'ESO ES MUSCULO!'), D('TORNA QUANDO VUOI', 'VUELVA CUANDO QUIERA')] },
+  silletera: { chiama: D('AY FIGLIOLO, VENGA, VENGA', 'AY MIJO, VENGA PUES'), dopo: D('VADA CON DIO, FIGLIOLO', 'VAYA CON DIOS MIJO'),
+               // il colloquio che non si salta (gioco.js), la prima volta che Vito le arriva vicino: alla terza riga le alpargatas
+               dono: [{ testo: D('DOVE VA COSI DI FRETTA,\nFIGLIOLO?', 'PA DONDE VA TAN AFANADO,\nMIJO?') },
+                      { testo: D("FINO ALL'AEROPORTO? A PIEDI?\nSU PER LA MONTAGNA?", 'HASTA EL AEROPUERTO? A PIE?\nLOMA ARRIBA?') },
+                      { testo: D('TENGA QUESTE ALPARGATAS,\nLEGGERE COME I FIORI', 'TOME ESTAS ALPARGATICAS,\nLIVIANITAS COMO LAS FLORES'), fa: 'alpargatas' },
+                      { testo: D('CON QUESTE LA SALITA\nSI FA A SALTI', 'CON ESTAS LA LOMA\nSE SUBE A BRINCOS') }] },
   radio: { chiama: [D('ATTACCA IL VERDE...', 'ATACA EL VERDE...'), D('VA SULLA DESTRA...', 'VA POR LA DERECHA...'), D('CROSS IN AREA...', 'CENTRO AL AREA...')],
            gol: D('GOOOOOL DEL VERDE!', 'GOOOOOL DEL VERDE!') },
 };
@@ -68,6 +77,11 @@ export function riceviArepa(p, g) {
 export function daiGiacca(p, g) {
   p.dato = true; p.pronto = false; p.fa = 1.6;
   g.vito.poteri.dash = true; g.giacca(); g.suona('raccogli');
+}
+/* le alpargatas della silletera: il doppio salto */
+export function daiAlpargatas(p, g) {
+  p.dato = true; p.fa = 1.6;
+  g.vito.poteri.doppio = true; g.suona('raccogli');
 }
 /* il buñuelo dell'abuela (se le arepas le ha già) e l'empanada si danno una volta sola: con la vita piena si tengono per
    quando servono (intanto chiamano e basta) */
@@ -103,6 +117,10 @@ export function aggiornaPersonaggio(p, g, dt) {
       if (p.golT <= 0) { p.golT = 9 + Math.random() * 5; p.fa = 2; p.voce = { testo: BATTUTE.radio.gol, t: 2 }; p.zittoT = 2.5; g.suona('gol'); }
       else if (!p.voce && !(p.zittoT > 0)) { p.voce = { testo: BATTUTE.radio.chiama[p.battuta++ % 3], t: 1.6 }; p.zittoT = 2.2; }
     }
+    return;
+  }
+  if (p.tipo === 'silletera') {                                       // chiama finché non ha dato le alpargatas, poi saluta (il colloquio lo fa gioco.js)
+    if (!p.voce && vicino && !g.zitti && !(p.zittoT > 0)) { p.voce = { testo: p.dato ? BATTUTE.silletera.dopo : BATTUTE.silletera.chiama, t: 1.8 }; p.zittoT = 3; }
     return;
   }
   if (p.pronto) return;                                                // il sarto aspetta Vito per la giacca (il colloquio)

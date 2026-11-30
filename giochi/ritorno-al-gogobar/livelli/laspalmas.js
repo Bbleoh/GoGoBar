@@ -1,0 +1,166 @@
+/* ════════════════════════════════════════════════════════════════
+   LIVELLO 4 · Las Palmas (il piano: livelli/laspalmas.md). A piedi, in salita, su per la montagna a est della città verso
+   l'aeroporto: platform puro, dal tardo pomeriggio alla notte (l'ora viene dall'altezza: motore/sera.js). Qui si
+   sbloccano le alpargatas della silletera: il doppio salto.
+   Le stanze 1-6 sono qui (la fonda, le escaleras, i invernaderos, la silletera, las terrazas, la garrucha); le 7-12
+   (el bosque … la bajada al aeropuerto) sono in livelli/laspalmas-alto.js (STANZE_ALTO) e si dipingono con
+   arte/laspalmas-alto.js (ARTE_ALTO). Tile da 8 px; Vito salta ~6 tile, col doppio salto ~10; i muri per saltare
+   tra i muri distano 4.
+
+   Il gruppo delle stanze basse sta tutto in (BX, BY): ogni x, y qui sotto è relativa a quello, così si sposta in blocco.
+   USCITA_BASSO (dove la stanza 6 esce a destra, su una sporgenza calpestabile): vedi più sotto, e livelli/laspalmas.md.
+
+   Legenda (come livelli/ayura.js, più quella del livello 4 in motore/mondo.js):
+     &  pieno dipinto dalla stanza (le case del barrio, il tanque, le scale di cemento, il tronco: arte/laspalmas.js)
+     T  terra della montagna (l'erba, la terra rossa)   K  roccia, i muri di pietra (ci si aggrappa)   S  cemento (il piazzale della fonda)
+     P  muro liscio intonacato e dipinto (non ci si aggrappa: lì serve il doppio salto)
+     A  asfalto (la strada)   e  ferro, lamiera (la tettoia della fonda)   j  legno (le travi delle serre, le tavole)
+     i  la plastica tesa delle serre (il tuffo ci rimbalza)   r  balcone con la reja   ^  i rovi di mora (le spine)
+     %  muro finto   G  GoGoldBar nel muro finto   g  GoGoldBar   c  musicanti   y  arepa de chócolo   b  buñuelo
+     o  perico   V  partenza
+════════════════════════════════════════════════════════════════ */
+import { stanza } from '../motore/stanze.js';
+import { T } from '../motore/mondo.js';
+import { L, A } from '../motore/schermo.js';
+import { creaBenzina } from '../entita/benzina.js';
+import { dipingiStanza, dietroStanza, sopraStanza, dipingiTerreno } from '../arte/laspalmas.js';
+import * as ALTO from './laspalmas-alto.js';
+import * as ARTE from '../arte/laspalmas-alto.js';
+
+const px = (tile) => tile * T;
+// la base del gruppo delle stanze basse (in tile): tutto quel che sta qui sotto è relativo a questa
+export const BX = 0, BY = 250;
+
+/* le stanze, con le loro coordinate in tile relative a (BX, BY) */
+const S = {
+  fonda: { x: 0, y: 0, w: 64, h: 23 },
+  escaleras: { x: 64, y: -23, w: 40, h: 46 },
+  invernaderos: { x: 104, y: -43, w: 72, h: 30 },
+  silletera: { x: 176, y: -44, w: 48, h: 23 },
+  terrazas: { x: 224, y: -76, w: 72, h: 46 },
+  garrucha: { x: 296, y: -90, w: 72, h: 30 },
+};
+// x, y in px nel mondo di un punto (in tile) della stanza
+const W = (nome, tx, ty) => ({ x: px(BX + S[nome].x + tx), y: px(BY + S[nome].y + ty) });
+const sta = (nome, f) => stanza(nome, BX + S[nome].x, BY + S[nome].y, S[nome].w, S[nome].h, f);
+
+/* USCITA_BASSO: x=368, riga=173 (in tile, assolute con BX = 0 e BY = 250: x = BX + 368, riga = BY - 77).
+   La stanza 6 (la garrucha) finisce alla colonna x - 1; la sporgenza della sponda di là esce dal bordo destro col
+   pavimento alla riga 173 (la prima riga piena; Vito ci sta sopra a y = 173·8 px), tre righe d'aria libera sopra.
+   La stanza 7 comincia alla colonna 368 con una sporgenza alla stessa riga. */
+export const USCITA_BASSO = { x: BX + S.garrucha.x + S.garrucha.w, riga: BY + S.garrucha.y + 13 };
+
+const STANZE = [
+  /* 1 · La fonda del pie de la loma. La strada che sale dalla Guayabal, il piazzale di cemento della fonda con la tettoia
+     di lamiera (sotto ci si ferma la GN senza benzina), la griglia delle arepas de chócolo; poi le prime case del barrio
+     ai piedi della montagna: il tetto della casa bassa col tanque nero, il balconcino con la reja, il tetto della casa
+     alta, e su sul muro di pietra della montagna, dove comincia il barrio. Il riscaldamento: niente pericoli. */
+  sta('fonda', (r, p) => {
+    r(0, 18, 13, 22, 'A');                       // la strada (la GN arriva da qui)
+    r(14, 18, 33, 22, 'S');                      // il piazzale di cemento della fonda
+    r(34, 18, 49, 22, 'T');                      // la terra battuta davanti alle case
+    r(11, 13, 26, 13, 'e');                      // la tettoia di lamiera sui pali di legno (ci si sale da sotto)
+    p(18, 17, 'V');
+    p(23, 17, 'y');                              // le arepas de chócolo sulla griglia della fonda
+    r(30, 13, 36, 17, '&');                      // la casa bassa
+    r(33, 11, 34, 12, '&');                      // il tanque dell'acqua sul tetto
+    r(38, 13, 39, 13, 'r');                      // il balconcino con la reja della casa alta
+    r(40, 9, 47, 17, '&');                       // la casa alta (due piani)
+    r(50, 9, 51, 22, 'K');                       // il muro di pietra della montagna
+    r(52, 9, 63, 22, 'T');                       // sopra: la terra, il sentiero che entra nel barrio
+  }),
+
+
+
+
+
+];
+
+/* ── le stanze in cima (7-12): da laspalmas-alto.js, coi loro dipinti da arte/laspalmas-alto.js ──
+   ALTO.LIVELLO_ALTO (se c'è) aggiunge al livello: musicanti (gli stili, in ordine), personaggi, uccelli, cartelli, graffiti,
+   primoPiano, luci, meccanismi, meteoStanze, panchine, quiete (si sommano a quelli di qui) */
+const STANZE_ALTO = ALTO.STANZE_ALTO || [];
+const EXTRA = ALTO.LIVELLO_ALTO || {};
+const ARTE_ALTO = ARTE.ARTE_ALTO || {};
+
+/* i fondali: le stanze basse le dipinge arte/laspalmas.js; quelle in cima ARTE_ALTO[nome] (una funzione (ctx, r, m), o
+   { disegna, dietro, sopra } come nel livello 2); se manca, la terra e i piani di base (dipingiTerreno) */
+const fondali = [
+  ...STANZE.map((s) => ({ stanza: s.nome, disegna: (ctx, r, m) => dipingiStanza(ctx, r, m, s.nome), dietro: (ctx, r, m) => dietroStanza(ctx, r, m, s.nome),
+                           sopra: (ctx, r, m) => sopraStanza(ctx, r, m, s.nome) })),
+  ...STANZE_ALTO.map((s) => {
+    const a = ARTE_ALTO[s.nome];
+    if (typeof a === 'function') return { stanza: s.nome, disegna: a };
+    if (a && typeof a === 'object') return { stanza: s.nome, disegna: a.disegna || dipingiTerreno, dietro: a.dietro, sopra: a.sopra };
+    return { stanza: s.nome, disegna: dipingiTerreno };
+  }),
+];
+
+/* ── l'ora: dall'altezza (motore/sera.js). Tardo pomeriggio alla fonda; il sole d'oro basso ai invernaderos; il tramonto
+   dalla silletera alla garrucha (il sole che scende dietro la cordigliera di fronte); poi, salendo nelle stanze in cima,
+   l'imbrunire, le luci della città al mirador e la notte all'Alto. Le tappe in cima vengono dalle stanze di là: la più
+   alta (la cima della stanza più in alto, meno 10 tile) è la notte piena; senza, si conta su altre 140 tile di salita */
+const tappa = (nome, ty) => W(nome, 0, ty).y;
+const cimaBassa = tappa('garrucha', 13);
+const cimaAlta = STANZE_ALTO.length ? Math.min(...STANZE_ALTO.map((s) => s.y * T)) + px(10) : cimaBassa - px(140);
+const SERA_TAPPE = [[tappa('fonda', 18), 0], [tappa('escaleras', 5), 0.1], [tappa('invernaderos', 17), 0.2], [tappa('silletera', 9), 0.3],
+                    [tappa('terrazas', 4), 0.4], [cimaBassa, 0.45], [cimaAlta, 1]];
+
+/* lo sfondo inquadrato come per strada: la camera sale sempre, lo sfondo la segue (un filo di parallasse: salendo la città
+   si abbassa appena) */
+const Y_STRADA = tappa('fonda', 18) - 16 - A * 0.55;
+const rifSfondo = (camY) => camY - 17 - (camY - Y_STRADA) * 0.06;
+
+/* le luci della sera (gioco.js: tingiSera), in px del mondo: col: 'rgba(r,g,b,A)' (A = l'alfa), r = l'alone, punto = il pixel acceso */
+const luce = (nome, tx, ty, dx, dy, col, r, punto, extra = {}) => { const q = W(nome, tx, ty); return { x: q.x + dx, y: q.y + dy, col, r, punto, ...extra }; };
+const CALDA = 'rgba(255,190,110,A)', BIANCA = 'rgba(230,240,255,A)', FUOCO = 'rgba(255,140,60,A)';
+const LUCI = [
+  luce('fonda', 18, 13, 4, 10, CALDA, 22, '#fff2c0', { w: 2, h: 2 }),        // la lampadina sotto la tettoia
+  luce('fonda', 23, 17, 0, -2, FUOCO, 12, null, { fuoco: true }),           // la brace della griglia
+  luce('fonda', 6, 9, 0, 0, CALDA, 26, '#fff4d0', { w: 3, h: 2 }),          // il lampione della strada
+  luce('fonda', 32, 14, 2, 4, CALDA, 8, '#ffd27a', { w: 3, h: 3 }),          // le finestre delle case
+  luce('fonda', 43, 11, 0, 4, BIANCA, 8, '#e8f0ff', { w: 3, h: 3 }),
+  luce('fonda', 45, 14, 2, 4, CALDA, 8, '#ffd27a', { w: 3, h: 3 }),
+];
+
+const GN = W('fonda', 18, 18);                  // dove si ferma la GN (sotto la tettoia)
+const garr = W('garrucha', 0, 0);
+
+export const LIVELLO = {
+  id: 'laspalmas', nome: 'Las Palmas', arrivo: 'AEROPUERTO JMC', riepilogo: true,   // (il titolo del riepilogo: niente maiuscole accentate)
+  scenaFinale: 'decollo',                        // all'arrivo (stanza 12) la scena dell'aereo che decolla, poi il riepilogo; niente prossimo: Roma non c'è ancora
+  stanze: [...STANZE, ...STANZE_ALTO],
+  quotaMuri: px(1),
+  vita: 4,                                       // (si arriva con la vita che si ha: la porta la partita)
+  poteri: { dash: true, doppio: false },         // la giacca del sarto; il doppio salto lo danno le alpargatas della silletera
+  giacca: true,
+  spine: 'rovi',                                 // le spine del livello: i rovi della mora de Castilla
+  fondali,
+  fintiDipinti: true,                            // i muri finti li dipinge la stanza (sono case del barrio, non mattoni di muri.js)
+  sera: { tappe: SERA_TAPPE },
+  rifSfondo,
+  luci: [...LUCI, ...(EXTRA.luci || [])],
+  // la GN senza benzina all'inizio (arrivando dalla Guayabal, o cominciando il livello), poi la garrucha
+  meccanismi: [
+    creaBenzina({ x0: px(BX) - 60, x: GN.x, y: GN.y, scena: true }),
+    ...(EXTRA.meccanismi || []),
+  ],
+  // davanti alla GN parcheggiata, ↑: si torna alla Guayabal (in discesa, anche senza benzina); dalla Guayabal si arriva qui
+  uscite: [{ x: GN.x, y: GN.y, livello: 'guayabal' }],
+  arrivi: { guayabal: { x: GN.x + 13, y: GN.y, dir: 1 } },
+  musica: 'carrilera',                           // la radio della fonda, e lontano dai musicanti
+  musicanti: ['pasillo', ...(EXTRA.musicanti || [])],   // il trío de cuerdas fuori dalla finca; poi quelli delle stanze in cima
+  meteoStanze: { fonda: 'sereno', escaleras: 'sereno', invernaderos: 'nuvoloso', silletera: 'nuvoloso', terrazas: 'nuvoloso', garrucha: 'nuvoloso', ...(EXTRA.meteoStanze || {}) },
+  quiete: [...(EXTRA.quiete || [])],
+  panchine: [...(EXTRA.panchine || [])],
+  personaggi: [
+    ...(EXTRA.personaggi || []),
+  ],
+  uccelli: [...(EXTRA.uccelli || [])],
+  cartelli: [...(EXTRA.cartelli || [])],
+  graffiti: [...(EXTRA.graffiti || [])],
+  primoPiano: [
+    { pianta: 'banano', x: W('fonda', 2, 0).x, y: W('fonda', 0, 2).y, ancora: 'alto', scala: 0.6, gradi: 174 },
+    ...(EXTRA.primoPiano || []),
+  ],
+};

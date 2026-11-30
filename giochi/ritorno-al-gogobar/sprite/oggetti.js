@@ -1,6 +1,6 @@
 /* Oggetti che Vito trova per strada, a pixel come in Celeste (piccoli, col contorno scuro).
    arepa (si lancia: chi la trova si ferma a mangiarla), telefono (la macchinetta fotografica col flash: si chiama
-   ancora così), buñuelo e mazamorra (ridanno vita),
+   ancora così), buñuelo, mazamorra e l'arepa de chócolo della fonda (ridanno vita), le alpargatas (il doppio salto),
    la canna (il punto di ripresa: spenta e accesa), la GoGoldBar nascosta (e il suo fantasma, quando è già presa). */
 const DIPINTI = {
   arepa: {                                   // l'arepa di maíz: tonda e piatta, coi segni della griglia e il bordo tostato
@@ -26,6 +26,14 @@ const DIPINTI = {
   tinto: {                                   // il tintico: il bicchierino di plastica col caffè fumante
     righe: ['.e.e.', 'e.e..', 'aaaaa', 'abbba', 'abbba', '.aaa.'],
     colori: { a: '#f4f0ea', b: '#5a3418', e: '#c8c8d8' },
+  },
+  alpargatas: {                              // le alpargatas della silletera (il doppio salto): la tela bianca ricamata, la suola di fique intrecciato
+    righe: ['.......aaaa..', 'ab....abbbbba', 'abkkkabcrcbba', 'abbbbbbbbbbba', 'dedededededed', '.ddddddddddd.'],
+    colori: { a: '#b8b0a0', b: '#f6f2e8', c: '#d8303e', r: '#2a2228', k: '#4a3a3a', d: '#d0a862', e: '#94703a' },
+  },
+  chocolo: {                                 // l'arepa de chócolo della fonda: gialla, spessa, col quesito sopra (ridà vita)
+    righe: ['..qqqqq..', '.qQQQQQq.', 'abbbbbbba', 'abcbbcbca', 'abbcbbbba', '.aaaaaaa.'],
+    colori: { a: '#a8701e', b: '#f2c43a', c: '#ffe27a', q: '#d8d2c4', Q: '#ffffff' },
   },
   canna: {                                   // spenta: la punta grigia di cenere
     righe: ['bbbbbbe', 'ddddddf'],
