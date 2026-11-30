@@ -173,18 +173,22 @@ Le stanze della parte alta stanno in `livelli/laspalmas-alto.js` (un blocco per 
 `arte/laspalmas-alto.js`. Si provano da sole con `?livello=provaalto` (`&stanza=neblina` per cominciare da una stanza): un livello
 di prova col doppio salto e un cielo finto per stanza, da togliere quando entrano nel livello vero.
 
-1. **El bosque** (48×46) — si entra in basso a sinistra sul sentiero (riga 41: `INGRESSO_ALTO`), sotto la scarpata con le
-   radici. Il ruscello coi sassi, attraversato dal pino caduto; i primi rovi di mora ai piedi del pino grande. Il pino grande ha
-   tre palchi di rami (il tronco è dietro: ci si passa davanti), uno ogni sette righe: doppi salti. Dal palco più alto un doppio
-   salto a sinistra sul masso muschioso che sporge dalla scarpata (sotto si stringe dentro la terra), e su per la scarpata coi salti dal muro fino all'eucalipto caduto,
-   incastrato da una parte all'altra sotto il terrapieno della strada: ci si corre sopra tra i rovi che pendono dal terrapieno e
-   quelli cresciuti sul tronco (un saltello, non di più). In fondo il muro della alcantarilla, col tubo da cui esce la cascatella
-   del ruscello; dal muro un doppio salto e si è sulla prima curva. La parete di roccia a destra è tutta coperta di rovi (non è una
-   scorciatoia). Il bosco chiude tutto (i pini a file su per la montagna, gli eucalipti, i raggi del sole del pomeriggio): la valle
-   non si vede, la si vede uscendo. Le lucciole.
+1. **El bosque** (48×46) — il bosco di nebbia. Si entra in basso a sinistra sul sentiero (riga 41: `INGRESSO_ALTO`), sotto la
+   scarpata con le radici. Il ruscello coi sassi, attraversato da una palma de cera caduta; i primi rovi di mora ai piedi del
+   **yarumo** grande (il Cecropia antioqueño: il fusto bianco ad anelli, i rami a candelabro con le grandi foglie palmate, verde
+   scuro sopra e argento sotto). I suoi tre piani di foglie (il tronco è dietro: ci si passa davanti), uno ogni sette righe: doppi
+   salti. Dal piano più alto un doppio salto a sinistra sul masso muschioso che sporge dalla scarpata (sotto si stringe dentro la
+   terra), e su per la scarpata coi salti dal muro fino all'eucalipto caduto, incastrato da una parte all'altra sotto il
+   terrapieno della strada: ci si corre sopra tra i rovi che pendono dal terrapieno e quelli cresciuti sul tronco (un saltello, non
+   di più). In fondo il muro della alcantarilla, col tubo da cui esce la cascatella del ruscello; dal muro un doppio salto e si è
+   sulla prima curva. La parete di roccia a destra è tutta coperta di rovi (non è una scorciatoia). Il bosco chiude tutto: le
+   chiome tonde e gonfie del bosco di nebbia a file su per la montagna (robles de tierra fría, encenillos, sietecueros coi fiori
+   viola), le **palmas de cera** che salgono altissime sopra le chiome, le felci arboree, un eucalipto, i raggi del sole del
+   pomeriggio; la valle non si vede, la si vede uscendo. Le lucciole. Niente pini in tutto il livello 4 (utente, 2026-11-30).
 2. **Las curvas** (56×46) — i tornanti visti dalla valle: quattro tratti di strada tagliati nella montagna (l'asfalto, la riga
    bianca, il guard-rail). Sotto ogni curva il suo muro di contenimento continua giù, poi il riempimento di terra e d'erba scende
-   fino alla curva di sotto: niente lastre appese, la montagna sta dietro dappertutto e il cielo resta solo sopra la piazzola.
+   fino alla curva di sotto: niente lastre appese, la montagna sta dietro dappertutto e il cielo resta solo sopra la piazzola,
+   dove salgono le palmas de cera da dietro il pendio.
    Il muro dietro è velato (ci si cammina davanti); le cose piene hanno il contorno scuro in cima e ai lati, sotto solo il giunto. Si sale a zig-zag: il cartello giallo della curva (frecce nere) fino alla 2ª,
    l'animita della Virgen del Carmen (il tettuccio di tegole) fino alla 3ª, il derrumbe che si è mangiato un pezzo della 3ª proprio
    sotto la piazzola (non c'è posto per saltarlo: col dash; o, dalla 2ª curva, su dritti dal buco col doppio salto), il cartello del
@@ -197,7 +201,7 @@ di prova col doppio salto e un cielo finto per stanza, da togliere quando entran
    bordo del tetto (in cima si arriva 5 px sopra l'insegna) o un salto dal muro sul fianco dell'insegna. A destra le rocce salgono
    verso la nebbia. Un perico.
 4. **La neblina** (44×46) — niente sporge per aria: le rocce che si sbriciolano sono le teste degli aghi di roccia che salgono dal
-   fondo del burrone (gli aghi sono dietro, velati di nebbia, e ci si passa davanti come davanti al tronco del pino del bosco: la
+   fondo del burrone (gli aghi sono dietro, velati di nebbia, e ci si passa davanti come davanti al tronco del yarumo del bosco: la
    testa si crepa e cade, l'ago resta); la sporgenza a sinistra e le due cenge a destra si stringono sotto dentro la parete.
    La nebbia dell'Alto (`arte/nebbia.js`): un velo a pixel di 2 col retino, coi banchi che scorrono, che si apre attorno a
    Vito: entro 64 px niente nebbia (le piattaforme, le rocce e le spine lì vicino si vedono come senza), poi si infittisce fino
@@ -206,8 +210,8 @@ di prova col doppio salto e un cielo finto per stanza, da togliere quando entran
    cadono a pezzi; tornano dopo 2,4 s. Il punto sicuro non si segna mai su di loro. Il percorso: dal ripiano d'ingresso tre salti di
    fila sulle rocce sopra il burrone fino al pinnacolo; su a zig-zag (due rocce, la sporgenza della parete, due rocce) fino alla
    cengia sotto la cresta; un doppio salto e si sbuca sull'Alto. **GoGoldBar 2**: giù in fondo, su una cengia della parete di
-   destra, nascosta nella nebbia (ogni tanto luccica attraverso il velo); si risale col salto dal muro. Dietro, le creste e i
-   robles coi licheni; felci e sietecueros viola sulle cenge.
+   destra, nascosta nella nebbia (ogni tanto luccica attraverso il velo); si risale col salto dal muro. Dietro, le creste una
+   dietro l'altra e le palmas de cera che ne spuntano dalla nebbia; felci e sietecueros viola sulle cenge.
 5. **El Alto de Las Palmas** (96×23) — la cresta, di notte. Si sbuca accanto al cartello verde ALTO DE LAS PALMAS 2512 M (ci si
    sale sopra). Il **vento** (`motore/vento.js`): tre zone, ognuna sfasata e col suo verso (la bandiera di Colombia dice da dove
    viene), a cicli di calma 2,4 s, avviso 1,1 s (l'erba comincia a piegarsi e a tremare, partono le prime foglie, la bandiera si

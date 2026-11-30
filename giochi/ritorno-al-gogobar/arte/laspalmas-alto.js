@@ -6,7 +6,7 @@
                                    le piattaforme j/e/i come cose vere (rami, tronchi, cartelli, tettoie, serre) e le cose
                                    piantate lì; tile.js poi fa il contorno scuro attorno a tutto
      SFONDO_ALTO[nome](ctx, r, m)  quel che sta dietro (il "sopra" dei fondali: si dipinge dietro a quel che c'è già, senza
-                                   contorno): il bosco lontano, i tronchi dei pini dietro i loro rami, il chiosco, la fonda,
+                                   contorno): il bosco lontano, le palmas de cera, il tronco del yarumo dietro i suoi rami, il chiosco, la fonda,
                                    l'aeroporto. Lo sfondo approvato (le Ande, la città) resta com'è: qui si lascia vuoto dove
                                    si deve vedere (il mirador soprattutto)
    r = il rettangolo della stanza (px), m = il mondo. Le rocce che si sbriciolano (R) qui non si dipingono: le disegna
@@ -29,7 +29,8 @@ export const PAL = {
   asfalto: ['#222228', '#2c2c34', '#383840', '#46464e'],
   legno: ['#3a2214', '#55331e', '#74482a', '#946038', '#b47c4c'],
   eucalipto: ['#6e6658', '#8e8676', '#aea492', '#cec2ac', '#e6dcc4'],
-  ago: ['#16301a', '#1e4222', '#2a5a2c', '#3a7638', '#4e9448'],
+  cera: ['#6e6a62', '#8e8a80', '#b0aca0', '#d2cec2', '#e8e4d8'],      // il fusto grigio-bianco della palma de cera e del yarumo
+  foglia: ['#1e3a1e', '#2e5a2a', '#3e7034', '#5a8a44'], argento: ['#a8b4a4', '#c8d2c4', '#e2e8dc'],   // il yarumo: verde sopra, argento sotto
 };
 
 /* le stanze si iscrivono qui, ognuna in fondo alla sua parte: ARTE_ALTO[nome], SFONDO_ALTO[nome], VIVO_ALTO[nome] */
@@ -127,25 +128,35 @@ function file(r, m, codici = 'jei') {
 function terraSotto(m, x, y) { let yy = y; while (yy < m.altezza && m.tipo(Math.floor(x / T), Math.floor(yy / T)) !== 1) yy++; return yy; }
 
 /* ════════════ i pezzi: piattaforme (la loro riga di sopra è dove si sta) e cose piantate ════════════ */
-// il palco di un pino (i rami che girano attorno al tronco, tutti alla stessa altezza): una gonna di aghi, spessa vicino al
-// tronco e sottile alle punte, coi ciuffi che pendono sotto e qualche pigna; sopra, la riga y, è dove si sta
-function palcoPino(ctx, x0, x1, y, cx, seme = 1) {
-  const meta = Math.max(cx - x0, x1 - cx);
-  for (let x = x0; x < x1; x++) {
-    const u = Math.min(1, Math.abs(x + 0.5 - cx) / meta), h = Math.max(2, Math.round(7 - u * 4.6)), giu = h2(x, seme) < 0.45 ? 1 + (h2(seme, x) < 0.3 ? 1 : 0) : 0;
-    for (let k = 0; k < h + giu; k++) R(ctx, x, y + k, 1, 1, PAL.ago[k === 0 ? 4 : k === 1 ? 3 : k < h - 1 ? 2 : k < h ? 1 : 0]);
-    if (h2(x * 3, seme) < 0.3) R(ctx, x, y, 1, 1, '#7ab860');                         // la punta chiara di un ciuffo, al sole
+// un piano del yarumo (il Cecropia dalle foglie d'argento): i rami a candelabro che escono dal tronco e alla stessa altezza
+// portano le grandi foglie palmate, verde scuro sopra (la riga y, dove si sta) e argento sotto, coi lobi che pendono
+function palcoYarumo(ctx, x0, x1, y, cx, seme = 1) {
+  const meta = (x1 - x0) / 2;
+  for (let x = x0 + 2; x < x1 - 2; x++) {                             // il ramo: chiaro, che sale un poco verso le punte (il candelabro)
+    const u = Math.min(1, Math.abs(x + 0.5 - cx) / meta), yy = y + 5 - Math.round(u * u * 3);
+    R(ctx, x, yy, 1, 2, u < 0.15 ? PAL.cera[3] : PAL.cera[2]); R(ctx, x, yy + 1, 1, 1, PAL.cera[1]);
   }
-  for (let x = cx - meta + 3; x < cx + meta - 3; x++) if (Math.abs(x - cx) > 4 && h2(x, seme + 1) < 0.25) R(ctx, x, y + 3, 1, 1, PAL.legno[1]);   // i rami sotto gli aghi
-  for (let x = x0 + 2; x < x1 - 2; x += 5) {                         // le punte dei rami che pendono sotto, a dente di sega
-    const u = Math.min(1, Math.abs(x - cx) / meta), h0 = Math.max(2, Math.round(7 - u * 4.6)), l = 2 + Math.floor(h2(x, seme + 2) * 2);
-    for (let k = 0; k < l; k++) R(ctx, x + (u > 0.3 ? Math.sign(x - cx) * k : 0), y + h0 + k, 2 - (k > 0 ? 1 : 0), 1, PAL.ago[k === 0 ? 1 : 0]);
+  for (let lx = x0 + 3; lx < x1 - 1; lx += 7) {                       // le foglie, una accanto all'altra lungo il piano
+    const s = h2(lx, seme), dx = Math.round((s - 0.5) * 2), girata = s > 0.6;   // (qualcuna girata dal vento: tutta d'argento)
+    for (let i = 0; i < 7; i++) {                                       // i lobi che pendono dal picciolo, a ventaglio: verdi, l'argento di sotto verso le punte
+      const a = Math.PI / 2 + (i - 3) * 0.46, l = 3 + (i % 2) + Math.floor(s * 2);
+      for (let k = 1; k <= l; k++) R(ctx, Math.round(lx + dx + Math.cos(a) * k * 1.2), Math.round(y + 1 + Math.sin(a) * k), 1, 1,
+        girata ? (k === l ? PAL.argento[0] : PAL.argento[2]) : k <= 2 ? PAL.foglia[2] : k === l ? PAL.foglia[0] : PAL.argento[1]);
+    }
+    R(ctx, lx + dx - 4, y, 9, 1, PAL.foglia[2]); R(ctx, lx + dx - 3, y, 6, 1, PAL.foglia[3]);   // la foglia vista da sopra: verde scuro
+    R(ctx, lx + dx - 4, y + 1, 9, 1, PAL.foglia[1]); R(ctx, lx + dx, y + 1, 1, 2, PAL.foglia[0]);
   }
-  for (const k of [-0.6, 0.45]) { const px = Math.round(cx + k * meta); if (h2(px, seme) < 0.7) { R(ctx, px, y + 5, 2, 3, '#7a4a20'); R(ctx, px, y + 5, 1, 1, '#b07038'); R(ctx, px + 1, y + 7, 1, 1, '#5a3418'); } }   // le pigne
 }
 // un tronco caduto: la corteccia a placche, gli anelli dove è tagliato (o spezzato), il muschio sopra
-function tronco(ctx, x0, x1, y, h = 7, cor = PAL.legno, eucalipto = false) {
+function tronco(ctx, x0, x1, y, h = 7, cor = PAL.legno, eucalipto = false, palma = false) {
   const w = x1 - x0;
+  if (palma) {                                                         // la palma caduta: il fusto chiaro con gli anelli, il muschio, la testa spezzata
+    for (let yy = 0; yy < h; yy++) for (let k = 0; k < w; k++) { const t = yy / (h - 1); R(ctx, x0 + k, y + yy, 1, 1, (x0 + k) % 5 === 0 ? PAL.cera[1] : PAL.cera[t < 0.2 ? 4 : t < 0.55 ? 3 : t < 0.85 ? 2 : 1]); }
+    for (let k = 2; k < w - 2; k += 3) if (h2(x0 + k, 5) < 0.55) R(ctx, x0 + k, y, 2, 1, PAL.muschio[3]);
+    for (let yy = 0; yy < h; yy += 2) R(ctx, x1 - 1 - (yy % 4 ? 1 : 0), y + yy, 1, 2, PAL.cera[0]);   // la testa spezzata, frastagliata
+    R(ctx, x0, y, 1, h, PAL.cera[4]); R(ctx, x0 + 1, y + 2, 1, h - 4, PAL.cera[2]);                    // il piede tagliato
+    return;
+  }
   for (let yy = 0; yy < h; yy++) for (let k = 0; k < w; k++) {
     const gx = x0 + k, t = yy / (h - 1), n = h2(gx >> (eucalipto ? 2 : 1), yy);
     let c = cor[t < 0.2 ? 4 : t < 0.5 ? 3 : t < 0.85 ? 2 : 1];
@@ -160,12 +171,41 @@ function tronco(ctx, x0, x1, y, h = 7, cor = PAL.legno, eucalipto = false) {
   }
 }
 /* ════════════ dietro (SFONDO_ALTO): la pittura velata, senza contorno ════════════ */
-// un pino lontano: il cono scuro a palchi, sfumato nel colore dell'aria
-function pinoLontano(ctx, cx, base, alto, col) {
-  R(ctx, cx - 1, base - alto * 0.3, 2, alto * 0.3, tono(col, 0.7));
-  for (let k = 0; k < alto; k++) {
-    const u = k / alto, w = Math.round((1 - u) * alto * 0.28 * (0.8 + 0.4 * ((k % 6) < 3 ? 1 : 0.6)));
-    R(ctx, cx - w, base - alto * 0.25 - k, w * 2 + 1, 1, col);
+// la palma de cera del Quindío (Ceroxylon, l'albero nazionale: cresce proprio qui, nel bosco di nebbia tra i 2000 e i 3000 m):
+// il fusto altissimo e sottile, grigio-bianco con gli anelli, un po' curvo; in cima la piccola chioma tonda di foglie, più su di
+// tutto. velo: quanto è persa nel colore dell'aria (0 vicina, 1 tutta aria)
+function palmaCera(ctx, cx, base, alto, seme = 1, velo = 0, aria = [70, 100, 96]) {
+  const col = (h) => { const n = parseInt(h.slice(1), 16), f = (v, a) => Math.round(v * (1 - velo) + a * velo); return `rgb(${f(n >> 16 & 255, aria[0])},${f(n >> 8 & 255, aria[1])},${f(n & 255, aria[2])})`; };
+  const curva = (h2(seme, 7) - 0.5) * alto * 0.12, fx = (k) => Math.round(cx + Math.sin((k / alto) * Math.PI * 0.8) * curva);
+  const chiaro = col(PAL.cera[3]), anello = col(PAL.cera[1]), ombra = col(PAL.cera[2]);
+  for (let k = 0; k < alto; k++) { const x = fx(k), w = k < alto * 0.05 ? 3 : 2; R(ctx, x, base - k, w, 1, k % 6 === 0 ? anello : chiaro); R(ctx, x + w - 1, base - k, 1, 1, k % 6 === 0 ? anello : ombra); }
+  const tx = fx(alto) + 1, ty = base - alto;
+  R(ctx, tx - 1, ty - 1, 3, 5, col('#6a8a52'));                       // il collo verde sotto la chioma
+  for (let i = 0; i < 11; i++) {                                       // le foglie: archi che escono dal centro e ricadono
+    const a = -Math.PI / 2 + (i - 5) * 0.32 + (h2(seme, i) - 0.5) * 0.18, l = 8 + Math.floor(h2(i, seme) * 5);
+    for (let k = 1; k <= l; k++) {
+      const px = Math.round(tx + Math.cos(a) * k * 1.05), py = Math.round(ty + Math.sin(a) * k * 0.8 + 0.07 * k * k);
+      R(ctx, px, py, 1, 1, col(k < l * 0.5 ? '#4a7a40' : '#6a9a52'));
+      if (k % 2 === 0 && k > 2) R(ctx, px, py + 1, 1, 1, col('#2e5430'));           // le foglioline sotto la costa
+    }
+  }
+  for (const d of [-1, 1]) for (let k = 0; k < 6; k++) R(ctx, tx + d * (1 + Math.round(k * 0.3)), ty + 2 + k, 1, 1, col('#8a7a5a'));   // le foglie secche che pendono
+}
+// un albero del bosco di nebbia, lontano: la chioma tonda a bozzi (per i filari dell'altopiano e la volta del bosco)
+function alberoTondo(ctx, cx, base, rr, colore) {
+  R(ctx, cx - 1, base - rr, 2, rr, tono(colore, 0.8));
+  for (let i = 0; i < 5; i++) {
+    const bx = cx + Math.round((h2(cx, i) - 0.5) * rr * 1.4), by = base - rr - Math.round(h2(i, cx) * rr * 0.6), q = Math.round(rr * (0.55 + h2(cx + i, 2) * 0.35));
+    for (let yy = -q; yy <= q; yy++) { const w = Math.round(Math.sqrt(q * q - yy * yy) * 1.15); R(ctx, bx - w, by + yy, w * 2, 1, yy < -q / 3 ? tono(colore, 1.12) : colore); }
+  }
+}
+// la felce arborea (il helecho del bosco di nebbia): il fusto fibroso scuro, in cima le fronde lunghe ad arco
+function felceArborea(ctx, cx, base, alto, velo = 0) {
+  const c = (h) => tono(h, 1 - velo * 0.4);
+  for (let k = 0; k < alto; k++) { R(ctx, cx - 1, base - k, 3, 1, c(k % 3 ? '#3a2a1e' : '#4a3626')); if (h2(cx, k) < 0.2) R(ctx, cx + (k % 2 ? -2 : 2), base - k, 1, 1, c('#5a4632')); }
+  for (let i = 0; i < 9; i++) {
+    const a = -Math.PI / 2 + (i - 4) * 0.42, l = 12 + (i % 3) * 3;
+    for (let k = 1; k <= l; k++) { const px = Math.round(cx + Math.cos(a) * k * 1.1), py = Math.round(base - alto + Math.sin(a) * k * 0.7 + 0.06 * k * k); R(ctx, px, py, 1, 1, c('#3e7a34')); if (k % 2) R(ctx, px, py + 1, 1, 1, c('#2a5a26')); }
   }
 }
 // l'eucalipto alto: il fusto chiaro e liscio a strisce, la chioma rada a ciuffi grigio-verdi
@@ -210,12 +250,12 @@ function boscoDisegna(ctx, r, m) {
   R(ctx, tx + 2, ty - 6, 4, 1, PAL.muschio[3]);
   // la scritta del MOP sul muro (il numero dell'alcantarilla) e una felce che ci cresce
   scrivi(ctx, 'K18', X(r, 43), Y(r, 5) + 2, '#5e5a52');
-  // le piattaforme: il pino caduto sul ruscello, i palchi di rami del pino grande, l'eucalipto caduto lassù
+  // le piattaforme: la palma de cera caduta sul ruscello, i piani del yarumo grande, l'eucalipto caduto lassù
   for (const f of file(r, m)) {
     const x0 = X(r, f.x0), x1 = X(r, f.x1 + 1), y = Y(r, f.y);
-    if (f.y === 40) tronco(ctx, x0, x1, y, 7);
+    if (f.y === 40) tronco(ctx, x0, x1, y, 7, PAL.cera, false, true);
     else if (f.y === 8) tronco(ctx, x0 - 2, x1 + 1, y, 8, PAL.eucalipto, true);
-    else palcoPino(ctx, x0, x1, y, X(r, 26) + 4, f.y);
+    else palcoYarumo(ctx, x0, x1, y, X(r, 26) + 4, f.y);
   }
   // le felci e i funghi sul sentiero e sulle sponde; le more mature sui rovi le fa tile.js
   for (const [x, y] of [[3, 41], [8, 41], [27, 41], [33, 41], [44, 41], [7, 21], [13, 21]]) felce(ctx, X(r, x), Y(r, y) - 1, 5, PAL.erba[y === 21 ? 2 : 3]);
@@ -227,12 +267,20 @@ function boscoSfondo(ctx, r, m) {
   // schiarisce in alto, dove il sole del pomeriggio passa tra le chiome
   const fondo = ['#4a6a64', '#3e5e58', '#34524c', '#2c4840', '#253e36', '#1e342c'];
   for (let y = r.y0; y < r.y1; y++) { const u = (y - r.y0) / H, k = Math.min(5, Math.floor(u * 6 + (h2(y, 3) - 0.5) * 0.4)); R(ctx, r.x0, y, W, 1, fondo[Math.max(0, k)]); }
-  // le chiome dei pini su per la montagna dietro, a file una sopra l'altra (le punte a zig-zag), più chiare in alto
+  // il bosco di nebbia su per la montagna dietro, a file una sopra l'altra: le chiome tonde e gonfie dei robles de tierra fría,
+  // degli encenillos (più chiari) e dei sietecueros (coi fiori viola), più chiare in alto; e da ogni fila le palmas de cera che
+  // salgono altissime sopra le chiome, coi loro ciuffi tondi in cima
+  const colori = ['#5a7a70', '#4e6e64', '#44645a', '#3a5a50', '#325046', '#2a463c'];
   for (let fila = 0; fila < 11; fila++) {
-    const base = r.y0 + 20 + fila * 34, u = fila / 10, col = ['#5a7a70', '#4e6e64', '#44645a', '#3a5a50', '#325046', '#2a463c'][Math.min(5, Math.floor(u * 6))];
-    for (let x = r.x0 - 12 + (fila % 2) * 9; x < r.x1 + 12; x += 13 + Math.floor(h2(fila, x) * 9)) {
-      const h = 22 + Math.floor(h2(x, fila) * 18);
-      for (let k = 0; k < h; k++) { const w = Math.round((k / h) * 8 + ((k % 5) < 2 ? 1 : 0)); R(ctx, x - w, base - h + k, w * 2 + 1, 1, col); }
+    const base = r.y0 + 20 + fila * 34, u = fila / 10, col = colori[Math.min(5, Math.floor(u * 6))], aria = [0, 2, 4].map((o) => parseInt(col.slice(1 + o, 3 + o), 16));
+    if (fila % 2 === 0 || fila > 6) for (let x = r.x0 + 6 + (fila % 3) * 31; x < r.x1; x += 84 + Math.floor(h2(fila, x) * 60)) palmaCera(ctx, x, base + 4, 60 + Math.floor(h2(x, fila) * 90), x + fila, 0.55 - u * 0.2, aria);
+    for (let x = r.x0 - 12 + (fila % 2) * 9; x < r.x1 + 12; x += 14 + Math.floor(h2(fila, x) * 9)) {
+      const q = 8 + Math.floor(h2(x, fila) * 6), specie = h2(x * 3, fila), c = specie < 0.25 ? tono(col, 1.1) : col;   // (un encenillo: più chiaro)
+      for (let yy = -q; yy <= q; yy++) { const w = Math.round(Math.sqrt(q * q - yy * yy) * 1.25 + (h2(x + yy, fila) < 0.3 ? 1 : 0)); R(ctx, x - w, base - q + yy, w * 2 + 1, 1, yy < -q / 2 ? tono(c, 1.08) : c); }
+      if (specie > 0.8) for (let i = 0; i < 7; i++) {                 // un sietecueros fiorito: le macchie viola, velate come la sua fila
+        const fx = x + Math.round((h2(x, i) - 0.5) * q * 1.8), fy = base - q + Math.round(h2(i, x) * q * 1.2), a = 0.35 + u * 0.4;
+        R(ctx, fx, fy, 2, 1, `rgb(${Math.round(150 * (1 - a) + aria[0] * a)},${Math.round(80 * (1 - a) + aria[1] * a)},${Math.round(200 * (1 - a) + aria[2] * a)})`);
+      }
       R(ctx, x - 9, base, 19, 34, col);
     }
   }
@@ -240,24 +288,24 @@ function boscoSfondo(ctx, r, m) {
   ctx.save(); ctx.globalAlpha = 0.09; ctx.fillStyle = '#ffe8a8';
   for (const x0 of [40, 150, 230, 330]) { ctx.beginPath(); ctx.moveTo(r.x0 + x0, r.y0); ctx.lineTo(r.x0 + x0 + 22, r.y0); ctx.lineTo(r.x0 + x0 + 22 + H * 0.45, r.y1); ctx.lineTo(r.x0 + x0 + H * 0.45, r.y1); ctx.fill(); }
   ctx.restore();
-  // i pini e gli eucalipti più vicini: i fusti dal fondo fino in cima (le chiome si perdono sopra), scuri e un po' velati
-  for (const x of [5, 15, 33, 44]) {
-    const px = X(r, x) + Math.floor(h2(x, 1) * 6);
-    for (let y = r.y0; y < terra; y++) { const w = 5 + Math.round((y - r.y0) / H * 3); R(ctx, px - (w >> 1), y, w, 1, '#2a2620'); R(ctx, px - (w >> 1), y, 1, 1, '#4a3e30'); }
-    for (let y = r.y0 + 10 + Math.floor(h2(x, 2) * 30); y < terra - 60; y += 46) for (let i = 0; i < 7; i++) {   // ciuffi di aghi lontani, sfumati (non sembrano rami da salire)
-      const cx = px + Math.round((h2(x + i, y) - 0.5) * 34), cy = y + Math.round((h2(y, x + i) - 0.5) * 14), rr = 3 + Math.floor(h2(i, y) * 4);
-      for (let yy = -rr; yy <= rr; yy++) { const w = Math.round(Math.sqrt(rr * rr - yy * yy) * 1.3); R(ctx, cx - w, cy + yy, w * 2, 1, yy < 0 ? '#31504a' : '#2a463e'); }
-    }
-  }
-  for (const x of [9, 22, 39]) eucaliptoDietro(ctx, X(r, x), terra, H - 10, 0.25);
-  // il tronco del pino grande, dietro i suoi palchi: rosso-bruno a placche, fino alla punta
-  const px = X(r, 26) + 4, cima = Y(r, 16);
+  // più vicine: due palmas de cera dal fondo fino in cima (le chiome contro la luce), un eucalipto, le felci arboree
+  for (const [x, alto] of [[5, H - 24], [34, H - 40]]) palmaCera(ctx, X(r, x), terra, alto, x, 0.35, [44, 72, 64]);
+  eucaliptoDietro(ctx, X(r, 39), terra, H - 10, 0.25);
+  for (const [x, alto] of [[13, 46], [44, 38], [20, 30]]) felceArborea(ctx, X(r, x), terra, alto, 0.3);
+  // il tronco del yarumo grande, dietro i suoi piani: grigio-bianco con le cicatrici ad anello delle foglie cadute; in cima l'ultimo
+  // ciuffo di foglie, scuro (è dietro)
+  const px = X(r, 26) + 4, cima = Y(r, 17);
   for (let y = cima; y < terra; y++) {
-    const w = 4 + Math.round((y - cima) / (terra - cima) * 5);          // da 4 px in cima a 9 al piede
-    for (let k = 0; k < w; k++) { const pl = h2((px + k) >> 1, y >> 2); R(ctx, px - (w >> 1) + k, y, 1, 1, k === 0 ? '#b06a44' : k === w - 1 ? '#3a2014' : pl < 0.25 ? '#4a2a1a' : pl < 0.7 ? '#6e3e26' : '#844c2e'); }
+    const w = 4 + Math.round((y - cima) / (terra - cima) * 3);
+    for (let k = 0; k < w; k++) R(ctx, px - (w >> 1) + k, y, 1, 1, (y - cima) % 7 === 0 ? PAL.cera[1] : k === 0 ? PAL.cera[4] : k === w - 1 ? PAL.cera[1] : PAL.cera[3]);
   }
-  for (let k = 0; k < 4; k++) R(ctx, px - 6 - k, terra - 1 - k, 3, 1 + k, '#4a2a1a'), R(ctx, px + 3 + k, terra - 1 - k, 3, 1 + k, '#3a2014');   // le radici al piede
-  for (let k = 0; k < 30; k++) { const w = Math.max(1, Math.round(1 + k * 0.42)), sp = (k % 6) < 2 ? 1 : 0; R(ctx, px - w - sp, cima - 30 + k, (w + sp) * 2, 1, k % 6 === 0 ? '#2e5a3a' : '#244a30'); }   // la punta (scura: è lontana, dietro)
+  for (let k = 0; k < 4; k++) R(ctx, px - 6 - k, terra - 1 - k, 3, 1 + k, PAL.cera[2]), R(ctx, px + 3 + k, terra - 1 - k, 3, 1 + k, PAL.cera[1]);   // le radici a contrafforte al piede
+  for (const d of [-1, 1]) for (let k = 0; k < 9; k++) R(ctx, px + d * (2 + k), cima - Math.round(k * 0.8), 2, 1, PAL.cera[2]);   // i due rami in cima, a candelabro
+  for (const [ox, oy] of [[-12, -9], [0, -7], [12, -9]]) for (let i = 0; i < 7; i++) {   // le ultime foglie in cima
+    const a = Math.PI / 2 + (i - 3) * 0.44;
+    for (let k = 1; k <= 5; k++) R(ctx, Math.round(px + ox + Math.cos(a) * k * 1.15), Math.round(cima + oy + Math.sin(a) * k), 1, 1, (i + k) % 3 ? '#9aa69a' : '#2e4a2e');
+    R(ctx, px + ox - 4, cima + oy - 1, 9, 2, '#24402a');
+  }
   // il sottobosco: felci e cespugli scuri lungo il sentiero, il velo d'umido sul ruscello
   for (let x = r.x0; x < r.x1; x += 9) felce(ctx, x + Math.floor(h2(x, 7) * 6), terra - 1, 6 + Math.floor(h2(x, 8) * 4), '#24402e');
   ctx.fillStyle = 'rgba(200,220,210,0.08)'; ctx.fillRect(r.x0, terra - 30, W, 30);
@@ -270,7 +318,7 @@ function vivoBosque(g) {
     aggiorna(dt) { for (const l of lucciole) { l.f += dt * l.v; l.x += Math.cos(l.f * 0.7) * 6 * dt; l.y += Math.sin(l.f) * 4 * dt; } },
     mondo(ctx, v, t) {
       if (!vista(bosco, v)) return;
-      // il ruscello sotto il pino caduto: l'acqua che scorre verso sinistra, i riflessi che corrono
+      // il ruscello sotto la palma caduta: l'acqua che scorre verso sinistra, i riflessi che corrono
       const x0 = X(bosco, 12), x1 = X(bosco, 19), y = Y(bosco, 42) + 2;
       for (let x = x0; x < x1; x++) { ctx.fillStyle = (x - Math.floor(t * 18)) % 9 < 2 ? '#a8e0e8' : '#3a7a8a'; ctx.fillRect(x - v.x, y - v.y, 1, 1); ctx.fillStyle = 'rgba(40,110,130,0.55)'; ctx.fillRect(x - v.x, y + 1 - v.y, 1, 7); }
       // la cascatella dal tubo della alcantarilla, giù sulla roccia, con gli spruzzi
@@ -353,8 +401,11 @@ function curveDisegna(ctx, r, m) {
   }
   // le moto parcheggiate nella piazzola del mirador, sul cavalletto
   moto(ctx, X(r, 24), Y(r, 16), '#c8202a'); moto(ctx, X(r, 30), Y(r, 16), '#1a3a8a', true); moto(ctx, X(r, 36), Y(r, 16), '#2a2a2a');
-  // i pini sul pendio in cima a sinistra
-  for (const x of [3, 8, 12]) { const base = Y(r, 10); R(ctx, X(r, x) + 3, base - 6, 2, 6, '#5a3a24'); for (let k = 0; k < 22; k++) { const w = Math.max(1, Math.round((22 - k) * 0.32)); R(ctx, X(r, x) + 4 - w, base - 6 - k, w * 2, 1, PAL.ago[k % 5 === 0 ? 3 : 2]); } }
+}
+/* dietro la montagna delle curve: le palmas de cera che salgono da dietro il pendio e da sotto la piazzola, contro il cielo */
+function curveSfondo(ctx, r, m) {
+  for (const [x, piede, alto, velo] of [[15, 20, 150, 0.25], [18, 22, 120, 0.35], [22, 21, 158, 0.2], [27, 22, 112, 0.45], [31, 21, 140, 0.3]])
+    palmaCera(ctx, X(r, x), Y(r, piede), alto, x * 3, velo, [120, 150, 190]);
 }
 // l'animita della Virgen del Carmen: il pilastrino di mattoni, la nicchia con la Vergine (il manto marrone), i fiori, le
 // candele; il tettuccio di tegole (dove si sta)
@@ -437,7 +488,7 @@ function contornoCurve(ctx, r, m) {
     if (ty < 45 && !pieno(tx, ty + 1)) R(ctx, x, y + 8, 8, 1, VELO_CURVE('#5e5a52'));
   }
 }
-ARTE_ALTO.curvas = curveDisegna;
+ARTE_ALTO.curvas = curveDisegna; SFONDO_ALTO.curvas = curveSfondo;
 
 /* ════════════ 9 · EL MIRADOR ════════════ */
 function miradorDisegna(ctx, r, m) {
@@ -542,25 +593,24 @@ function sietecueros(ctx, x, terra) {
   for (let k = 0; k < 6; k++) R(ctx, x - 4 + k * 2, terra - 5 - (k % 2), 2, 1, '#2e5a24');
 }
 function nebbiaSfondo(ctx, r, m) {
-  // dietro la nebbia: le creste rocciose una dietro l'altra e gli alberi del bosco di nebbia (i robles dalle chiome larghe,
-  // coi licheni che pendono), sempre più chiari quanto più sono lontani (tanto la nebbia li vela ancora)
+  // dietro la nebbia: le creste rocciose una dietro l'altra e le palmas de cera che ne spuntano altissime, sempre più chiare
+  // quanto più sono lontane (tanto la nebbia le vela ancora)
   const W = r.x1 - r.x0;
   for (const [k, col, alto, f] of [[0, '#8a94a8', 0.25, 0.013], [1, '#77829a', 0.45, 0.021], [2, '#646f88', 0.65, 0.034]]) {
     for (let x = r.x0; x < r.x1; x++) {
       const top = r.y0 + (r.y1 - r.y0) * alto + Math.sin(x * f + k * 2) * 26 + Math.sin(x * f * 2.7 + k) * 10;
       R(ctx, x, top, 1, r.y1 - top, col);
     }
-    for (let x = r.x0 + k * 17; x < r.x1; x += 46 + k * 9) {           // i robles su quella cresta
-      const base = r.y0 + (r.y1 - r.y0) * alto + Math.sin(x * f + k * 2) * 26 + Math.sin(x * f * 2.7 + k) * 10 + 4, h = 26 + k * 6;
-      R(ctx, x, base - h, 2 + k, h, tono(col, 0.85));
-      for (let i = 0; i < 6; i++) { const cx = x + Math.round((h2(x, i) - 0.5) * 22), cy = base - h - 4 + Math.round(h2(i, x) * 8), rr = 5 + k + Math.floor(h2(x + i, 3) * 3); for (let yy = -rr; yy <= rr * 0.6; yy++) { const w = Math.round(Math.sqrt(rr * rr - yy * yy) * 1.3); R(ctx, cx - w, cy + yy, w * 2, 1, tono(col, 0.9)); } }
-      for (let i = 0; i < 5; i++) R(ctx, x - 8 + i * 4, base - h + 2, 1, 4 + (i % 3) * 2, tono(col, 1.15));   // i licheni che pendono
+    const aria = [0, 2, 4].map((o) => parseInt(col.slice(1 + o, 3 + o), 16));
+    for (let x = r.x0 + 9 + k * 21; x < r.x1; x += 38 + k * 11 + Math.floor(h2(x, k) * 20)) {   // le palmas de cera su quella cresta, che spuntano dalla nebbia
+      const base = r.y0 + (r.y1 - r.y0) * alto + Math.sin(x * f + k * 2) * 26 + Math.sin(x * f * 2.7 + k) * 10 + 6;
+      palmaCera(ctx, x, base, 70 + k * 30 + Math.floor(h2(x, 4) * 60), x + k, 0.6 - k * 0.2, aria);
     }
   }
 }
 
 /* gli aghi di roccia che salgono dal fondo del burrone: sopra ognuno la sua testa, la roccia che si sbriciola (la disegna
-   entita/sbriciola.js, davanti). Sono lontani, dietro (ci si passa davanti, come davanti al tronco del pino del bosco): chiari di
+   entita/sbriciola.js, davanti). Sono lontani, dietro (ci si passa davanti, come davanti al tronco del yarumo del bosco): chiari di
    nebbia, più chiari quanto più scendono; la testa cade, l'ago resta */
 function aghiNebbia(ctx, r, m) {
   const c0 = r.x0 / T, r0 = r.y0 / T, aghi = [];
@@ -634,8 +684,9 @@ function altoSfondo(ctx, r, m) {
   const fx = X(r, 70) - 6; R(ctx, fx, terra - 10, 20, 10, '#9a4a2e'); R(ctx, fx, terra - 10, 20, 2, '#c06a42'); R(ctx, fx + 6, terra - 8, 8, 5, '#2a1a14');
   R(ctx, fx + 4, terra - 16, 12, 6, '#3a3a40'); R(ctx, fx + 4, terra - 16, 12, 1, '#6a6a74');
   R(ctx, X(r, 75), terra - 9, 20, 2, '#8a5a34'); R(ctx, X(r, 75) + 2, terra - 7, 2, 7, '#5a3a22'); R(ctx, X(r, 75) + 16, terra - 7, 2, 7, '#5a3a22');
-  // i pali della luce lungo la strada, gli eucalipti piegati dal vento sulla cresta
-  for (const x of [8, 46, 88]) eucaliptoDietro(ctx, X(r, x), terra, 70 + h2(x, 1) * 30, 0.4);
+  // le palmas de cera della cresta (l'Alto de Las Palmas) e un eucalipto
+  palmaCera(ctx, X(r, 8), terra, 120, 8, 0.4, [40, 50, 80]); palmaCera(ctx, X(r, 88), terra, 105, 88, 0.45, [40, 50, 80]); palmaCera(ctx, X(r, 92), terra, 140, 92, 0.55, [40, 50, 80]);
+  eucaliptoDietro(ctx, X(r, 46), terra, 80, 0.4);
 }
 
 function vivoAlto(g) {
@@ -713,11 +764,12 @@ function serra(ctx, m, x0, x1, y) {
   for (let x = x0; x < x1; x += 7) R(ctx, x + 3, y + 2, 3, 1, '#d0d8e0');                          // dove la plastica cala tra un listello e l'altro
 }
 function bajadaSfondo(ctx, r, m) {
-  // l'altopiano di Rionegro, di notte: le colline basse, i filari di eucalipti, l'aeroporto (il terminal con le volte a botte,
+  // l'altopiano di Rionegro, di notte: le colline basse, i filari d'alberi e qualche palma de cera, l'aeroporto (il terminal con le volte a botte,
   // la torre di controllo con le lettere); le luci le accende l'effetto
   const terra = Y(r, 29);
   for (let x = r.x0; x < r.x1; x++) { const h = 30 + Math.sin(x * 0.012) * 10 + Math.sin(x * 0.031) * 5; R(ctx, x, terra - 40 - h * 0.4, 1, h * 0.4 + 40, '#3a5a3e'); }
-  for (let x = r.x0; x < r.x1; x += 10) pinoLontano(ctx, x, terra - 26, 18 + h2(x, 1) * 8, '#24402c');
+  for (let x = r.x0; x < r.x1; x += 13) alberoTondo(ctx, x + Math.floor(h2(x, 3) * 5), terra - 26, 7 + Math.floor(h2(x, 1) * 4), '#24402c');
+  for (const x of [6, 21, 47, 60]) palmaCera(ctx, X(r, x), terra - 26, 70 + Math.floor(h2(x, 2) * 30), x, 0.55, [30, 48, 44]);
   const tx = X(r, 34), base = terra - 18;
   R(ctx, tx - 20, base, 240, 6, '#2a3a2e');                                          // il prato della pista, davanti
   R(ctx, tx, base - 12, 200, 12, '#8a8478'); R(ctx, tx, base - 12, 200, 1, '#b4ab9e');  // il corpo di cemento grezzo, basso

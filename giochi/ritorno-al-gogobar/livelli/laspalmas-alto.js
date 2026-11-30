@@ -31,8 +31,9 @@ import { effettoNebbia } from '../arte/nebbia.js';
 const OX = 0, OY = 0;                    // dove sta il gruppo nel livello (tile); con 0, 0 ogni stanza ha y >= 0
 
 const STANZE = [
-  /* 7 · El bosque: pini ed eucalipti sopra la garrucha, sotto la strada. Si entra in basso a sinistra sul sentiero, si passa
-     il ruscello sul pino caduto (i primi rovi di mora), si sale da un palco di rami all'altro del pino grande, si salta sul
+  /* 7 · El bosque: il bosco di nebbia sopra la garrucha, sotto la strada (le palmas de cera, i yarumos, le felci arboree). Si
+     entra in basso a sinistra sul sentiero, si passa il ruscello sulla palma caduta (i primi rovi di mora), si sale da un piano
+     all'altro del yarumo grande (i rami a candelabro con le foglie d'argento), si salta sul
      masso muschioso attaccato alla scarpata e su per la scarpata (salti dal muro) fino all'eucalipto caduto, incastrato da
      una parte all'altra sotto il terrapieno della strada: ci si corre sopra tra i rovi che pendono e quelli che ci sono
      cresciuti sopra; in fondo il muro della alcantarilla da cui esce il ruscello, e di lì un doppio salto: la strada.
@@ -42,9 +43,9 @@ const STANZE = [
       r(0, 41, 11, 45, 'T');                       // il sentiero: l'ingresso
       r(12, 43, 18, 45, 'K');                      // il letto del ruscello, coi sassi (l'acqua è dipinta)
       r(19, 41, 47, 45, 'T');                      // l'altra sponda
-      r(10, 40, 19, 40, 'j');                      // il pino caduto sul ruscello
-      r(22, 40, 24, 40, '^');                      // i primi rovi di mora, ai piedi del pino grande
-      // il pino grande: i palchi di rami, uno ogni sette (il tronco è dietro: ci si passa davanti)
+      r(10, 40, 19, 40, 'j');                      // la palma de cera caduta sul ruscello
+      r(22, 40, 24, 40, '^');                      // i primi rovi di mora, ai piedi del yarumo grande
+      // il yarumo grande: i piani di foglie, uno ogni sette (il tronco è dietro: ci si passa davanti)
       r(21, 36, 32, 36, 'j'); r(22, 29, 31, 29, 'j'); r(23, 22, 30, 22, 'j');
       // il masso muschioso attaccato alla scarpata: dal palco a 22 un doppio salto a sinistra
       r(6, 21, 15, 22, 'K'); r(6, 23, 13, 23, 'K'); r(6, 24, 10, 25, 'K'); r(6, 26, 8, 27, 'K');   // (sotto si stringe dentro la scarpata)
@@ -68,7 +69,7 @@ const STANZE = [
      cartello del limite. In cima la
      piazzola del mirador: le moto parcheggiate e la trova paisa. */
   { s: stanza('curvas', OX + 0, OY + 46, 56, 46, (r, p) => {
-      r(0, 0, 1, 45, 'K'); r(0, 0, 13, 9, 'T');    // la montagna a sinistra (e sopra la piazzola, il pendio coi pini)
+      r(0, 0, 1, 45, 'K'); r(0, 0, 13, 9, 'T');    // la montagna a sinistra (e sopra la piazzola, il pendio; dietro salgono le palmas de cera)
       // 1ª curva (riga 43), sopra il bosco: aperta dove si sale dalla alcantarilla
       r(2, 43, 36, 45, 'K'); r(45, 43, 55, 45, 'K');
       r(2, 42, 4, 42, '^');                        // rovi ai piedi della montagna
