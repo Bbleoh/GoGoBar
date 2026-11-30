@@ -221,5 +221,7 @@ export function creaSuoniDecollo() {
   /* sfuma e spegne tutto */
   s.chiudi = (sec = 1) => { if (!ctx) return; s.sfuma(sec); const c = ctx; setTimeout(() => { if (c.state !== 'closed') c.close(); }, sec * 1000 + 400); s.attivo = false; };
   s.tick = musicaTick;
+  s.stato = () => (ctx ? ctx.state : 'spento');                // (per le prove: 'running' se suona)
+  s.brano = () => Object.keys(brani).find((k) => brani[k].vol > 0) || null;
   return s;
 }

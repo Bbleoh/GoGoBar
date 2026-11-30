@@ -739,6 +739,6 @@ export async function creaDecollo(opz = {}) {
     get finita() { return it.finita; },
     /* per le foto e i test: salta a un'inquadratura e a un tempo */
     vai(n = 0, t = 0) { suoni.avvia(); it.scena = Math.max(0, Math.min(SCENE.length - 1, n | 0)); it.t = t; it.eventi = {}; },
-    stato: it, SCENE,
+    stato: it, SCENE, suoni,
   };
 }
