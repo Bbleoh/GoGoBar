@@ -175,9 +175,12 @@ const SERA_TAPPE = [[tappa('fonda', 18), 0], [tappa('escaleras', 5), 0.1], [tapp
                     [tappa('terrazas', 4), 0.4], [cimaBassa, 0.45], ...(ALTO.SERA_ALTO || []), [cimaAlta, 1]];
 
 /* lo sfondo inquadrato come per strada: la camera sale sempre, lo sfondo la segue (un filo di parallasse: salendo la città
-   si abbassa appena) */
+   si abbassa appena). Sopra la garrucha (le stanze in cima) la città scende di più: dal mirador e dall'Alto la si guarda
+   dall'alto, giù sotto il balcone e le creste, con le Ande dall'altra parte della valle (gli strati dello sfondo scendono e
+   basta: il loro bordo di sotto resta fuori dallo schermo; i lampioni della strada escono da sotto) */
 const Y_STRADA = tappa('fonda', 18) - 16 - A * 0.55;
-const rifSfondo = (camY) => camY - 17 - (camY - Y_STRADA) * 0.06;
+const Y_CIMA = cimaBassa - 16 - A * 0.55;       // la camera all'uscita della garrucha
+const rifSfondo = (camY) => camY - 17 - (camY - Y_STRADA) * 0.06 + Math.max(0, Y_CIMA - camY) * 0.45;
 
 /* le luci della sera (gioco.js: tingiSera), in px del mondo: col: 'rgba(r,g,b,A)' (A = l'alfa), r = l'alone, punto = il pixel acceso */
 const luce = (nome, tx, ty, dx, dy, col, r, punto, extra = {}) => { const q = W(nome, tx, ty); return { x: q.x + dx, y: q.y + dy, col, r, punto, ...extra }; };
