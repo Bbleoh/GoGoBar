@@ -413,6 +413,25 @@ const DIETRO = {
     R(ctx, vx - 2, vy + 9, 2, 2, '#ffd84a'); R(ctx, vx + 7, vy + 9, 2, 2, '#ff6a9a');
     paloLuce(ctx, X(37), Y(5), 60);
   },
+  /* 3 · los invernaderos: le serre lontane sul pendio (la plastica che luccica), la fila di eucalipti, la finca col corredor */
+  invernaderos(ctx, r, m) {
+    const X = Xs(r), Y = Ys(r);
+    const prof = (x) => Y(19) - (x - r.x0) * 0.12 - Math.sin(x * 0.02) * 6;
+    for (let k = 0; k < 12; k++) albero(ctx, X(2 + k * 6), prof(X(2 + k * 6)) + 3, 26 + (k % 3) * 6, 8, VERDI.eucalipto, k + 3);   // gli eucalipti sul crinale
+    collina(ctx, r, prof, ['#6a9a4a', '#5a8a42', '#4a7a3a', '#3a6a34']);
+    for (let k = 0; k < 10; k++) { const x = X(1 + k * 7), b = prof(x + 20) + 12 + (k % 2) * 10; serraLontana(ctx, x, b, 40, 6); }
+    for (let k = 0; k < 9; k++) { const x = X(4 + k * 8), b = prof(x) + 34; for (let s = 0; s < 3; s++) for (let i = 0; i < 44; i += 2) R(ctx, x + i + (s & 1), b + s * 3, 1, 1, FIORI[(k + s) % FIORI.length]); }   // i campi di fiori all'aperto
+    velo(ctx, r, 'rgba(210,214,230,0.3)');
+    // la finca: muri bianchi, il tetto di tegole, le porte e le finestre blu, il corredor con le colonne e i vasi
+    const fx = X(40), fy = Y(21), fw = X(56) - fx;
+    R(ctx, fx, fy - 30, fw, 30, '#f4f0e6'); R(ctx, fx, fy - 30, fw, 1, '#ffffff'); R(ctx, fx, fy - 4, fw, 4, '#c8402e');   // il zoccolo rosso
+    R(ctx, fx - 6, fy - 38, fw + 12, 8, '#9a3a24'); for (let x = fx - 6; x < fx + fw + 6; x += 3) { R(ctx, x, fy - 38, 2, 8, '#b8502e'); R(ctx, x, fy - 38, 1, 8, '#d06a3e'); }
+    R(ctx, fx - 6, fy - 30, fw + 12, 1, '#5a2014');
+    porta(ctx, fx + 20, fy - 18, 9, 14, '#2a6ab8'); finestra(ctx, fx + 6, fy - 22, 8, 8, '#2a6ab8'); finestra(ctx, fx + fw - 16, fy - 22, 8, 8, '#2a6ab8');
+    for (const cx of [fx - 4, fx + fw + 2]) { R(ctx, cx, fy - 30, 3, 30, '#7a5028'); R(ctx, cx, fy - 30, 1, 30, '#a87848'); }
+    for (let k = 0; k < 6; k++) { const vx = fx + 2 + k * 20; R(ctx, vx, fy - 29, 1, 3, '#2a2228'); R(ctx, vx - 2, fy - 26, 5, 3, '#b0522e'); ciuffi(ctx, vx - 3, fy - 27, 7, ['#ff3a6a', '#ffffff', '#ff8a2a'], 4, k); }
+    scrivi(ctx, 'FINCA EL ROSAL', fx + 14, fy - 28, '#3a7a3a');
+  },
 
 };
 
@@ -437,6 +456,24 @@ const PIENI = {
 };
 /* i fiori sopra i pieni, dopo i pieni (le file di crisantemi sulle terrazze, i fiori nelle serre) */
 const FIORITURE = {
+  invernaderos(ctx, r) {
+    const X = Xs(r), Y = Ys(r);
+    // le serre: dentro le aiuole di crisantemi e astromelie, il telo di plastica dei fianchi (si vede attraverso), la tenda
+    // arrotolata a metà, i pali di legno fino a terra, le traverse
+    for (const [x0, x1, tetto] of [[4, 15, 20], [20, 31, 18], [60, 69, 12]]) {
+      const terra = tetto === 12 ? Y(17) : Y(25), a = X(x0), b = X(x1 + 1), top = Y(tetto) + 4, h = terra - top;
+      R(ctx, a, top, b - a, h, '#2e4a34');                                                    // il buio di dentro
+      for (let f = 0; f < 3; f++) ciuffi(ctx, a + 2, terra - 1 - f * 7, b - a - 4, tetto === 18 ? ['#ff8a2a', '#ff5a8a', '#ffd84a'] : ['#ffffff', '#ffd84a', '#c84aff'], 6, x0 + f * 5);
+      ctx.fillStyle = 'rgba(232,242,246,0.5)'; ctx.fillRect(a, top, b - a, Math.round(h * 0.45));          // il telo in alto
+      ctx.fillStyle = 'rgba(232,242,246,0.28)'; ctx.fillRect(a, top + Math.round(h * 0.45), b - a, h - Math.round(h * 0.45));
+      R(ctx, a, top + Math.round(h * 0.45) - 2, b - a, 3, '#e8f0f2'); R(ctx, a, top + Math.round(h * 0.45) + 1, b - a, 1, '#a8bcc4');   // la tenda arrotolata
+      for (let x = a; x < b; x += 3) if (casualeH(x, tetto) < 0.3) { ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(x, top + 2, 1, Math.round(h * 0.4)); }   // i riflessi
+      for (let x = a; x <= b - 2; x += 16) { R(ctx, x, top, 2, h, '#7a5028'); R(ctx, x, top, 1, h, '#a87848'); }
+      R(ctx, b - 2, top, 2, h, '#7a5028'); R(ctx, a, top + 1, b - a, 1, '#8a5a2a');
+      R(ctx, a, terra - 2, b - a, 2, '#5a3a20');                                               // il cordolo delle aiuole
+    }
+    for (let x = X(38); x < X(58); x += 1) if (casualeH(x, 5) < 0.6) ciuffi(ctx, x, Y(21) - 1, 1, ['#ff3a6a', '#ffd84a'], 2, x);
+  },
 
 };
 

@@ -87,6 +87,21 @@ const STANZE = [
     p(26, 3, 'o');                               // un perico sopra i tetti (nell'aperto)
   }),
 
+  /* 3 · Los invernaderos. I campi di fiori sul pendio: le serre coi telai di legno e la plastica tesa (ci si sta sopra;
+     col tuffo la plastica fa rimbalzare), le file di crisantemi e astromelie. Sulla terrazza di mezzo la finca col
+     corredor: fuori suona il trío de cuerdas (musicanti 1: la ripresa). Sulla terrazza alta la serra grande.
+     GoGoldBar 2: in alto sopra la serra grande, nell'aria (col doppio salto, tornando; o col rimbalzo e il dash). */
+  sta('invernaderos', (r, p) => {
+    r(0, 25, 37, 29, 'T');                       // il campo basso
+    r(4, 20, 15, 20, 'i');                       // la serra 1 (bassa: ci si sale da sotto, dentro le file di fiori)
+    r(20, 18, 31, 18, 'i');                      // la serra 2 (più alta)
+    r(38, 21, 57, 29, 'T'); r(38, 21, 38, 24, 'K');   // la terrazza della finca, col muretto di pietra
+    p(47, 20, 'c');                              // il trío de cuerdas fuori dalla finca
+    r(58, 17, 71, 29, 'T'); r(58, 17, 58, 20, 'K');   // la terrazza alta
+    r(60, 12, 69, 12, 'i');                      // la serra grande
+    p(64, 1, 'g');                               // la GoGoldBar, alta sopra la serra grande
+    p(18, 9, 'o');                               // un perico sopra le serre
+  }),
 
 
 
@@ -139,6 +154,7 @@ const LUCI = [
   luce('fonda', 45, 14, 2, 4, CALDA, 8, '#ffd27a', { w: 3, h: 3 }),
   luce('escaleras', 8, 15, 0, 0, CALDA, 9, '#ffd27a', { w: 3, h: 3 }), luce('escaleras', 23, 14, 0, 0, BIANCA, 9, '#e8f0ff', { w: 3, h: 3 }),
   luce('escaleras', 24, 21, 0, 0, CALDA, 9, '#ffd27a', { w: 3, h: 3 }), luce('escaleras', 17, 25, 4, 0, CALDA, 18, '#fff2c0', { w: 2, h: 2 }),   // la lampadina del pianerottolo
+  luce('invernaderos', 45, 16, 0, 0, CALDA, 14, '#ffd27a', { w: 3, h: 3 }), luce('invernaderos', 47, 15, 0, -6, CALDA, 22, null),   // la finca, le lucine dei musicanti
 ];
 
 const GN = W('fonda', 18, 18);                  // dove si ferma la GN (sotto la tettoia)
@@ -180,6 +196,7 @@ export const LIVELLO = {
   primoPiano: [
     { pianta: 'banano', x: W('fonda', 2, 0).x, y: W('fonda', 0, 2).y, ancora: 'alto', scala: 0.6, gradi: 174 },
     { pianta: 'felce', x: W('escaleras', 36, 0).x, y: W('escaleras', 0, 46).y + 6, ancora: 'basso', scala: 0.5 },
+    { pianta: 'heliconia', x: W('invernaderos', 34, 0).x, y: W('invernaderos', 0, 30).y + 10, ancora: 'basso', scala: 0.5 },
     ...(EXTRA.primoPiano || []),
   ],
 };
