@@ -432,6 +432,27 @@ const DIETRO = {
     for (let k = 0; k < 6; k++) { const vx = fx + 2 + k * 20; R(ctx, vx, fy - 29, 1, 3, '#2a2228'); R(ctx, vx - 2, fy - 26, 5, 3, '#b0522e'); ciuffi(ctx, vx - 3, fy - 27, 7, ['#ff3a6a', '#ffffff', '#ff8a2a'], 4, k); }
     scrivi(ctx, 'FINCA EL ROSAL', fx + 14, fy - 28, '#3a7a3a');
   },
+  /* 4 · la silletera: la casa dei silleteros (bahareque bianco, tegole, la chambrana colorata, le porte verdi), le silletas
+     appoggiate al muro, le ortensie */
+  silletera(ctx, r, m) {
+    const X = Xs(r), Y = Ys(r), terra = Y(18);
+    for (let k = 0; k < 6; k++) albero(ctx, X(2 + k * 9), terra - 2, 34 + (k % 2) * 10, 10, k % 2 ? VERDI.pino : VERDI.eucalipto, k + 7);
+    velo(ctx, r, 'rgba(210,214,230,0.28)');
+    const hx = X(3), hw = X(24) - hx;
+    R(ctx, hx, terra - 40, hw, 40, '#f6f2e6'); R(ctx, hx, terra - 6, hw, 6, '#2a7a4a');                     // il bahareque, lo zoccolo verde
+    R(ctx, hx - 8, terra - 50, hw + 16, 10, '#8a3420'); for (let x = hx - 8; x < hx + hw + 8; x += 3) { R(ctx, x, terra - 50, 2, 10, '#b04a2a'); R(ctx, x, terra - 50, 1, 10, '#c8603a'); }
+    R(ctx, hx - 8, terra - 40, hw + 16, 1, '#4a1a10');
+    porta(ctx, hx + 50, terra - 20, 10, 20, '#2a8a4a'); finestra(ctx, hx + 20, terra - 30, 10, 10, '#e8c040'); finestra(ctx, hx + 92, terra - 30, 10, 10, '#e8c040');
+    for (let x = hx; x < hx + hw; x += 4) { R(ctx, x, terra - 12, 2, 6, ['#e83a3a', '#ffd84a', '#2a6ad8'][(x >> 2) % 3]); } R(ctx, hx, terra - 13, hw, 2, '#2a7a4a');   // la chambrana
+    for (const cx of [hx - 6, hx + hw + 3]) { R(ctx, cx, terra - 40, 3, 40, '#7a5028'); R(ctx, cx, terra - 40, 1, 40, '#a87848'); }
+    R(ctx, X(14) - 1, terra - 40, 1, 4, '#2a2228'); R(ctx, X(14) - 2, terra - 36, 3, 2, '#fff2c0');   // il bombillo
+    scrivi(ctx, 'SILLETEROS DE SANTA ELENA', hx + 16, terra - 47, '#ffffff');
+    // le silletas appoggiate al muro e il tavolino col buñuelo
+    silleta(ctx, hx + 4, terra, 14, 20, 0); silleta(ctx, hx + 64, terra, 14, 20, 3); silleta(ctx, hx + 112, terra, 16, 22, 5);
+    R(ctx, X(11) + 2, terra - 7, 14, 1, '#8a5a2a'); R(ctx, X(11) + 3, terra - 6, 1, 6, '#6a4422'); R(ctx, X(11) + 14, terra - 6, 1, 6, '#6a4422');
+    // le ortensie davanti alla casa (azzurre e viola) e i vasi di gerani
+    for (let k = 0; k < 6; k++) ciuffi(ctx, X(25) + k * 6, terra, 6, ['#6a8ae8', '#a86ae8', '#c8d8ff'], 6, k);
+  },
 
 };
 
@@ -474,7 +495,7 @@ const FIORITURE = {
     }
     for (let x = X(38); x < X(58); x += 1) if (casualeH(x, 5) < 0.6) ciuffi(ctx, x, Y(21) - 1, 1, ['#ff3a6a', '#ffd84a'], 2, x);
   },
-
+  silletera(ctx, r) { const X = Xs(r), Y = Ys(r); ciuffi(ctx, X(37), Y(9) - 1, X(47) - X(37), ['#6a8ae8', '#a86ae8', '#ffffff'], 6, 4); },
 };
 
 export function dipingiStanza(ctx, r, m, nome) {

@@ -103,6 +103,14 @@ const STANZE = [
     p(18, 9, 'o');                               // un perico sopra le serre
   }),
 
+  /* 4 · La silletera. La casa dei silleteros di Santa Elena: le silletas appoggiate al muro, i fiori. La silletera
+     anziana sul sentiero regala a Vito le alpargatas (il colloquio e la scheda): il doppio salto. Subito dopo il muro
+     della terrazza di sopra, troppo alto per un salto solo: il primo doppio salto. */
+  sta('silletera', (r, p) => {
+    r(0, 18, 33, 22, 'T');                       // il sentiero davanti alla casa
+    p(12, 17, 'b');                              // un buñuelo sul tavolino del corredor
+    r(36, 9, 47, 22, 'T'); r(34, 9, 35, 22, 'P');   // il muro liscio della terrazza (9 righe, intonacato: col doppio salto)
+  }),
 
 
 ];
@@ -155,6 +163,8 @@ const LUCI = [
   luce('escaleras', 8, 15, 0, 0, CALDA, 9, '#ffd27a', { w: 3, h: 3 }), luce('escaleras', 23, 14, 0, 0, BIANCA, 9, '#e8f0ff', { w: 3, h: 3 }),
   luce('escaleras', 24, 21, 0, 0, CALDA, 9, '#ffd27a', { w: 3, h: 3 }), luce('escaleras', 17, 25, 4, 0, CALDA, 18, '#fff2c0', { w: 2, h: 2 }),   // la lampadina del pianerottolo
   luce('invernaderos', 45, 16, 0, 0, CALDA, 14, '#ffd27a', { w: 3, h: 3 }), luce('invernaderos', 47, 15, 0, -6, CALDA, 22, null),   // la finca, le lucine dei musicanti
+  luce('silletera', 9, 12, 4, 4, CALDA, 10, '#ffd27a', { w: 3, h: 3 }), luce('silletera', 18, 12, 4, 4, CALDA, 10, '#ffd27a', { w: 3, h: 3 }),
+  luce('silletera', 14, 11, 0, 0, CALDA, 20, '#fff2c0', { w: 2, h: 2 }),      // il bombillo del corredor
 ];
 
 const GN = W('fonda', 18, 18);                  // dove si ferma la GN (sotto la tettoia)
@@ -188,6 +198,7 @@ export const LIVELLO = {
   quiete: [...(EXTRA.quiete || [])],
   panchine: [...(EXTRA.panchine || [])],
   personaggi: [
+    { tipo: 'silletera', ...W('silletera', 27, 18), x: W('silletera', 27, 18).x + 4 },
     ...(EXTRA.personaggi || []),
   ],
   uccelli: [...(EXTRA.uccelli || [])],
@@ -197,6 +208,7 @@ export const LIVELLO = {
     { pianta: 'banano', x: W('fonda', 2, 0).x, y: W('fonda', 0, 2).y, ancora: 'alto', scala: 0.6, gradi: 174 },
     { pianta: 'felce', x: W('escaleras', 36, 0).x, y: W('escaleras', 0, 46).y + 6, ancora: 'basso', scala: 0.5 },
     { pianta: 'heliconia', x: W('invernaderos', 34, 0).x, y: W('invernaderos', 0, 30).y + 10, ancora: 'basso', scala: 0.5 },
+    { pianta: 'buganvilla', x: W('silletera', 40, 0).x, y: W('silletera', 0, 1).y, ancora: 'alto', scala: 0.7 },
     ...(EXTRA.primoPiano || []),
   ],
 };
