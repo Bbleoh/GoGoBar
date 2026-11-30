@@ -23,6 +23,7 @@ import { stanza } from '../motore/stanze.js';
 import { T } from '../motore/mondo.js';
 import { L, A } from '../motore/schermo.js';
 import { creaBenzina } from '../entita/benzina.js';
+import { creaGarrucha } from '../entita/garrucha.js';
 import { dipingiStanza, dietroStanza, sopraStanza, dipingiTerreno } from '../arte/laspalmas.js';
 import * as ALTO from './laspalmas-alto.js';
 import * as ARTE from '../arte/laspalmas-alto.js';
@@ -128,6 +129,15 @@ const STANZE = [
     p(48, 8, 'o');                               // un perico nell'aperto sopra le terrazze
   }),
 
+  /* 6 · La garrucha. Il burrone col torrente in fondo, il carrello a cavo dei contadini che va e viene da una sponda
+     all'altra (entita/garrucha.js): ci si salta sopra, si attraversa, e si salta sulla sponda di là (più alta, coi
+     rovi che pendono dal ciglio) al momento giusto. Un perico gira sopra il burrone. */
+  sta('garrucha', (r, p) => {
+    r(0, 18, 11, 29, 'T'); r(12, 18, 15, 18, 'j');   // la sponda di qua, e il pontile di tavole della torretta sul burrone
+    r(58, 13, 71, 29, 'T'); r(58, 13, 59, 13, 'j');   // la sponda di là, più alta (la piattaforma della torretta)
+    r(58, 14, 58, 20, '^');                      // i rovi che pendono dal ciglio della sponda di là
+    p(36, 6, 'o');                               // un perico sopra il burrone
+  }),
 ];
 
 /* ── le stanze in cima (7-12): da laspalmas-alto.js, coi loro dipinti da arte/laspalmas-alto.js ──
@@ -180,6 +190,7 @@ const LUCI = [
   luce('invernaderos', 45, 16, 0, 0, CALDA, 14, '#ffd27a', { w: 3, h: 3 }), luce('invernaderos', 47, 15, 0, -6, CALDA, 22, null),   // la finca, le lucine dei musicanti
   luce('silletera', 9, 12, 4, 4, CALDA, 10, '#ffd27a', { w: 3, h: 3 }), luce('silletera', 18, 12, 4, 4, CALDA, 10, '#ffd27a', { w: 3, h: 3 }),
   luce('silletera', 14, 11, 0, 0, CALDA, 20, '#fff2c0', { w: 2, h: 2 }),      // il bombillo del corredor
+  luce('garrucha', 8, 10, 0, 6, CALDA, 16, '#fff2c0', { w: 2, h: 2 }), luce('garrucha', 62, 10, 0, 6, CALDA, 16, '#fff2c0', { w: 2, h: 2 }),   // le lanterne delle torrette
 ];
 
 const GN = W('fonda', 18, 18);                  // dove si ferma la GN (sotto la tettoia)
@@ -202,6 +213,7 @@ export const LIVELLO = {
   // la GN senza benzina all'inizio (arrivando dalla Guayabal, o cominciando il livello), poi la garrucha
   meccanismi: [
     creaBenzina({ x0: px(BX) - 60, x: GN.x, y: GN.y, scena: true }),
+    creaGarrucha({ x0: garr.x + px(18), x1: garr.x + px(53), y: garr.y + px(18), cavo: garr.y + px(10) + 4, largo: 32, vel: 40, sosta: 1.4 }),
     ...(EXTRA.meccanismi || []),
   ],
   // davanti alla GN parcheggiata, ↑: si torna alla Guayabal (in discesa, anche senza benzina); dalla Guayabal si arriva qui
@@ -225,6 +237,7 @@ export const LIVELLO = {
     { pianta: 'heliconia', x: W('invernaderos', 34, 0).x, y: W('invernaderos', 0, 30).y + 10, ancora: 'basso', scala: 0.5 },
     { pianta: 'buganvilla', x: W('silletera', 40, 0).x, y: W('silletera', 0, 1).y, ancora: 'alto', scala: 0.7 },
     { pianta: 'felce', x: W('terrazas', 6, 0).x, y: W('terrazas', 0, 46).y + 8, ancora: 'basso', scala: 0.55 },
+    { pianta: 'banano2', x: W('garrucha', 66, 0).x, y: W('garrucha', 0, 30).y + 12, ancora: 'basso', scala: 0.5 },
     ...(EXTRA.primoPiano || []),
   ],
 };

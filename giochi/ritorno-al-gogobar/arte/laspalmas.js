@@ -474,7 +474,29 @@ const DIETRO = {
     linea(ctx, tx, ty, tx - 8, ty - 10, '#8a7458'); linea(ctx, tx + 1, ty, tx + 9, ty - 12, '#8a7458'); linea(ctx, tx, ty, tx + 1, ty - 16, '#a89070');
     chioma(ctx, tx, ty - 16, 16, ['#2e5040', '#4a7058', '#7a9a78'], 4);
   },
-
+  /* 6 · la garrucha: il burrone (gli alberi sui fianchi, il torrente in fondo), le torrette di legno */
+  garrucha(ctx, r, m) {
+    const X = Xs(r), Y = Ys(r);
+    // il burrone: la montagna di là dietro, i fianchi che scendono fino al torrente, il bosco sui fianchi, la nebbiolina
+    const fondo = Y(28);
+    const fianco = (x) => { const u = (x - X(13)) / (X(58) - X(13)); return fondo - Math.max(0, Math.min(1, Math.abs(u - 0.5) * 2.4 - 0.25)) * (fondo - Y(16)); };   // la V del burrone
+    for (let x = X(12); x < X(60); x++) for (let y = Math.round(fianco(x)); y < r.y1; y++) { const d = y - fianco(x); R(ctx, x, y, 1, 1, d < 2 ? '#3a5a2e' : (x + y) & 1 ? '#2a3e26' : '#24361f'); }
+    for (let k = 0; k < 18; k++) { const x = X(13 + k * 2.6); albero(ctx, x, fianco(x) + 4, 14 + (k % 4) * 5, 6, k % 2 ? VERDI.pino : VERDI.aguacate, k + 31); }
+    for (let x = X(24); x < X(48); x++) { R(ctx, x, fondo + Math.round(Math.sin(x * 0.1) * 1.5), 1, 2, casualeH(x, 1) < 0.3 ? '#e8f4f8' : '#5a8aa8'); }   // il torrente
+    for (let k = 0; k < 7; k++) { const sx = X(25 + k * 3), sy = fondo - 1; R(ctx, sx, sy, 5, 3, PIETRA[2]); R(ctx, sx, sy, 5, 1, PIETRA[4]); }
+    velo(ctx, r, 'rgba(180,196,216,0.3)');
+    for (let y = fondo - 26; y < fondo + 10; y++) { ctx.fillStyle = `rgba(220,226,236,${(0.25 * Math.sin((y - fondo + 26) / 36 * Math.PI)).toFixed(3)})`; ctx.fillRect(X(16), y, X(56) - X(16), 1); }   // la nebbiolina del torrente
+    // le torrette di legno: i pali, il tettuccio, la carrucola in cima
+    for (const [tx, base] of [[X(8), Y(18)], [X(62), Y(13)]]) {
+      for (const dx of [-4, 4]) { R(ctx, tx + dx, Y(9), 2, base - Y(9), '#7a5028'); R(ctx, tx + dx, Y(9), 1, base - Y(9), '#a87848'); }
+      R(ctx, tx - 7, Y(9) - 2, 16, 2, '#6a4422'); R(ctx, tx - 8, Y(9) - 5, 18, 3, '#9aa2ac'); R(ctx, tx - 8, Y(9) - 5, 18, 1, '#c8ced6');
+      R(ctx, tx - 1, Y(10) + 2, 4, 4, '#2a2a30'); R(ctx, tx, Y(10) + 3, 2, 2, '#a0a0a8');
+      linea(ctx, tx - 4, Y(12), tx + 5, base - 2, '#6a4422'); linea(ctx, tx + 5, Y(12), tx - 4, base - 2, '#6a4422');   // le croci
+    }
+    const cx = X(4), cy = Y(14);                                                     // la tabella di legno sui suoi due pali
+    R(ctx, cx + 3, cy + 9, 1, Y(18) - cy - 9, '#6a4422'); R(ctx, cx + 33, cy + 9, 1, Y(18) - cy - 9, '#6a4422');
+    R(ctx, cx - 1, cy - 1, 38, 11, CONTORNO); R(ctx, cx, cy, 36, 9, '#b07a3e'); R(ctx, cx, cy, 36, 1, '#d09a5c'); scrivi(ctx, 'GARRUCHA', cx + 3, cy + 2, '#2a1a10');
+  },
 };
 
 /* i pieni dipinti dalla stanza ('&'): le case, i tanques, i gradini, il tronco; e i muri finti delle case (fintiDipinti) */
@@ -550,4 +572,5 @@ export function sopraStanza(ctx, r, m, nome) {
     for (let k = 0; k < 6; k++) { const x = X(7) + k * 18, y = Y(9) + Math.round(Math.sin((k + 0.5) / 6 * Math.PI) * 4) - 1; R(ctx, x, y, 6, 8, ['#e83a3a', '#ffffff', '#2a6ad8', '#ffd84a', '#3aa85a', '#e86a9a'][k]); R(ctx, x, y, 6, 1, '#2a2228'); }
     filo(ctx, X(37) + 1, Y(5) - 57, r.x1, Y(0), 3, '#1e2028'); filo(ctx, r.x0, Y(20), X(37) + 1, Y(5) - 57, 10, '#1e2028');
   }
+  if (nome === 'garrucha') { filo(ctx, X(8) + 1, Y(10) + 4, X(62) + 1, Y(10) + 4, 1, '#2a2a30'); }
 }
