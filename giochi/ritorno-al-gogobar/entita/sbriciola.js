@@ -72,21 +72,24 @@ export function suSbriciola(m, v) {
 /* ── il disegno: ogni roccia una volta sola, su una tela sua (pietra chiara, il muschio sopra, le crepe che si vedono) ── */
 const CONT = '#1a1216';
 function dipingiRoccia(q) {
+  // la testa di un ago di roccia: piatta sopra (ci si sta), si stringe sotto verso l'ago su cui poggia (lo dipinge la stanza);
+  // la pietra più chiara delle rocce che reggono, il muschio sopra, le crepe che si vedono
   const w = q.x1 - q.x0, h = q.y1 - q.y0, c = document.createElement('canvas'); c.width = w + 2; c.height = h + 4;
   const x = c.getContext('2d'), rnd = casuale(q.k * 977 + 13);
   const R = (a, b, ww, hh, col) => { x.fillStyle = col; x.fillRect(a, b, ww, hh); };
-  R(0, 0, w + 2, h + 2, CONT);                                            // il contorno
-  R(1, 1, w, h, '#a8a69a');                                               // la pietra, più chiara delle rocce che reggono
-  R(1, h - 1, w, 2, '#7e7c72'); R(1, 1, w, 1, '#c8c6b8'); R(1, 1, 1, h, '#bcbaac');
-  for (let i = 0; i < w * h / 12; i++) R(1 + Math.floor(rnd() * w), 2 + Math.floor(rnd() * (h - 2)), 1, 1, rnd() < 0.5 ? '#94928a' : '#b8b6aa');
-  // il muschio sopra, a ciuffi
-  for (let i = 1; i <= w; i++) { const k = rnd(); if (k < 0.75) R(i, 1, 1, k < 0.3 ? 2 : 1, k < 0.4 ? '#5a9a3a' : '#7ab84a'); }
-  // le crepe: righe scure storte da un bordo all'altro, una ogni 8-10 px
-  for (let cx = 5 + Math.floor(rnd() * 4); cx < w - 2; cx += 7 + Math.floor(rnd() * 4)) {
+  const rientra = (j) => (j < h - 3 ? 0 : j - (h - 4));                 // quanto si stringe ogni riga, nelle ultime tre
+  for (let j = 0; j < h; j++) R(1 + rientra(j), 1 + j, w - rientra(j) * 2, 1, '#a8a69a');
+  for (let j = 0; j < h; j++) { const k = rientra(j); R(1 + k, 1 + j, 1, 1, '#bcbaac'); R(w - k, 1 + j, 1, 1, '#7e7c72'); }
+  R(1, 1, w, 1, '#c8c6b8'); R(4, h - 1, w - 6, 1, '#7e7c72');
+  for (let i = 0; i < w * h / 12; i++) { const j = 2 + Math.floor(rnd() * (h - 3)), k = rientra(j); R(1 + k + Math.floor(rnd() * (w - 2 * k)), 1 + j, 1, 1, rnd() < 0.5 ? '#94928a' : '#b8b6aa'); }
+  for (let i = 1; i <= w; i++) { const k = rnd(); if (k < 0.75) R(i, 1, 1, k < 0.3 ? 2 : 1, k < 0.4 ? '#5a9a3a' : '#7ab84a'); }   // il muschio sopra, a ciuffi
+  for (let cx = 5 + Math.floor(rnd() * 4); cx < w - 2; cx += 7 + Math.floor(rnd() * 4)) {          // le crepe, da sopra a sotto
     let px = cx; for (let y = 2; y < h; y++) { R(px, y, 1, 1, '#4a463e'); if (rnd() < 0.4) px += rnd() < 0.5 ? -1 : 1; }
   }
-  // sotto: due sassolini appesi (si stacca già)
-  R(3 + Math.floor(rnd() * (w - 6)), h + 1, 2, 2, '#7e7c72'); R(3 + Math.floor(rnd() * (w - 6)), h + 1, 1, 2, '#94928a');
+  // il contorno scuro attorno alla sagoma
+  const d = x.getImageData(0, 0, c.width, c.height).data, pieno = (i, j) => i >= 0 && j >= 0 && i < c.width && j < c.height && d[(j * c.width + i) * 4 + 3] > 0;
+  x.fillStyle = CONT;
+  for (let j = 0; j < c.height; j++) for (let i = 0; i < c.width; i++) if (!pieno(i, j) && (pieno(i - 1, j) || pieno(i + 1, j) || pieno(i, j - 1) || pieno(i, j + 1))) x.fillRect(i, j, 1, 1);
   return c;
 }
 

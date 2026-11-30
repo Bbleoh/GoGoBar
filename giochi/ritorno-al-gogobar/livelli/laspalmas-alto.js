@@ -47,7 +47,7 @@ const STANZE = [
       // il pino grande: i palchi di rami, uno ogni sette (il tronco è dietro: ci si passa davanti)
       r(21, 36, 32, 36, 'j'); r(22, 29, 31, 29, 'j'); r(23, 22, 30, 22, 'j');
       // il masso muschioso attaccato alla scarpata: dal palco a 22 un doppio salto a sinistra
-      r(6, 21, 15, 23, 'K');
+      r(6, 21, 15, 22, 'K'); r(6, 23, 13, 23, 'K'); r(6, 24, 10, 25, 'K'); r(6, 26, 8, 27, 'K');   // (sotto si stringe dentro la scarpata)
       r(10, 20, 11, 20, '^');                      // un ciuffo di rovi sul masso
       // la parete di roccia a destra, coperta di rovi; sopra, il muro della alcantarilla col tubo (il ruscello cade di lì)
       r(37, 11, 47, 40, 'K'); r(36, 12, 36, 39, '^');
@@ -108,14 +108,17 @@ const STANZE = [
      cresta. La GoGoldBar nascosta nella nebbia: giù in fondo, su una cengia della parete di destra (ogni tanto luccica). */
   { s: stanza('neblina', OX + 120, OY + 23, 44, 46, (r, p) => {
       r(0, 32, 9, 45, 'K');                        // si entra dalle rocce del mirador
-      r(0, 0, 3, 22, 'K'); r(0, 12, 7, 22, 'K');   // la parete a sinistra, con la sporgenza
+      r(0, 0, 3, 27, 'K');                         // la parete a sinistra: scende fino alla bocca sopra il ripiano d'ingresso
+      r(4, 12, 7, 13, 'K'); r(4, 14, 6, 16, 'K'); r(4, 17, 5, 19, 'K'); r(4, 20, 4, 21, 'K');   // la sporgenza, che si stringe sotto dentro la parete
       r(40, 0, 43, 45, 'K'); r(39, 9, 39, 24, '^');   // la parete a destra (i rovi a metà)
-      r(13, 31, 15, 31, 'R'); r(20, 29, 22, 29, 'R');  // le rocce che si sbriciolano, sul burrone
+      // le rocce che si sbriciolano: le teste degli aghi di roccia che salgono dal fondo del burrone (gli aghi sono lontani, dietro:
+      // ci si passa davanti); la testa si crepa e cade, l'ago resta
+      r(13, 31, 15, 31, 'R'); r(20, 29, 22, 29, 'R');
       r(27, 26, 32, 45, 'K');                      // il pinnacolo, dal fondo del burrone
       r(19, 21, 21, 21, 'R'); r(11, 17, 13, 17, 'R');
       r(12, 8, 15, 8, 'R'); r(20, 5, 23, 5, 'R');
-      r(28, 3, 39, 4, 'K');                        // la cengia sotto la cresta, attaccata alla parete
-      r(35, 40, 39, 41, 'K'); p(37, 39, 'g');      // la cengia nascosta, con la GoGoldBar
+      r(28, 3, 39, 4, 'K'); r(32, 5, 39, 5, 'K'); r(35, 6, 39, 7, 'K'); r(37, 8, 39, 8, 'K');   // la cengia sotto la cresta: sporge dalla parete, sotto si stringe
+      r(35, 40, 39, 41, 'K'); r(37, 42, 39, 42, 'K'); r(38, 43, 39, 43, 'K'); p(37, 39, 'g');   // la cengia nascosta, con la GoGoldBar
     }),
     partenza: [3, 32], nebbia: { forza: 1, colore: [150, 160, 182] }, felci: [[20, 46, 0.55]] },
 

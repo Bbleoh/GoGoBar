@@ -328,7 +328,9 @@ MAT.strada = (ctx, x, y, cx, cy, i) => {
   } else MAT.cemento(ctx, x, y, cx, cy, i);
 };
 function curveDisegna(ctx, r, m) {
+  montagnaCurve(ctx, r, m);
   pieni(ctx, r, m, (cod, x, y) => (cod === 'T' ? 'terra' : x <= 1 || (x >= 54 && (y <= 33 || (y >= 37 && y <= 42))) ? 'roccia' : 'strada'));
+  contornoCurve(ctx, r, m);
   // i guard-rail lungo il bordo davanti di ogni curva (dove si cade)
   for (const [a, b, y] of [[3, 36, 43], [46, 55, 43], [16, 54, 34], [10, 22, 25], [28, 40, 25], [19, 54, 16]]) guardrail(ctx, X(r, a), X(r, b), Y(r, y));
   // il derrumbe: i bordi spezzati della strada, i ferri, le macerie giù sulla 2ª curva, la barriera bianca e arancio, il cartello
@@ -386,30 +388,56 @@ function moto(ctx, x, terra, col, scooter = false) {
   R(ctx, x + 18, terra - 12, 2, 2, '#f4f0d0'); R(ctx, x + 1, terra - 9, 1, 1, '#e83a2a');               // il faro, il fanalino
   R(ctx, x + 10, terra - 1, 1, 1, '#3a3a40'); R(ctx, x + 9, terra, 3, 1, 'rgba(20,20,26,0.5)');          // il cavalletto, l'ombra
 }
-// il talud: la scarpata d'erba tagliata nella montagna tra una curva e l'altra (dietro: velata e senza contorno)
-function pendio(ctx, x0, y0, x1, y1, seme) {
-  const H = y1 - y0, verdi = ['#36602c', '#3e6c30', '#467834', '#4e8238', '#5a8c3c'];
-  for (let y = y0; y < y1; y++) { const u = (y - y0) / H; for (let x = x0; x < x1; x++) { const n = h2((x + seme * 13) >> 3, (y + (x >> 3)) >> 2) * 0.6 + h2(x >> 1, y >> 1) * 0.4; R(ctx, x, y, 1, 1, verdi[Math.max(0, Math.min(4, Math.floor(u * 3 + n * 2.2)))]); } }
-  for (let k = 0; k < (x1 - x0) / 22; k++) {                           // le chiazze di terra rossa dove l'erba non tiene
-    const cx = x0 + h2(k, seme) * (x1 - x0), cy = y0 + 6 + h2(seme, k) * (H - 10), rx = 4 + h2(k, k + seme) * 7, ry = 2 + h2(k + 3, seme) * 2;
-    for (let yy = -ry; yy <= ry; yy++) { const w = Math.round(rx * Math.sqrt(1 - (yy / (ry + 0.5)) ** 2)); R(ctx, cx - w, cy + yy, w * 2, 1, yy < 0 ? '#8a5e3c' : '#74482c'); }
+/* la montagna dietro le curve (nella stessa mano della stanza, così le strade ci stanno attaccate: niente contorno tra il loro
+   muro e quel che c'è sotto). Sotto ogni curva il suo muro di contenimento continua giù per un pezzo, poi il riempimento: la
+   scarpata di terra e d'erba che scende fino alla curva di sotto (o giù verso il bosco). Tutto un po' velato: è dietro, ci si
+   cammina davanti. Il derrumbe: la frana di terra rossa, coi sassi. Il cielo resta solo sopra la piazzola */
+const VELO_CURVE = (c, k = 0.8) => { const n = parseInt(c.slice(1), 16), f = (v, h) => Math.round(v * k * 0.84 + h * 0.16); return `rgb(${f(n >> 16 & 255, 92)},${f(n >> 8 & 255, 104)},${f(n & 255, 140)})`; };
+const ERBA_CURVE = ['#3a642e', '#427032', '#4a7a36', '#548438', '#5e8e3e'].map((c) => VELO_CURVE(c)), TERRA_CURVE = ['#6a4a30', '#7a5636', '#5a3e28'].map((c) => VELO_CURVE(c));
+const MURO_CURVE = ['#8a867c', '#96928a', '#7e7a70', '#6e6a60'].map((c) => VELO_CURVE(c, 0.85)), FRANA = ['#8a5e3c', '#7a4e30', '#9a6e48', '#6a6260'].map((c) => VELO_CURVE(c, 0.9));
+function montagnaCurve(ctx, r, m) {
+  const c0 = r.x0 / T, r0 = r.y0 / T, W = r.x1 - r.x0, H = r.y1 - r.y0;
+  const strada = (tx, ty) => m.tipo(c0 + tx, r0 + ty) === 1 && m.codice(c0 + tx, r0 + ty) === 'K' && tx >= 2 && tx <= 53;
+  const cielo = (px) => { const x = px / T; return Math.round((x < 14 ? 10 : x < 18 ? 10 + (x - 13) * 1.5 : 16) * T); };   // dove finisce il cielo
+  for (let px = 0; px < W; px++) {
+    const tx = px >> 3; let sotto = -1e9, daStrada = false;
+    for (let py = cielo(px); py < H; py++) {
+      const ty = py >> 3;
+      if (m.tipo(c0 + tx, r0 + ty) === 1) { sotto = (ty + 1) * T; daStrada = strada(tx, ty); continue; }   // il fondo della cosa piena sopra
+      const gx = r.x0 + px, gy = r.y0 + py, d = py - sotto, n = h2(gx >> 1, gy >> 1) * 0.45 + h2((gx + (gy >> 3) * 5) >> 3, gy >> 2) * 0.55;
+      let col;
+      if (py >= 25 * T && ty <= 33 && Math.abs(px - 25 * T) < 3 * T + (py - 25 * T) * 0.35 + h2(gx >> 1, gy >> 2) * 4) col = FRANA[Math.floor(h2(gx >> 1, gy >> 1) * 4)];   // la frana del derrumbe
+      else if (daStrada && d < 22) col = (d % 8 === 7 || gx % 32 === 0) ? MURO_CURVE[3] : MURO_CURVE[n < 0.3 ? 2 : n < 0.8 ? 0 : 1];   // il muro che scende
+      else if (daStrada && d < 28) col = TERRA_CURVE[Math.floor(n * 3)];                                         // il piede del muro: la terra tagliata
+      else col = ERBA_CURVE[Math.max(0, Math.min(4, Math.floor(n * 3 + h2(gx >> 3, gy >> 2) * 2)))];
+      R(ctx, gx, gy, 1, 1, col);
+    }
   }
-  for (let x = x0; x < x1; x++) if (h2(x, seme + 1) < 0.35) R(ctx, x, y0 + 4 + Math.floor(h2(seme, x) * (H - 6)), 1, 2, '#6a9a44');   // i fili d'erba al sole
-  for (let x = x0; x < x1; x += 3) if (h2(x, seme + 2) < 0.2) { const y = y0 + 3 + Math.floor(h2(x, 9) * (H - 5)); R(ctx, x, y, 1, 1, h2(x, 4) < 0.5 ? '#f4d84a' : '#f4f0e0'); }   // i fiorellini gialli e bianchi
-  for (let x = x0 + 4; x < x1 - 6; x += 18 + Math.floor(h2(x, seme) * 14)) {                  // i cespugli in fondo, contro la strada
-    const rr = 3 + Math.floor(h2(x, 5) * 3);
-    for (let yy = -rr; yy <= 0; yy++) { const w = Math.round(Math.sqrt(rr * rr - yy * yy) * 1.4); R(ctx, x - w, y1 - 1 + yy, w * 2, 1, yy < -rr / 2 ? '#3e7a2e' : '#2e5e24'); }
+  // i lloraderos e le colature sui muri, le chiazze di terra e i fiori sull'erba, i cespugli contro ogni curva (dietro il guard-rail)
+  for (let k = 0; k < 40; k++) {
+    const x = r.x0 + Math.floor(h2(k, 3) * W), y = r.y0 + Math.floor(h2(3, k) * H), tx = (x - r.x0) >> 3, ty = (y - r.y0) >> 3;
+    if (m.tipo(c0 + tx, r0 + ty) !== 0 || y < r.y0 + cielo(x - r.x0)) continue;
+    R(ctx, x, y, 1, 1, h2(k, 9) < 0.5 ? VELO_CURVE('#f4d84a') : VELO_CURVE('#f4f0e0'));
   }
-  R(ctx, x0, y0, x1 - x0, 3, 'rgba(20,30,20,0.45)');                   // l'ombra sotto la curva di sopra
-  ctx.fillStyle = 'rgba(80,70,100,0.22)'; ctx.fillRect(x0, y0, x1 - x0, H);   // in penombra (è dietro)
+  for (let tx = 2; tx < 54; tx++) for (let ty = 1; ty < 46; ty++) {
+    if (!(m.tipo(c0 + tx, r0 + ty) === 1 && m.tipo(c0 + tx, r0 + ty - 1) !== 1) || h2(tx, ty) > 0.45 || (tx >= 22 && tx <= 27 && ty === 25)) continue;
+    const bx = X(r, tx) + 4, by = Y(r, ty), rr = 3 + Math.floor(h2(ty, tx) * 3);                 // un cespuglio sull'orlo dietro la strada
+    for (let yy = -rr; yy <= 0; yy++) { const w = Math.round(Math.sqrt(rr * rr - yy * yy) * 1.3); R(ctx, bx - w, by - 1 + yy, w * 2, 1, VELO_CURVE(yy < -rr / 2 ? '#3e7a2e' : '#2e5e24')); }
+  }
 }
-function curveSfondo(ctx, r, m) {
-  // dietro ogni curva il talud: la scarpata tagliata nella montagna, terra rossa e erba, che sale fino alla curva di sopra.
-  // Sopra la piazzola, niente: si vede la valle
-  for (const [a, b, sopra, sotto] of [[2, 36, 36, 43], [16, 55, 27, 34], [2, 41, 18, 25]]) pendio(ctx, X(r, a), Y(r, sopra) + 2, X(r, b), Y(r, sotto), a + sopra);
+/* i pieni davanti alla montagna: il loro contorno a mano (in cima e ai lati scuro; sotto, dove il muro continua, il giunto) */
+function contornoCurve(ctx, r, m) {
+  const c0 = r.x0 / T, r0 = r.y0 / T, pieno = (tx, ty) => m.tipo(c0 + tx, r0 + ty) === 1;
+  for (let ty = 0; ty < 46; ty++) for (let tx = 0; tx < 56; tx++) {
+    if (!pieno(tx, ty)) continue;
+    const x = X(r, tx), y = Y(r, ty);
+    if (ty > 0 && !pieno(tx, ty - 1)) R(ctx, x, y - 1, 8, 1, '#1b1426');
+    if (tx > 0 && !pieno(tx - 1, ty)) R(ctx, x - 1, y, 1, 8, '#1b1426');
+    if (tx < 55 && !pieno(tx + 1, ty)) R(ctx, x + 8, y, 1, 8, '#1b1426');
+    if (ty < 45 && !pieno(tx, ty + 1)) R(ctx, x, y + 8, 8, 1, VELO_CURVE('#5e5a52'));
+  }
 }
-
-ARTE_ALTO.curvas = curveDisegna; SFONDO_ALTO.curvas = curveSfondo;
+ARTE_ALTO.curvas = curveDisegna;
 
 /* ════════════ 9 · EL MIRADOR ════════════ */
 function miradorDisegna(ctx, r, m) {
@@ -455,9 +483,14 @@ function miradorSfondo(ctx, r, m) {
   for (const x of [X(r, 12), X(r, 17) + 4]) R(ctx, x, Y(r, 5), 2, Y(r, 12) - Y(r, 5), '#5a3a24');
   // i lampioni (le teste le accende l'effetto)
   for (const x of [26, 40, 52]) { const lx = X(r, x), base = x === 52 ? Y(r, 14) : Y(r, 16); R(ctx, lx, base - 40, 2, 40, '#3a3e48'); R(ctx, lx, base - 40, 1, 40, '#6a707c'); R(ctx, lx - 5, base - 41, 8, 2, '#3a3e48'); }
-  // le travi del balcone, sotto, che vanno alle rocce e al marciapiede (il balcone non vola)
-  for (let k = 0; k < 5; k++) { const x = X(r, 24) + k * 44; for (let j = 0; j < 30; j++) R(ctx, x + Math.round(j * (k % 2 ? 0.7 : -0.7)), Y(r, 17) + j, 2, 1, '#3a3e48'); }
-  R(ctx, X(r, 24), Y(r, 17), X(r, 46) - X(r, 24), 2, '#4a4e58');
+  // la travatura d'acciaio sotto il balcone: il corrente di sotto murato nel marciapiede e nella roccia, i montanti e le diagonali
+  const ta = X(r, 24) - 4, tb = X(r, 46) + 4, t0 = Y(r, 17), t1 = Y(r, 17) + 18;
+  R(ctx, ta, t1, tb - ta, 3, '#3a3e48'); R(ctx, ta, t1, tb - ta, 1, '#6a707c'); R(ctx, ta, t0, tb - ta, 2, '#4a4e58');
+  for (let x = ta + 4, k = 0; x < tb; x += 22, k++) {
+    R(ctx, x, t0, 2, t1 - t0, '#3a3e48'); R(ctx, x, t0, 1, t1 - t0, '#6a707c');
+    if (x + 22 < tb) for (let j = 0; j < 18; j++) R(ctx, x + Math.round(j * 22 / 18), (k % 2 ? t0 + j : t1 - j), 2, 1, '#3a3e48');
+  }
+  for (const x of [ta, tb - 6]) { R(ctx, x, t0 - 2, 6, t1 - t0 + 7, '#5a5e66'); R(ctx, x + 1, t0, 1, t1 - t0 + 3, '#2a2e36'); }   // le piastre d'ancoraggio
 }
 
 function vivoMirador(g) {
@@ -526,7 +559,32 @@ function nebbiaSfondo(ctx, r, m) {
   }
 }
 
-ARTE_ALTO.neblina = nebbiaDisegna; SFONDO_ALTO.neblina = nebbiaSfondo;
+/* gli aghi di roccia che salgono dal fondo del burrone: sopra ognuno la sua testa, la roccia che si sbriciola (la disegna
+   entita/sbriciola.js, davanti). Sono lontani, dietro (ci si passa davanti, come davanti al tronco del pino del bosco): chiari di
+   nebbia, più chiari quanto più scendono; la testa cade, l'ago resta */
+function aghiNebbia(ctx, r, m) {
+  const c0 = r.x0 / T, r0 = r.y0 / T, aghi = [];
+  for (let ty = 0; ty < (r.y1 - r.y0) / T; ty++) for (let tx = 0; tx < (r.x1 - r.x0) / T; tx++) {
+    if (m.codice(c0 + tx, r0 + ty) !== 'R' || m.codice(c0 + tx - 1, r0 + ty) === 'R') continue;
+    let e = tx; while (m.codice(c0 + e + 1, r0 + ty) === 'R') e++;
+    aghi.push({ x0: X(r, tx), x1: X(r, e + 1), y: Y(r, ty + 1) });
+  }
+  aghi.sort((a, b) => a.y - b.y);                                       // prima i più alti: quelli sotto passano davanti
+  for (const a of aghi) {
+    const cx = Math.round((a.x0 + a.x1) / 2), mezzo = (a.x1 - a.x0) / 2 - 3, alto = r.y1 - a.y;
+    for (let y = a.y; y < r.y1; y++) {
+      const u = (y - a.y) / alto, w = Math.round(mezzo + u * 6 + Math.sin(y * 0.21 + cx) * 1.2), nebbia = 0.06 + u * 0.5;
+      for (let x = -w - 1; x <= w + 1; x++) {
+        const bordo = x === -w - 1 || x === w + 1, lato = x < -w + 2 ? 1.22 : x > w - 3 ? 0.7 : 1, strato = (y + cx) % 9 === 0 ? 0.82 : 1;
+        const k = bordo ? 0.36 : lato * strato * (0.92 + h2((cx + x) >> 1, y >> 2) * 0.16), g = (v, f) => Math.round(v * k * (1 - nebbia) + f * nebbia);
+        R(ctx, cx + x, y, 1, 1, `rgb(${g(128, 150)},${g(122, 160)},${g(110, 182)})`);   // la pietra calda dell'ago, velata giù in basso
+      }
+      if (y < a.y + 10 && h2(cx, y) < 0.5) R(ctx, cx - w + Math.floor(h2(y, cx) * w * 2), y, 2, 1, '#5a7a4a');   // il muschio sotto la testa
+    }
+  }
+}
+
+ARTE_ALTO.neblina = nebbiaDisegna; SFONDO_ALTO.neblina = (ctx, r, m) => { nebbiaSfondo(ctx, r, m); aghiNebbia(ctx, r, m); };
 
 /* ════════════ 11 · EL ALTO DE LAS PALMAS ════════════ */
 // l'erba della cresta: più chiara e corta (spazzata dal vento), la terra nera del páramo sotto
@@ -634,9 +692,9 @@ function bajadaDisegna(ctx, r, m) {
   }
   for (let x = x0; x < x1; x += 12) { R(ctx, x, terra - 30, 2, 30, '#a8a49a'); R(ctx, x, terra - 30, 1, 30, '#d0ccc2'); R(ctx, x - 2, terra - 32, 4, 2, '#8a867c'); }
   for (let y = terra - 28; y < terra; y += 3) for (let x = x0; x < x1; x += 3) if (!(x > X(r, 56) && x < X(r, 61))) R(ctx, x + ((y / 3) % 2 ? 1 : 0), y, 1, 1, '#8a909a');
-  R(ctx, X(r, 56), terra - 30, 2, 30, '#c8c4b8'); R(ctx, X(r, 61), terra - 30, 2, 30, '#c8c4b8');   // i pilastri del cancello aperto
+  for (const x of [X(r, 56), X(r, 61)]) { R(ctx, x, terra - 40, 3, 40, '#c8c4b8'); R(ctx, x, terra - 40, 1, 40, '#e8e4d8'); }   // i pilastri del cancello aperto, che reggono l'insegna
   for (let x = x0; x < x1; x += 2) R(ctx, x, terra - 31 + (x % 6 < 3 ? 0 : 1), 1, 1, '#6a6a70');
-  R(ctx, X(r, 55), terra - 40, 52, 9, '#1e3a6a'); scrivi(ctx, 'AEROPUERTO JMC', X(r, 55) + 3, terra - 38, '#f4f0e8');
+  R(ctx, X(r, 55) - 2, terra - 49, 60, 9, '#1e3a6a'); R(ctx, X(r, 55) - 2, terra - 49, 60, 1, '#4a6a9a'); scrivi(ctx, 'AEROPUERTO JMC', X(r, 55) + 3, terra - 47, '#f4f0e8');   // l'insegna, in cima ai pilastri
 }
 // la serra dei fiori: il telaio di legno, la plastica bianca tesa (ci si rimbalza col tuffo), dentro le file di fiori
 function serra(ctx, m, x0, x1, y) {
@@ -663,7 +721,9 @@ function bajadaSfondo(ctx, r, m) {
   const tx = X(r, 34), base = terra - 18;
   R(ctx, tx - 20, base, 240, 6, '#2a3a2e');                                          // il prato della pista, davanti
   R(ctx, tx, base - 12, 200, 12, '#8a8478'); R(ctx, tx, base - 12, 200, 1, '#b4ab9e');  // il corpo di cemento grezzo, basso
-  R(ctx, tx, base - 7, 200, 3, '#3a3a44');                                           // la fascia delle vetrate (le accende l'effetto)
+  R(ctx, tx, base - 7, 200, 3, '#3a3a44');                                           // la fascia delle vetrate, accese
+  for (let k = 0; k < 50; k++) if ((k * 7) % 11 < 8) R(ctx, tx + 2 + k * 4, base - 7, 3, 2, k % 9 === 0 ? '#fff8e8' : '#ffd890');
+  for (let k = 0; k < 34; k++) R(ctx, tx - 30 + k * 8, base + 2, 1, 1, k % 2 ? '#f4f0e0' : '#6aa8ff');            // le luci della pista e del raccordo
   for (let k = 0; k < 6; k++) {                                       // le volte a botte: costoloni di metallo scuro, l'occhio di vetro in testa
     const vx = tx + 4 + k * 33;
     for (let yy = 0; yy < 12; yy++) { const w = Math.round(Math.sqrt(144 - (12 - yy) ** 2) * 1.25); for (let xx = -w; xx < w; xx++) R(ctx, vx + 14 + xx, base - 12 - 12 + yy, 1, 1, (xx + 40) % 3 === 0 ? '#5a5e66' : yy < 3 ? '#6a6e78' : '#4a4e58'); }
@@ -687,12 +747,9 @@ function vivoBajada(g) {
       if (Math.floor(t * 3) % 3 === 0) { ctx.fillStyle = '#ffffff'; ctx.fillRect(Math.round(ax - 1), Math.round(ay), 1, 1); }
       ctx.fillStyle = '#ff3030'; ctx.fillRect(Math.round(ax + 3), Math.round(ay + 2), 1, 1);
     },
-    mondo(ctx, v, t) {                                                  // l'aeroporto di notte: la pista, le vetrate accese, il faro della torre
+    mondo(ctx, v, t) {                                                  // l'aeroporto di notte: il faro della torre, le luci rosse sulle volte (le vetrate e la pista sono dipinte, dietro)
       if (!vista(baj, v)) return;
       const tx = X(baj, 34) - v.x, base = Y(baj, 29) - 18 - v.y;
-      for (let k = 0; k < 34; k++) { const x = tx - 30 + k * 8; ctx.fillStyle = k % 2 ? '#f4f0e0' : '#6aa8ff'; ctx.fillRect(Math.round(x), Math.round(base + 2), 1, 1); }   // le luci della pista e del raccordo
-      for (let k = 0; k < 50; k++) if ((k * 7) % 11 < 8) { ctx.fillStyle = k % 9 === 0 ? '#fff8e8' : '#ffd890'; ctx.fillRect(Math.round(tx + 2 + k * 4), Math.round(base - 7), 3, 2); }   // le vetrate accese
-      if (Math.floor(t * 8) % 8 === 0) { ctx.fillStyle = '#ffffff'; ctx.fillRect(Math.round(tx - 60 + ((t * 40) % 40)), Math.round(base + 2), 2, 1); }   // il lampeggiante che corre verso la pista
       const tw = X(baj, 52) - v.x + 7, ty = base - 84;
       if (Math.floor(t * 1.2) % 2 === 0) alone(ctx, tw, ty, 10, Math.floor(t * 2.4) % 2 ? '120,255,140' : '255,255,255', 0.9);   // il faro: verde e bianco
       for (let k = 0; k < 6; k++) { ctx.fillStyle = '#ff3a2a'; if (Math.floor(t * 1.5 + k * 0.3) % 2 === 0) ctx.fillRect(Math.round(tx + 18 + k * 33), Math.round(base - 25), 1, 1); }   // le luci rosse in cima alle volte
