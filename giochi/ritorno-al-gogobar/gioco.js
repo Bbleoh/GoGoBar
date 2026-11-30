@@ -102,6 +102,11 @@ const { righe, rettangoli: STANZE } = componi(LIVELLO.stanze);
 STANZE.push(...(LIVELLO.stanzeVirtuali || []));          // le stanze senza tile (l'avenida del livello 3: ci si va solo in moto)
 const mondo = creaMondo(righe, LEGENDA, { quotaMuri: LIVELLO.quotaMuri, fintiDipinti: LIVELLO.fintiDipinti, teloniElastici: LIVELLO.teloniElastici });
 mondo.oggetti.push(...(LIVELLO.oggetti || []));          // gli oggetti fuori dal mondo a tile (i musicanti e l'arrivo dell'avenida), in px
+/* i tratti (livello 4, come Silksong): spine e vuoto rimettono all'inizio del tratto dove Vito ha toccato terra l'ultima volta,
+   non sull'ultimo appoggio. LIVELLO.tratti: [{ x0, y0, x1, y1, rientro: { x, y } }] in px (y è quella dei piedi). Fuori dai
+   tratti resta l'ultimo appoggio sicuro (le stanze non ancora divise in tratti) */
+const dentroTratto = (q, p) => p.x >= q.x0 && p.x < q.x1 && p.y > q.y0 && p.y <= q.y1;
+if (LIVELLO.tratti) mondo.rientro = (v) => { const t = LIVELLO.tratti.find((q) => dentroTratto(q, v)); return !t ? null : v.ripresa && dentroTratto(t, v.ripresa) ? v.ripresa : t.rientro; };   // (i musicanti nel tratto: si riparte da loro)
 // i fondali dipinti delle stanze (il vagone, la banchina): stesso rettangolo della stanza
 const fondali = (LIVELLO.fondali || []).map((f) => ({ ...STANZE.find((r) => r.nome === f.stanza), disegna: f.disegna, sopra: f.sopra, dietro: f.dietro }));
 const disegnato = disegnaLivello(mondo, { graffiti: LIVELLO.graffiti || [], cartelli: LIVELLO.cartelli || [], fondali, spine: LIVELLO.spine });
@@ -606,7 +611,7 @@ function aggiorna(dt) {
   for (const c of musicanti) {
     if (sovrapposti(corpo, { x0: c.x - 24, x1: c.x + 24, y0: c.y - 26, y1: c.y + 1 }) || (moto && moto.inSella && Math.abs(vito.x - c.x) < 24)) {   // (in moto: passandoci davanti, in qualsiasi corsia)
       if (!c.accesa) { c.accesa = true; c.dice = { testo: [D('EPA!', 'EPA!'), D('CHE SI DICE!', 'QUE MAS PUES!'), D('BENVENUTO!', 'BIENVENIDO!')][musicanti.indexOf(c) % 3], t: 2.2 }; ev('banda', c); }
-      vito.partenza = { x: c.x, y: c.y }; vito.sicuro = { x: c.x, y: c.y };
+      vito.partenza = { x: c.x, y: c.y }; if (!vito.ripresa || vito.ripresa.x !== c.x || vito.ripresa.y !== c.y) vito.ripresa = vito.sicuro = { x: c.x, y: c.y };
       if (vito.vita < vito.vitaMax) { vito.vita = vito.vitaMax; audio.suona('mangia', 0.3, 1.2); }
     }
     // al riparo: nella stessa stanza e alla loro altezza (non nella strada sotto un tetto coi musicanti)

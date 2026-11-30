@@ -77,16 +77,28 @@ const STANZE = [
      saltando da un muro all'altro, fino ai tetti e al sentiero di sopra. I panni stesi, i balconi, i vasi.
      GoGoldBar 1: nel muro della casa a sbalzo, lungo il pozzo, un tratto è finto (non ci si aggrappa: è l'indizio). */
   sta('escaleras', (r, p) => {
-    r(0, 0, 1, 28, 'T');                         // la montagna a sinistra (sotto, il passaggio dal sentiero della fonda)
+    /* (più difficile, 2026-11-30: il piano «Più difficile come platform») Le case intonacate sono lisce (H: non ci si
+       aggrappa), il mattone a vista sì (&): nel pozzo i pezzi di mattoni stanno a zig-zag, una volta da una parte e una
+       dall'altra, e si sale saltando dall'uno all'altro. I vetri rotti in cima ai muri (v). Due tratti: la scalinata e il
+       pozzo (si riparte in fondo alla scalinata), poi i tetti (si riparte sul tetto della casa di sopra). */
     r(0, 32, 39, 45, 'T');                       // la terra sotto tutto
+    r(0, 0, 1, 28, 'H');                         // a sinistra il muro intonacato di una casa (liscio: niente scalata)
     for (let k = 0; k < 6; k++) r(4 + 2 * k, 31 - k, 5 + 2 * k, 31, '&');   // la scalinata: sei gradini di cemento
+    r(10, 27, 11, 27, 'v');                      // la tapia coi vetri sul quarto gradino: il primo vetro, da saltare
     r(16, 26, 19, 31, '&');                      // il pianerottolo in cima (il fondo del pozzo)
-    r(2, 11, 15, 19, '&');                       // la casa a sbalzo, ancorata alla montagna, sopra la scalinata
-    r(15, 14, 15, 16, '%'); r(13, 14, 14, 16, '%'); p(13, 16, 'G');   // il tratto finto, e dentro la nicchia con la GoGoldBar
-    r(4, 9, 5, 10, '&');                         // il tanque sul tetto della casa a sbalzo
-    r(20, 10, 27, 31, '&');                      // la casa di fronte (tre piani, dal fondo della scalinata)
-    r(28, 5, 39, 31, 'T');                       // la montagna a destra, col sentiero di sopra
-    p(26, 3, 'o');                               // un perico sopra i tetti (nell'aperto)
+    // la casa a sbalzo sopra la scalinata (intonacata) e il suo piano di sopra, arretrato: il fianco sul pozzo è di mattoni
+    // a vista sotto (righe 15-20) e in cima (7-10), liscio in mezzo, e lì un tratto finto con la nicchia della GoGoldBar
+    r(2, 11, 15, 20, 'H'); r(8, 7, 15, 10, 'H');
+    r(15, 15, 15, 20, '&'); r(15, 7, 15, 10, '&');
+    r(13, 12, 15, 14, '%'); p(13, 14, 'G');      // il tratto finto, e dentro la nicchia con la GoGoldBar
+    // la casa di fronte (intonacata, tre piani dal fondo della scalinata): sul pozzo due pezzi di mattoni a vista (20-25 e
+    // 10-15), liscio in mezzo; sul tetto il muretto coi vetri e la reja della terrazza (col dash ci si passa attraverso)
+    r(20, 10, 26, 31, 'H'); r(20, 20, 20, 25, '&'); r(20, 10, 20, 15, '&');
+    r(20, 9, 21, 9, 'v'); r(24, 9, 26, 9, 'v');
+    r(22, 0, 23, 9, 'x');                        // (alta fino in cima: sopra non ci si sta, si passa solo col dash)
+    r(27, 5, 39, 31, 'T');                       // la montagna a destra, col sentiero di sopra
+    r(33, 4, 34, 4, '&'); r(33, 3, 34, 3, 'v');  // sul sentiero la tapia di un orto, coi vetri
+    p(24, 1, 'o');                               // un perico sopra i tetti (nell'aperto)
   }),
 
   /* 3 · Los invernaderos. I campi di fiori sul pendio: le serre coi telai di legno e la plastica tesa (ci si sta sopra;
@@ -193,8 +205,8 @@ const LUCI = [
   luce('fonda', 41, 10, 2, 5, BIANCA, 8, '#e8f0ff', { w: 3, h: 3 }), luce('fonda', 45, 10, 4, 5, CALDA, 8, '#ffd27a', { w: 3, h: 3 }),
   luce('fonda', 43, 14, 6, 0, CALDA, 8, '#ffd27a', { w: 3, h: 3 }),
   luce('escaleras', 3, 12, 6, 7, CALDA, 9, '#ffd27a', { w: 3, h: 3 }), luce('escaleras', 7, 12, 0, 7, BIANCA, 9, '#e8f0ff', { w: 3, h: 3 }),
-  luce('escaleras', 11, 12, 2, 7, CALDA, 9, '#ffd27a', { w: 3, h: 3 }),
-  luce('escaleras', 23, 14, 2, 0, BIANCA, 9, '#e8f0ff', { w: 3, h: 3 }), luce('escaleras', 23, 21, 4, 4, CALDA, 9, '#ffd27a', { w: 3, h: 3 }),
+  luce('escaleras', 10, 16, 10, 3, CALDA, 9, '#ffd27a', { w: 3, h: 3 }),   // (la terza finestra della casa arancione)
+  luce('escaleras', 23, 14, 2, 6, BIANCA, 9, '#e8f0ff', { w: 3, h: 3 }), luce('escaleras', 23, 21, 4, 4, CALDA, 9, '#ffd27a', { w: 3, h: 3 }),
   luce('escaleras', 23, 28, 4, 0, CALDA, 9, '#ffd27a', { w: 3, h: 3 }),
   luce('invernaderos', 41, 18, 2, 6, CALDA, 12, '#ffd27a', { w: 3, h: 3 }), luce('invernaderos', 54, 18, 4, 6, CALDA, 12, '#ffd27a', { w: 3, h: 3 }),   // la finca
   luce('invernaderos', 47, 16, 4, 3, CALDA, 22, null),                       // le lucine dei musicanti
@@ -206,6 +218,17 @@ const LUCI = [
 const GN = W('fonda', 18, 18);                  // dove si ferma la GN (sotto la tettoia)
 const garr = W('garrucha', 0, 0);
 
+/* i tratti (il piano «Più difficile come platform»): spine, vetri e vuoto rimettono Vito all'inizio del tratto dove ha
+   toccato terra l'ultima volta (come in Silksong), non sull'ultimo appoggio. In tile della stanza: il rettangolo [x0, y0, x1, y1]
+   (i piedi di Vito: y0 < y ≤ y1) e il punto di ripartenza [x, y] (y: la riga su cui sta). Le stanze senza tratti restano come
+   prima (l'ultimo appoggio sicuro). */
+const tratto = (nome, [x0, y0, x1, y1], [rx, ry]) => ({ stanza: nome, x0: W(nome, x0, 0).x, x1: W(nome, x1, 0).x, y0: W(nome, 0, y0).y, y1: W(nome, 0, y1).y,
+  rientro: { x: W(nome, rx, 0).x + T / 2, y: W(nome, 0, ry).y } });
+const TRATTI = [
+  tratto('escaleras', [0, 7, 40, 32], [3, 32]),   // 1: la scalinata coi vetri e il pozzo a zig-zag (si riparte in fondo alla scalinata)
+  tratto('escaleras', [0, -8, 40, 7], [11, 7]),   // 2: i tetti, la reja della terrazza, il sentiero (si riparte sul tetto di sopra)
+];
+
 export const LIVELLO = {
   id: 'laspalmas', nome: 'Las Palmas', arrivo: 'AEROPUERTO JMC', riepilogo: true,   // (il titolo del riepilogo: niente maiuscole accentate)
   scenaFinale: 'decollo',                        // all'arrivo (stanza 12) la scena dell'aereo che decolla, poi il riepilogo; niente prossimo: Roma non c'è ancora
@@ -213,6 +236,7 @@ export const LIVELLO = {
   quotaMuri: px(1),
   vita: 4,                                       // (si arriva con la vita che si ha: la porta la partita)
   poteri: { dash: true, doppio: false },         // la giacca del sarto; il doppio salto lo danno le alpargatas della silletera
+  tratti: [...TRATTI, ...(ALTO.TRATTI_ALTO || [])],
   trovati: { arepa: true, flash: true },         // le arepas (al sarto ne ha date due per la giacca) e la macchinetta: Vito le ha già
   giacca: true,
   spine: 'rovi',                                 // le spine del livello: i rovi della mora de Castilla

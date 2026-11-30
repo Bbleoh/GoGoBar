@@ -144,6 +144,19 @@ rovi; (3) nella neblina la strada la indicano le **catarifrangenti** dei paletti
 (4) **chiaramente più difficile**: chi gioca la prima volta sbaglia ogni tratto qualche volta, 12–15 minuti; le strade
 facoltative delle GoGoldBar sono i pezzi più duri.
 
+**Costruito** (una stanza alla volta, ognuna provata con l'autopilota nel gioco vero e con l'esploratore):
+- **Il motore** (2026-11-30): `LIVELLO.tratti` (gioco.js: `mondo.rientro`; entita/vito.js: dentro un tratto il punto sicuro è
+  la sua ripartenza; i musicanti dentro un tratto sono la ripartenza di quel tratto); il tile `H` (casa intonacata dipinta dalla
+  stanza: liscia, non ci si aggrappa) e il tile `v` (i vetri rotti in cima ai muri: spine, arte/tile.js `vetri`); l'animita
+  (arte/laspalmas.js) alle ripartenze.
+- **2 · Las escaleras** (2026-11-30): l'intonaco è liscio, il mattone a vista si prende. Tratto 1 (si riparte in fondo alla
+  scalinata, l'animita sul muro giallo): la tapia coi vetri sulla scalinata, poi il pozzo coi pezzi di mattoni a zig-zag (destra
+  20-25, sinistra 15-20, destra 10-15, sinistra 7-10; scavalcare la casa blu vuol dire i vetri del suo muretto). Tratto 2 (si
+  riparte sul tetto della casa verde, l'animita): il perico che gira sopra la terrazza, salto + dash attraverso la reja (alta
+  fino in cima: sopra non ci si sta), la parete della montagna, la tapia dell'orto coi vetri. La GoGoldBar resta nella nicchia
+  dietro il tratto finto (righe 12-14, con una crepa sottile). Prove: livello4/basso/escaleras-gioca.py (8/8, l'autopilota ~6 s
+  senza un colpo), esplora.py (la mossa nuova `zigzag`; senza dash non si esce), e2e 23/23.
+
 Fonti (ricerca 2026-11-30): ACMI su Team Cherry e Pellen (acmi.net.au/stories-and-ideas/from-ludum-dare-to-pharloom), Kotaku
 (intervista a Team Cherry sulla difficoltà), Fextralife (Mount Fay, Cogwork Core, Bilewater, Underworks, Game Progress Route),
 Gamer Guides (Hunter's March), GMTK (world design), Game Informer e VGC (le critiche: runback, danno doppio), Aftermath.

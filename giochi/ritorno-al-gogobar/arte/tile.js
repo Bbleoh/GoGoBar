@@ -155,6 +155,25 @@ function rovi(ctx, ox, oy, cx, cy, m) {
   }
 }
 
+/* I vetri rotti in cima ai muri del barrio (Medellín: i cocci di bottiglia annegati nel cemento, contro i ladri). Il tile 'v'
+   sta sopra un muro: in basso il cordolo di cemento, sopra i cocci dritti e storti, verde bottiglia, marrone e trasparenti,
+   col contorno scuro e il lampo bianco in punta (si leggono come taglienti contro le case colorate) */
+const VETRI = [['#2e8a4a', '#8ae0a0'], ['#7a4a1e', '#e0a868'], ['#a8d8dc', '#ffffff']];
+function vetri(ctx, ox, oy, cx, cy) {
+  const r = casuale(cx * 7919 + cy * 104729), B = oy + T - 3;
+  for (let x = 0; x < T; x++) { px(ctx, ox + x, B, '#d4d0c8'); px(ctx, ox + x, B + 1, '#a8a49c'); px(ctx, ox + x, B + 2, '#6a665e'); }   // il cordolo di cemento
+  for (let i = 0; i < 4; i++) {
+    const x = ox + i * 2 + Math.floor(r() * 2), alto = 3 + Math.floor(r() * 4), storto = r() < 0.5 ? 0 : (r() < 0.5 ? -1 : 1), [col, luce] = VETRI[Math.floor(r() * 3)];
+    for (let y = 0; y < alto; y++) {
+      const xx = Math.max(ox, Math.min(ox + T - 1, x + (y >= alto - 2 ? storto : 0))), yy = B - 1 - y, largo = y < alto - 2;
+      px(ctx, xx - 1, yy, '#1b1426'); if (largo) px(ctx, xx + 1, yy, col); px(ctx, xx + (largo ? 2 : 1), yy, '#1b1426');   // il contorno ai lati
+      px(ctx, xx, yy, y === alto - 1 ? '#ffffff' : col);                                                                // il coccio, il lampo in punta
+      if (y === 1) px(ctx, xx, yy, luce);
+    }
+    px(ctx, Math.max(ox, Math.min(ox + T - 1, x + storto)), B - 1 - alto, '#1b1426');                                     // il contorno sopra la punta
+  }
+}
+
 /* Telone di una bancarella: strisce di due colori viste un po' dall'alto, la frangia a smerli davanti,
    l'ombra sotto e un palo a ogni capo che scende fino a terra. I colori cambiano da un telone all'altro. */
 const TELONI = [['#e8473c', '#f4efe2'], ['#2f7bd6', '#f4efe2'], ['#3aa85a', '#f4e27a'], ['#f08a24', '#f4efe2'], ['#8a4fd6', '#f4c0e0']];
@@ -371,6 +390,7 @@ export function disegnaLivello(m, { seme = 7, graffiti = [], cartelli = [], fond
     const cod = m.righe[cy][cx];
     if (t === 2 && 'jei'.includes(cod)) {}                                    // (il legno, il ferro, la plastica delle serre: li dipinge il livello 4)
     else if (t === 2) ({ t: telone, k: chioma, r: balcone, h: taquilla, n: banner, l: tavolo, m: trampolino, q: botola }[cod] || piattaforma)(ctx, ox, oy, cx, cy, m);
+    else if (t === 3 && cod === 'v') vetri(ctx, ox, oy, cx, cy);
     else if (t === 3) (pelle === 'lama' ? lama(ctx, ox, oy, cx) : pelle === 'rovi' ? rovi(ctx, ox, oy, cx, cy, m) : spine(ctx, ox, oy, cx, rnd));
     else if (cod === 'x') grata(ctx, ox, oy, cx, cy, m);
     else if (cod === 'w' || cod === 'W') tapis(ctx, ox, oy);

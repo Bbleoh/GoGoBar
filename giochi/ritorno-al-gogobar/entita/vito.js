@@ -213,11 +213,15 @@ export function aggiornaVito(v, input, m, dt, ev) {
     }
   }
 
-  // ── pericoli: spine e vuoto riportano all'ultimo punto sicuro (come Hollow Knight)
+  // ── pericoli: spine e vuoto riportano all'ultimo punto sicuro (come Hollow Knight), o all'inizio del tratto (livello 4)
   const corpo = { x0: v.x - v.w / 2 + 1, y0: v.y - v.h + 2, x1: v.x + v.w / 2 - 1, y1: v.y };
   if (v.graziaT <= 0 && toccaTipo(m, corpo.x0, corpo.y0, corpo.x1, corpo.y1, 3)) ferisci(v, 1, ev, true);
   else if (v.y > m.altezza + 120) ferisci(v, 1, ev, true);
-  else if (v.aTerra && !v.piano && !toccaTipo(m, v.x - 8, v.y - v.h - 3, v.x + 8, v.y + 2, 3) && !vicinoAlBordo(m, v) && !(m.letale && m.letale(v))) v.sicuro = { x: v.x, y: v.y };   // (sui veicoli no: si muovono)
+  else if (v.aTerra) {
+    const tratto = m.rientro && m.rientro(v);              // dentro un tratto (livello 4): si riparte dal suo inizio, sempre lo stesso
+    if (tratto) { if (v.sicuro.x !== tratto.x || v.sicuro.y !== tratto.y) v.sicuro = { x: tratto.x, y: tratto.y }; }   // (un oggetto nuovo solo quando cambia: entita/sbriciola.js guarda quando cambia)
+    else if (!v.piano && !toccaTipo(m, v.x - 8, v.y - v.h - 3, v.x + 8, v.y + 2, 3) && !vicinoAlBordo(m, v) && !(m.letale && m.letale(v))) v.sicuro = { x: v.x, y: v.y };   // (sui veicoli no: si muovono)
+  }
 
   // ── scie del dash
   for (const s of v.scie) s.vita -= dt;

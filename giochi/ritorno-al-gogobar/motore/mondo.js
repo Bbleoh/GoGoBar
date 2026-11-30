@@ -24,6 +24,8 @@
      j  legno: le travi delle serre, le tavole, i rami degli alberi (piattaforma rigida, la disegna il livello)
      e  ferro: il guard-rail, i cartelli, le ringhiere (piattaforma rigida, la disegna il livello)
      i  la plastica tesa delle serre: piattaforma morbida (il tuffo ci rimbalza), la disegna il livello
+     H  muro di casa intonacato, dipinto dalla stanza (come &): pieno, ma liscio come P (non ci si aggrappa; il mattone a vista sì)
+     v  i vetri rotti nel cemento in cima ai muri del barrio: spine (come ^), disegnati da arte/tile.js
    I piani mobili (m.piani: i tetti dei veicoli, li aggiorna entita/corsa.js): { x0, x1, y, vx, elastico }, piattaforme
    attraversabili da sotto; chi ci atterra se lo segna in e.piano.
    Le entità hanno x al centro, y ai piedi, larghezza w e altezza h. */
@@ -35,7 +37,7 @@ export function creaMondo(righe, oggettiLegenda = {}, opz = {}) {
   const tipi = new Uint8Array(l * a);           // 0 vuoto, 1 pieno, 2 piattaforma, 3 spine, 4 grata (piena tranne che per l'ombra)
   const finto = new Uint8Array(l * a);          // 1 dove c'è un muro finto (per il gioco è vuoto)
   const oggetti = [];
-  const CODICI = { '#': 1, '&': 1, '=': 2, 't': 2, 'k': 2, 'r': 2, 'h': 2, 'n': 2, 'l': 2, 'm': 2, 'q': 2, '^': 3, 'x': 4, 'w': 1, 'W': 1, 'S': 1, 'A': 1, 'B': 1, 'C': 1, 'T': 1, 'K': 1, 'R': 1, 'P': 1, 'j': 2, 'e': 2, 'i': 2 };
+  const CODICI = { '#': 1, '&': 1, '=': 2, 't': 2, 'k': 2, 'r': 2, 'h': 2, 'n': 2, 'l': 2, 'm': 2, 'q': 2, '^': 3, 'x': 4, 'w': 1, 'W': 1, 'S': 1, 'A': 1, 'B': 1, 'C': 1, 'T': 1, 'K': 1, 'R': 1, 'P': 1, 'H': 1, 'j': 2, 'e': 2, 'i': 2, 'v': 3 };
   righe.forEach((r, y) => {
     for (let x = 0; x < l; x++) {
       const c = r[x] || '.';
@@ -53,9 +55,9 @@ export function creaMondo(righe, oggettiLegenda = {}, opz = {}) {
   // le piattaforme morbide (teloni, chiome): il tuffo ci rimbalza; quelle rigide (balconi, tetti, grate) no
   const elastico = (cx, cy) => cy >= 0 && cy < a && 'tknmi'.includes(righe[cy][cx] || '.');
   // i pieni che non dipinge muri.js (li dipinge il fondale della stanza o il livello): &, S, A, B, C, le grate, i tapis
-  const eProprio = (cx, cy) => cy >= 0 && cy < a && '&SABCxwWTKRP'.includes(righe[cy][cx] || '.');
-  // i muri lisci (P): non ci si aggrappa
-  const liscio = (cx, cy) => cy >= 0 && cy < a && righe[cy][cx] === 'P';
+  const eProprio = (cx, cy) => cy >= 0 && cy < a && '&SABCxwWTKRPH'.includes(righe[cy][cx] || '.');
+  // i muri lisci (P, e H: le case intonacate): non ci si aggrappa
+  const liscio = (cx, cy) => cy >= 0 && cy < a && (righe[cy][cx] === 'P' || righe[cy][cx] === 'H');
   const nastro = (cx, cy) => (cy >= 0 && cy < a ? (righe[cy][cx] === 'w' ? -1 : righe[cy][cx] === 'W' ? 1 : 0) : 0);
   const codice = (cx, cy) => (cy >= 0 && cy < a ? righe[cy][cx] || '.' : '.');
   // cambiare un tile mentre si gioca (le saracinesche che si chiudono: 4, o si aprono: 0)

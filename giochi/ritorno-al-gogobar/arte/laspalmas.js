@@ -200,6 +200,43 @@ function mattoniCasa(ctx, x0, y0, w, h, seme, intonaco = null) {
     }
   }
 }
+/* una casa intonacata tutta (H: liscia, non ci si aggrappa): l'intonaco pieno e uniforme, sporco in basso, le colature sotto
+   le finestre; deve leggersi diverso dal mattone a vista (che invece si prende) */
+function casaIntonacata(ctx, x0, y0, w, h, colore, seme, opz = {}) {
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const gx = x0 + x, gy = y0 + y, n = casualeH(gx >> 1, gy >> 1, seme);
+    R(ctx, gx, gy, 1, 1, n < 0.07 ? tono(colore, 0.9) : n > 0.97 ? tono(colore, 1.08) : colore);
+  }
+  for (let y = 0; y < Math.min(4, h); y++) R(ctx, x0, y0 + h - 1 - y, w, 1, tono(colore, 0.78 + y * 0.05));   // lo sporco in basso
+  if (!opz.senzaSoletta) { R(ctx, x0, y0, w, 3, CEMENTO[3]); R(ctx, x0, y0, w, 1, CEMENTO[4]); R(ctx, x0, y0 + 3, w, 1, CEMENTO[1]); }   // la soletta
+  for (const f of opz.finestre || []) {
+    finestra(ctx, x0 + f[0], y0 + f[1], f[2] || 6, f[3] || 6, f[4]);
+    for (let k = 0; k < (f[2] || 6); k += 2) if (casualeH(x0 + f[0] + k, seme) < 0.5) R(ctx, x0 + f[0] + k, y0 + f[1] + (f[3] || 6) + 1, 1, 2 + (k % 3), tono(colore, 0.82));   // le colature
+  }
+  for (const p of opz.porte || []) porta(ctx, x0 + p[0], y0 + p[1], p[2] || 6, p[3] || 11, p[4] || '#3a7ab0');
+  for (const v of opz.vasi || []) { R(ctx, x0 + v[0], y0 + v[1], 4, 3, '#b0522e'); R(ctx, x0 + v[0], y0 + v[1] - 3, 4, 3, '#3a8a3a'); R(ctx, x0 + v[0] + 1, y0 + v[1] - 4, 2, 1, FIORI[v[2] || 0]); }
+}
+/* il mattone a vista sul fianco di una casa intonacata (&: ci si aggrappa): dove l'intonaco non c'è o è caduto. Una striscia
+   larga un tile sul fianco (x0: il suo bordo sinistro), col bordo dell'intonaco strappato verso l'interno (verso: -1 la casa è a
+   sinistra, 1 a destra) */
+function mattoniVista(ctx, x0, y0, h, verso, seme = 3) {
+  mattoniCasa(ctx, x0, y0, T, h, seme);
+  for (let y = y0; y < y0 + h; y++) {                                      // il bordo strappato: i mattoni entrano un po' nell'intonaco
+    const n = Math.floor(casualeH(y >> 1, seme, 9) * 4);
+    for (let k = 1; k <= n; k++) { const x = verso < 0 ? x0 - k : x0 + T - 1 + k; R(ctx, x, y, 1, 1, k === n ? '#6a4a3a' : MATTONE[1 + ((y >> 1) % 3)]); }
+  }
+}
+/* l'animita: la cassetta della Virgen del Carmen dove si riparte (l'inizio di un tratto). Il tettino rosso, la Virgen
+   bianca e azzurra, le candele e i fiori; su un palo (sopra = y del piano) o appesa al muro (palo = 0) */
+function animita(ctx, x, sopra, palo = 10) {
+  const y = sopra - palo - 13;
+  if (palo) { R(ctx, x + 3, y + 12, 2, palo + 1, '#5a4a3a'); R(ctx, x + 3, y + 12, 1, palo + 1, '#8a7458'); }
+  R(ctx, x - 1, y + 2, 10, 11, CONTORNO); R(ctx, x, y + 3, 8, 9, '#f4f0e8'); R(ctx, x + 1, y + 4, 6, 7, '#2a2a3a');   // la cassetta, il vetro
+  R(ctx, x - 2, y, 12, 3, '#c83a3a'); R(ctx, x - 2, y, 12, 1, '#e86a5a'); R(ctx, x - 1, y - 1, 10, 1, CONTORNO);     // il tettino
+  R(ctx, x + 3, y + 5, 2, 2, '#f0c8a0'); R(ctx, x + 2, y + 7, 4, 4, '#5a8ad8'); R(ctx, x + 3, y + 7, 2, 4, '#ffffff');   // la Virgen
+  R(ctx, x + 1, y + 10, 1, 1, '#ffd84a'); R(ctx, x + 6, y + 10, 1, 1, '#ffd84a');                                    // le candele
+  R(ctx, x - 1, y + 12, 2, 1, '#ff6a9a'); R(ctx, x + 7, y + 12, 2, 1, '#ffd84a');                                    // i fiori
+}
 /* una finestra con la reja di ferro (e il vetro scuro, o la tendina) */
 function finestra(ctx, x, y, w = 6, h = 6, tenda = '#e8a0b8') {
   R(ctx, x - 1, y - 1, w + 2, h + 2, '#d8d0c0'); R(ctx, x, y, w, h, '#1e2230');
@@ -407,8 +444,8 @@ const DIETRO = {
     collina(ctx, r, prof);
     for (let k = 0; k < 5; k++) barrioSulla(ctx, r.x0 - 10, r.x1, (x) => prof(x) + k * 30, 20 + k * 7);
     velo(ctx, r, 'rgba(190,200,226,0.38)');
-    // la Virgen nella nicchia sul muro della montagna a destra (davanti, sul sentiero)
-    const vx = X(33), vy = Y(5) - 12;
+    // la Virgen nella nicchia all'inizio del sentiero (davanti; più in là la tapia dell'orto coi vetri)
+    const vx = X(29), vy = Y(5) - 12;
     R(ctx, vx - 1, vy - 1, 9, 12, CONTORNO); R(ctx, vx, vy, 7, 11, '#f4f0e8'); R(ctx, vx + 1, vy + 1, 5, 9, '#5a8ad8'); R(ctx, vx + 2, vy + 2, 3, 2, '#f0c8a0'); R(ctx, vx + 2, vy + 4, 3, 5, '#ffffff');
     R(ctx, vx, vy + 11, 7, 1, '#c83a3a'); R(ctx, vx + 1, vy + 12, 1, Y(5) - vy - 12, '#8a8a84'); R(ctx, vx + 5, vy + 12, 1, Y(5) - vy - 12, '#8a8a84');
     R(ctx, vx - 2, vy + 9, 2, 2, '#ffd84a'); R(ctx, vx + 7, vy + 9, 2, 2, '#ff6a9a');
@@ -519,11 +556,21 @@ const PIENI = {
     const X = Xs(r), Y = Ys(r);
     for (let k = 0; k < 6; k++) gradino(ctx, X(4 + 2 * k), Y(31 - k), 16, Y(32) - Y(31 - k));
     gradino(ctx, X(16), Y(26), 32, Y(32) - Y(26));
-    casaBarrio(ctx, X(2), Y(11), X(16) - X(2), Y(20) - Y(11), 13, { intonaco: '#e8683a', finestre: [[10, 12, 8, 7, '#ffd84a'], [36, 12, 8, 7, '#9ad0ff'], [70, 12, 8, 7, '#e86a9a']], vasi: [[24, 21, 0], [56, 21, 3], [88, 21, 4]] });
-    for (let k = 0; k < 4; k++) { const bx = X(3) + k * 28; R(ctx, bx, Y(20), 3, 3, CEMENTO[1]); R(ctx, bx + 1, Y(20) + 3, 1, 2, CEMENTO[0]); }   // le mensole sotto lo sbalzo
-    casaBarrio(ctx, X(20), Y(10), X(28) - X(20), Y(32) - Y(10), 17, { intonaco: '#6a8ae8', finestre: [[22, 28, 8, 8, '#ffffff'], [24, 86, 8, 8, '#ffd84a'], [24, 140, 8, 8, '#e86a9a']], porte: [[40, 162, 10, 14, '#c83a3a']], vasi: [[8, 40, 1], [50, 98, 6]] });
-    tanque(ctx, X(4), Y(9), 16, 16);
-    R(ctx, X(20) + 2, Y(9) - 3, 2, Y(10) - Y(9) + 3, '#5a5a62'); R(ctx, X(20) + 2, Y(9) - 3, 1, Y(10) - Y(9) + 3, '#8a8a92');   // il palo dei panni sul tetto
+    // le case intonacate (H, lisce) e, sul pozzo, i pezzi di mattoni a vista (&: lì ci si aggrappa)
+    casaIntonacata(ctx, X(0), Y(0), X(2) - X(0), Y(29) - Y(0), '#e8c24a', 3, { senzaSoletta: true, finestre: [[5, 40, 6, 7, '#ff8a2a'], [5, 120, 6, 7, '#9ad0ff']] });
+    casaIntonacata(ctx, X(2), Y(11), X(16) - X(2), Y(21) - Y(11), '#e8683a', 13, { finestre: [[10, 14, 8, 7, '#ffd84a'], [36, 14, 8, 7, '#9ad0ff'], [70, 40, 8, 7, '#e86a9a']], vasi: [[24, 24, 0], [56, 24, 3]] });
+    for (let k = 0; k < 4; k++) { const bx = X(3) + k * 28; R(ctx, bx, Y(21), 3, 3, CEMENTO[1]); R(ctx, bx + 1, Y(21) + 3, 1, 2, CEMENTO[0]); }   // le mensole sotto lo sbalzo
+    casaIntonacata(ctx, X(8), Y(7), X(16) - X(8), Y(11) - Y(7), '#3aa8a0', 5, { finestre: [[8, 10, 8, 7, '#ffffff'], [36, 10, 8, 7, '#ffd84a']] });
+    casaIntonacata(ctx, X(20), Y(10), X(27) - X(20), Y(32) - Y(10), '#6a8ae8', 17, { finestre: [[22, 34, 8, 8, '#ffffff'], [24, 86, 8, 8, '#ffd84a'], [24, 140, 8, 8, '#e86a9a']], porte: [[34, 162, 10, 14, '#c83a3a']], vasi: [[40, 52, 1], [30, 110, 6]] });
+    mattoniVista(ctx, X(15), Y(15), Y(21) - Y(15), -1, 4); mattoniVista(ctx, X(15), Y(7) + 4, Y(11) - Y(7) - 4, -1, 6);
+    mattoniVista(ctx, X(20), Y(20), Y(26) - Y(20), 1, 8); mattoniVista(ctx, X(20), Y(10) + 4, Y(16) - Y(10) - 4, 1, 9);
+    // il tratto finto (righe 12-14): lo stesso intonaco, con una crepa sottile appena diversa (l'indizio)
+    for (let y = Y(12) + 2; y < Y(15) - 2; y++) R(ctx, X(15) + 3 + Math.round(Math.sin(y * 0.7) * 1.5), y, 1, 1, tono('#e8683a', 0.72));
+    // la tapia dell'orto sul sentiero (i vetri sopra li disegna tile.js)
+    mattoniCasa(ctx, X(33), Y(4), X(35) - X(33), T, 2);
+    // le animitas delle ripartenze (l'inizio dei due tratti): appesa al muro giallo in fondo alla scalinata, e sul tetto di sopra
+    animita(ctx, X(0) + 3, Y(28), 0);
+    animita(ctx, X(9), Y(7), 6);
   },
   terrazas(ctx, r) { const X = Xs(r), Y = Ys(r); tronco(ctx, X(37), Y(23), 16, Y(31) - Y(23)); },
 };
@@ -580,8 +627,8 @@ export function dipingiStanza(ctx, r, m, nome) {
 export function dietroStanza(ctx, r, m, nome) {
   if (nome !== 'escaleras') return;
   const X = Xs(r), Y = Ys(r);
-  R(ctx, X(13), Y(14), 24, 24, '#2a1e2a'); R(ctx, X(13), Y(16) + 6, 24, 2, '#4a3a3a');
-  R(ctx, X(14), Y(15), 4, 4, '#c8a050'); R(ctx, X(14) + 1, Y(15) + 1, 1, 1, '#2a2228');
+  R(ctx, X(13), Y(12), 24, 24, '#2a1e2a'); R(ctx, X(13), Y(14) + 6, 24, 2, '#4a3a3a');
+  R(ctx, X(14), Y(13), 4, 4, '#c8a050'); R(ctx, X(14) + 1, Y(13) + 1, 1, 1, '#2a2228');
 }
 /* i fili contro il cielo: i cavi della luce, i panni stesi, il cavo della garrucha */
 export function sopraStanza(ctx, r, m, nome) {
@@ -591,8 +638,8 @@ export function sopraStanza(ctx, r, m, nome) {
     banderine(ctx, X(11) + 2, Y(14) + 1, X(27) - 2, Y(14) + 1, 4);                              // le banderitas, da un palo all'altro della tettoia
   }
   if (nome === 'escaleras') {
-    filo(ctx, X(5), Y(9) - 2, X(20) + 3, Y(9) - 2, 4, '#3a3a40');                                  // i panni stesi tra il tanque e il palo sul tetto di fronte
-    for (let k = 0; k < 6; k++) { const x = X(7) + k * 18, y = Y(9) + Math.round(Math.sin((k + 0.5) / 6 * Math.PI) * 4) - 1; R(ctx, x, y, 6, 8, ['#e83a3a', '#ffffff', '#2a6ad8', '#ffd84a', '#3aa85a', '#e86a9a'][k]); R(ctx, x, y, 6, 1, '#2a2228'); }
+    filo(ctx, X(2), Y(2), X(8) + 2, Y(4), 3, '#3a3a40');                                            // i panni stesi in alto, dalla casa gialla
+    for (let k = 0; k < 3; k++) { const x = X(3) + k * 13, y = Y(2) + 2 + k * 3; R(ctx, x, y, 6, 8, ['#e83a3a', '#ffffff', '#2a6ad8'][k]); R(ctx, x, y, 6, 1, '#2a2228'); }
     filo(ctx, X(37) + 1, Y(5) - 57, r.x1, Y(0), 3, '#1e2028'); filo(ctx, r.x0, Y(20), X(37) + 1, Y(5) - 57, 10, '#1e2028');
   }
   if (nome === 'garrucha') { filo(ctx, X(8) + 1, Y(10) + 4, X(62) + 1, Y(10) + 4, 1, '#2a2a30'); }
