@@ -77,7 +77,7 @@ corsie in profondità** (come nelle corse del livello 2) più la **ciclovia blu*
    il cancello si apre sull'avenida: la camioneta di Migración lo vede (¡ALTO AHÍ!) e parte l'inseguimento.
    **Si salta:** chi riparte dopo essere stato preso o caduto ricomincia al cancello; tornando al livello un'altra volta
    il tutorial si salta con ↑.
-1. **La salida** (~60–70 s, 26 500 px). Viale largo: gas, freno, corsie; huecos e rattoppi. Qui si impara che la
+1. **La salida** (~57 s, 24 100 px; era 26 500). Viale largo: gas, freno, corsie; huecos e rattoppi. Qui si impara che la
    camioneta c'è. Una cosa nuova alla volta, da sola sulla strada vuota: la **macchina che inchioda** davanti (gli stop
    lampeggiano prima, lo stridio), il ritmo delle buche da una corsia all'altra, il primo **tombino aperto** col ramo,
    la **macchina che arriva da dietro** a tutta nella corsia di Vito (i fari, il clacson, la freccia bianca e gialla sul
@@ -98,7 +98,7 @@ corsie in profondità** (come nelle corse del livello 2) più la **ciclovia blu*
    basso con la sua strada in ombra). Dalla cresta, a tutta, si vola oltre la discesa sopra i tetti e si atterra in
    piano (la livella lo mostra). Di qua il muro di contenimento con la ringhiera. In fondo il vallenato fuori dalla
    tienda.
-2. **Los talleres** (~60 s, 24 000 px). Di là officine e ricambi una dopo l'altra (AUTOMOTRIZ, BATERÍAS, LLANTAS,
+2. **Los talleres** (~53 s, 22 100 px; era 24 000). Di là officine e ricambi una dopo l'altra (AUTOMOTRIZ, BATERÍAS, LLANTAS,
    RECTIFICADORA...), di qua **la bahía** davanti alle officine: la corsia 3 con le macchine ferme dei mecánicos, le
    gomme impilate e i bidoni sul marciapiede. Le cose nuove, prima una alla volta: **la macchina che esce in
    retromarcia** dalla bahía (quando Vito ci arriverebbe in 2,6 s: le luci bianche della retro e il bip-bip-bip, esce
@@ -113,21 +113,22 @@ corsie in profondità** (come nelle corse del livello 2) più la **ciclovia blu*
    Aspettare il verde costa (la camioneta passa il rosso piano, con la sirena, ma arriva): passare tra uno e l'altro, o
    d'ombra. Il tratto fitto, l'ultimo reductor. **La GoGoldBar** nella bahía, in un buco tra le macchine ferme: ci si
    entra dalla corsia 2 e se ne esce prima della prossima.
-3. **Las obras del Metroplús** (~60 s, 24 000 px). Sullo spartitraffico i lavori della linea: la terra smossa, la
+3. **Las obras del Metroplús** (~21 s, 8 900 px; erano ~60 s e 24 000 px: richiesta dell'utente, 2026-11-30, "the
+   construction phase should be way shorter"). Sullo spartitraffico i lavori della linea: la terra smossa, la
    rete verde (polisombra) sui paletti, le escavatrici gialle, i tubi di cemento, i cartelli OBRA METROPLUS. In strada
-   **le barriere** di plastica a strisce bianche e arancioni e **i coni** che chiudono le corsie (prese in pieno si
-   cade; sul bordo destro il triangolo rosso): **la strettoia**, due corsie chiuse e una aperta, dove la camioneta,
-   larga, va piano (300 px/s); **il fango** (la pozzanghera marrone: per terra si scende a 190 px/s, gli schizzi);
-   **la rampa di terra** (il cumulo battuto con le tavole: il primo salto vero, ~90 px, da far atterrare dritto);
-   **la zanja**, lo scavo nero coi ferri che spuntano: per terra ci si cade dentro, dalla rampa ci si vola sopra. Poi
-   insieme: la strettoia col fango nell'unica corsia aperta; due rampe sfalsate col fango in mezzo; il reductor; la
-   tractomula dentro la strettoia (sorpassarla prima, o restarle dietro); lo slalom dei coni (una corsia chiusa dopo
-   l'altra, con lo spazio per cambiare); la rampa e la zanja dopo quella che inchioda (e resta ferma
-   prima della strettoia: le si passa di fianco e ci si rimette davanti con lo slancio); il salto lungo sopra la zanja
-   grande (serve velocità). **La GoGoldBar** in aria sopra la rampa della corsia 0: ci si arriva solo saltando a tutta.
-   In fondo, finiti i lavori, **il trío** seduto fuori dall'ESTADERO EL TRIO (chitarra, tiple, bandola: un bambuco in
-   6/8), la seconda ripresa grossa.
-4. **El puente de la Calle 10** (~60 s, 24 000 px). **Il bivio** (il cartello verde PUENTE CALLE 10 prima): le
+   **le barriere** di plastica a strisce bianche e arancioni (e prima una fila di **coni**) che chiudono le corsie
+   (prese in pieno si cade; sul bordo destro il triangolo rosso). Le cose nuove, una alla volta: **la strettoia**, due corsie chiuse e una aperta, dove la
+   camioneta, larga, va piano (300 px/s); **il fango** (la pozzanghera marrone: per terra si scende a 190 px/s, gli
+   schizzi); **la rampa di terra** (il cumulo battuto con le tavole: il primo salto vero, ~90 px, da far atterrare
+   dritto); **la zanja**, lo scavo nero coi ferri che spuntano, dietro la rampa tra le barriere: per terra ci si cade
+   dentro, dalla rampa ci si vola sopra. Poi le due rampe sfalsate col fango in mezzo, davanti al lote dei lavori, con
+   **la GoGoldBar** in aria sopra la rampa della corsia 0 (ci si arriva solo saltando a tutta); e il gran finale, **il
+   salto lungo** sopra la zanja grande (serve velocità). In fondo, finiti i lavori, **il trío** seduto fuori
+   dall'ESTADERO EL TRIO (chitarra, tiple, bandola: un bambuco in 6/8), la seconda ripresa grossa.
+   Tolti accorciando (erano le ripetizioni): la strettoia col fango, il reductor dei lavori, la tractomula nella
+   strettoia, lo slalom dei coni (i coni restano solo prima della prima strettoia), la rampa e la zanja dopo quella che
+   inchioda, l'ultima strettoia, e il riempitivo tra un pezzo e l'altro.
+4. **El puente de la Calle 10** (~52 s, 21 800 px; era 24 000). **Il bivio** (il cartello verde PUENTE CALLE 10 prima): le
    corsie 0 e 1 salgono sul cavalcavia (la rampa a 45° col muro di cemento coi graffiti e le ringhiere, il piano alto
    80 px: da lassù lo sfondo, le Ande e la città; dalla cresta, a tutta, **il salto lungo** oltre la rampa che scende,
    da far atterrare dritto); le corsie 2 e 3 passano **sotto**: la soletta sopra, i piloni di cemento coi graffiti a
@@ -151,7 +152,7 @@ corsie in profondità** (come nelle corse del livello 2) più la **ciclovia blu*
    si prende la foto col flash e **la GoGoldBar**, che vola da Vito; ma rallentare costa, la camioneta si avvicina. Poi tornano i
    palazzi e il traffico cresce (si arriva all'ora di punta); in fondo **la chirimía** in piedi fuori dal CAFE LA
    CHIRIMIA (clarinetto, redoblante a tracolla, bombardino; camicie bianche e pañuelo rosso), la terza ripresa grossa.
-6. **Hora pico / la fuga** (~60 s, 24 000 px). L'ora di punta: traffico fitto e più lento (180–230 px/s), la camioneta
+6. **Hora pico / la fuga** (~53 s, 22 400 px; era 24 000). L'ora di punta: traffico fitto e più lento (180–230 px/s), la camioneta
    vicinissima (l'elastico più corto: col gas sempre giù resta a ~300 px invece di ~400). Le cose nuove, prima una alla
    volta: **la buseta che lascia il paradero** (la fermata: la caseta col cartello PARADERO e il pannello delle rutas sul
    marciapiede di qua, la corsia 3 più chiara con la riga gialla e BUS dipinto; la buseta ferma con la freccia già accesa e
@@ -180,7 +181,9 @@ corsie in profondità** (come nelle corse del livello 2) più la **ciclovia blu*
 
 **Musicanti** (punti di ripresa): tre, sul bordo della strada tra una sezione e l'altra (stili da decidere: vallenato
 fuori da una tienda, un trío, una chirimía). **GoGoldBar:** una per sezione dalla 2 alla 6, fuori dalla linea veloce.
-**Durata:** 5–6 minuti.
+**Durata:** ~4 minuti e mezzo di avenida, più il tutorial (erano 5 e mezzo: richiesta dell'utente, 2026-11-30, "shorten
+a bit the bike level, the construction phase should be way shorter"; i lavori da ~60 a ~21 s, e dalle altre sezioni
+lunghe, tranne il murale, tolto un 6–10% di riempitivo tra un pezzo e l'altro).
 
 ## Arte (dalle note in riferimenti/vito-a-roma/guayabal/NOTE.md)
 - **La GN 125 rossa:** serbatoio a goccia rosso, faro tondo cromato, sella nera a gradino, manubrio alto, scarico cromato.
@@ -191,8 +194,8 @@ fuori da una tienda, un trío, una chirimía). **GoGoldBar:** una per sezione da
   blu, lo spartitraffico verde con gli alberi, i lampioni a doppio braccio; i taxi gialli, le busetas, le moto, le
   tractomulas.
 - **I tratti aperti** (richiesta dell'utente, 2026-11-29: "un 10% del livello senza palazzi"): cinque tratti lunghi
-  (1900-2400 px, in tutto ~10 800 px, quasi un decimo; con la cima della loma più di un decimo) in punti diversi di ogni
-  sezione, dove di là non c'è nessun palazzo e dietro si vedono le Ande e la città dello sfondo approvato (solo
+  (1900-2050 px, in tutto ~10 000 px; col lote dell'ora di punta, 1600 px, un decimo del livello, e con la cima della
+  loma di più) in punti diversi di ogni sezione, dove di là non c'è nessun palazzo e dietro si vedono le Ande e la città dello sfondo approvato (solo
   scoperte, mai ridipinte). Per terra solo cose basse, e reti e pali sottili che lasciano vedere: nella 1 **el lote
   baldío** (la terra rossa col monte a ciuffi, il muretto di blocchi rotto, gli escombros, le matas de plátano, SE VENDE
   LOTE); nella 2 **il parqueadero di una bodega chiusa** (la malla, l'asfalto vuoto con le erbacce, il portón col
