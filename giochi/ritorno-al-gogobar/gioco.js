@@ -185,6 +185,7 @@ if (DA) {
     if (p) {
       vito.vitaMax = Math.max(vito.vitaMax, p.vitaMax || 0); vito.vita = Math.max(1, Math.min(vito.vitaMax, p.vita || vito.vitaMax)); Object.assign(vito.trovati, p.trovati || {});
       for (const [k, on] of Object.entries(p.poteri || {})) if (on) vito.poteri[k] = true;      // i poteri presi non si perdono (il dash del sarto)
+      for (const [k, on] of Object.entries(LIVELLO.trovati || {})) if (on) vito.trovati[k] = true;   // e quel che il livello dà per certo resta (come la vita e i poteri)
       if (vito.poteri.dash && LIVELLO.giacca) cuociVito(true);
     }
   } catch (e) {}

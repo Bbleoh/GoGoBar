@@ -213,6 +213,7 @@ export const LIVELLO = {
   quotaMuri: px(1),
   vita: 4,                                       // (si arriva con la vita che si ha: la porta la partita)
   poteri: { dash: true, doppio: false },         // la giacca del sarto; il doppio salto lo danno le alpargatas della silletera
+  trovati: { arepa: true, flash: true },         // le arepas (al sarto ne ha date due per la giacca) e la macchinetta: Vito le ha già
   giacca: true,
   spine: 'rovi',                                 // le spine del livello: i rovi della mora de Castilla
   fondali,
