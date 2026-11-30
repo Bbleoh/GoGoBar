@@ -2,12 +2,13 @@
    I RUMORI DEL POSTO, sintetizzati: si sentono avvicinandosi a quel che li fa.
      fiume     il río Medellín: il fondo basso dell'acqua e lo scroscio, che va e viene piano
      traffico  l'Autopista: il rombo dei motori, il fruscio di ogni veicolo che passa, ogni tanto un clacson
-   creaAmbiente() → { avvia(), fiume(vol), traffico(vol), passa(vol, pan, verso), clacson(vol, pan), aggiorna() }
+     vento     il vento della cresta (livello 4): il soffio che sale con le raffiche e fischia
+   creaAmbiente() → { avvia(), fiume(vol), traffico(vol), vento(vol), passa(vol, pan, verso), clacson(vol, pan), aggiorna() }
 ════════════════════════════════════════════════════════════════ */
 export function creaAmbiente() {
   let ctx = null, master = null, bianco = null, marrone = null;
   const anelli = {};
-  const voluto = { fiume: 0, traffico: 0, uccellini: 0 };
+  const voluto = { fiume: 0, traffico: 0, uccellini: 0, vento: 0 };
   let prossimoCanto = 0;
   function rumore(sec, colore) {
     const b = ctx.createBuffer(1, ctx.sampleRate * sec, ctx.sampleRate), d = b.getChannelData(0);
@@ -28,6 +29,7 @@ export function creaAmbiente() {
     anelli.fiumeFondo = anello(marrone, 'lowpass', 500, 0.6);            // il fondo dell'acqua
     anelli.fiumeScroscio = anello(bianco, 'bandpass', 1300, 0.7);       // lo scroscio contro i piloni
     anelli.motori = anello(marrone, 'lowpass', 260, 0.9);               // il rombo dell'Autopista
+    anelli.vento = anello(bianco, 'bandpass', 520, 1.4);                // il vento della cresta
     addEventListener('visibilitychange', () => { if (document.hidden) ctx.suspend(); else ctx.resume(); });
   }
   ['pointerdown', 'keydown', 'touchend'].forEach((e) => addEventListener(e, avvia, { passive: true }));
@@ -38,6 +40,7 @@ export function creaAmbiente() {
     fiume(v) { voluto.fiume = v; },
     traffico(v) { voluto.traffico = v; },
     uccellini(v) { voluto.uccellini = v; },
+    vento(v) { voluto.vento = v; },
     /* un veicolo che passa davanti a Vito: un fruscio che sale e scende, da una parte all'altra */
     passa(vol, pan, verso, grosso = false) {
       if (!ctx || ctx.state !== 'running' || vol < 0.01) return;
@@ -68,6 +71,8 @@ export function creaAmbiente() {
       anelli.fiumeScroscio.g.gain.setTargetAtTime(voluto.fiume * (0.1 + 0.04 * Math.sin(t * 0.7)), t, 0.25);
       anelli.fiumeScroscio.f.frequency.setTargetAtTime(1200 + 300 * Math.sin(t * 0.37), t, 0.5);
       anelli.motori.g.gain.setTargetAtTime(voluto.traffico * 0.45, t, 0.25);
+      anelli.vento.g.gain.setTargetAtTime(voluto.vento * 0.35, t, 0.2);                 // il soffio: più forte e più acuto con la raffica
+      anelli.vento.f.frequency.setTargetAtTime(380 + voluto.vento * 900 + 60 * Math.sin(t * 2.3), t, 0.3);
       // gli uccellini del parco: due o tre fischi che salgono, ogni tanto, da una parte o dall'altra
       if (voluto.uccellini > 0 && t > prossimoCanto) {
         const f = 2600 + Math.random() * 2200, n = 2 + Math.floor(Math.random() * 3), pan = Math.random() * 1.6 - 0.8;

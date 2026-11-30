@@ -25,6 +25,7 @@ import { stanza } from '../motore/stanze.js';
 import { T } from '../motore/mondo.js';
 import { ARTE_ALTO, SFONDO_ALTO, VIVO_ALTO } from '../arte/laspalmas-alto.js';
 import { effettoSbriciole } from '../entita/sbriciola.js';
+import { effettoVento } from '../motore/vento.js';
 import { effettoNebbia } from '../arte/nebbia.js';
 
 const OX = 0, OY = 0;                    // dove sta il gruppo nel livello (tile); con 0, 0 ogni stanza ha y >= 0
@@ -117,6 +118,25 @@ const STANZE = [
       r(35, 40, 39, 41, 'K'); p(37, 39, 'g');      // la cengia nascosta, con la GoGoldBar
     }),
     partenza: [3, 32], nebbia: { forza: 1, colore: [150, 160, 182] }, felci: [[20, 46, 0.55]] },
+
+  /* 11 · El Alto de Las Palmas: la cresta, 2512 m. Si sbuca dalla nebbia accanto al cartello verde; poi le raffiche di vento
+     da est (l'erba e le foglie si piegano prima): il fosso da saltare quando c'è calma, i pali del recinto sopra i rovi; la
+     fonda col fuoco acceso e la parranda; l'ultimo fosso, e giù dall'altra parte. */
+  { s: stanza('alto', OX + 120, OY + 0, 96, 23, (r, p) => {
+      r(0, 0, 1, 22, 'K');                         // la roccia a sinistra
+      r(0, 19, 20, 22, 'T'); r(30, 19, 43, 22, 'T');   // l'erba della cresta (in mezzo si sale dalla nebbia)
+      r(33, 13, 40, 13, 'e');                      // il cartello verde ALTO DE LAS PALMAS 2512 m, sui suoi pali
+      r(50, 19, 63, 22, 'T');                      // di là dal fosso
+      r(53, 18, 62, 18, '^');                      // i rovi lungo il recinto
+      p(52, 15, 'j'); p(55, 15, 'j'); p(58, 15, 'j'); p(61, 15, 'j');   // i pali del recinto
+      r(64, 19, 83, 22, 'T'); r(89, 19, 95, 22, 'T');
+      p(72, 18, 'c');                              // la parranda, davanti alla fonda col fuoco
+    }),
+    partenza: [33, 19], musicanti: 'parrandera', nebbia: { forza: 0.3, colore: [120, 128, 150] },
+    // il vento: tre zone, ognuna col suo verso e sfasata dalle altre (la bandiera di Colombia dice da dove viene)
+    vento: [{ x0: 41, x1: 50, y0: 6, y1: 22, verso: -1, forza: 75, fase: 0, bandiera: [42, 19] },      // il fosso: spinge indietro
+            { x0: 51, x1: 63, y0: 6, y1: 22, verso: 1, forza: 70, fase: 2.6, bandiera: [63, 19] },     // i pali del recinto: spinge avanti, giù dai pali
+            { x0: 82, x1: 95, y0: 6, y1: 22, verso: -1, forza: 80, fase: 1.3, bandiera: [82, 19] }] },
 ];
 
 /* dove si entra (la stanza 6 esce dal bordo destro su un ripiano alla stessa riga) */
@@ -127,7 +147,7 @@ export const FONDALI_ALTO = STANZE_ALTO.map((q) => ({ stanza: q.nome, disegna: A
 /* il vento della cresta e la nebbia: le zone delle stanze (in tile della stanza) */
 export const ZONE_VENTO = STANZE.flatMap((q) => (q.vento || []).map((z) => ({ stanza: q.s.nome, ...z })));
 export const ZONE_NEBBIA = STANZE.filter((q) => q.nebbia).map((q) => ({ stanza: q.s.nome, ...q.nebbia }));
-export const EFFETTI_ALTO = [effettoSbriciole, ...STANZE_ALTO.filter((q) => VIVO_ALTO[q.nome]).map((q) => VIVO_ALTO[q.nome]), effettoNebbia(ZONE_NEBBIA)];
+export const EFFETTI_ALTO = [effettoSbriciole, effettoVento(ZONE_VENTO), ...STANZE_ALTO.filter((q) => VIVO_ALTO[q.nome]).map((q) => VIVO_ALTO[q.nome]), effettoNebbia(ZONE_NEBBIA)];
 /* i musicanti, da sinistra: la trova paisa nella piazzola del mirador, la parranda alla fonda dell'Alto */
 export const MUSICANTI_ALTO = STANZE.filter((q) => q.musicanti).map((q) => q.musicanti);
 /* pochi pericos, facili, dove è aperto (tile del mondo, come LIVELLO.uccelli) */

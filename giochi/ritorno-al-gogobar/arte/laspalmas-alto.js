@@ -527,3 +527,87 @@ function nebbiaSfondo(ctx, r, m) {
 }
 
 ARTE_ALTO.neblina = nebbiaDisegna; SFONDO_ALTO.neblina = nebbiaSfondo;
+
+/* ════════════ 11 · EL ALTO DE LAS PALMAS ════════════ */
+// l'erba della cresta: più chiara e corta (spazzata dal vento), la terra nera del páramo sotto
+MAT.cresta = (ctx, x, y, cx, cy, i) => {
+  for (let yy = 0; yy < 8; yy++) for (let xx = 0; xx < 8; xx++) { const n = h2((x + xx) >> 1, (y + yy) >> 1); R(ctx, x + xx, y + yy, 1, 1, n < 0.3 ? '#241a16' : n < 0.75 ? '#30221a' : '#3e2c20'); }
+  if (i.su) { R(ctx, x, y, 8, 3, '#5a8a3a'); R(ctx, x, y, 8, 1, '#8ab84e'); R(ctx, x, y + 3, 8, 1, '#3e6a2a'); }
+  if (i.sx) R(ctx, x, y, 1, 8, '#1a120e'); if (i.dx) R(ctx, x + 7, y, 1, 8, '#1a120e');
+};
+function altoDisegna(ctx, r, m) {
+  pieni(ctx, r, m, (cod, x) => (cod === 'K' ? 'roccia' : 'cresta'));
+  for (const f of file(r, m)) {
+    const x0 = X(r, f.x0), x1 = X(r, f.x1 + 1), y = Y(r, f.y);
+    if (f.cod === 'e') cartelloAlto(ctx, m, x0, x1, y);
+    else paloRecinto(ctx, m, x0, y);
+  }
+  // il filo spinato tra i pali del recinto (sottile: davanti ai rovi)
+  for (let x = X(r, 52) + 4; x < X(r, 61) + 4; x++) { R(ctx, x, Y(r, 15) + 3 + Math.round(Math.sin((x - X(r, 52)) / 24 * Math.PI) * 1), 1, 1, '#6a6a70'); if (x % 5 === 0) R(ctx, x, Y(r, 15) + 2, 1, 3, '#8a8a90'); }
+}
+// il cartello verde delle strade colombiane, coi due pali: ALTO DE LAS PALMAS / 2512 m. La riga di sopra è dove si sta
+function cartelloAlto(ctx, m, x0, x1, y) {
+  const w = x1 - x0, h = 20;
+  for (const px of [x0 + 6, x1 - 8]) { const terra = terraSotto(m, px, y + h); R(ctx, px, y + h, 2, terra - y - h, '#5a5e66'); R(ctx, px, y + h, 1, terra - y - h, '#8a909a'); }
+  R(ctx, x0, y, w, h, '#f4f0e8'); R(ctx, x0 + 1, y + 1, w - 2, h - 2, '#1e7a3e'); R(ctx, x0 + 1, y + 1, w - 2, 1, '#3a9a5a');
+  scrivi(ctx, 'ALTO DE', x0 + Math.round(w / 2) - 14, y + 3, '#f4f0e8'); scrivi(ctx, 'LAS PALMAS', x0 + Math.round(w / 2) - 20, y + 9, '#f4f0e8');
+  scrivi(ctx, '2512 M', x0 + Math.round(w / 2) - 12, y + 15 - 1, '#f4d02a');
+}
+// il palo del recinto: legno scuro, la cima tagliata dove si sta (largo un tile)
+function paloRecinto(ctx, m, x, y) {
+  const terra = terraSotto(m, x + 4, y + 8);
+  R(ctx, x + 2, y, 4, terra - y, '#5a3a22'); R(ctx, x + 2, y, 1, terra - y, '#7a5232'); R(ctx, x + 5, y, 1, terra - y, '#3a2414');
+  R(ctx, x + 1, y, 6, 2, '#8a6a42'); R(ctx, x + 1, y, 6, 1, '#b08a5a');
+}
+function altoSfondo(ctx, r, m) {
+  // la fonda: i muri bianchi, le porte e le finestre rosse, il balcone di legno coi gerani, il tetto di tegole, l'insegna;
+  // il fogón davanti (il fuoco lo accende l'effetto), le panche, la tavola
+  const x0 = X(r, 66), x1 = X(r, 81), terra = Y(r, 19), gronda = terra - 44;
+  R(ctx, x0, gronda, x1 - x0, terra - gronda, '#ece6d6'); R(ctx, x0, gronda, 2, terra - gronda, '#fffaf0'); R(ctx, x1 - 3, gronda, 3, terra - gronda, '#c8c0ae');
+  R(ctx, x0, terra - 8, x1 - x0, 8, '#c8302a');                                     // lo zoccolo rosso
+  for (const fx of [x0 + 10, x0 + 46, x0 + 82]) { R(ctx, fx, terra - 24, 12, 16, '#c8302a'); R(ctx, fx + 1, terra - 23, 10, 14, '#ffd88a'); R(ctx, fx + 6, terra - 23, 1, 14, '#c8302a'); }   // porte e finestre accese
+  R(ctx, x0 + 28, terra - 26, 14, 26, '#8a2a1e'); R(ctx, x0 + 30, terra - 24, 10, 24, '#ffcc70');      // la porta grande aperta, la luce dentro
+  R(ctx, x0 - 2, gronda + 8, x1 - x0 + 4, 3, '#6a4026'); for (let x = x0; x < x1; x += 5) R(ctx, x, gronda + 11, 1, 6, '#6a4026');   // il balcone
+  for (let x = x0 + 4; x < x1 - 4; x += 12) { R(ctx, x, gronda + 4, 5, 4, '#b0522e'); R(ctx, x, gronda + 1, 5, 3, '#3a8a3a'); R(ctx, x + 1, gronda, 2, 2, '#e83a5a'); }   // i gerani
+  for (let k = 0; k < 10; k++) { const w = x1 - x0 + 12 - k * 2; R(ctx, x0 - 6 + k, gronda - 10 + k, w, 1, k % 3 === 0 ? '#7a2a1a' : '#a8402a'); }   // il tetto di tegole
+  R(ctx, x0 + 40, gronda - 18, 6, 10, '#7a6a5e');                                    // il comignolo
+  R(ctx, x0 + 22, gronda + 18, 70, 9, '#1e5a2e'); scrivi(ctx, 'FONDA EL ALTO', x0 + 31, gronda + 20, '#f4e8c8');   // l'insegna
+  // il fogón di mattoni davanti, con la pentola; le panche e la tavola
+  const fx = X(r, 70) - 6; R(ctx, fx, terra - 10, 20, 10, '#9a4a2e'); R(ctx, fx, terra - 10, 20, 2, '#c06a42'); R(ctx, fx + 6, terra - 8, 8, 5, '#2a1a14');
+  R(ctx, fx + 4, terra - 16, 12, 6, '#3a3a40'); R(ctx, fx + 4, terra - 16, 12, 1, '#6a6a74');
+  R(ctx, X(r, 75), terra - 9, 20, 2, '#8a5a34'); R(ctx, X(r, 75) + 2, terra - 7, 2, 7, '#5a3a22'); R(ctx, X(r, 75) + 16, terra - 7, 2, 7, '#5a3a22');
+  // i pali della luce lungo la strada, gli eucalipti piegati dal vento sulla cresta
+  for (const x of [8, 46, 88]) eucaliptoDietro(ctx, X(r, x), terra, 70 + h2(x, 1) * 30, 0.4);
+}
+
+function vivoAlto(g) {
+  const alto = stanzaDi(g, 'alto');
+  let scintille = [], fumo = [];
+  return {
+    aggiorna(dt) {
+      if (Math.random() < dt * 8) scintille.push({ x: X(alto, 70) + 4 + (Math.random() - 0.5) * 6, y: Y(alto, 19) - 14, vy: -20 - Math.random() * 25, vx: (Math.random() - 0.5) * 8, vita: 0.8 + Math.random() * 0.6 });
+      if (Math.random() < dt * 3) fumo.push({ x: X(alto, 66) + 43, y: Y(alto, 19) - 62, r: 2, vita: 3 });
+      for (const s of scintille) { s.x += s.vx * dt; s.y += s.vy * dt; s.vita -= dt; }
+      for (const f of fumo) { f.y -= 9 * dt; f.x -= 6 * dt; f.r += 2 * dt; f.vita -= dt; }
+      scintille = scintille.filter((s) => s.vita > 0); fumo = fumo.filter((f) => f.vita > 0);
+    },
+    mondo(ctx, v, t) {
+      if (!vista(alto, v)) return;
+      // il fuoco nel fogón della fonda: le fiamme che saltano, e il fumo dal comignolo
+      const fx = X(alto, 70), fy = Y(alto, 19) - 4;
+      for (let k = 0; k < 8; k++) { const h = 2 + Math.floor((Math.sin(t * 13 + k * 1.7) + 1) * 2.2); ctx.fillStyle = k % 3 ? '#ff8a20' : '#ffd040'; ctx.fillRect(fx + k - v.x, fy - h - v.y, 1, h); }
+      for (const f of fumo) { ctx.fillStyle = `rgba(180,176,170,${(f.vita / 3 * 0.45).toFixed(2)})`; ctx.fillRect(Math.round(f.x - f.r - v.x), Math.round(f.y - f.r - v.y), Math.round(f.r * 2), Math.round(f.r * 2)); }
+      for (const s of scintille) { ctx.fillStyle = s.vita > 0.5 ? '#ffe070' : '#ff7020'; ctx.fillRect(Math.round(s.x - v.x), Math.round(s.y - v.y), 1, 1); }
+    },
+    davanti(ctx, v, t) {
+      if (!vista(alto, v)) return;
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      const fl = 0.75 + 0.25 * Math.sin(t * 17) * Math.sin(t * 5.3);
+      alone(ctx, X(alto, 70) + 4 - v.x, Y(alto, 19) - 8 - v.y, 34, '255,140,50', 0.42 * fl);
+      for (const fx of [X(alto, 66) + 16, X(alto, 66) + 35, X(alto, 66) + 52, X(alto, 66) + 88]) alone(ctx, fx - v.x, Y(alto, 19) - 16 - v.y, 16, '255,200,110', 0.22);
+      ctx.restore();
+    },
+  };
+}
+
+ARTE_ALTO.alto = altoDisegna; SFONDO_ALTO.alto = altoSfondo; VIVO_ALTO.alto = vivoAlto;

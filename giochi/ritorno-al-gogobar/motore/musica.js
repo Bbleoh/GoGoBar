@@ -15,6 +15,8 @@
      trova       la trova paisa al mirador, a 112 in re maggiore: la chitarra col bordón e il rasgueo, e i due trovadores che si
                  alternano a strofe sulla stessa tonada (due voci sintetizzate, una più scura e una più chiara), col requinto tra una
                  strofa e l'altra
+     parrandera  la parranda della fonda dell'Alto, a 136 in la maggiore: la fisarmonica a terze, la chitarra che rasguea in levare,
+                 il basso fondamentale e quinta, la guacharaca e le maracas
    Ogni banda suona sempre (anche quando non la si sente: così avvicinandosi la si trova a metà pezzo);
    il gioco le dà volume e panorama secondo dove sta Vito (più vicino = più forte, a destra = a destra).
    creaMusica() → { avvia(), banda(stile) → { vol, pan }, aggiorna() }
@@ -86,6 +88,14 @@ const STILI = {
     verso: [57, 57, 57, 59, 57, '-', 55, 54, 52, '-', 54, 55, 57, '-', null, null, 57, 57, 59, 61, 59, '-', 57, 55, 54, '-', 52, 50, 52, '-', null, null],
     riff: [74, 73, 71, 69, 71, 69, 67, 66],
     accordiVerso: [38, 38, 45, 45, 45, 45, 38, 38], accordiRiff: [45, 38],
+  },
+  // la parranda della fonda (a 136, 4 ottavi a battuta): A A E E E E A A | D D A A E E A A
+  parrandera: {
+    bpm: 136, passiBattuta: 4,
+    melodia: [76, 76, 78, 76, 73, '-', 69, null, 71, 71, 73, 71, 68, '-', 64, null, 64, 68, 71, 74, 73, 71, 69, 68, 69, '-', 73, '-', 76, '-', null, null,
+              81, '-', 78, 76, 78, '-', 74, 73, 74, 74, 76, 74, 71, '-', 68, null, 69, 71, 73, 74, 76, 74, 73, 71, 69, '-', 64, '-', 69, '-', null, null],
+    accordi: [45, 45, 40, 40, 40, 40, 45, 45, 38, 38, 45, 45, 40, 40, 45, 45],
+    scala: [69, 71, 73, 74, 76, 78, 80],                     // la maggiore: per la seconda voce della fisarmonica a terze
   },
   // la salsa dura (a 180, una battuta = 8 ottavi, la clave 3-2 su due battute): Am Dm E7 Am | F Dm E7 Am.
   // Le trombe attaccano in levare e anticipano l'accordo dopo; voci = le note del montuno, montuno = quale suona a ogni ottavo
@@ -290,6 +300,17 @@ export function creaMusica() {
       if (p === 0) corda(r, t, out, 0.24, 0.5, 900);                          // la chitarra: il bordón sull'uno, la quinta sul tre
       if (p === 2) corda(r + 7, t, out, 0.2, 0.45, 900);
       if (p % 2) [r + 12, r + 16, r + 19].forEach((x, k) => corda(x, t + k * 0.012, out, 0.06, 0.25, 2400));   // il rasgueo in levare
+    },
+    parrandera(s, i, t, d, out) {
+      const m = s.melodia, n = m[i % m.length], b = Math.floor(i / 4) % s.accordi.length, p = i % 4, r = s.accordi[b];
+      if (typeof n === 'number') {                                            // la fisarmonica: la melodia e la seconda voce a terze
+        const dur = lunghezza(m, i) * d * 0.9; fisarmonica(n, t, dur, out, 0.07);
+        const h = terzaSotto(s.scala, n); if (h) fisarmonica(h, t, dur, out, 0.035);
+      }
+      if (p === 0) basso(r, t, d * 0.8, out, 0.24); if (p === 2) basso(r + 7, t, d * 0.7, out, 0.2);    // il basso: fondamentale e quinta
+      if (p % 2) [r + 24, r + 28, r + 31].forEach((x, k) => corda(x, t + k * 0.01, out, 0.05, 0.22, 2600));   // la chitarra che rasguea in levare
+      colpo(t, out, { freq: 4000, q: 2.5, vol: 0.055, dur: d * 0.55 }); colpo(t + d / 2, out, { freq: 4800, q: 2.5, vol: 0.035, dur: d * 0.25 });   // la guacharaca
+      colpo(t + d / 2, out, { freq: 7000, tipo: 'highpass', q: 0.8, vol: 0.03, dur: d * 0.3 });   // le maracas, in levare
     },
     salsa(s, i, t, d, out) {
       const m = s.melodia, n = m[i % m.length], b = Math.floor(i / 8) % s.accordi.length, p = i % 8, r = s.accordi[b], dopo = (b + 1) % s.accordi.length;

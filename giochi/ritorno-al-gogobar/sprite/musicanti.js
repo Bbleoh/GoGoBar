@@ -15,6 +15,7 @@
    e quelle del livello 4:
      trova       la trova paisa al mirador: due trovadores in piedi uno di fronte all'altro, col sombrero aguadeño e la ruana
                  sulla spalla, che si alternano (uno canta con la mano alzata, l'altro ascolta), e in mezzo la chitarra seduta
+     parrandera  la parranda della fonda: la fisarmonica (la ruana rossa), la chitarra seduta sulla panca, la guacharaca che canta
    BANDE[stile] = [{ frame: [canvas, canvas], dx }]   (i piedi sulla riga 30 del canvas, il centro a 16)
 ════════════════════════════════════════════════════════════════ */
 import { framePosa, scheletro, POSA_BASE } from './vito.js';
@@ -293,6 +294,11 @@ export const BANDE = {
     { dx: -15, frame: due(aspetto('#c88a68', '#2a1a14', '#f2eee4', '#3a3a48', '#2a1a14'), { ...IN_PIEDI_SUONA, lean: 0, spalla: 130, gomito: -20, spalla2: 20, gomito2: 60 }, levare({ ...IN_PIEDI_SUONA, lean: 0, spalla: 40, gomito: 20, spalla2: 20, gomito2: 60 }), con(ruana('#8a2a2a', '#e8d8b0'), canta, manoAlta, aguadeno), con(ruana('#8a2a2a', '#e8d8b0'), aguadeno)) },
     { dx: 0, frame: due(aspetto('#a87050', '#1e1410', '#3a6a9a', '#2e2c34', '#1e1410'), { ...SEDUTO, spalla: 45, gomito: 40, spalla2: 70, gomito2: 20 }, { ...SEDUTO, spalla: 40, gomito: 30, spalla2: 70, gomito2: 20 }, con(sgabello, chitarra('#c07030'), pano('#3a2a22', '#14100e')), con(sgabello, chitarra('#c07030'), pano('#3a2a22', '#14100e'))) },
     { dx: 15, frame: due(aspetto('#9a6448', '#5a5a5a', '#e8e0c8', '#3a3248', '#6a6a6a'), { ...IN_PIEDI_SUONA, lean: 0, spalla: 130, gomito: -20, spalla2: 20, gomito2: 60 }, levare({ ...IN_PIEDI_SUONA, lean: 0, spalla: 40, gomito: 20, spalla2: 20, gomito2: 60 }), con(ruana('#2a4a7a', '#e8d8b0'), canta, manoAlta, aguadeno), con(ruana('#2a4a7a', '#e8d8b0'), aguadeno), true) },
+  ],
+  parrandera: [
+    { dx: -15, frame: due(aspetto('#b07a58', '#141018', '#f4f0e8', '#2a2a34', '#141018'), { ...IN_PIEDI_SUONA, spalla: 40, gomito: 60, spalla2: 30, gomito2: 60 }, levare({ ...IN_PIEDI_SUONA, spalla: 44, gomito: 56, spalla2: 34, gomito2: 56 }), con(ruana('#b8202a', '#f4e8c8'), fisarmonica(false), aguadeno), con(ruana('#b8202a', '#f4e8c8'), fisarmonica(true), aguadeno)) },
+    { dx: 0, frame: due(aspetto('#8a5a40', '#2a1a14', '#5a8a3a', '#2e2c34', '#2a1a14'), { ...SEDUTO, spalla: 45, gomito: 40, spalla2: 70, gomito2: 20 }, { ...SEDUTO, spalla: 42, gomito: 46, spalla2: 70, gomito2: 20 }, con(sgabello, chitarra('#a86030'), coppola('#4a4038')), con(sgabello, chitarra('#a86030'), coppola('#4a4038'))) },
+    { dx: 15, frame: due(aspetto('#d8a080', '#3a2618', '#e8a020', '#2a2a34', '#3a2618'), { ...IN_PIEDI_SUONA, spalla: 30, gomito: 60, spalla2: 40, gomito2: 70 }, levare({ ...IN_PIEDI_SUONA, spalla: 34, gomito: 50, spalla2: 40, gomito2: 70 }), con(guacharaca(false), canta, aguadeno), con(guacharaca(true), aguadeno), true) },
   ],
   carrilera: [
     { dx: -15, frame: due({ ...aspetto('#c88a68', '#2a1a14', '#c0303a', '#3a4a6e'), quadri: '#24182a' }, { ...SEDUTO, spalla: 45, gomito: 40, spalla2: 70, gomito2: 20 }, { ...SEDUTO, spalla: 40, gomito: 30, spalla2: 70, gomito2: 20 }, con(sgabello, chitarra('#c07030'), pano('#3a2a22', '#14100e')), con(sgabello, chitarra('#c07030'), pano('#3a2a22', '#14100e'))) },
