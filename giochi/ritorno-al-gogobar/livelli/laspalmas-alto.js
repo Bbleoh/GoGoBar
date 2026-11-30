@@ -137,6 +137,22 @@ const STANZE = [
     vento: [{ x0: 41, x1: 50, y0: 6, y1: 22, verso: -1, forza: 75, fase: 0, bandiera: [42, 19] },      // il fosso: spinge indietro
             { x0: 51, x1: 63, y0: 6, y1: 22, verso: 1, forza: 70, fase: 2.6, bandiera: [63, 19] },     // i pali del recinto: spinge avanti, giù dai pali
             { x0: 82, x1: 95, y0: 6, y1: 22, verso: -1, forza: 80, fase: 1.3, bandiera: [82, 19] }] },
+
+  /* 12 · La bajada al aeropuerto: dall'altra parte, giù verso l'altopiano di Rionegro, di notte. La terrazza della finca dei
+     fiori con la sua serra accesa (i crisantemi fioriscono con la luce), la quebrada coi rovi in fondo e un'altra serra in
+     mezzo (col tuffo ci si rimbalza sulla plastica, un bel salto fino al pascolo), il pascolo, la recinzione e le luci
+     dell'aeroporto; l'arrivo al cancello. */
+  { s: stanza('bajada', OX + 216, OY + 0, 64, 34, (r, p) => {
+      r(0, 19, 13, 33, 'T');                       // il pendio che scende dall'Alto
+      r(14, 24, 27, 33, 'T');                      // la terrazza della finca dei fiori
+      r(15, 21, 22, 21, 'i');                      // la serra (il tetto di plastica)
+      r(28, 31, 39, 33, 'T');                      // il fondo della quebrada
+      r(28, 30, 30, 30, '^'); r(37, 30, 39, 30, '^');   // i rovi di mora sulle sponde, in fondo
+      r(31, 26, 36, 26, 'i');                      // la serra in mezzo alla quebrada
+      r(40, 29, 63, 33, 'T');                      // il pascolo dell'altopiano, fino alla recinzione dell'aeroporto
+      p(58, 28, 'F');                              // l'arrivo: il cancello del terminal
+    }),
+    partenza: [3, 19] },
 ];
 
 /* dove si entra (la stanza 6 esce dal bordo destro su un ripiano alla stessa riga) */

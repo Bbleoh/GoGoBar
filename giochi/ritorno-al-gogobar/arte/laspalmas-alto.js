@@ -611,3 +611,100 @@ function vivoAlto(g) {
 }
 
 ARTE_ALTO.alto = altoDisegna; SFONDO_ALTO.alto = altoSfondo; VIVO_ALTO.alto = vivoAlto;
+
+/* ════════════ 12 · LA BAJADA ════════════ */
+// i pascoli dell'altopiano: verde, il kikuyo, qualche fiore bianco
+MAT.pascolo = (ctx, x, y, cx, cy, i) => {
+  for (let yy = 0; yy < 8; yy++) for (let xx = 0; xx < 8; xx++) { const n = h2((x + xx) >> 1, (y + yy) >> 1); R(ctx, x + xx, y + yy, 1, 1, n < 0.35 ? '#3a2a1c' : '#4a3424'); }
+  if (i.su) {
+    R(ctx, x, y, 8, 3, '#4e8a34'); R(ctx, x, y, 8, 1, '#7ab04a'); R(ctx, x, y + 3, 8, 1, '#36602a');
+    if (h2(cx, cy * 3) < 0.3) { R(ctx, x + 3, y - 1, 1, 1, '#f4f0e0'); R(ctx, x + 3, y, 1, 1, '#e8d84a'); }
+  }
+  if (i.sx) R(ctx, x, y, 1, 8, '#2a1e14'); if (i.dx) R(ctx, x + 7, y, 1, 8, '#2a1e14');
+};
+function bajadaDisegna(ctx, r, m) {
+  pieni(ctx, r, m, () => 'pascolo');
+  for (const f of file(r, m)) if (f.cod === 'i') serra(ctx, m, X(r, f.x0), X(r, f.x1 + 1), Y(r, f.y));
+  // la recinzione dell'aeroporto: i pali di cemento, la rete, il filo spinato in cima; il cancello aperto con l'insegna
+  const terra = Y(r, 29), x0 = X(r, 46), x1 = X(r, 64);
+  R(ctx, X(r, 55), terra - 44, 2, 44, '#5a5e66'); R(ctx, X(r, 55) - 4, terra - 45, 8, 2, '#3a3e48'); R(ctx, X(r, 55) - 3, terra - 43, 6, 1, '#fff2c8');   // il lampione del cancello
+  for (const [x, c] of [[42, '#f4f0e8'], [49, '#2a2a2a']]) {        // due vacche che dormono nel pascolo (bianca e nera)
+    const vx = X(r, x); R(ctx, vx, terra - 7, 14, 6, c); R(ctx, vx + 12, terra - 9, 5, 5, c); R(ctx, vx + 15, terra - 7, 2, 2, '#e8a0a0');
+    R(ctx, vx + 3, terra - 6, 4, 3, c === '#2a2a2a' ? '#f4f0e8' : '#2a2a2a'); R(ctx, vx + 1, terra - 1, 12, 1, 'rgba(10,10,20,0.4)');
+  }
+  for (let x = x0; x < x1; x += 12) { R(ctx, x, terra - 30, 2, 30, '#a8a49a'); R(ctx, x, terra - 30, 1, 30, '#d0ccc2'); R(ctx, x - 2, terra - 32, 4, 2, '#8a867c'); }
+  for (let y = terra - 28; y < terra; y += 3) for (let x = x0; x < x1; x += 3) if (!(x > X(r, 56) && x < X(r, 61))) R(ctx, x + ((y / 3) % 2 ? 1 : 0), y, 1, 1, '#8a909a');
+  R(ctx, X(r, 56), terra - 30, 2, 30, '#c8c4b8'); R(ctx, X(r, 61), terra - 30, 2, 30, '#c8c4b8');   // i pilastri del cancello aperto
+  for (let x = x0; x < x1; x += 2) R(ctx, x, terra - 31 + (x % 6 < 3 ? 0 : 1), 1, 1, '#6a6a70');
+  R(ctx, X(r, 55), terra - 40, 52, 9, '#1e3a6a'); scrivi(ctx, 'AEROPUERTO JMC', X(r, 55) + 3, terra - 38, '#f4f0e8');
+}
+// la serra dei fiori: il telaio di legno, la plastica bianca tesa (ci si rimbalza col tuffo), dentro le file di fiori
+function serra(ctx, m, x0, x1, y) {
+  const terra = terraSotto(m, (x0 + x1) / 2, y + 8), h = terra - y;
+  R(ctx, x0, y + 3, x1 - x0, h - 3, '#f4e8b8');                        // dentro, la luce delle lampade (i crisantemi fioriscono con la luce di notte)
+  for (let k = 0; k < x1 - x0; k += 2) {                               // le file di fiori sui bancali
+    R(ctx, x0 + k, terra - 6, 2, 3, ['#e83a5a', '#f4d02a', '#f4f0f0', '#e87a2a', '#c85ad8'][Math.floor(k / 6) % 5]); R(ctx, x0 + k, terra - 3, 2, 3, '#2e6a2a');
+  }
+  R(ctx, x0, terra - 1, x1 - x0, 1, '#5a3a24');
+  for (let k = 0; k < 3; k++) R(ctx, x0 + 6 + k * 18, y + 4, 3, 1, '#fffae0');                       // le lampadine appese
+  R(ctx, x0, y + 3, x1 - x0, 5, 'rgba(236,240,244,0.85)');            // la tenda di plastica arrotolata a metà
+  for (let x = x0; x < x1; x += 4) R(ctx, x, y + 7, 2, 1, '#c8d0d8');
+  for (let x = x0; x <= x1 - 2; x += 14) { R(ctx, x, y, 2, h, '#6a4a2a'); R(ctx, x, y, 1, h, '#8a6a42'); }   // i pali di legno
+  R(ctx, x1 - 2, y, 2, h, '#6a4a2a');
+  R(ctx, x0 - 1, y, x1 - x0 + 2, 3, '#f4f8fa'); R(ctx, x0 - 1, y, x1 - x0 + 2, 1, '#ffffff');      // la plastica del tetto, tesa
+  for (let x = x0; x < x1; x += 7) R(ctx, x + 3, y + 2, 3, 1, '#d0d8e0');                          // dove la plastica cala tra un listello e l'altro
+}
+function bajadaSfondo(ctx, r, m) {
+  // l'altopiano di Rionegro, di notte: le colline basse, i filari di eucalipti, l'aeroporto (il terminal con le volte a botte,
+  // la torre di controllo con le lettere); le luci le accende l'effetto
+  const terra = Y(r, 29);
+  for (let x = r.x0; x < r.x1; x++) { const h = 30 + Math.sin(x * 0.012) * 10 + Math.sin(x * 0.031) * 5; R(ctx, x, terra - 40 - h * 0.4, 1, h * 0.4 + 40, '#3a5a3e'); }
+  for (let x = r.x0; x < r.x1; x += 10) pinoLontano(ctx, x, terra - 26, 18 + h2(x, 1) * 8, '#24402c');
+  const tx = X(r, 34), base = terra - 18;
+  R(ctx, tx - 20, base, 240, 6, '#2a3a2e');                                          // il prato della pista, davanti
+  R(ctx, tx, base - 12, 200, 12, '#8a8478'); R(ctx, tx, base - 12, 200, 1, '#b4ab9e');  // il corpo di cemento grezzo, basso
+  R(ctx, tx, base - 7, 200, 3, '#3a3a44');                                           // la fascia delle vetrate (le accende l'effetto)
+  for (let k = 0; k < 6; k++) {                                       // le volte a botte: costoloni di metallo scuro, l'occhio di vetro in testa
+    const vx = tx + 4 + k * 33;
+    for (let yy = 0; yy < 12; yy++) { const w = Math.round(Math.sqrt(144 - (12 - yy) ** 2) * 1.25); for (let xx = -w; xx < w; xx++) R(ctx, vx + 14 + xx, base - 12 - 12 + yy, 1, 1, (xx + 40) % 3 === 0 ? '#5a5e66' : yy < 3 ? '#6a6e78' : '#4a4e58'); }
+    R(ctx, vx + 11, base - 21, 6, 8, '#2a2f33'); R(ctx, vx + 12, base - 20, 4, 6, '#46505a');
+  }
+  const tw = X(r, 52);                                                // la torre di controllo: due fusti, il blocco con le lettere, la cabina
+  R(ctx, tw, base - 54, 5, 42, '#b4a9a2'); R(ctx, tw + 9, base - 54, 5, 42, '#a89e96'); R(ctx, tw, base - 54, 1, 42, '#d0c6be');
+  R(ctx, tw - 3, base - 64, 20, 11, '#b4a9a2'); R(ctx, tw - 3, base - 64, 20, 1, '#d0c6be');
+  for (let k = 0; k < 7; k++) R(ctx, tw - 1 + k * 2 + (k > 3 ? 1 : 0), base - 61, 1, 3, '#2a2a2e');   // le lettere nere sul blocco (lontane: un filo)
+  R(ctx, tw - 5, base - 73, 24, 9, '#24384a'); R(ctx, tw - 5, base - 73, 24, 1, '#6a8aa0'); for (let k = 0; k < 24; k += 4) R(ctx, tw - 5 + k, base - 73, 1, 9, '#5a6a78');
+  R(ctx, tw - 6, base - 74, 26, 1, '#5a5e66'); R(ctx, tw + 6, base - 82, 1, 8, '#8a8a90'); R(ctx, tw + 2, base - 79, 1, 5, '#8a8a90');
+}
+
+function vivoBajada(g) {
+  const baj = stanzaDi(g, 'bajada');
+  return {
+    sfondo(ctx, v, t) {                                                 // nel cielo: un aereo che scende verso la pista, con le luci
+      if (!vista(baj, v, 200)) return;
+      const ax = ((t * 22) % 700) - 200, ay = 30 + Math.sin(t * 0.3) * 4;
+      ctx.fillStyle = '#e8ecf4'; ctx.fillRect(Math.round(ax), Math.round(ay), 7, 2); ctx.fillStyle = '#d8202a'; ctx.fillRect(Math.round(ax + 5), Math.round(ay - 2), 2, 2);
+      if (Math.floor(t * 3) % 3 === 0) { ctx.fillStyle = '#ffffff'; ctx.fillRect(Math.round(ax - 1), Math.round(ay), 1, 1); }
+      ctx.fillStyle = '#ff3030'; ctx.fillRect(Math.round(ax + 3), Math.round(ay + 2), 1, 1);
+    },
+    mondo(ctx, v, t) {                                                  // l'aeroporto di notte: la pista, le vetrate accese, il faro della torre
+      if (!vista(baj, v)) return;
+      const tx = X(baj, 34) - v.x, base = Y(baj, 29) - 18 - v.y;
+      for (let k = 0; k < 34; k++) { const x = tx - 30 + k * 8; ctx.fillStyle = k % 2 ? '#f4f0e0' : '#6aa8ff'; ctx.fillRect(Math.round(x), Math.round(base + 2), 1, 1); }   // le luci della pista e del raccordo
+      for (let k = 0; k < 50; k++) if ((k * 7) % 11 < 8) { ctx.fillStyle = k % 9 === 0 ? '#fff8e8' : '#ffd890'; ctx.fillRect(Math.round(tx + 2 + k * 4), Math.round(base - 7), 3, 2); }   // le vetrate accese
+      if (Math.floor(t * 8) % 8 === 0) { ctx.fillStyle = '#ffffff'; ctx.fillRect(Math.round(tx - 60 + ((t * 40) % 40)), Math.round(base + 2), 2, 1); }   // il lampeggiante che corre verso la pista
+      const tw = X(baj, 52) - v.x + 7, ty = base - 84;
+      if (Math.floor(t * 1.2) % 2 === 0) alone(ctx, tw, ty, 10, Math.floor(t * 2.4) % 2 ? '120,255,140' : '255,255,255', 0.9);   // il faro: verde e bianco
+      for (let k = 0; k < 6; k++) { ctx.fillStyle = '#ff3a2a'; if (Math.floor(t * 1.5 + k * 0.3) % 2 === 0) ctx.fillRect(Math.round(tx + 18 + k * 33), Math.round(base - 25), 1, 1); }   // le luci rosse in cima alle volte
+    },
+    davanti(ctx, v) {                                                   // le serre accese nella notte, il lampione del cancello
+      if (!vista(baj, v)) return;
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      for (const [a, b, y] of [[15, 23, 21], [31, 37, 26]]) alone(ctx, (X(baj, a) + X(baj, b)) / 2 - v.x, Y(baj, y) + 10 - v.y, 34, '255,236,170', 0.25);
+      alone(ctx, X(baj, 55) - v.x, Y(baj, 29) - 44 - v.y, 30, '255,220,150', 0.3);
+      ctx.restore();
+    },
+  };
+}
+
+ARTE_ALTO.bajada = bajadaDisegna; SFONDO_ALTO.bajada = bajadaSfondo; VIVO_ALTO.bajada = vivoBajada;
