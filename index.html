@@ -189,6 +189,7 @@
     .ticker span.ggb-raro { padding: 0 .6rem; }
     .ticker span.ggb-raro button { pointer-events: auto; cursor: pointer; font: inherit; color: #fff3c4; background: var(--inchiostro); border: 2px solid #fff3c4; border-radius: 0;
       padding: .05rem .7rem; animation: brilla 1s ease-in-out infinite alternate; }
+    .ticker span.ggb-raro button:disabled { animation: none; cursor: default; opacity: .35; }
     @keyframes brilla { to { box-shadow: 0 0 14px #fff3c4; } }
     /* lucchetti: cartellino del prezzo */
     .lucchetto { position: absolute; top: .7rem; left: .7rem; z-index: 2; display: inline-flex; align-items: center; gap: .3rem; background: var(--carta);
@@ -198,18 +199,18 @@
     .album-card .album-cover .lucchetto { z-index: 5; }
     @keyframes bob { 0%,100% { transform: translateY(0) rotate(-1deg); } 50% { transform: translateY(-12px) rotate(1deg); } }
     @keyframes spin { to { transform: rotate(360deg); } }
-    @media (prefers-reduced-motion: reduce) { .mascot .float, .mascot .sun, .ticker { animation: none !important; } }
+    @media (prefers-reduced-motion: reduce) { .mascot .float, .mascot .sun { animation: none !important; } }
 
     /* ── TICKER ── */
     .ticker-band { overflow: hidden; padding: .8rem 0; }
     .ticker-wrap { background: var(--gold); color: #1a1408; overflow: hidden; padding: .7rem 0; transform: rotate(-1deg); margin: 0 -1rem; }
-    .ticker { display: flex; width: max-content; animation: ticker 30s linear infinite; }
+    /* scorre da JavaScript (vedi "ticker" nello script in fondo): i banner nuovi si aggiungono mentre passa */
+    .ticker { display: flex; width: max-content; will-change: transform; }
     .ticker span {
       font-family: var(--display); font-weight: 400; font-size: 1.34rem; text-transform: uppercase;
       letter-spacing: .05em; padding: 0 1.2rem; white-space: nowrap;
     }
     .ticker span.dot { padding: 0; }
-    @keyframes ticker { to { transform: translateX(-50%); } }
 
     /* ── SEZIONI ── */
     section.block { padding: clamp(2.5rem, 5vw, 4rem) var(--pad) 0; scroll-margin-top: 4rem; }
@@ -373,16 +374,10 @@
     }
 
     /* ── COME FUNZIONA: sei passi numerati per chi entra la prima volta ── */
-    /* cinque passi: tre sopra e due più larghi sotto; sul tablet 2+2+1, sul telefono uno per riga
-       (se cambi il numero dei passi, ritocca qui) */
-    .passi { list-style: none; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1rem; counter-reset: passo; }
-    .passo { grid-column: span 2; }
-    .passo:nth-child(n+4) { grid-column: span 3; }
-    @media (max-width: 960px) {
-      .passi { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .passo, .passo:nth-child(n+4) { grid-column: auto; }
-      .passo:last-child { grid-column: 1 / -1; }
-    }
+    /* tre passi per riga; sul tablet due, sul telefono uno
+       (se cambi il numero dei passi, ritocca qui: con sei le righe tornano pari) */
+    .passi { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; counter-reset: passo; }
+    @media (max-width: 960px) { .passi { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @media (max-width: 600px) { .passi { grid-template-columns: 1fr; } }
     .block-head button.block-toggle { align-self: center; flex: none; font-family: var(--mono); font-weight: 700; font-size: 1rem; letter-spacing: .06em; text-transform: uppercase;
       color: var(--gold-2); background: none; border: 2px solid var(--gold); padding: .4rem .85rem; cursor: pointer; white-space: nowrap;
@@ -535,6 +530,12 @@
       <a class="azione" href="#neko">🐱 Vai dal gatto</a>
     </li>
     <li class="passo">
+      <h3>Fai i trofei</h3>
+      <p>All'inizio ogni click sul gatto vale <b>+1</b>. Ogni <b>trofeo</b> lo alza per sempre: <b>+1</b> se ascolti tutti i brani di un album o guardi tutti i video di una playlist, <b>+5</b> per ogni trofeo dei giochi: completa gli achievement di Corri Marf! o i trofei della Bisca, prendi tutti e 10 i fogli di Resident Crevil. E guarda la striscia gialla: ogni tanto ci passa un <b>+1</b> da prendere al volo.</p>
+      <p class="nota" id="passo-trofei" hidden></p>
+      <a class="azione" href="profilo/">🏆 I tuoi trofei</a>
+    </li>
+    <li class="passo">
       <h3>Togli i lucchetti</h3>
       <p>Con le GoGoldBar apri la roba col 🔒: <b>Corri Marf!</b> costa <span data-prezzo="corrimarf">5.000</span>, l'album <b>Re-edit 2026</b> <span data-prezzo="reedit">10.000</span>. Alla <b>Bisca der Tromba</b> invece te le giochi a carte. Occhio.</p>
       <a class="azione" href="giochi/bisca-del-tromba/">🃏 Vai alla Bisca</a>
@@ -634,7 +635,7 @@
 <!-- account GoGoBar senza password (👤 nel menu in alto) -->
 <script src="risorse/js/database.js?v=1"></script>
 <script src="risorse/js/account.js?v=6"></script>
-<script src="risorse/js/account-ui.js?v=7"></script>
+<script src="risorse/js/account-ui.js?v=8"></script>
 <script src="risorse/js/gogoldbar.js?v=9"></script>
 <script>
   // dai giochi (es. la bisca) si arriva con #account: apre subito il pannello 👤
@@ -656,34 +657,87 @@
   const BISCA = 'giochi/bisca-del-tromba/';
 
   // ── ticker ──
+  // La striscia è fatta di banner da 10 frasi, creati uno dopo l'altro mentre scorre: le frasi uscite
+  // a sinistra si tolgono, i banner nuovi si attaccano a destra. Ogni banner nuovo ha il 2% di
+  // probabilità di portarsi il +1 delle GoGoldBar (trofeo "Occhio lungo"), finché non l'hai preso.
   const frasi = ['Fare casino', 'Schimicare', 'Bombolò', 'Disastri', 'Fuggi fuggi', 'Grida scimmiesche', 'Botte da orbi', 'Rumori forti'];
-  // La striscia scorre di metà della sua lunghezza e poi ricomincia: ogni metà
-  // deve essere più larga dello schermo, altrimenti per un attimo resta vuota.
+  const FRASI_PER_BANNER = 10;
+  const RARO = 0.02;          // probabilità del +1 in ogni banner
+  const VELOCITA = 60;        // px al secondo
   const ticker = document.getElementById('ticker');
-  let raro = null;   // il +1 raro delle GoGoldBar (vedi sotto): una sola volta per giro della striscia
-  function riempiTicker() {
-    ticker.replaceChildren();
-    const meta = document.createDocumentFragment();
-    const giro = () => frasi.forEach(f => meta.append(el('span', null, f), el('span', 'dot', '★')));
-    giro();
-    if (raro) {
+  const finestra = ticker.parentNode;   // .ticker-wrap: la parte che si vede
+  const ridotto = matchMedia('(prefers-reduced-motion: reduce)');
+  let prossima = 0;           // l'ordine delle frasi continua da un banner all'altro
+  let x = 0, prima = 0, giro = 0, visibile = true;
+
+  // il +1 passa solo a chi ha l'account, col portafogli caricato e senza il trofeo
+  function raroPossibile() {
+    const G = window.GoGoldBar;
+    if (!G || !window.GoGoAccount || !GoGoAccount.attivo) return false;
+    const st = G.stato();
+    return !!st.account && st.saldo != null && !st.trofei.banner;
+  }
+  function banner() {
+    const pezzi = [];   // una frase e la sua stella
+    for (let i = 0; i < FRASI_PER_BANNER; i++) {
+      pezzi.push([el('span', null, frasi[prossima]), el('span', 'dot', '★')]);
+      prossima = (prossima + 1) % frasi.length;
+    }
+    if (raroPossibile() && Math.random() < (window.GOGOBAR_RARO || RARO)) {
       const sp = el('span', 'ggb-raro'), b = el('button', null, '+1');
       b.type = 'button'; b.title = 'Prendilo!';
       sp.append(b, el('span', 'dot', '★'));
-      meta.append(sp);
+      pezzi.splice(1 + Math.floor(Math.random() * (FRASI_PER_BANNER - 1)), 0, [sp]);   // in mezzo al banner
     }
-    ticker.append(meta);
-    let volte = 0;
-    while (ticker.scrollWidth < innerWidth * 1.25 && volte++ < 20) { giro(); ticker.append(meta); }
-    [...ticker.children].forEach(n => ticker.append(n.cloneNode(true)));
-    ticker.style.animationDuration = Math.round(ticker.scrollWidth / 2 / 60) + 's'; // ~60 px al secondo
+    ticker.append(...pezzi.flat());
   }
+  // banner nuovi finché la striscia non copre la parte visibile, con un po' di margine a destra
+  function riempiTicker() {
+    if (!ticker.isConnected || !finestra.clientWidth) return;   // pagina cambiata o striscia nascosta
+    let volte = 0;
+    while (ticker.offsetWidth - x < finestra.clientWidth + 300 && volte++ < 20) banner();
+  }
+  function passo(t) {
+    giro = 0;
+    if (!ticker.isConnected || ridotto.matches) return;   // pagina cambiata (filodiffusione) o movimento ridotto
+    const dt = prima ? Math.min(t - prima, 100) : 0;       // tornando su una scheda rimasta in pausa non salta avanti
+    prima = t;
+    if (finestra.clientWidth) {   // con la striscia nascosta (larga 0) non tolgo e non aggiungo niente
+      x += dt / 1000 * VELOCITA;
+      // larghezza vera, coi decimali (offsetWidth arrotonda e la striscia farebbe scattini a ogni frase tolta)
+      let p = ticker.firstElementChild, w;
+      while (p && (w = parseFloat(getComputedStyle(p).width)) > 0 && x >= w) { x -= w; p.remove(); p = ticker.firstElementChild; }
+      riempiTicker();
+      ticker.style.transform = 'translateX(' + (-x).toFixed(2) + 'px)';
+    }
+    giro = requestAnimationFrame(passo);
+  }
+  function avvia() { if (!giro && visibile && !ridotto.matches) { prima = 0; giro = requestAnimationFrame(passo); } }
+  function ferma() { cancelAnimationFrame(giro); giro = 0; }
   riempiTicker();
-  window.GoGoBarTicker = { raro: function (fn) { raro = fn; riempiTicker(); } };
-  ticker.addEventListener('click', e => { if (raro && e.target.closest('.ggb-raro button')) { const fn = raro; raro = null; riempiTicker(); fn(); } });
+  avvia();
+  ridotto.onchange = avvia;
+  if (window.GoGoFilo) GoGoFilo.alUscita(() => { ridotto.onchange = null; ferma(); });   // niente copie vecchie appese
+  // fuori dallo schermo la striscia si ferma (e non crea banner)
+  if ('IntersectionObserver' in window) {
+    const oss = new IntersectionObserver(v => {
+      if (!ticker.isConnected) { oss.disconnect(); ferma(); return; }
+      visibile = v[v.length - 1].isIntersecting;
+      if (visibile) avvia(); else ferma();
+    });
+    oss.observe(finestra);
+    if (window.GoGoFilo) GoGoFilo.alUscita(() => { oss.disconnect(); ferma(); });
+  }
+  ticker.addEventListener('click', e => {
+    const b = e.target.closest('.ggb-raro button');
+    if (!b || b.disabled) return;
+    const vale = raroPossibile();
+    // il +1 resta al suo posto (la striscia non salta), spento
+    ticker.querySelectorAll('.ggb-raro button').forEach(bt => { bt.disabled = true; bt.removeAttribute('title'); });
+    if (vale) GoGoldBar.trofeo('banner');
+  });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(riempiTicker);
-  let tickerLarghezza = innerWidth;
-  addEventListener('resize', () => { if (innerWidth > tickerLarghezza) { tickerLarghezza = innerWidth; riempiTicker(); } });
+  addEventListener('resize', riempiTicker);
 
   // ── utilità ──
   function el(tag, cls, text) {
@@ -897,7 +951,7 @@
 <script>
 /* ════════════════════════════════════════════════════════════════
    GOGOLDBAR IN HOME: clicker sul maneki neko, saldo nel menu,
-   +1 raro nel banner, lucchetti su Corri Marf! e Re-edit 2026
+   lucchetti su Corri Marf! e Re-edit 2026 (il +1 raro sta col ticker, in alto)
 ════════════════════════════════════════════════════════════════ */
 (function () {
   const G = window.GoGoldBar;
@@ -990,13 +1044,6 @@
   });
   neko.addEventListener('contextmenu', e => e.preventDefault());
 
-  // +1 raro nel banner: 2% delle visite, finché non l'hai preso
-  G.pronto.then(function () {
-    const st = G.stato();
-    if (!st.account || st.trofei.banner || !window.GoGoBarTicker) return;
-    if (Math.random() < 0.02) GoGoBarTicker.raro(() => G.trofeo('banner'));
-  });
-
   // lucchetti: Corri Marf! (gioco) e Re-edit 2026 (album)
   const SOLDI = n => G.formatta(n) + ' ' + G.icona;
   function lucchetti() {
@@ -1051,6 +1098,18 @@
     const x = G.SBLOCCHI[s.dataset.prezzo];
     if (x) s.textContent = G.formatta(x.prezzo);
   });
+  // passo dei trofei: quanto vale adesso un click sul tuo gatto
+  const nota = document.getElementById('passo-trofei');
+  if (G && nota) {
+    const scrivi = function (st) {
+      nota.hidden = !(st.account && st.saldo != null);
+      if (nota.hidden) return;
+      const cat = G.catalogo(), presi = cat.filter(t => t.ok).length;
+      nota.textContent = 'Il tuo gatto adesso fa +' + st.perClick + ' a click: hai ' + presi + (presi === 1 ? ' trofeo' : ' trofei') + ' su ' + cat.length + '.';
+    };
+    G.suCambio(scrivi);
+    scrivi(G.stato());
+  }
   const b = document.getElementById('passo-account');
   if (!b) return;
   if (!window.GoGoAccountUI || !A || !A.attivo) { b.hidden = true; return; }
