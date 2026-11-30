@@ -11,6 +11,10 @@
      vallenato   il paseo fuori dalla tienda: l'acordeón a terze in sol maggiore, il bajo con la quinta e il colpetto in levare, caja, guacharaca
      bambuco     il trío fuori dall'estadero, in 6/8 in sol maggiore: la bandola che canta (col tremolo sulle note lunghe), il tiple in levare, la chitarra col basso sull'uno e sul quattro (la emiola)
      chirimia    la chirimía a 132 in do maggiore: due clarinetti a terze, il bombardino, il redoblante che rulla, la tambora, i piatti in fondo al giro
+   e quelle del livello 4 (Las Palmas):
+     trova       la trova paisa al mirador, a 112 in re maggiore: la chitarra col bordón e il rasgueo, e i due trovadores che si
+                 alternano a strofe sulla stessa tonada (due voci sintetizzate, una più scura e una più chiara), col requinto tra una
+                 strofa e l'altra
    Ogni banda suona sempre (anche quando non la si sente: così avvicinandosi la si trova a metà pezzo);
    il gioco le dà volume e panorama secondo dove sta Vito (più vicino = più forte, a destra = a destra).
    creaMusica() → { avvia(), banda(stile) → { vol, pan }, aggiorna() }
@@ -74,6 +78,14 @@ const STILI = {
               76, 77, 79, '-', 81, 79, 77, 76, 77, '-', 74, null, 76, 74, 72, 71, 72, 76, 79, '-', 77, 76, 74, 72, 74, 71, 67, 71, 72, '-', '-', null],
     accordi: [36, 36, 41, 36, 43, 43, 36, 36, 36, 41, 41, 43, 36, 43, 36, 36],
     scala: [72, 74, 76, 77, 79, 81, 83],                     // do maggiore: per il secondo clarinetto a terze
+  },
+  // la trova paisa (a 112, 4 ottavi a battuta): una strofa di 8 battute per trovador sulla stessa tonada, poi due battute di
+  // requinto; D D A A A A D D | A D. La tonada sta nel registro di chi canta (la-mi della voce d'uomo)
+  trova: {
+    bpm: 112, passiBattuta: 4,
+    verso: [57, 57, 57, 59, 57, '-', 55, 54, 52, '-', 54, 55, 57, '-', null, null, 57, 57, 59, 61, 59, '-', 57, 55, 54, '-', 52, 50, 52, '-', null, null],
+    riff: [74, 73, 71, 69, 71, 69, 67, 66],
+    accordiVerso: [38, 38, 45, 45, 45, 45, 38, 38], accordiRiff: [45, 38],
   },
   // la salsa dura (a 180, una battuta = 8 ottavi, la clave 3-2 su due battute): Am Dm E7 Am | F Dm E7 Am.
   // Le trombe attaccano in levare e anticipano l'accordo dopo; voci = le note del montuno, montuno = quale suona a ogni ottavo
@@ -169,6 +181,19 @@ export function creaMusica() {
     for (const [tipo, c] of [['sawtooth', -4], ['square', 4]]) { const o = ctx.createOscillator(); o.type = tipo; o.frequency.value = nota(n); o.detune.value = c; o.connect(f); o.start(t); o.stop(t + dur + 0.08); }
     f.connect(naso).connect(g).connect(out);
   }
+  /* la voce di chi canta (la trova): il dente di sega nei due formanti di una vocale, il vibrato che arriva piano, lo
+     scivolo d'attacco; chiara = l'altro trovador (i formanti più su) */
+  const VOCALI = [[700, 1150], [480, 880], [520, 1650], [640, 1050]];        // a, o, e, a scura
+  function voce(n, t, dur, out, vol = 0.07, chiara = false, vocale = 0) {
+    const o = ctx.createOscillator(), lfo = ctx.createOscillator(), lg = ctx.createGain(), g = ctx.createGain(), [f1, f2] = VOCALI[vocale % VOCALI.length];
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(nota(n - 0.5), t); o.frequency.exponentialRampToValueAtTime(nota(n), t + 0.06);
+    lfo.frequency.value = 5.4; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(nota(n) * 0.012, t + Math.min(dur, 0.35)); lfo.connect(lg).connect(o.frequency);
+    for (const [f, q, k] of [[f1 * (chiara ? 1.12 : 0.92), 5, 1], [f2 * (chiara ? 1.18 : 0.9), 7, 0.6]]) {
+      const b = ctx.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; const bg = ctx.createGain(); bg.gain.value = k; o.connect(b).connect(bg).connect(g);
+    }
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.05); g.gain.setValueAtTime(vol * 0.85, t + dur * 0.8); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    g.connect(out); o.start(t); lfo.start(t); o.stop(t + dur + 0.05); lfo.stop(t + dur + 0.05);
+  }
   function colpo(t, out, { freq = 1200, tipo = 'bandpass', q = 1, vol = 0.1, dur = 0.06 } = {}) {   // rumore filtrato: guacharaca, maracas, caja
     const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
     s.buffer = rumore; f.type = tipo; f.frequency.value = freq; f.Q.value = q; inviluppo(g, t, 0.003, vol, dur);
@@ -254,6 +279,17 @@ export function creaMusica() {
       if (p === 0) tamburo(t, out, { vol: 0.35 });                            // la tambora sull'uno
       colpo(t, out, { freq: 1800, q: 0.8, vol: p % 2 ? 0.07 : 0.04, dur: 0.05 }); colpo(t + d / 2, out, { freq: 1900, q: 0.8, vol: 0.03, dur: 0.04 });   // il redoblante che rulla
       if (p === 0 && b % 8 === 0) colpo(t, out, { freq: 7000, tipo: 'highpass', q: 0.5, vol: 0.12, dur: 0.6 });   // i piatti, in fondo al giro
+    },
+    trova(s, i, t, d, out) {
+      const lv = s.verso.length, giro = lv + s.riff.length, q = i % giro, chi = Math.floor(i / giro) % 2, p = i % 4;
+      const r = q < lv ? s.accordiVerso[Math.floor(q / 4)] : s.accordiRiff[Math.floor((q - lv) / 4)];
+      if (q < lv) {                                                           // la strofa: canta uno dei due trovadores
+        const n = s.verso[q];
+        if (typeof n === 'number') voce(n, t, Math.max(0.2, lunghezza(s.verso, q) * d * 0.95), out, 0.09, chi === 1, q >> 2);
+      } else { const n = s.riff[q - lv]; if (typeof n === 'number') corda(n, t, out, 0.12, 0.4, 4800); }   // il requinto tra le strofe
+      if (p === 0) corda(r, t, out, 0.24, 0.5, 900);                          // la chitarra: il bordón sull'uno, la quinta sul tre
+      if (p === 2) corda(r + 7, t, out, 0.2, 0.45, 900);
+      if (p % 2) [r + 12, r + 16, r + 19].forEach((x, k) => corda(x, t + k * 0.012, out, 0.06, 0.25, 2400));   // il rasgueo in levare
     },
     salsa(s, i, t, d, out) {
       const m = s.melodia, n = m[i % m.length], b = Math.floor(i / 8) % s.accordi.length, p = i % 8, r = s.accordi[b], dopo = (b + 1) % s.accordi.length;

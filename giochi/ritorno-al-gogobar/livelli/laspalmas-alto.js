@@ -57,6 +57,34 @@ const STANZE = [
       r(21, 7, 22, 7, '^');
     }),
     partenza: [2, 41], felci: [[6, 46, 0.6], [40, 46, 0.5, true]] },
+
+  /* 8 · Las curvas: i tornanti della Avenida Las Palmas, visti dalla valle: quattro tratti di strada uno sopra l'altro, ognuno
+     attaccato alla montagna da una parte (il muro di contenimento sotto l'asfalto). Si sale dritti da una curva all'altra, a
+     zig-zag: il cartello giallo della curva, l'animita della Virgen del Carmen sulla seconda, il derrumbe che si è mangiato un
+     pezzo della terza (sotto la piazzola non c'è posto per saltarlo: col dash; o su dritti dal buco, dalla seconda curva), il
+     cartello del limite. In cima la
+     piazzola del mirador: le moto parcheggiate e la trova paisa. */
+  { s: stanza('curvas', OX + 0, OY + 46, 56, 46, (r, p) => {
+      r(0, 0, 1, 45, 'K'); r(0, 0, 13, 9, 'T');    // la montagna a sinistra (e sopra la piazzola, il pendio coi pini)
+      // 1ª curva (riga 43), sopra il bosco: aperta dove si sale dalla alcantarilla
+      r(2, 43, 36, 45, 'K'); r(45, 43, 55, 45, 'K');
+      r(2, 42, 4, 42, '^');                        // rovi ai piedi della montagna
+      r(9, 38, 11, 38, 'e');                       // il cartello giallo della curva (sul suo palo)
+      // 2ª curva (riga 34), attaccata alla montagna a destra
+      r(16, 34, 55, 36, 'K');
+      r(46, 30, 49, 30, 'j');                      // l'animita della Virgen del Carmen (il tettuccio)
+      // 3ª curva (riga 25), attaccata a sinistra: il derrumbe in mezzo
+      r(2, 25, 40, 27, 'K'); r(2, 28, 9, 30, 'K');
+      r(22, 25, 27, 27, '.');                      // il derrumbe (sotto si vede la 2ª curva)
+      r(2, 24, 4, 24, '^');                        // rovi in fondo alla curva
+      // 4ª: la piazzola del mirador (riga 16), attaccata a destra
+      r(18, 16, 55, 18, 'K');
+      r(11, 20, 13, 20, 'e');                      // il cartello del limite di velocità
+      p(44, 15, 'c');                              // la trova paisa
+      // il bordo destro: la montagna sotto il mirador
+      r(54, 19, 55, 33, 'K'); r(54, 37, 55, 42, 'K');
+    }),
+    partenza: [30, 43], musicanti: 'trova', pericos: [[47, 22, 26]] },
 ];
 
 /* dove si entra (la stanza 6 esce dal bordo destro su un ripiano alla stessa riga) */

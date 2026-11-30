@@ -12,6 +12,9 @@
      vallenato   fuori dalla tienda: l'acordeón (guayabera bianca, vueltiao), la caja (seduto su una canasta di birra, la boina), la guacharaca (canta, sombrero de paño chiaro)
      bambuco     il trío fuori dall'estadero, seduti: la chitarra (camicia granata, sombrero de paño), il tiple (camicia bianca, aguadeño), la bandola (camicia blu, la boina)
      chirimia    la chirimía in piedi, in camicia bianca col pañuelo rosso: il clarinetto, il redoblante a tracolla, il bombardino
+   e quelle del livello 4:
+     trova       la trova paisa al mirador: due trovadores in piedi uno di fronte all'altro, col sombrero aguadeño e la ruana
+                 sulla spalla, che si alternano (uno canta con la mano alzata, l'altro ascolta), e in mezzo la chitarra seduta
    BANDE[stile] = [{ frame: [canvas, canvas], dx }]   (i piedi sulla riga 30 del canvas, il centro a 16)
 ════════════════════════════════════════════════════════════════ */
 import { framePosa, scheletro, POSA_BASE } from './vito.js';
@@ -239,6 +242,9 @@ const panuelo = ({ R, k }) => { const c = k.N || k.S; if (!c) return; R(Math.rou
 /* la mano aperta, alzata verso chi ascolta */
 const manoAlta = ({ p, W, pg }) => { p(W[0], W[1], pg.colori.pelle); p(W[0], W[1] - 1, pg.colori.pelle); };
 
+/* la ruana sulla spalla (livello 4, la montagna fredda): il telo di lana a righe che scende dalla spalla di qua */
+const ruana = (col, riga) => ({ R, S, p }) => { R(S[0] - 1, S[1], 4, 7, col); for (let j = 1; j < 7; j += 3) R(S[0] - 1, S[1] + j, 4, 1, riga); p(S[0] + 2, S[1] + 7, col); };
+
 /* ── le bande ── */
 const due = (pg, posa, posa2, sopra1, sopra2, sx = false) => [musicista(pg, posa, sopra1, sx), musicista(pg, posa2, sopra2, sx)];
 const con = (...f) => (a) => f.forEach((g) => g(a));
@@ -282,6 +288,11 @@ export const BANDE = {
     { dx: -15, frame: due(aspetto('#a87050', '#141018', '#f4f0e8', '#2a2a34', '#141018'), { ...IN_PIEDI_SUONA, spalla: 30, gomito: 70, spalla2: 20, gomito2: 80 }, levare({ ...IN_PIEDI_SUONA, spalla: 34, gomito: 66, spalla2: 24, gomito2: 76 }), con(clarinete(true), panuelo), con(clarinete(false), panuelo)) },
     { dx: 0, frame: due(aspetto('#7a4a34', '#141018', '#f4f0e8', '#2a2a34'), { ...IN_PIEDI_SUONA, spalla: 30, gomito: 70, spalla2: 20, gomito2: 60 }, levare({ ...IN_PIEDI_SUONA, spalla: 25, gomito: 40, spalla2: 30, gomito2: 80 }), con(redoblante(true), panuelo, aguadeno), con(redoblante(false), panuelo, aguadeno)) },
     { dx: 15, frame: due(aspetto('#c88a68', '#2a1a14', '#f4f0e8', '#3a3248', '#2a1a14'), { ...IN_PIEDI_SUONA, spalla: 40, gomito: 70, spalla2: 30, gomito2: 80 }, levare({ ...IN_PIEDI_SUONA, spalla: 40, gomito: 70, spalla2: 30, gomito2: 80 }), con(bombardino(), panuelo), con(bombardino(), panuelo), true) },
+  ],
+  trova: [
+    { dx: -15, frame: due(aspetto('#c88a68', '#2a1a14', '#f2eee4', '#3a3a48', '#2a1a14'), { ...IN_PIEDI_SUONA, lean: 0, spalla: 130, gomito: -20, spalla2: 20, gomito2: 60 }, levare({ ...IN_PIEDI_SUONA, lean: 0, spalla: 40, gomito: 20, spalla2: 20, gomito2: 60 }), con(ruana('#8a2a2a', '#e8d8b0'), canta, manoAlta, aguadeno), con(ruana('#8a2a2a', '#e8d8b0'), aguadeno)) },
+    { dx: 0, frame: due(aspetto('#a87050', '#1e1410', '#3a6a9a', '#2e2c34', '#1e1410'), { ...SEDUTO, spalla: 45, gomito: 40, spalla2: 70, gomito2: 20 }, { ...SEDUTO, spalla: 40, gomito: 30, spalla2: 70, gomito2: 20 }, con(sgabello, chitarra('#c07030'), pano('#3a2a22', '#14100e')), con(sgabello, chitarra('#c07030'), pano('#3a2a22', '#14100e'))) },
+    { dx: 15, frame: due(aspetto('#9a6448', '#5a5a5a', '#e8e0c8', '#3a3248', '#6a6a6a'), { ...IN_PIEDI_SUONA, lean: 0, spalla: 130, gomito: -20, spalla2: 20, gomito2: 60 }, levare({ ...IN_PIEDI_SUONA, lean: 0, spalla: 40, gomito: 20, spalla2: 20, gomito2: 60 }), con(ruana('#2a4a7a', '#e8d8b0'), canta, manoAlta, aguadeno), con(ruana('#2a4a7a', '#e8d8b0'), aguadeno), true) },
   ],
   carrilera: [
     { dx: -15, frame: due({ ...aspetto('#c88a68', '#2a1a14', '#c0303a', '#3a4a6e'), quadri: '#24182a' }, { ...SEDUTO, spalla: 45, gomito: 40, spalla2: 70, gomito2: 20 }, { ...SEDUTO, spalla: 40, gomito: 30, spalla2: 70, gomito2: 20 }, con(sgabello, chitarra('#c07030'), pano('#3a2a22', '#14100e')), con(sgabello, chitarra('#c07030'), pano('#3a2a22', '#14100e'))) },

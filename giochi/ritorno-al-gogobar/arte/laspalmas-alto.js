@@ -291,3 +291,122 @@ function vivoBosque(g) {
 }
 
 ARTE_ALTO.bosque = boscoDisegna; SFONDO_ALTO.bosque = boscoSfondo; VIVO_ALTO.bosque = vivoBosque;
+
+/* ════════════ 8 · LAS CURVAS ════════════ */
+// il cartello giallo della curva: le frecce nere a punta (chevron) sul giallo; la riga di sopra è dove si sta; il palo fino a terra
+function cartelloChevron(ctx, m, x0, x1, y, verso = 1) {
+  const w = x1 - x0, terra = terraSotto(m, (x0 + x1) / 2, y + 12);
+  R(ctx, Math.round((x0 + x1) / 2) - 1, y + 10, 2, terra - y - 10, '#6a6e78'); R(ctx, Math.round((x0 + x1) / 2) - 1, y + 10, 1, terra - y - 10, '#9aa0aa');
+  R(ctx, x0, y, w, 10, '#f4c81a'); R(ctx, x0, y, w, 1, '#ffe46a'); R(ctx, x0, y + 9, w, 1, '#b08a10');
+  for (let k = 0; k < 3; k++) for (let j = 0; j < 6; j++) { const cx = x0 + 4 + k * 6 + (verso > 0 ? (j < 3 ? j : 5 - j) : (j < 3 ? 2 - j : j - 3)); R(ctx, cx, y + 2 + j, 2, 1, '#1a1a1a'); }
+}
+// il cartello del limite: il tondo bianco col bordo rosso e il 30, sul palo; sopra si sta (il bordo del disco)
+function cartelloLimite(ctx, m, cx, y, testo = '30') {
+  const terra = terraSotto(m, cx, y + 14);
+  R(ctx, cx - 1, y + 12, 2, terra - y - 12, '#6a6e78'); R(ctx, cx - 1, y + 12, 1, terra - y - 12, '#9aa0aa');
+  for (let yy = 0; yy < 12; yy++) for (let xx = 0; xx < 12; xx++) {
+    const d = Math.hypot(xx - 5.5, yy - 5.5);
+    if (d < 6) R(ctx, cx - 6 + xx, y + yy, 1, 1, d > 4.4 ? '#d8202a' : '#f8f6f0');
+  }
+  R(ctx, cx - 6, y, 12, 1, '#d8202a');                                 // (in cima il bordo è piatto: ci si sta sopra)
+  scrivi(ctx, testo, cx - 4, y + 4, '#1a1a1a');
+}
+// il guard-rail lungo il bordo della strada (davanti all'asfalto): la lama ondulata zincata sui paletti, i catarifrangenti
+function guardrail(ctx, x0, x1, y) {
+  for (let x = x0; x < x1; x += 16) { R(ctx, x + 6, y - 6, 2, 6, '#5a5e66'); R(ctx, x + 6, y - 6, 1, 6, '#8a909a'); }
+  R(ctx, x0, y - 6, x1 - x0, 3, '#a8aeb6'); R(ctx, x0, y - 6, x1 - x0, 1, '#d8dce2'); R(ctx, x0, y - 4, x1 - x0, 1, '#7a808a');
+  for (let x = x0 + 3; x < x1; x += 16) { R(ctx, x, y - 5, 2, 1, h2(x, 1) < 0.5 ? '#f4c81a' : '#e8e4d8'); }
+}
+
+// l'asfalto della strada (in cima al muro di contenimento): la fascia scura, la riga bianca del bordo
+MAT.strada = (ctx, x, y, cx, cy, i) => {
+  if (i.prof === 0) {
+    R(ctx, x, y, 8, 3, PAL.asfalto[2]); R(ctx, x, y, 8, 1, PAL.asfalto[3]);
+    for (let k = 0; k < 8; k++) if (h2(x + k, y) < 0.2) R(ctx, x + k, y + 1, 1, 1, PAL.asfalto[1]);
+    R(ctx, x, y + 3, 8, 1, '#e8e4d8');                                // la riga bianca del bordo
+    R(ctx, x, y + 4, 8, 4, PAL.cemento[3]); R(ctx, x, y + 4, 8, 1, PAL.cemento[4]); R(ctx, x, y + 7, 8, 1, PAL.cemento[1]);   // il cordolo
+  } else MAT.cemento(ctx, x, y, cx, cy, i);
+};
+function curveDisegna(ctx, r, m) {
+  pieni(ctx, r, m, (cod, x, y) => (cod === 'T' ? 'terra' : x <= 1 || (x >= 54 && (y <= 33 || (y >= 37 && y <= 42))) ? 'roccia' : 'strada'));
+  // i guard-rail lungo il bordo davanti di ogni curva (dove si cade)
+  for (const [a, b, y] of [[3, 36, 43], [46, 55, 43], [16, 54, 34], [10, 22, 25], [28, 40, 25], [19, 54, 16]]) guardrail(ctx, X(r, a), X(r, b), Y(r, y));
+  // il derrumbe: i bordi spezzati della strada, i ferri, le macerie giù sulla 2ª curva, la barriera bianca e arancio, il cartello
+  for (const [ex, v] of [[X(r, 22), 1], [X(r, 28) - 1, -1]]) for (let k = 0; k < 24; k++) if (h2(ex, k) < 0.6) R(ctx, ex + (h2(k, ex) < 0.5 ? 0 : v), Y(r, 25) + k, 1, 1, PAL.cemento[0]);
+  for (const x of [X(r, 22) + 2, X(r, 27) + 4]) { R(ctx, x, Y(r, 26), 1, 6, '#7a4a2a'); R(ctx, x + 2, Y(r, 26) + 2, 1, 5, '#7a4a2a'); }
+  for (let k = 0; k < 14; k++) { const x = X(r, 21) + Math.floor(h2(k, 9) * 56), s = 2 + Math.floor(h2(k, 4) * 3); R(ctx, x, Y(r, 34) - s, s + 1, s, k % 2 ? PAL.cemento[2] : '#6a4a30'); R(ctx, x, Y(r, 34) - s, s, 1, PAL.cemento[4]); }
+  const bx = X(r, 17);
+  R(ctx, bx, Y(r, 25) - 9, 2, 9, '#5a5e66'); R(ctx, bx + 14, Y(r, 25) - 9, 2, 9, '#5a5e66');
+  for (let k = 0; k < 16; k += 4) { R(ctx, bx + k, Y(r, 25) - 9, 2, 4, '#f08a1a'); R(ctx, bx + k + 2, Y(r, 25) - 9, 2, 4, '#f4f0e8'); }
+  for (let yy = 0; yy < 9; yy++) { const w = yy < 5 ? yy : 9 - yy; R(ctx, X(r, 29) + 4 - w, Y(r, 25) - 22 + yy, w * 2 + 1, 1, '#f4c81a'); }   // il rombo giallo PELIGRO sul suo palo
+  R(ctx, X(r, 29) + 4, Y(r, 25) - 13, 1, 13, '#6a6e78'); R(ctx, X(r, 29) + 4, Y(r, 25) - 20, 1, 3, '#1a1a1a'); R(ctx, X(r, 29) + 4, Y(r, 25) - 16, 1, 1, '#1a1a1a');
+  // i coni arancio sulla curva prima del derrumbe
+  for (const x of [X(r, 30), X(r, 33)]) { R(ctx, x, Y(r, 25) - 6, 3, 6, '#f06a1a'); R(ctx, x - 1, Y(r, 25) - 1, 5, 1, '#3a3a3a'); R(ctx, x, Y(r, 25) - 4, 3, 1, '#f4f0e8'); }
+  // le piattaforme: i cartelli, il tetto dell'animita
+  for (const f of file(r, m)) {
+    const x0 = X(r, f.x0), x1 = X(r, f.x1 + 1), y = Y(r, f.y);
+    if (f.y === 38) cartelloChevron(ctx, m, x0 - 2, x1 + 2, y, -1);
+    else if (f.y === 20) cartelloLimite(ctx, m, (x0 + x1) / 2, y);
+    else if (f.cod === 'j') animita(ctx, m, x0, x1, y);
+  }
+  // le moto parcheggiate nella piazzola del mirador, sul cavalletto
+  moto(ctx, X(r, 24), Y(r, 16), '#c8202a'); moto(ctx, X(r, 30), Y(r, 16), '#1a3a8a', true); moto(ctx, X(r, 36), Y(r, 16), '#2a2a2a');
+  // i pini sul pendio in cima a sinistra
+  for (const x of [3, 8, 12]) { const base = Y(r, 10); R(ctx, X(r, x) + 3, base - 6, 2, 6, '#5a3a24'); for (let k = 0; k < 22; k++) { const w = Math.max(1, Math.round((22 - k) * 0.32)); R(ctx, X(r, x) + 4 - w, base - 6 - k, w * 2, 1, PAL.ago[k % 5 === 0 ? 3 : 2]); } }
+}
+// l'animita della Virgen del Carmen: il pilastrino di mattoni, la nicchia con la Vergine (il manto marrone), i fiori, le
+// candele; il tettuccio di tegole (dove si sta)
+function animita(ctx, m, x0, x1, y) {
+  const w = x1 - x0, cx = Math.round((x0 + x1) / 2), terra = terraSotto(m, cx, y + 8);
+  R(ctx, x0, y, w, 3, '#a8402a'); R(ctx, x0, y, w, 1, '#d0603a'); for (let k = 0; k < w; k += 3) R(ctx, x0 + k, y + 2, 1, 1, '#7a2a1a');   // le tegole
+  R(ctx, x0 + 3, y + 3, w - 6, terra - y - 3, '#e8e0d0'); R(ctx, x0 + 3, y + 3, 1, terra - y - 3, '#f8f4ea'); R(ctx, x1 - 4, y + 3, 1, terra - y - 3, '#b8b0a0');
+  R(ctx, cx - 5, y + 5, 10, 13, '#3a6aa8');                            // la nicchia azzurra
+  R(ctx, cx - 2, y + 7, 4, 10, '#6a3a1e'); R(ctx, cx - 1, y + 6, 2, 2, '#e8c4a0'); R(ctx, cx - 2, y + 6, 4, 1, '#f4f0e8');   // la Vergine col manto
+  R(ctx, cx - 4, y + 16, 2, 2, '#e83a5a'); R(ctx, cx + 2, y + 16, 2, 2, '#f4d02a'); R(ctx, cx - 3, y + 15, 1, 1, '#4a9a3a');   // i fiori
+  R(ctx, x0 + 4, y + 20, 1, 3, '#f4f0e0'); R(ctx, x1 - 5, y + 20, 1, 3, '#f4f0e0');                       // le candele
+}
+// una moto parcheggiata (vista di fianco), per la piazzola del mirador
+function moto(ctx, x, terra, col, scooter = false) {
+  const ruota = (cx) => {                                               // la gomma, il cerchione, i raggi
+    for (let yy = -3; yy <= 3; yy++) for (let xx = -3; xx <= 3; xx++) { const d = xx * xx + yy * yy; if (d <= 12) R(ctx, cx + xx, terra - 4 + yy, 1, 1, d > 6 ? '#16161a' : d > 2 ? '#8a909a' : '#c8ccd4'); }
+  };
+  ruota(x + 4); ruota(x + 17);
+  R(ctx, x + 6, terra - 6, 9, 1, '#5a5e66'); R(ctx, x + 2, terra - 7, 4, 1, '#5a5e66');                 // il telaio, il forcellone
+  R(ctx, x + 1, terra - 5, 7, 1, '#9aa0aa'); R(ctx, x + 1, terra - 6, 2, 1, '#c8ccd4');               // lo scappamento cromato
+  if (scooter) {
+    R(ctx, x + 3, terra - 10, 11, 4, col); R(ctx, x + 3, terra - 10, 11, 1, tono(col, 1.35)); R(ctx, x + 3, terra - 12, 7, 2, '#1e1e22');   // la scocca e la sella
+    R(ctx, x + 13, terra - 14, 3, 8, col); R(ctx, x + 13, terra - 14, 1, 8, tono(col, 1.35));
+  } else {
+    R(ctx, x + 9, terra - 11, 6, 3, col); R(ctx, x + 9, terra - 11, 6, 1, tono(col, 1.4));             // il serbatoio
+    R(ctx, x + 3, terra - 10, 7, 2, '#1e1e22'); R(ctx, x + 3, terra - 10, 7, 1, '#3a3a40');            // la sella
+    R(ctx, x + 8, terra - 8, 5, 3, '#6a707a'); R(ctx, x + 9, terra - 7, 3, 1, '#9aa0aa');              // il motore
+    R(ctx, x + 1, terra - 9, 4, 2, col);                                                               // il parafango dietro
+  }
+  R(ctx, x + 16, terra - 15, 1, 9, '#5a5e66'); R(ctx, x + 14, terra - 15, 4, 1, '#2a2a2e');             // la forcella e il manubrio
+  R(ctx, x + 18, terra - 12, 2, 2, '#f4f0d0'); R(ctx, x + 1, terra - 9, 1, 1, '#e83a2a');               // il faro, il fanalino
+  R(ctx, x + 10, terra - 1, 1, 1, '#3a3a40'); R(ctx, x + 9, terra, 3, 1, 'rgba(20,20,26,0.5)');          // il cavalletto, l'ombra
+}
+// il talud: la scarpata d'erba tagliata nella montagna tra una curva e l'altra (dietro: velata e senza contorno)
+function pendio(ctx, x0, y0, x1, y1, seme) {
+  const H = y1 - y0, verdi = ['#36602c', '#3e6c30', '#467834', '#4e8238', '#5a8c3c'];
+  for (let y = y0; y < y1; y++) { const u = (y - y0) / H; for (let x = x0; x < x1; x++) { const n = h2((x + seme * 13) >> 3, (y + (x >> 3)) >> 2) * 0.6 + h2(x >> 1, y >> 1) * 0.4; R(ctx, x, y, 1, 1, verdi[Math.max(0, Math.min(4, Math.floor(u * 3 + n * 2.2)))]); } }
+  for (let k = 0; k < (x1 - x0) / 22; k++) {                           // le chiazze di terra rossa dove l'erba non tiene
+    const cx = x0 + h2(k, seme) * (x1 - x0), cy = y0 + 6 + h2(seme, k) * (H - 10), rx = 4 + h2(k, k + seme) * 7, ry = 2 + h2(k + 3, seme) * 2;
+    for (let yy = -ry; yy <= ry; yy++) { const w = Math.round(rx * Math.sqrt(1 - (yy / (ry + 0.5)) ** 2)); R(ctx, cx - w, cy + yy, w * 2, 1, yy < 0 ? '#8a5e3c' : '#74482c'); }
+  }
+  for (let x = x0; x < x1; x++) if (h2(x, seme + 1) < 0.35) R(ctx, x, y0 + 4 + Math.floor(h2(seme, x) * (H - 6)), 1, 2, '#6a9a44');   // i fili d'erba al sole
+  for (let x = x0; x < x1; x += 3) if (h2(x, seme + 2) < 0.2) { const y = y0 + 3 + Math.floor(h2(x, 9) * (H - 5)); R(ctx, x, y, 1, 1, h2(x, 4) < 0.5 ? '#f4d84a' : '#f4f0e0'); }   // i fiorellini gialli e bianchi
+  for (let x = x0 + 4; x < x1 - 6; x += 18 + Math.floor(h2(x, seme) * 14)) {                  // i cespugli in fondo, contro la strada
+    const rr = 3 + Math.floor(h2(x, 5) * 3);
+    for (let yy = -rr; yy <= 0; yy++) { const w = Math.round(Math.sqrt(rr * rr - yy * yy) * 1.4); R(ctx, x - w, y1 - 1 + yy, w * 2, 1, yy < -rr / 2 ? '#3e7a2e' : '#2e5e24'); }
+  }
+  R(ctx, x0, y0, x1 - x0, 3, 'rgba(20,30,20,0.45)');                   // l'ombra sotto la curva di sopra
+  ctx.fillStyle = 'rgba(80,70,100,0.22)'; ctx.fillRect(x0, y0, x1 - x0, H);   // in penombra (è dietro)
+}
+function curveSfondo(ctx, r, m) {
+  // dietro ogni curva il talud: la scarpata tagliata nella montagna, terra rossa e erba, che sale fino alla curva di sopra.
+  // Sopra la piazzola, niente: si vede la valle
+  for (const [a, b, sopra, sotto] of [[2, 36, 36, 43], [16, 55, 27, 34], [2, 41, 18, 25]]) pendio(ctx, X(r, a), Y(r, sopra) + 2, X(r, b), Y(r, sotto), a + sopra);
+}
+
+ARTE_ALTO.curvas = curveDisegna; SFONDO_ALTO.curvas = curveSfondo;
