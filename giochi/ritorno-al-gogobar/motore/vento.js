@@ -4,9 +4,12 @@
      avviso   AVVISO s: l'erba comincia a piegarsi e a tremare, partono le prime foglie, la bandiera si alza, il fischio sale
      raffica  RAFFICA s: l'erba si stende, le foglie e le righe bianche del vento volano, la bandiera sbatte: spinge Vito
    La spinta (px/s) si somma al movimento di Vito: in aria tutta, a terra metà, accovacciati quasi niente, nel dash poca.
+   Il soffio (il rumore del vento, motore/ambiente.js) tace da solo quando il gioco si ferma (l'arrivo e la scena dopo, i colloqui,
+   le schede: gioco.js non chiama più aggiorna), o subito con muto().
    zone: [{ stanza, x0, x1, y0, y1 (tile della stanza), verso: -1 | 1, forza (px/s), fase (s), bandiera?: [x, y] (tile) }]
      creaVento(zone, STANZE)  → { zone (in px), t, aggiorna(dt), spinta(v), fase(z) }   (lo usa anche l'esploratore dei test)
-     effettoVento(zone)(g)    → l'effetto per gioco.js (LIVELLO.effetti): spinge Vito, disegna l'erba, le foglie, la bandiera
+     effettoVento(zone)(g)    → l'effetto per gioco.js (LIVELLO.effetti): spinge Vito, disegna l'erba, le foglie, la bandiera;
+                                muto(): il soffio tace (da richiamare dove il gioco ammutolisce i rumori, se serve)
 ════════════════════════════════════════════════════════════════ */
 import { T, muovi } from './mondo.js';
 import { casuale } from '../arte/tile.js';
@@ -61,10 +64,13 @@ export function effettoVento(zone) {
       for (let k = 0; k < 4; k++) ciuffi.push({ z, x: cx * T + k * 2 + Math.floor(rnd() * 2), y: cy * T, h: 3 + Math.floor(rnd() * 4), col: ERBA[Math.floor(rnd() * ERBA.length)], f: rnd() * 6 });
     }
     const foglie = [];
-    let soffio = 0;
+    let soffio = 0, vivo = 0, tPrima = null, zitto = false;
+    const taci = () => { soffio = 0; if (g.ambiente.vento) g.ambiente.vento(0); };
     return {
       vento,
+      muto() { zitto = true; taci(); },
       aggiorna(dt) {
+        vivo = 0.6;                                                   // (il gioco va: il soffio può suonare; il passaggio tra due stanze dura meno)
         vento.aggiorna(dt);
         const s = vento.spinta(g.vito);
         if (s) muovi(m, g.vito, s * dt, 0);
@@ -83,9 +89,12 @@ export function effettoVento(zone) {
         for (const p of foglie) { p.x += p.vx * dt; p.y += (p.vy + Math.sin(p.f + p.x * 0.05) * 18) * dt; p.vita -= dt; }
         for (let i = foglie.length - 1; i >= 0; i--) if (foglie[i].vita <= 0) foglie.splice(i, 1);
         soffio += (forte - soffio) * Math.min(1, dt * 4);
-        if (g.ambiente.vento) g.ambiente.vento(soffio);
+        if (g.ambiente.vento) g.ambiente.vento(zitto ? 0 : soffio);
       },
       mondo(ctx, v, t) {
+        // se il gioco si è fermato (arrivati: gioco.js non chiama più aggiorna, ma il tempo va avanti) il soffio tace
+        if (tPrima !== null && vivo > 0 && (vivo -= Math.max(0, t - tPrima)) <= 0) taci();
+        tPrima = t;
         // l'erba: un filo per ciuffo, piegato dal vento (in cima di più)
         for (const c of ciuffi) {
           if (c.x < v.x - 4 || c.x > v.x + 324 || c.y < v.y - 4 || c.y > v.y + 190) continue;
