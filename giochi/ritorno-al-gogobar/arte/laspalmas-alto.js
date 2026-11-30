@@ -46,15 +46,23 @@ export const ARTE_ALTO = {}, VIVO_ALTO = {};
    qui sotto) e quel che fa luce da sé (le fiamme, le lucciole, le lampadine) va in disegnaLuce: dopo il velo scuro della sera,
    così di notte restano accese. */
 const LUCINE = ['#ff4a4a', '#5ad25a', '#ffd84a', '#5aa8ff', '#ff8ad8'];
+const ALONI = new Map();                 // (l'alone fatto una volta per colore e raggio, poi disegnato con globalAlpha)
 function alone(ctx, x, y, r, col, a) {
-  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-  g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(1, `rgba(${col},0)`);
-  ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  const k = col + '|' + r;
+  let c = ALONI.get(k);
+  if (!c) {
+    c = document.createElement('canvas'); c.width = c.height = r * 2;
+    const t = c.getContext('2d'), g = t.createRadialGradient(r, r, 0, r, r, r);
+    g.addColorStop(0, `rgba(${col},1)`); g.addColorStop(1, `rgba(${col},0)`);
+    t.fillStyle = g; t.fillRect(0, 0, r * 2, r * 2); ALONI.set(k, c);
+  }
+  const ga = ctx.globalAlpha; ctx.globalAlpha = ga * a; ctx.drawImage(c, Math.round(x - r), Math.round(y - r)); ctx.globalAlpha = ga;
 }
 /* le luci che di notte restano accese (LIVELLO.luci: { x, y, r, col: 'rgba(r,g,b,A)', punto, w, h, fuoco } in px del mondo):
    le teste e le pozze di luce dei lampioni del mirador (le accende vivoMirador), la lampada del chiosco, il fuoco e le finestre
    della fonda, le serre accese, il lampione del cancello, le vetrate e le luci della pista dell'aeroporto, il faro della torre */
 const SPENTA = 'rgba(0,0,0,A)', LAMPADE = [];
+const FOGON = 66.5;                    // la colonna del fogón dell'Alto (davanti alla fonda, a sinistra della parranda che sta a 69-75)
 let FARO = null;
 export function luciAlto(stanze) {
   const Q = (n) => { const s = stanze.find((q) => q.nome === n); return s && { x0: s.x * T, y0: s.y * T, x1: (s.x + s.w) * T, y1: (s.y + s.h) * T }; };
@@ -69,7 +77,7 @@ export function luciAlto(stanze) {
     out.push({ x: X(mir, 15), y: Y(mir, 14), r: 24, col: 'rgba(255,200,120,A)' });                              // la lampada dentro il chiosco
   }
   if (alto) {
-    out.push({ x: X(alto, 70) + 4, y: Y(alto, 19) - 8, r: 34, col: 'rgba(255,140,50,A)', fuoco: true });       // il fogón
+    out.push({ x: X(alto, FOGON) + 4, y: Y(alto, 19) - 8, r: 34, col: 'rgba(255,140,50,A)', fuoco: true });    // il fogón
     for (const fx of [16, 35, 52, 88]) out.push({ x: X(alto, 66) + fx, y: Y(alto, 19) - 16, r: 16, col: 'rgba(255,200,110,A)' });   // le finestre e la porta della fonda
   }
   if (baj) {
@@ -717,12 +725,13 @@ function altoSfondo(ctx, r, m) {
   R(ctx, x0 + 40, gronda - 18, 6, 10, '#7a6a5e');                                    // il comignolo
   R(ctx, x0 + 22, gronda + 18, 70, 9, '#1e5a2e'); scrivi(ctx, 'FONDA EL ALTO', x0 + 31, gronda + 20, '#f4e8c8');   // l'insegna
   // il fogón di mattoni davanti, con la pentola; le panche e la tavola
-  const fx = X(r, 70) - 6; R(ctx, fx, terra - 10, 20, 10, '#9a4a2e'); R(ctx, fx, terra - 10, 20, 2, '#c06a42'); R(ctx, fx + 6, terra - 8, 8, 5, '#2a1a14');
+  const fx = X(r, FOGON) - 6; R(ctx, fx, terra - 10, 20, 10, '#9a4a2e'); R(ctx, fx, terra - 10, 20, 2, '#c06a42'); R(ctx, fx + 6, terra - 8, 8, 5, '#2a1a14');
   R(ctx, fx + 4, terra - 16, 12, 6, '#3a3a40'); R(ctx, fx + 4, terra - 16, 12, 1, '#6a6a74');
   R(ctx, X(r, 75), terra - 9, 20, 2, '#8a5a34'); R(ctx, X(r, 75) + 2, terra - 7, 2, 7, '#5a3a22'); R(ctx, X(r, 75) + 16, terra - 7, 2, 7, '#5a3a22');
   // le palmas de cera della cresta (l'Alto de Las Palmas) e un eucalipto
-  palmaCera(ctx, X(r, 8), terra, 120, 8, 0.4, [40, 50, 80]); palmaCera(ctx, X(r, 88), terra, 105, 88, 0.45, [40, 50, 80]); palmaCera(ctx, X(r, 92), terra, 140, 92, 0.55, [40, 50, 80]);
-  eucaliptoDietro(ctx, X(r, 46), terra, 80, 0.4);
+  // (tutti sulla terra della cresta: niente sopra i fossi, 21-29, 44-49, 84-88)
+  palmaCera(ctx, X(r, 8), terra, 120, 8, 0.4, [40, 50, 80]); palmaCera(ctx, X(r, 83), terra, 105, 88, 0.45, [40, 50, 80]); palmaCera(ctx, X(r, 92), terra, 140, 92, 0.55, [40, 50, 80]);
+  eucaliptoDietro(ctx, X(r, 17), terra, 80, 0.4);
 }
 
 function vivoAlto(g) {
@@ -730,7 +739,7 @@ function vivoAlto(g) {
   let scintille = [], fumo = [];
   return {
     aggiorna(dt) {
-      if (Math.random() < dt * 8) scintille.push({ x: X(alto, 70) + 4 + (Math.random() - 0.5) * 6, y: Y(alto, 19) - 14, vy: -20 - Math.random() * 25, vx: (Math.random() - 0.5) * 8, vita: 0.8 + Math.random() * 0.6 });
+      if (Math.random() < dt * 8) scintille.push({ x: X(alto, FOGON) + 4 + (Math.random() - 0.5) * 6, y: Y(alto, 19) - 14, vy: -20 - Math.random() * 25, vx: (Math.random() - 0.5) * 8, vita: 0.8 + Math.random() * 0.6 });
       if (Math.random() < dt * 3) fumo.push({ x: X(alto, 66) + 43, y: Y(alto, 19) - 62, r: 2, vita: 3 });
       for (const s of scintille) { s.x += s.vx * dt; s.y += s.vy * dt; s.vita -= dt; }
       for (const f of fumo) { f.y -= 9 * dt; f.x -= 6 * dt; f.r += 2 * dt; f.vita -= dt; }
@@ -743,7 +752,7 @@ function vivoAlto(g) {
     },
     disegnaLuce(ctx, v, t) {                                            // il fuoco nel fogón: le fiamme che saltano, le scintille
       if (!vista(alto, v)) return;
-      const fx = X(alto, 70), fy = Y(alto, 19) - 4;
+      const fx = X(alto, FOGON), fy = Y(alto, 19) - 4;
       for (let k = 0; k < 8; k++) { const h = 2 + Math.floor((Math.sin(t * 13 + k * 1.7) + 1) * 2.2); ctx.fillStyle = k % 3 ? '#ff8a20' : '#ffd040'; ctx.fillRect(fx + k - v.x, fy - h - v.y, 1, h); }
       for (const s of scintille) { ctx.fillStyle = s.vita > 0.5 ? '#ffe070' : '#ff7020'; ctx.fillRect(Math.round(s.x - v.x), Math.round(s.y - v.y), 1, 1); }
     },

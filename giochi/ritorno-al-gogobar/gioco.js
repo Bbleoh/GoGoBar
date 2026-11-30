@@ -154,6 +154,7 @@ let regalo = null;             // { t } mentre il venditore porge la mazamorra (
 let colloquio = null;
 let vitaNuova = 0;             // il rombo nuovo che si accende nell'HUD
 let guidato = false;           // in questo tick Vito lo muove un meccanismo (la GN che arriva): niente ↑ (uscite, porte, panchine)
+let bolleDopo = null;          // con la sera (livello 4) le nuvolette si disegnano dopo la luce della sera: non si tingono
 const FERMO = { asse: () => 0, tenuto: () => false, appena: () => false, inBuffer: () => false, consuma: () => {}, eta: () => Infinity };   // Vito senza comandi
 const sfondo = creaSfondo(11, { alba: !!LIVELLO.alba, sera: !!LIVELLO.sera });
 sfondo.primoPiano = piantePrimoPiano(LIVELLO.primoPiano || [], mondo, STANZE);
@@ -1001,6 +1002,7 @@ function disegnaPersonaggio(p, v) {
 /* una nuvoletta di fumetto con la punta in basso verso chi parla (cx, piede = la punta, in coordinate di schermo);
    lato = dove sta la nuvoletta rispetto alla punta: 0 centrata, -1 tutta a sinistra (per non coprire quel che c'è a destra) */
 function nuvoletta(testo, cx, piede, lato = 0) {
+  if (bolleDopo) { bolleDopo.push([testo, cx, piede, lato]); return; }
   testo = tx(testo);                                          // (una coppia italiano/spagnolo: motore/lingua.js)
   const righe = testo.split('\n'), n = righe.length - 1;
   testo = righe.reduce((a, b) => (b.length > a.length ? b : a), '');
@@ -1037,6 +1039,7 @@ function disegna() {
   const capelli = !vito.poteri.dash || vito.aTerra || vito.dashAria ? 'pronto' : 'senza';
   scala.x += (1 - scala.x) * 0.2; scala.y += (1 - scala.y) * 0.2;
   const v = cam.vista();
+  bolleDopo = LIVELLO.sera ? [] : null;                      // (le nuvolette di chi parla: dopo la luce della sera, vedi sotto)
   v.rif = (LIVELLO.terra ?? mondo.altezza) - A - 3 * T;     // (la fogna sotto il livello non sposta lo sfondo)                       // la camera "a terra": riferimento verticale dello sfondo
   if (LIVELLO.rifSfondo) v.rif = LIVELLO.rifSfondo(v.y);   // (livello 4: si sale sempre, lo sfondo resta inquadrato come per strada)
   if (moto) { v.rif -= moto.salitaCamera(); v.alza = moto.alzaSfondo(); }   // (livello 3: lo sfondo più su, sopra i palazzi dell'avenida; sulla loma segue la camera)
@@ -1261,6 +1264,7 @@ function disegna() {
 
   if (LIVELLO.sera) tingiSera(v);                           // la luce della sera (livello 4) su tutto, poi le luci accese
   for (const mc of meccanismi) if (mc.disegnaLuce) mc.disegnaLuce(ctx, v, tempo);   // quel che fa luce da sé (le fiamme, le lucciole): sopra il buio
+  if (bolleDopo) { const b = bolleDopo; bolleDopo = null; for (const q of b) nuvoletta(...q); }   // le nuvolette, coi loro colori anche di notte
   // seduti in panchina: le bande del cinema entrano, il nome del posto, niente HUD
   if (seduto) {
     const k = Math.min(1, seduto.t / 0.8), h = Math.round(16 * k * k * (3 - 2 * k));
@@ -1378,6 +1382,19 @@ function disegna() {
    spegne: quelle della città e dei barrios lontani (dove il livello non le copre) e quelle del livello (LIVELLO.luci:
    le lampadine, i lampioni, le finestre; { x, y, r, col } in px del mondo, r = l'alone) */
 const TINTA_SERA = [[0, [255, 246, 232]], [0.2, [255, 228, 200]], [0.38, [252, 198, 172]], [0.55, [196, 164, 196]], [0.75, [138, 142, 196]], [1, [118, 128, 188]]];
+/* l'alone di una luce (il gradiente tondo, al centro l'alfa 0.5), fatto una volta per colore e raggio: poi si disegna con globalAlpha */
+const ALONI = new Map();
+function alonePronto(col, r) {
+  const k = col + '|' + r;
+  let c = ALONI.get(k);
+  if (!c) {
+    c = document.createElement('canvas'); c.width = c.height = r * 2;
+    const x = c.getContext('2d'), g = x.createRadialGradient(r, r, 0, r, r, r);
+    g.addColorStop(0, col.replace('A)', '0.5)')); g.addColorStop(1, col.replace('A)', '0)'));
+    x.fillStyle = g; x.fillRect(0, 0, r * 2, r * 2); ALONI.set(k, c);
+  }
+  return c;
+}
 function tingiSera(v) {
   const k = SERA.k;
   let c = TINTA_SERA[TINTA_SERA.length - 1][1];
@@ -1385,17 +1402,21 @@ function tingiSera(v) {
   ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`; ctx.fillRect(0, 0, L, A);
   if (SERA.tramonto > 0.01) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(255,110,50,${(0.07 * SERA.tramonto).toFixed(3)})`; ctx.fillRect(0, 0, L, A); }
   ctx.restore();
-  disegnaLuciSera(ctx, sfondo, v, k, (x) => x.drawImage(fondoLivello, -v.x, -v.y));
+  // le luci della città: non sopra il livello, né sopra Vito, la gente e i musicanti (le loro sagome, un filo più grandi)
+  disegnaLuciSera(ctx, sfondo, v, k, (x) => {
+    x.drawImage(fondoLivello, -v.x, -v.y);
+    x.fillStyle = '#000';
+    for (const q of Entita.daNonCoprire()) x.fillRect(Math.floor(q.x0 - v.x) - 1, Math.floor(q.y0 - v.y) - 4, Math.ceil(q.x1 - q.x0) + 2, Math.ceil(q.y1 - q.y0) + 4);
+  });
   if (SERA.luci <= 0.01 || !LIVELLO.luci) return;
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   for (const l of LIVELLO.luci) {
     const x = Math.round(l.x - v.x), y = Math.round(l.y - v.y), r = l.r || 6;
-    if (x < -r || x > L + r || y < -r || y > A + r) continue;
+    if (x < -r || x > L + r || y < -r || y > A + r || l.col.startsWith('rgba(0,0,0,')) continue;   // (spenta)
     const tremola = l.fuoco ? 0.8 + 0.2 * Math.sin(tempo * 13 + l.x) : 1;
-    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, l.col.replace('A)', `${(0.5 * SERA.luci * tremola).toFixed(3)})`)); g.addColorStop(1, l.col.replace('A)', '0)'));
-    ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    ctx.globalAlpha = SERA.luci * tremola; ctx.drawImage(alonePronto(l.col, r), x - r, y - r);
   }
+  ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'source-over';
   for (const l of LIVELLO.luci) if (l.punto) { ctx.globalAlpha = SERA.luci; ctx.fillStyle = l.punto; ctx.fillRect(Math.round(l.x - v.x) - (l.w || 1) / 2 | 0, Math.round(l.y - v.y) - (l.h || 1) / 2 | 0, l.w || 1, l.h || 1); }
   ctx.restore();

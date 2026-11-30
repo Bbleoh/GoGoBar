@@ -115,7 +115,8 @@ alta di STANZE_ALTO (meno 10 tile) dove `k = 1` (notte). `tramonto` è il picco 
 cielo del giorno i cieli della sera (oro, tramonto in controluce, imbrunire, notte con le stelle), vela ogni fascia delle Ande
 col colore dell'ora e ci aggiunge il filo di luce sulla cresta; le luci della città (`disegnaLuciSera`) sono puntini caldi
 sulle finestre della città e dei barrios e sulle comunas dipinte sui pendii delle Ande vicine, sopra tutto (anche sopra la
-tinta della notte) tranne dove il livello le copre. Il gioco (`tingiSera` in gioco.js) tinge tutto col colore dell'ora
+tinta della notte) tranne dove il livello le copre e dove ci sono Vito, la gente e i musicanti (le loro sagome:
+`Entita.daNonCoprire`). Con la sera le nuvolette di chi parla si disegnano dopo la tinta (restano bianche). Il gioco (`tingiSera` in gioco.js) tinge tutto col colore dell'ora
 (moltiplicato) e poi accende `LIVELLO.luci`. Lo sfondo resta inquadrato come per strada anche salendo (`LIVELLO.rifSfondo`,
 con un filo di parallasse); sopra la garrucha la città scende di più (dal mirador e dall'Alto la si guarda dall'alto,
 con le Ande di fronte): gli strati scendono soltanto, il loro bordo di sotto non entra mai.

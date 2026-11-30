@@ -469,7 +469,10 @@ const DIETRO = {
         R(ctx, x, y, 1, 3, [FIORI[b % FIORI.length], '#6aa04a', FIORI[(b + 4) % FIORI.length]][b % 3]); R(ctx, x, y + 3, 1, 1, PIETRA[1]);
       }
     }
-    casetta(ctx, X(52), prof(X(55)) + 8, 22, 14, '#f4eee2', 4); R(ctx, X(52) - 2, prof(X(55)) - 7, 26, 2, '#a8402a');
+    // la casita sul pendio: dal lato a valle la regge lo zoccolo di pietra, giù fino all'erba (niente che pende sul vuoto)
+    const cx0 = X(52), cbase = Math.round(prof(X(55))) + 8;
+    for (let x = cx0 - 1; x <= cx0 + 22; x++) { const giu = Math.round(prof(x)) + 3; if (giu > cbase) R(ctx, x, cbase, 1, giu - cbase, (x - cx0) % 6 === 0 ? PIETRA[1] : PIETRA[2]); }
+    casetta(ctx, cx0, cbase, 22, 14, '#f4eee2', 4); R(ctx, cx0 - 2, cbase - 15, 26, 2, '#a8402a');
     velo(ctx, r, 'rgba(214,214,232,0.34)');
     // la chioma dell'eucalipto sopra il tronco (e i rami che ci arrivano)
     const tx = X(37) + 8, ty = Y(23);
