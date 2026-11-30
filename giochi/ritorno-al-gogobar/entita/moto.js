@@ -87,9 +87,10 @@ const ALTO = { buseta: 27, taxi: 19, carro: 19, camion: 31, moto: 22, metroplus:
    chiama COMPORTAMENTI[tipo](q, dt, f, api) a ogni tick e ne usa il risultato come tetto della velocità; le luci le
    accende lei (q.freccia la freccia, q.lampoStop gli stop che lampeggiano, q.stopFisso gli stop accesi).
      passeggero { dx }      il taxi che vede un cliente: la freccia 1,2 s prima, poi inchioda e resta fermo 2 s, poi riparte
-     inchioda { avviso? }   la macchina che inchioda di colpo quando Vito le arriva dietro nella sua corsia (quando le
-                            sarebbe addosso in avviso s, P.tempoFrenata se no, e la si vede): gli stop lampeggiano
-                            (P.avvisoFrenata), lo stridio, la frenata forte, ferma 1,4 s
+     inchioda { avviso?, tutte?, entro?, ferma? }   la macchina che inchioda di colpo quando Vito le arriva dietro nella
+                            sua corsia (quando le sarebbe addosso in avviso s, P.tempoFrenata se no, e la si vede): gli stop
+                            lampeggiano (P.avvisoFrenata), lo stridio, la frenata forte, ferma 1,4 s (o ferma s). tutte:
+                            anche con Vito in un'altra corsia; entro: inchioda comunque arrivata lì (prima della strettoia)
      retro { avviso? }      la macchina parcheggiata nella bahía (corsia 3) davanti a un'officina che esce in
                             retromarcia nella corsia 2 quando Vito ci arriverebbe in avviso s (2,6 se no): le luci bianche
                             della retro e il bip, esce piano all'indietro, resta lì ferma con le luci un momento, poi parte
@@ -111,7 +112,7 @@ const COMPORTAMENTI = {
   inchioda(q, dt, f, api) {
     if (!f.stato) {                                                    // aspetta che Vito le arrivi dietro nella sua corsia
       const d = (q.x - q.w / 2) - api.muso, chiude = Math.max(1, api.v - q.v);
-      if (api.corsia === q.c && d > -4 && d < api.vista && d / chiude < (f.avviso || P.tempoFrenata)) { f.stato = 'avvisa'; f.t = 0; }
+      if (((api.corsia === q.c || f.tutte) && d > -4 && d < api.vista && d / chiude < (f.avviso || P.tempoFrenata)) || (f.entro && q.x + q.w / 2 > f.entro)) { f.stato = 'avvisa'; f.t = 0; }
       return Infinity;
     }
     f.t += dt;

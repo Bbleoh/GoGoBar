@@ -122,7 +122,8 @@ corsie in profondità** (come nelle corse del livello 2) più la **ciclovia blu*
    **la zanja**, lo scavo nero coi ferri che spuntano: per terra ci si cade dentro, dalla rampa ci si vola sopra. Poi
    insieme: la strettoia col fango nell'unica corsia aperta; due rampe sfalsate col fango in mezzo; il reductor; la
    tractomula dentro la strettoia (sorpassarla prima, o restarle dietro); lo slalom dei coni (una corsia chiusa dopo
-   l'altra, con lo spazio per cambiare); la rampa e la zanja dopo quella che inchioda; il salto lungo sopra la zanja
+   l'altra, con lo spazio per cambiare); la rampa e la zanja dopo quella che inchioda (e resta ferma
+   prima della strettoia: le si passa di fianco e ci si rimette davanti con lo slancio); il salto lungo sopra la zanja
    grande (serve velocità). **La GoGoldBar** in aria sopra la rampa della corsia 0: ci si arriva solo saltando a tutta.
    In fondo, finiti i lavori, **il trío** seduto fuori dall'ESTADERO EL TRIO (chitarra, tiple, bandola: un bambuco in
    6/8), la seconda ripresa grossa.

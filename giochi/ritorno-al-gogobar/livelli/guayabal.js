@@ -275,13 +275,13 @@ const OBRAS = {
     // lo slalom dei coni
     chiusa('conos', 13900, 14200, 0), chiusa('conos', 14450, 14750, 2), chiusa('conos', 15000, 15300, 1), chiusa('conos', 15550, 15850, 0),
     ['fango', 14600, 1, 50], ['fango', 15420, 2, 50],
-    chiusa('barrera', 16500, 17200, 1), chiusa('barrera', 16500, 17200, 2), ['rampaT', 16700, 0], ['zanja', 16840, 0, 120],   // rampa e zanja dopo quella che inchioda
+    chiusa('barrera', 16800, 17500, 1), chiusa('barrera', 16800, 17500, 2), ['rampaT', 17000, 0], ['zanja', 17140, 0, 120],   // rampa e zanja dopo quella che inchioda
     chiusa('barrera', 18000, 18900, 0), chiusa('barrera', 18000, 18900, 2), ['rampaT', 18150, 1], ['zanja', 18300, 1, 200],   // il salto lungo
     ['fango', 19500, 0, 80], ['fango', 19700, 2, 80], ...sparsi(19900, 20600, 200, 43, 0.3),
     chiusa('barrera', 21000, 21700, 0), chiusa('barrera', 21000, 21700, 1), ['fango', 21300, 2, 90],   // l'ultima strettoia
     ...sparsi(22300, 23200, 260, 44, 0.1),
   ],
-  strette: [[1800, 2600], [5500, 6300], [7000, 7800], [11200, 11900], [16500, 17200], [18000, 18900], [21000, 21700]],
+  strette: [[1800, 2600], [5500, 6300], [7000, 7800], [11200, 11900], [16800, 17500], [18000, 18900], [21000, 21700]],
   reductores: [[10400, 'CALLE 9B SUR']],
   traffico: [
     ...flusso(300, 1500, 650, 45),
@@ -291,7 +291,9 @@ const OBRAS = {
     tractomula(10700, 2, 190, '#3aa85a', '#e8e6de'),                              // la tractomula nella strettoia
     { specie: 'buseta', dx: 12200, corsia: 2, vel: 220, colore: '#e8473c' },
     daDietro(13300, '#c8282e'),
-    inchioda('carro', 15900, 0, 240, '#2f7bd6'),                                   // quella che inchioda davanti alla rampa e alla zanja
+    // quella che inchioda davanti alla rampa e alla zanja: con Vito in qualsiasi corsia, e comunque prima della strettoia,
+    // e lì resta (ferma nell'unica corsia che resta aperta, si passa di fianco e ci si rimette davanti con lo slancio)
+    { ...inchioda('carro', 15900, 0, 240, '#2f7bd6'), fa: { tipo: 'inchioda', tutte: true, entro: 16450, ferma: 99 } },
     { specie: 'carro', dx: 19300, corsia: 1, vel: 250, colore: '#3a3e48' },
     daDietro(20000, '#f4f0ea'),
     ...flusso(22200, 23000, 500, 46),
@@ -350,7 +352,7 @@ const PUENTE = {
   ],
   riprese: [200, 2000, 3800, 5400, 7000, 8800, 10800, 12300, 13600, 15400, 17000, 18700, 20500, 22300],
   ciclovia: [], aperture: [],
-  oro: { dx: 4650, corsia: 3 },                    // la GoGoldBar sotto il primo ponte, tra i piloni della corsia 3
+  oro: { dx: 4595, corsia: 3 },                    // la GoGoldBar sotto il primo ponte, nella corsia 3 subito dopo il pilone della 2: si prende restando nella 3 fino all'ultimo prima del pilone che viene (frenando un po')
   arte: { seme: 9, cartelli: [[3500, ['PUENTE CALLE 10', 'CENTRO']], [13300, ['CALLE 10', 'EL POBLADO']], [21000, ['AV. LAS VEGAS', 'EL POBLADO']]], aperti: [[5250, 7250, 'quebrada']] },
 };
 
@@ -497,7 +499,7 @@ const SEZIONI = SEZIONI_DATI.map((s) => {
   return {
     nome: s.nome, x0: a, x1: a + s.lungo,
     ostacoli: [...s.ostacoli.map(([tipo, dx, corsia, w]) => ({ tipo, x: a + dx, corsia, w })), ...red.map(([dx]) => ({ tipo: 'reductor', x: a + dx, corsia: 0 }))],
-    traffico: s.traffico.map((q) => ({ ...q, x: a + q.dx, fa: q.fa && { ...q.fa, a: a + q.fa.dx } })),
+    traffico: s.traffico.map((q) => ({ ...q, x: a + q.dx, fa: q.fa && { ...q.fa, a: a + q.fa.dx, ...(q.fa.entro ? { entro: a + q.fa.entro } : {}) } })),
     riprese: s.riprese.map((dx) => a + dx),
     semafori: sem.map((q) => ({ x: a + q.dx, modo: q.modo, calle: q.calle })), baie: (s.baie || []).map(([p, q]) => [a + p, a + q]),
     oro: s.oro && { x: a + s.oro.dx, corsia: s.oro.corsia, alto: s.oro.alto || 0 }, strette: (s.strette || []).map(([p, q]) => [a + p, a + q]),
