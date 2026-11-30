@@ -130,21 +130,21 @@ export function cuociTerminal() {
     R(x, 0, 4, 5, 2, '#3a3a4c'); R(x, 16, 4, 5, 2, '#3a3a4c');
     return c;
   })();
-  /* l'araucaria: il tronco dritto, i palchi di rami orizzontali coi ciuffi all'insù, la chioma piatta */
+  /* l'araucaria adulta: il tronco dritto e nudo, in cima la chioma a candelabro, piatta e larga (i palchi più lunghi
+     in alto, le punte dei rami che salgono a ciuffo): niente cono */
   const araucaria = (() => {
     const [c, x] = tela(44, 78);
-    R(x, 21, 4, 3, 74, '#141824'); R(x, 21, 4, 1, 74, '#2a3248');
-    // i palchi: rami che escono quasi orizzontali, pendono un filo e alla punta salgono a ciuffo (a candelabro);
-    // fitti in cima (la chioma piatta), radi più giù
-    const palchi = [[4, 9], [8, 13], [12, 16], [17, 19], [23, 20], [30, 18], [38, 14]];
+    R(x, 21, 8, 3, 70, '#141824'); R(x, 21, 8, 1, 70, '#2a3248');
+    const palchi = [[7, 20], [11, 19], [15, 16], [19, 12], [23, 8]];
     for (const [y, w] of palchi) for (const lato of [-1, 1]) {
       for (let i = 0; i <= w; i++) {
-        const px = 22 + lato * i, py = y + Math.round(Math.sin(i / w * Math.PI) * 1.5 - (i > w - 4 ? (i - (w - 4)) * 1.2 : 0));
+        const px = 22 + lato * i, su = i > w - 5 ? Math.round((i - (w - 5)) * 1.1) : 0, py = y + (i > 3 && i < w - 4 ? 1 : 0) - su;
         R(x, px, py - 1, 1, 3, '#10141e');
-        if (i > 2 && i % 2 === 0) R(x, px, py + 2, 1, 1, '#10141e');                     // gli aghi che pendono sotto
-        R(x, px, py - 1, 1, 1, i > w - 5 ? '#4a5a7c' : '#2a3450');                      // la luna sopra
+        if (i > w - 5) R(x, px, py - 3, 1, 2, '#10141e');                                  // il ciuffo all'insù sulla punta
+        R(x, px, py - 1 - (i > w - 5 ? 2 : 0), 1, 1, i > w - 6 ? '#4a5a7c' : '#2a3450');        // la luna sopra
       }
     }
+    R(x, 4, 4, 36, 2, '#10141e'); R(x, 4, 4, 36, 1, '#3a4866');                               // la cima piatta
     return c;
   })();
   return { cielo, torre, edificio, lampione, araucaria };

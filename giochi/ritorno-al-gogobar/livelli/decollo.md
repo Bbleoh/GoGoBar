@@ -14,7 +14,7 @@ premuto due volte la salta, i testi in ITA/ESP. File: `scena/decollo.js`. Vito n
    tabellone "ROMA FCO · EMBARQUE / IMBARCO". Vito col naso sul vetro; l'ultimo della fila sale.
 3. **Il decollo.** L'aereo rulla sulla pista 01/19 tra le luci blu, prende velocità (le luci della pista che
    sfrecciano), si stacca: sotto l'altopiano di Rionegro di notte (i tetti bianchi delle serre dei fiori sotto la
-   luna, le fincas, le file di pini); vira sopra la cresta e per un attimo **la valle di Aburrá illuminata**: la
+   luna, le fincas, i frangivento di robles e sietecueros); vira sopra la cresta e per un attimo **la valle di Aburrá illuminata**: la
    città, le luci della Guayabal, la sagoma delle Ande (le stesse del gioco, solo ricolorate per la notte come la scena
    iniziale le ricolora per l'alba, senza ridipingerle).
 4. **Sopra le nuvole.** La luna, il mare di nuvole (quelle approvate di `strumenti/nuvole.py`, ricolorate di notte),
@@ -48,7 +48,8 @@ Dura **58 s**; il salto due volte (o Esc) la salta, come quella iniziale.
 
 1. **Il terminal di notte (14 s).** La volta nervata col vetro acceso a strisce e l'occhio vetrato in testa, il piano
    di cemento grezzo, la pensilina con l'insegna SALIDAS, le vetrate accese; dietro la torre a portale col blocco
-   JOSE MARIA CORDOVA e la cabina vetrata (la luce rossa in cima); lampioni a due bracci al sodio, araucarie, la
+   JOSE MARIA CORDOVA e la cabina vetrata (la luce rossa in cima); lampioni a due bracci al sodio, araucarie adulte
+   (il tronco nudo, la chioma piatta a candelabro), la
    ringhiera gialla, le strisce pedonali. La didascalia "AEROPUERTO JOSE MARIA CORDOVA / RIONEGRO 11:48 PM".
    Vito arriva di corsa ed entra; la camioneta di Migración arriva con la sirena (rosso e blu su vetri e cemento)
    e inchioda; i due funzionari scendono e corrono, uno col megafono ("FERMO, FIGLIOLO!" / "PARE, MIJO!"): le porte si
@@ -62,9 +63,10 @@ Dura **58 s**; il salto due volte (o Esc) la salta, come quella iniziale.
    appanna); poi scatta via, e l'ultimo della fila che corre nel finger è lui.
 3. **Il decollo (8 + 9 s).** La pista: l'aereo rulla, si ferma coi motori che salgono di giri, corre (le luci della
    pista con la scia, le luci blu della via di rullaggio davanti, il fascio dei fari d'atterraggio), alza il muso e
-   si stacca, tira su il carrello. Poi l'altopiano di Rionegro sotto la luna: le serre coi tetti bianchi, i pini a
-   cono, le fincas imbiancate con la finestra accesa, le luci dei paesi in fondo; la cresta sale da sotto (ci si passa
-   sopra) e scende: la valle di Aburrá accesa. Le Ande sono quelle del gioco (dati/ande-0..3.png) ricolorate per la
+   si stacca, tira su il carrello. Poi l'altopiano di Rionegro sotto la luna: le serre coi tetti bianchi, i frangivento
+   di robles de tierra fría (la quercia delle Ande: chiome tonde e bitorzolute su tronchi corti) con qualche sietecueros
+   fiorito di viola in mezzo, le fincas imbiancate con la finestra accesa, le luci dei paesi in fondo; la cresta col
+   bosco tondo controluce sale da sotto (ci si passa sopra) e scende: la valle di Aburrá accesa. Le Ande sono quelle del gioco (dati/ande-0..3.png) ricolorate per la
    notte con `ricolora` (MONTI.notte in arte/alba.js: il filo di luna sulle creste, il bagliore arancio in basso, le
    comunas accese); la città è lo strato di arte/sfondo.js ricolorato (le finestre accese); la Guayabal è la fila dei
    lampioni al sodio con le macchine. L'aereo, visto da dietro, vira davanti alla luna e si allontana sopra la valle.
@@ -97,4 +99,8 @@ sopra Roma; col salto si va a `LIVELLO.prossimo` se c'è (poi: `'roma'`), altrim
 saluta da dentro (non parla: un gesto); il cartello SALIDAS e il tabellone solo in spagnolo; l'ultimo della fila è Vito;
 l'aereo visto da dietro nella valle (per far vedere la virata senza girare le Ande); l'alba con Roma vista dal
 finestrino guardando a nord (il sole a destra); il sottotitolo ITALIA.
+
+**Niente pini e niente triangoli (utente, 2026-11-30):** sull'altopiano e sulla cresta della valle gli alberi sono
+robles de tierra fría con qualche sietecueros (gli alberi veri di Rionegro e Santa Elena), tondi; le araucarie del
+terminal sono adulte, a ombrello. Restano solo i pini a ombrello di Roma (sono di Roma, e sono piatti).
 

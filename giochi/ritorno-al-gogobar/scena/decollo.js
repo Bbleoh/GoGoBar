@@ -11,7 +11,7 @@
                        EMBARQUE, l'annuncio dell'ultima chiamata; Vito di spalle col naso sul vetro, poi via di corsa:
                        è lui l'ultimo della fila che sale
      3 · il decollo    la pista di notte: l'aereo rulla tra le luci blu, prende velocità (le luci che sfrecciano), si
-                       stacca; poi l'altopiano di Rionegro sotto la luna (i tetti bianchi delle serre, le fincas, i pini),
+                       stacca; poi l'altopiano di Rionegro sotto la luna (i tetti bianchi delle serre, le fincas, i robles),
                        la cresta, e per un attimo la valle di Aburrá accesa: la città, le luci della Guayabal, le Ande
                        (quelle del gioco, ricolorate per la notte come la scena iniziale le ricolora per l'alba)
      4 · sopra le      la luna, il mare di nuvole (quelle approvate, ricolorate di notte), l'aereo piccolo che passa;
@@ -158,8 +158,40 @@ function cittaDiNotte(src) {
   id.data.set(out); x.putImageData(id, 0, 0); return c;
 }
 /* l'altopiano di Rionegro di notte, una striscia alla volta (s = quanto è vicina): i pascoli scuri, le serre dei fiori
-   coi tetti a capanna in fila, bianchi di luna, le file di pini (i frangivento), le fincas imbiancate con una finestra
-   accesa, le strade. W = 640 si ripete senza cuciture */
+   coi tetti a capanna in fila, bianchi di luna, i frangivento di robles de tierra fría (la quercia delle Ande) con
+   qualche sietecueros fiorito in mezzo, le fincas imbiancate con una finestra accesa, le strade. W = 640 si ripete
+   senza cuciture */
+/* una fila di alberi tondi (niente coni): chiome bitorzolute che si toccano, su tronchi corti e scuri; la luna sul
+   bordo di sopra e di sinistra delle chiome. I sietecueros (uno ogni tre o quattro) hanno i grappoli di fiori viola,
+   qualcuno preso dalla luna. r0 = il raggio di una chioma (px), base = la riga dei piedi */
+function filaDiAlberi(x, x0, w, base, r0, seme) {
+  const M = 12, W = w + M * 2, H = base + 1, mappa = new Uint8Array(W * H), at = (i, j) => (i < 0 || j < 0 || i >= W || j >= H ? 0 : mappa[j * W + i]);
+  const tondo = (cx, cy, r, v) => { const R0 = Math.ceil(r); for (let j = -R0; j <= R0; j++) for (let i = -R0; i <= R0; i++) if (i * i + j * j <= r * r + r * 0.4) { const a = Math.round(cx + i), b = Math.round(cy + j); if (a >= 0 && b >= 0 && a < W && b < H && mappa[b * W + a] !== 3) mappa[b * W + a] = v; } };
+  for (let k = 0; k <= w; ) {
+    const q = h2(x0 + k, seme), r = Math.max(1.2, r0 * (0.8 + q * 0.45)), tipo = h2(x0 + k, seme + 7) < 0.27 ? 2 : 1;
+    const cx = M + k, cy = base - Math.max(1, Math.round(r * 0.55)) - r;
+    for (let j = Math.round(cy + r * 0.5); j <= base; j++) mappa[j * W + cx] = 3;                   // il tronco corto
+    tondo(cx, cy, r, tipo);                                                                            // la chioma, e le gobbe sopra
+    if (r > 1.6) { tondo(cx - r * 0.55, cy - r * 0.3, r * 0.62, tipo); tondo(cx + r * 0.5, cy - r * 0.4, r * 0.6, tipo); }
+    if (r > 2.5 && q < 0.6) tondo(cx + r * 0.05, cy - r * 0.75, r * 0.5, tipo);
+    k += Math.max(2, Math.round(r * (0.85 + h2(x0 + k, seme + 9) * 0.35)));                       // le chiome si toccano
+  }
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    const v = at(i, j); if (!v) continue;
+    let col;
+    if (v === 3) col = '#080c12';
+    else {
+      const luna = !at(i, j - 1) || !at(i - 1, j - 1), ombra = !at(i, j + 1) || !at(i + 1, j);
+      col = luna ? '#2e3e58' : ombra ? '#080e14' : h2(i + x0, j + seme) < 0.3 ? '#14202a' : '#0e161e';
+      if (v === 2) {                                                                                   // il sietecueros: i grappoli viola
+        const f = h2(Math.floor((i + x0) / 2), Math.floor(j / 2) * 3 + seme), g = h2(i + x0, j + seme);
+        if (luna && f < 0.4) col = '#a878d0'; else if (f < 0.26) col = g < 0.5 ? '#5e3680' : '#7a4aa0'; else if (!luna) col = g < 0.3 ? '#16222c' : '#101820';
+      }
+    }
+    R(x, x0 - M + i, j, 1, 1, col);
+  }
+}
+
 function campagnaDiNotte(s, h, seme) {
   const W = 640, [c, x] = tela(W, h);
   for (let i = 0; i < W; i++) { const v = h2(Math.floor(i / (22 * s)), seme); R(x, i, 0, 1, h, v < 0.33 ? '#121c24' : v < 0.66 ? '#162028' : '#1a262e'); }
@@ -177,18 +209,14 @@ function campagnaDiNotte(s, h, seme) {
         R(x, px + i, base - Math.max(1, Math.round(alto * 0.4)), 1, Math.max(1, Math.round(alto * 0.4)), (i % p) === 0 ? '#3a4664' : '#56648a');   // il fianco
       }
       R(x, px, base, w, 1, '#0e161e');
-    } else if (tipo < 0.62) {                                               // una fila di pini a cono
-      const lw = Math.max(3, Math.round(6 * s)), passo = Math.max(2, Math.round(lw * 0.75));
-      for (let k = 0; k < w; k += passo) {
-        const hh = Math.round(h * (0.5 + h2(px + k, seme + 3) * 0.35));
-        for (let j = 0; j < hh; j++) { const ww = Math.max(1, Math.round(lw * (j + 1) / hh)); R(x, px + k - Math.floor(ww / 2), base - hh + j, ww, 1, '#0a1016'); R(x, px + k - Math.floor(ww / 2), base - hh + j, 1, 1, '#2a3a52'); }
-      }
-    } else if (tipo < 0.74) {                                               // una finca: i muri bianchi alla luna, il tetto di tegole, la finestra
+    } else if (tipo < 0.66) {                                               // un frangivento di robles, con qualche sietecueros
+      filaDiAlberi(x, px, w, base, Math.max(1.3, h * 0.27), seme);
+    } else if (tipo < 0.76) {                                               // una finca: i muri bianchi alla luna, il tetto di tegole, la finestra
       const fw = Math.max(4, Math.round(9 * s)), fh = Math.max(2, Math.round(h * 0.3)), tet = Math.max(1, Math.round(s * 2.5));
       R(x, px, base - fh, fw, fh, '#8a8ea8'); R(x, px + fw - Math.max(1, Math.round(s)), base - fh, Math.max(1, Math.round(s)), fh, '#5e6278');
       for (let j = 0; j < tet; j++) R(x, px - 1 + j, base - fh - tet + j, fw + 2 - j * 2, 1, j === 0 ? '#7a3a34' : '#5a2a2a');
       R(x, px + Math.round(fw * 0.3), base - Math.round(fh * 0.7), Math.max(1, Math.round(s)), Math.max(1, Math.round(s)), '#ffcf80');
-    } else if (tipo < 0.8) R(x, px, base - 1, w, Math.max(1, Math.round(s)), '#2e3444');                 // una strada
+    } else if (tipo < 0.82) R(x, px, base - 1, w, Math.max(1, Math.round(s)), '#2e3444');                 // una strada
     px += w + Math.round((3 + h2(px, seme + 4) * 12) * s);
   }
   return c;
@@ -553,6 +581,15 @@ export async function creaDecollo(opz = {}) {
   }
 
   /* ════════ 3 · il decollo: l'altopiano, la cresta, la valle ════════ */
+  const chioma = (xx) => {                                             // quanto sale il bosco sulla cresta: chiome tonde che si toccano
+    let h = 0;
+    for (let k = Math.floor(xx / 8) - 1; k <= Math.floor(xx / 8) + 1; k++) {
+      if (h2(k, 11) < 0.12) continue;                                     // una radura
+      const cx = k * 8 + h2(k, 9) * 4, r = 3.2 + h2(k, 10) * 2.6, d = xx - cx;
+      if (Math.abs(d) < r) h = Math.max(h, Math.round(Math.sqrt(r * r - d * d) * 1.05 + r * 0.5 + (Math.abs(d + r * 0.4) < r * 0.4 ? 1 : 0)));
+    }
+    return h;
+  };
   const cresta = (t) => (t < 3.0 ? A + 4 : t < 3.45 ? A + 4 - (A - 26) * ease((t - 3.0) / 0.45) : t < 3.6 ? 30 : 30 + 128 * ease((t - 3.6) / 0.75));
   function valle(ctx, t) {
     if (t < 3.55) {                                                    // l'altopiano di Rionegro sotto la luna
@@ -595,15 +632,16 @@ export async function creaDecollo(opz = {}) {
       const k = fra(t, 3.7, 9), sx = 262 - 112 * k, sy = 40 + 58 * k, ap = 5 + 30 * Math.pow(1 - k, 1.5);
       daDietro(ctx, sx, sy, ap, 0.42 * Math.sin(k * 2.6 + 0.4), it.tempo);
     }
-    // la cresta: sale da sotto, copre tutto (si passa sopra), scende e resta davanti, coi pini controluce
+    // la cresta: sale da sotto, copre tutto (si passa sopra), scende e resta davanti; sopra il bosco controluce, le
+    // chiome tonde dei robles (e dei sietecueros, con qualche fiore preso dalla luna)
     const yc = cresta(t);
     if (yc < A + 2) {
+      const off = t < 3.55 ? 0 : (t - 3.55) * 8;
       for (let x = 0; x < L; x++) {
-        const off = t < 3.55 ? 0 : (t - 3.55) * 8, xx = x + off;
-        const prof = yc + Math.round(5 * Math.sin(xx * 0.03) + 3 * Math.sin(xx * 0.091 + 1)), albero = h2(Math.floor(xx / 3), 9) < 0.55 ? Math.round(2 + h2(Math.floor(xx / 3), 10) * 6) : 0;
-        const top = prof - (x % 3 === 1 ? albero : Math.round(albero * 0.5));
+        const xx = Math.round(x + off), prof = yc + Math.round(5 * Math.sin(xx * 0.03) + 3 * Math.sin(xx * 0.091 + 1));
+        const top = prof - chioma(xx), fiore = h2(Math.floor((xx + 2) / 8), 12) < 0.25 && h2(xx, 13) < 0.35;
         R(ctx, x, top, 1, A - top, '#06080f');
-        R(ctx, x, top, 1, 1, '#2a3456');
+        R(ctx, x, top, 1, 1, fiore ? '#8a5ab0' : '#2a3456');
       }
     }
   }
