@@ -410,3 +410,87 @@ function curveSfondo(ctx, r, m) {
 }
 
 ARTE_ALTO.curvas = curveDisegna; SFONDO_ALTO.curvas = curveSfondo;
+
+/* ════════════ 9 · EL MIRADOR ════════════ */
+function miradorDisegna(ctx, r, m) {
+  pieni(ctx, r, m, (cod, x, y) => (y <= 4 && x >= 11 && x <= 18 ? 'insegna' : x <= 23 ? 'strada' : x <= 45 ? 'balcone' : 'roccia'));
+  // la ringhiera del balcone (davanti, sul bordo verso la valle) e quella del marciapiede: il corrimano, i montanti
+  const ringhiera = (x0, x1, y) => { R(ctx, x0, y - 8, x1 - x0, 1, '#2a2e36'); R(ctx, x0, y - 9, x1 - x0, 1, '#6a707c'); for (let x = x0; x < x1; x += 4) R(ctx, x, y - 8, 1, 8, '#3a3e48'); };
+  ringhiera(X(r, 24), X(r, 46), Y(r, 16));
+  // le moto e la gente? no: qui il chiosco (dietro) e i lampioni (dietro). Il tetto di lamiera del chiosco:
+  for (const f of file(r, m)) if (f.cod === 'e') lamiera(ctx, X(r, f.x0) - 2, X(r, f.x1 + 1) + 2, Y(r, f.y));
+  // il cannocchiale a gettone sul balcone, e i vasi di geranio sul marciapiede
+  const cx = X(r, 34); R(ctx, cx, Y(r, 16) - 12, 2, 12, '#3a3e48'); R(ctx, cx - 3, Y(r, 16) - 16, 8, 4, '#2a6a4a'); R(ctx, cx + 5, Y(r, 16) - 15, 2, 2, '#9ad0e0'); R(ctx, cx - 3, Y(r, 16) - 16, 8, 1, '#4a9a6a');
+  for (const x of [2, 6]) { R(ctx, X(r, x), Y(r, 16) - 5, 6, 5, '#b0522e'); R(ctx, X(r, x), Y(r, 16) - 5, 6, 1, '#d0703a'); R(ctx, X(r, x) + 1, Y(r, 16) - 9, 4, 4, '#3a8a3a'); R(ctx, X(r, x) + 2, Y(r, 16) - 10, 2, 2, '#e83a4a'); }
+}
+// la lamiera ondulata del tetto del chiosco, rossa, col bordo; la riga di sopra è dove si sta
+function lamiera(ctx, x0, x1, y) {
+  for (let x = x0; x < x1; x++) { const o = x % 4 < 2; R(ctx, x, y, 1, 4, o ? '#c8302a' : '#9a2420'); R(ctx, x, y, 1, 1, o ? '#e85a4a' : '#c8402e'); }
+  R(ctx, x0, y + 4, x1 - x0, 1, '#5a1410');
+}
+MAT.insegna = (ctx, x, y, cx, cy, i) => R(ctx, x, y, 8, 8, '#f4e8c8');          // (l'insegna la ridipinge intera miradorInsegna)
+MAT.balcone = (ctx, x, y, cx, cy, i) => {                                           // il balcone d'acciaio: le doghe, il bordo, le mensole
+  R(ctx, x, y, 8, 3, '#8a6a4a'); R(ctx, x, y, 8, 1, '#b08a5a'); for (let k = 0; k < 8; k += 4) R(ctx, x + k, y, 1, 3, '#5a3a24');
+  R(ctx, x, y + 3, 8, 2, '#5a606c'); R(ctx, x, y + 3, 8, 1, '#8a909c'); R(ctx, x, y + 5, 8, 1, '#2a2e36');
+  if (cx % 3 === 0) { for (let k = 0; k < 6; k++) R(ctx, x + 2 + k, y + 6 + k, 2, 1, '#4a4e58'); }   // le mensole in diagonale
+};
+function miradorInsegna(ctx, r) {
+  const x0 = X(r, 11), y0 = Y(r, 2), w = 8 * T, h = 3 * T;
+  R(ctx, x0, y0, w, h, '#1e7a4a'); R(ctx, x0 + 1, y0 + 1, w - 2, h - 2, '#f4e8c8');
+  for (let k = 0; k < w; k += 6) R(ctx, x0 + k, y0, 3, 2, ['#e8302a', '#f4c81a', '#1e5aa8'][(k / 6) % 3]);   // il festone a colori
+  scrivi(ctx, 'OBLEAS', x0 + 9, y0 + 5, '#c8302a'); scrivi(ctx, 'CANELAZO', x0 + 6, y0 + 12, '#1e5aa8');
+  R(ctx, x0 + 50, y0 + 4, 7, 9, '#e8c890'); R(ctx, x0 + 50, y0 + 4, 7, 1, '#fff0c8'); R(ctx, x0 + 51, y0 + 7, 5, 1, '#c8302a');   // l'oblea disegnata
+}
+function miradorSfondo(ctx, r, m) {
+  // il chiosco di legno dipinto, sotto il suo tetto: il bancone, le obleas appese, la pentola del canelazo, la venditrice
+  const x0 = X(r, 10), x1 = X(r, 20), terra = Y(r, 16), tetto = Y(r, 12) + 5;
+  R(ctx, x0, tetto, x1 - x0, terra - tetto, '#2a8a5a'); R(ctx, x0, tetto, 2, terra - tetto, '#4aaa7a');
+  for (let x = x0 + 2; x < x1; x += 6) R(ctx, x, tetto, 1, terra - tetto, '#1e6a44');
+  R(ctx, x0 + 2, tetto + 4, x1 - x0 - 4, 10, '#3a2214');                              // l'apertura
+  R(ctx, x0 + 18, tetto + 7, 6, 7, '#5a3a2a'); R(ctx, x0 + 19, tetto + 5, 4, 3, '#e8c4a0'); R(ctx, x0 + 18, tetto + 4, 6, 2, '#2a1a14');   // la venditrice
+  R(ctx, x0 + 6, tetto + 10, 7, 4, '#9aa0aa'); R(ctx, x0 + 6, tetto + 10, 7, 1, '#c8ccd4');            // la pentola del canelazo
+  for (let k = 0; k < 4; k++) { R(ctx, x0 + 30 + k * 5, tetto + 5, 4, 4, '#e8c890'); R(ctx, x0 + 30 + k * 5, tetto + 5, 4, 1, '#fff0c8'); }   // le obleas appese
+  R(ctx, x0, tetto + 14, x1 - x0, 3, '#f4c81a'); R(ctx, x0, tetto + 14, x1 - x0, 1, '#ffe46a');          // il bancone giallo
+  // i pali dell'insegna, dal tetto
+  for (const x of [X(r, 12), X(r, 17) + 4]) R(ctx, x, Y(r, 5), 2, Y(r, 12) - Y(r, 5), '#5a3a24');
+  // i lampioni (le teste le accende l'effetto)
+  for (const x of [26, 40, 52]) { const lx = X(r, x), base = x === 52 ? Y(r, 14) : Y(r, 16); R(ctx, lx, base - 40, 2, 40, '#3a3e48'); R(ctx, lx, base - 40, 1, 40, '#6a707c'); R(ctx, lx - 5, base - 41, 8, 2, '#3a3e48'); }
+  // le travi del balcone, sotto, che vanno alle rocce e al marciapiede (il balcone non vola)
+  for (let k = 0; k < 5; k++) { const x = X(r, 24) + k * 44; for (let j = 0; j < 30; j++) R(ctx, x + Math.round(j * (k % 2 ? 0.7 : -0.7)), Y(r, 17) + j, 2, 1, '#3a3e48'); }
+  R(ctx, X(r, 24), Y(r, 17), X(r, 46) - X(r, 24), 2, '#4a4e58');
+}
+
+function vivoMirador(g) {
+  const mir = stanzaDi(g, 'mirador');
+  const lampioni = [[26, 16], [40, 16], [52, 14]].map(([x, y], k) => ({ x: X(mir, x) - 2, y: Y(mir, y) - 40, accesa: 0, quando: 0.6 + k * 0.7 }));
+  let tMirador = 0;
+  return {
+    lampioni,
+    aggiorna(dt) {
+      const v = g.vito;
+      if (v.x >= mir.x0 && v.x < mir.x1 && v.y - 8 >= mir.y0 && v.y - 8 < mir.y1) tMirador += dt;   // arrivando al mirador si accendono, uno dopo l'altro
+      for (const l of lampioni) if (tMirador > l.quando) l.accesa = Math.min(1, l.accesa + dt * 0.8);
+    },
+    mondo(ctx, v, t) {
+      if (!vista(mir, v)) return;
+      // le lampadine del chiosco lungo il bordo del tetto, che lampeggiano a turno; il vapore del canelazo
+      const y = Y(mir, 12) + 5;
+      for (let k = 0; k < 22; k++) { const x = X(mir, 9) + k * 4, acc = (k + Math.floor(t * 3)) % 3 !== 0; ctx.fillStyle = '#2a2430'; ctx.fillRect(x - v.x, y - v.y, 3, 1); ctx.fillStyle = acc ? LUCINE[k % 5] : '#4a4450'; ctx.fillRect(x + 1 - v.x, y + 1 - v.y, 1, 2); }
+      for (let k = 0; k < 3; k++) { const s = (t * 0.6 + k / 3) % 1; ctx.fillStyle = `rgba(240,240,240,${(0.5 * (1 - s)).toFixed(2)})`; ctx.fillRect(Math.round(X(mir, 10) + 9 + Math.sin(s * 6 + k) * 2 - v.x), Math.round(Y(mir, 12) + 13 - s * 14 - v.y), 2, 2); }
+      for (const l of lampioni) {                                       // le teste dei lampioni: spente grigie, accese arancio (prima tremolano)
+        const trema = l.accesa > 0 && l.accesa < 0.6 && Math.sin(t * 40 + l.x) > 0.2;
+        ctx.fillStyle = l.accesa > 0 && !trema ? '#ffd890' : '#6a6e78'; ctx.fillRect(Math.round(l.x - 4 - v.x), Math.round(l.y + 1 - v.y), 6, 2);
+      }
+    },
+    davanti(ctx, v, t) {
+      if (!vista(mir, v)) return;
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      for (const l of lampioni) if (l.accesa > 0 && !(l.accesa < 0.6 && Math.sin(t * 40 + l.x) > 0.2)) {
+        alone(ctx, l.x - 1 - v.x, l.y + 2 - v.y, 26, '255,190,110', 0.35 * l.accesa); alone(ctx, l.x - 1 - v.x, l.y + 30 - v.y, 34, '255,170,90', 0.12 * l.accesa);
+      }
+      ctx.restore();
+    },
+  };
+}
+
+ARTE_ALTO.mirador = (ctx, r, m) => { miradorDisegna(ctx, r, m); miradorInsegna(ctx, r); }; SFONDO_ALTO.mirador = miradorSfondo; VIVO_ALTO.mirador = vivoMirador;
