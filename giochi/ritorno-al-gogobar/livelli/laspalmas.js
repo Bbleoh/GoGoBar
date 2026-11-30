@@ -112,6 +112,21 @@ const STANZE = [
     r(36, 9, 47, 22, 'T'); r(34, 9, 35, 22, 'P');   // il muro liscio della terrazza (9 righe, intonacato: col doppio salto)
   }),
 
+  /* 5 · Las terrazas de flores. Le terrazze dei fiori una sopra l'altra, coi muri di pietra: il doppio salto da imparare.
+     Prima facile (un muro alto), poi lungo (il fosso coi rovi di mora), poi col salto dal muro (tra il tronco
+     dell'eucalipto e il muro della terrazza, e in cima il doppio salto per scavalcarlo), poi su fino al sentiero. */
+  sta('terrazas', (r, p) => {
+    r(0, 41, 11, 45, 'T');                       // terrazza 1 (si entra da qui)
+    r(12, 32, 21, 45, 'T'); r(12, 32, 12, 40, 'P');   // terrazza 2: il muro liscio di 9 (il doppio salto, facile)
+    r(22, 43, 29, 45, 'T'); r(22, 42, 29, 42, '^');   // il fosso coi rovi di mora
+    r(30, 31, 41, 45, 'T'); r(30, 31, 30, 41, 'P');   // terrazza 3, al di là del fosso (lungo: doppio salto)
+    r(37, 23, 38, 30, '&');                      // il tronco dell'eucalipto, accanto al muro della terrazza 4
+    r(42, 17, 53, 45, 'T'); r(42, 17, 42, 30, 'K');   // terrazza 4: il muro alto 14 (tra i muri, poi il doppio salto)
+    r(54, 23, 57, 45, 'T'); r(54, 22, 57, 22, '^');   // un altro fosso coi rovi
+    r(58, 9, 63, 45, 'T'); r(58, 9, 58, 16, 'P');     // terrazza 5 (muro liscio)
+    r(64, 4, 71, 45, 'T'); r(64, 4, 64, 8, 'K');      // terrazza 6: il sentiero verso la garrucha
+    p(48, 8, 'o');                               // un perico nell'aperto sopra le terrazze
+  }),
 
 ];
 
@@ -209,6 +224,7 @@ export const LIVELLO = {
     { pianta: 'felce', x: W('escaleras', 36, 0).x, y: W('escaleras', 0, 46).y + 6, ancora: 'basso', scala: 0.5 },
     { pianta: 'heliconia', x: W('invernaderos', 34, 0).x, y: W('invernaderos', 0, 30).y + 10, ancora: 'basso', scala: 0.5 },
     { pianta: 'buganvilla', x: W('silletera', 40, 0).x, y: W('silletera', 0, 1).y, ancora: 'alto', scala: 0.7 },
+    { pianta: 'felce', x: W('terrazas', 6, 0).x, y: W('terrazas', 0, 46).y + 8, ancora: 'basso', scala: 0.55 },
     ...(EXTRA.primoPiano || []),
   ],
 };

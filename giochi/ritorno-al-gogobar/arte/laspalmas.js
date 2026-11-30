@@ -453,6 +453,27 @@ const DIETRO = {
     // le ortensie davanti alla casa (azzurre e viola) e i vasi di gerani
     for (let k = 0; k < 6; k++) ciuffi(ctx, X(25) + k * 6, terra, 6, ['#6a8ae8', '#a86ae8', '#c8d8ff'], 6, k);
   },
+  /* 5 · las terrazas: i campi di fiori lontani a strisce sulle colline, una casita, gli eucalipti */
+  terrazas(ctx, r, m) {
+    const X = Xs(r), Y = Ys(r);
+    // la collina di fronte terrazzata: le fasce di fiori che seguono il pendio, i muretti, gli eucalipti e una casita
+    const prof = (x) => Y(34) - (x - r.x0) * 0.42 - Math.sin(x * 0.025) * 8;
+    for (let k = 0; k < 7; k++) albero(ctx, X(4 + k * 11), prof(X(4 + k * 11)) + 4, 24, 8, VERDI.eucalipto, k + 11);
+    collina(ctx, r, prof, ['#5a8a4a', '#4a7a40', '#3e6e3a', '#345e34']);
+    for (let x = r.x0; x < r.x1; x++) {
+      const top = prof(x);
+      for (let b = 0; b < 9; b++) {
+        const y = Math.round(top + 6 + b * 9 + Math.sin(x * 0.04 + b) * 1.5);
+        R(ctx, x, y, 1, 3, [FIORI[b % FIORI.length], '#6aa04a', FIORI[(b + 4) % FIORI.length]][b % 3]); R(ctx, x, y + 3, 1, 1, PIETRA[1]);
+      }
+    }
+    casetta(ctx, X(52), prof(X(55)) + 8, 22, 14, '#f4eee2', 4); R(ctx, X(52) - 2, prof(X(55)) - 7, 26, 2, '#a8402a');
+    velo(ctx, r, 'rgba(214,214,232,0.34)');
+    // la chioma dell'eucalipto sopra il tronco (e i rami che ci arrivano)
+    const tx = X(37) + 8, ty = Y(23);
+    linea(ctx, tx, ty, tx - 8, ty - 10, '#8a7458'); linea(ctx, tx + 1, ty, tx + 9, ty - 12, '#8a7458'); linea(ctx, tx, ty, tx + 1, ty - 16, '#a89070');
+    chioma(ctx, tx, ty - 16, 16, ['#2e5040', '#4a7058', '#7a9a78'], 4);
+  },
 
 };
 
@@ -473,7 +494,7 @@ const PIENI = {
     casaBarrio(ctx, X(20), Y(10), X(28) - X(20), Y(32) - Y(10), 17, { intonaco: '#6a8ae8', finestre: [[22, 28, 8, 8, '#ffffff'], [24, 86, 8, 8, '#ffd84a'], [24, 140, 8, 8, '#e86a9a']], porte: [[40, 162, 10, 14, '#c83a3a']], vasi: [[8, 40, 1], [50, 98, 6]] });
     tanque(ctx, X(4), Y(9), 16, 16);
   },
-
+  terrazas(ctx, r) { const X = Xs(r), Y = Ys(r); tronco(ctx, X(37), Y(23), 16, Y(31) - Y(23)); },
 };
 /* i fiori sopra i pieni, dopo i pieni (le file di crisantemi sulle terrazze, i fiori nelle serre) */
 const FIORITURE = {
@@ -494,6 +515,12 @@ const FIORITURE = {
       R(ctx, a, terra - 2, b - a, 2, '#5a3a20');                                               // il cordolo delle aiuole
     }
     for (let x = X(38); x < X(58); x += 1) if (casualeH(x, 5) < 0.6) ciuffi(ctx, x, Y(21) - 1, 1, ['#ff3a6a', '#ffd84a'], 2, x);
+  },
+  terrazas(ctx, r) {
+    const X = Xs(r), Y = Ys(r);
+    const file = [[0, 11, 41, ['#ffd84a', '#ffffff']], [13, 21, 32, ['#ff3a6a', '#ffb0d0']], [31, 36, 31, ['#c84aff', '#ffffff']], [39, 41, 31, ['#c84aff', '#ffffff']],
+                  [43, 53, 17, ['#ff8a2a', '#ffd84a']], [59, 63, 9, ['#6a8ae8', '#c8d8ff']], [65, 71, 4, ['#ff5a8a', '#ffffff']]];
+    for (const [a, b, y, pal] of file) ciuffi(ctx, X(a) + 1, Y(y) - 1, X(b + 1) - X(a) - 2, pal, 5, a);
   },
   silletera(ctx, r) { const X = Xs(r), Y = Ys(r); ciuffi(ctx, X(37), Y(9) - 1, X(47) - X(37), ['#6a8ae8', '#a86ae8', '#ffffff'], 6, 4); },
 };
