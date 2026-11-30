@@ -399,6 +399,20 @@ const DIETRO = {
     lampione(ctx, X(8), terra, Y(18) - Y(9), -1);
     paloLuce(ctx, X(48) + 4, terra, 68);
   },
+  /* 2 · le escaleras: le case dietro, più su (velate), la Virgen nella nicchia, il ripiano coi vasi */
+  escaleras(ctx, r, m) {
+    const X = Xs(r), Y = Ys(r);
+    const prof = (x) => Y(24) - (x - r.x0) * 0.5 - Math.sin(x * 0.05) * 5;
+    collina(ctx, r, prof);
+    for (let k = 0; k < 5; k++) barrioSulla(ctx, r.x0 - 10, r.x1, (x) => prof(x) + k * 30, 20 + k * 7);
+    velo(ctx, r, 'rgba(190,200,226,0.38)');
+    // la Virgen nella nicchia sul muro della montagna a destra (davanti, sul sentiero)
+    const vx = X(33), vy = Y(5) - 12;
+    R(ctx, vx - 1, vy - 1, 9, 12, CONTORNO); R(ctx, vx, vy, 7, 11, '#f4f0e8'); R(ctx, vx + 1, vy + 1, 5, 9, '#5a8ad8'); R(ctx, vx + 2, vy + 2, 3, 2, '#f0c8a0'); R(ctx, vx + 2, vy + 4, 3, 5, '#ffffff');
+    R(ctx, vx, vy + 11, 7, 1, '#c83a3a'); R(ctx, vx + 1, vy + 12, 1, Y(5) - vy - 12, '#8a8a84'); R(ctx, vx + 5, vy + 12, 1, Y(5) - vy - 12, '#8a8a84');
+    R(ctx, vx - 2, vy + 9, 2, 2, '#ffd84a'); R(ctx, vx + 7, vy + 9, 2, 2, '#ff6a9a');
+    paloLuce(ctx, X(37), Y(5), 60);
+  },
 
 };
 
@@ -409,6 +423,15 @@ const PIENI = {
     casaBarrio(ctx, X(30), Y(13), X(37) - X(30), Y(18) - Y(13), 5, { intonaco: '#3aa8a0', finestre: [[4, 10, 8, 7, '#ffd84a']], porte: [[40, 15, 7, 10, '#e8c040']], vasi: [[20, 17, 2]] });
     casaBarrio(ctx, X(40), Y(9), X(48) - X(40), Y(18) - Y(9), 9, { finestre: [[6, 10, 7, 7, '#e86a9a'], [40, 10, 7, 7, '#9ad0ff'], [26, 36, 8, 8, '#ffd84a']], porte: [[8, 59, 8, 13, '#2a8a4a']], vasi: [[18, 21, 4], [50, 21, 1]] });
     tanque(ctx, X(33), Y(11), 16, 16);
+  },
+  escaleras(ctx, r) {
+    const X = Xs(r), Y = Ys(r);
+    for (let k = 0; k < 6; k++) gradino(ctx, X(4 + 2 * k), Y(31 - k), 16, Y(32) - Y(31 - k));
+    gradino(ctx, X(16), Y(26), 32, Y(32) - Y(26));
+    casaBarrio(ctx, X(2), Y(11), X(16) - X(2), Y(20) - Y(11), 13, { intonaco: '#e8683a', finestre: [[10, 12, 8, 7, '#ffd84a'], [36, 12, 8, 7, '#9ad0ff'], [70, 12, 8, 7, '#e86a9a']], vasi: [[24, 21, 0], [56, 21, 3], [88, 21, 4]] });
+    for (let k = 0; k < 4; k++) { const bx = X(3) + k * 28; R(ctx, bx, Y(20), 3, 3, CEMENTO[1]); R(ctx, bx + 1, Y(20) + 3, 1, 2, CEMENTO[0]); }   // le mensole sotto lo sbalzo
+    casaBarrio(ctx, X(20), Y(10), X(28) - X(20), Y(32) - Y(10), 17, { intonaco: '#6a8ae8', finestre: [[22, 28, 8, 8, '#ffffff'], [24, 86, 8, 8, '#ffd84a'], [24, 140, 8, 8, '#e86a9a']], porte: [[40, 162, 10, 14, '#c83a3a']], vasi: [[8, 40, 1], [50, 98, 6]] });
+    tanque(ctx, X(4), Y(9), 16, 16);
   },
 
 };
@@ -425,7 +448,7 @@ export function dipingiStanza(ctx, r, m, nome) {
 }
 /* dietro il muro finto della casa a sbalzo: la stanzetta buia (il ripostiglio), una sedia, la radio */
 export function dietroStanza(ctx, r, m, nome) {
-  return;
+  if (nome !== 'escaleras') return;
   const X = Xs(r), Y = Ys(r);
   R(ctx, X(13), Y(14), 24, 24, '#2a1e2a'); R(ctx, X(13), Y(16) + 6, 24, 2, '#4a3a3a');
   R(ctx, X(14), Y(15), 4, 4, '#c8a050'); R(ctx, X(14) + 1, Y(15) + 1, 1, 1, '#2a2228');
@@ -436,5 +459,10 @@ export function sopraStanza(ctx, r, m, nome) {
   if (nome === 'fonda') {
     filo(ctx, X(6) + 1, Y(9), X(48) + 4, Y(18) - 66, 6, '#1e2028'); filo(ctx, X(48) + 4, Y(18) - 65, r.x1, Y(4), 4, '#1e2028');
     banderine(ctx, X(11), Y(12) - 2, X(27), Y(12) - 2, 3);
+  }
+  if (nome === 'escaleras') {
+    filo(ctx, X(5), Y(9) - 2, X(20), Y(9), 4, '#3a3a40');                                          // i panni stesi tra i tetti
+    for (let k = 0; k < 6; k++) { const x = X(7) + k * 18, y = Y(9) + Math.round(Math.sin((k + 0.5) / 6 * Math.PI) * 4) - 1; R(ctx, x, y, 6, 8, ['#e83a3a', '#ffffff', '#2a6ad8', '#ffd84a', '#3aa85a', '#e86a9a'][k]); R(ctx, x, y, 6, 1, '#2a2228'); }
+    filo(ctx, X(37) + 1, Y(5) - 57, r.x1, Y(0), 3, '#1e2028'); filo(ctx, r.x0, Y(20), X(37) + 1, Y(5) - 57, 10, '#1e2028');
   }
 }

@@ -70,6 +70,22 @@ const STANZE = [
     r(52, 9, 63, 22, 'T');                       // sopra: la terra, il sentiero che entra nel barrio
   }),
 
+  /* 2 · Las escaleras del barrio. Le case appese alla montagna: si sale la scalinata di cemento (i gradini alti come
+     Vito al ginocchio: a saltelli) che passa sotto la casa a sbalzo, poi tra la casa a sbalzo e quella di fronte si sale
+     saltando da un muro all'altro, fino ai tetti e al sentiero di sopra. I panni stesi, i balconi, i vasi.
+     GoGoldBar 1: nel muro della casa a sbalzo, lungo il pozzo, un tratto è finto (non ci si aggrappa: è l'indizio). */
+  sta('escaleras', (r, p) => {
+    r(0, 0, 1, 28, 'T');                         // la montagna a sinistra (sotto, il passaggio dal sentiero della fonda)
+    r(0, 32, 39, 45, 'T');                       // la terra sotto tutto
+    for (let k = 0; k < 6; k++) r(4 + 2 * k, 31 - k, 5 + 2 * k, 31, '&');   // la scalinata: sei gradini di cemento
+    r(16, 26, 19, 31, '&');                      // il pianerottolo in cima (il fondo del pozzo)
+    r(2, 11, 15, 19, '&');                       // la casa a sbalzo, ancorata alla montagna, sopra la scalinata
+    r(15, 14, 15, 16, '%'); r(13, 14, 14, 16, '%'); p(13, 16, 'G');   // il tratto finto, e dentro la nicchia con la GoGoldBar
+    r(4, 9, 5, 10, '&');                         // il tanque sul tetto della casa a sbalzo
+    r(20, 10, 27, 31, '&');                      // la casa di fronte (tre piani, dal fondo della scalinata)
+    r(28, 5, 39, 31, 'T');                       // la montagna a destra, col sentiero di sopra
+    p(26, 3, 'o');                               // un perico sopra i tetti (nell'aperto)
+  }),
 
 
 
@@ -121,6 +137,8 @@ const LUCI = [
   luce('fonda', 32, 14, 2, 4, CALDA, 8, '#ffd27a', { w: 3, h: 3 }),          // le finestre delle case
   luce('fonda', 43, 11, 0, 4, BIANCA, 8, '#e8f0ff', { w: 3, h: 3 }),
   luce('fonda', 45, 14, 2, 4, CALDA, 8, '#ffd27a', { w: 3, h: 3 }),
+  luce('escaleras', 8, 15, 0, 0, CALDA, 9, '#ffd27a', { w: 3, h: 3 }), luce('escaleras', 23, 14, 0, 0, BIANCA, 9, '#e8f0ff', { w: 3, h: 3 }),
+  luce('escaleras', 24, 21, 0, 0, CALDA, 9, '#ffd27a', { w: 3, h: 3 }), luce('escaleras', 17, 25, 4, 0, CALDA, 18, '#fff2c0', { w: 2, h: 2 }),   // la lampadina del pianerottolo
 ];
 
 const GN = W('fonda', 18, 18);                  // dove si ferma la GN (sotto la tettoia)
@@ -161,6 +179,7 @@ export const LIVELLO = {
   graffiti: [...(EXTRA.graffiti || [])],
   primoPiano: [
     { pianta: 'banano', x: W('fonda', 2, 0).x, y: W('fonda', 0, 2).y, ancora: 'alto', scala: 0.6, gradi: 174 },
+    { pianta: 'felce', x: W('escaleras', 36, 0).x, y: W('escaleras', 0, 46).y + 6, ancora: 'basso', scala: 0.5 },
     ...(EXTRA.primoPiano || []),
   ],
 };
