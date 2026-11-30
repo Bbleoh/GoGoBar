@@ -178,9 +178,9 @@ function campagnaDiNotte(s, h, seme) {
       }
       R(x, px, base, w, 1, '#0e161e');
     } else if (tipo < 0.62) {                                               // una fila di pini a cono
-      const passo = Math.max(2, Math.round(3.5 * s));
+      const lw = Math.max(3, Math.round(6 * s)), passo = Math.max(2, Math.round(lw * 0.75));
       for (let k = 0; k < w; k += passo) {
-        const hh = Math.round(h * (0.45 + h2(px + k, seme + 3) * 0.35)), lw = Math.max(2, Math.round(3 * s));
+        const hh = Math.round(h * (0.5 + h2(px + k, seme + 3) * 0.35));
         for (let j = 0; j < hh; j++) { const ww = Math.max(1, Math.round(lw * (j + 1) / hh)); R(x, px + k - Math.floor(ww / 2), base - hh + j, ww, 1, '#0a1016'); R(x, px + k - Math.floor(ww / 2), base - hh + j, 1, 1, '#2a3a52'); }
       }
     } else if (tipo < 0.74) {                                               // una finca: i muri bianchi alla luna, il tetto di tegole, la finestra
@@ -257,7 +257,7 @@ export async function creaDecollo(opz = {}) {
   const PI = cuociPista();
   const medio = { ruote: [], senza: [] };
   { const base = aereo(1.1, { carrello: true }), base2 = aereo(1.1, {}); for (let g = 0; g <= 10; g++) { for (const [k, b] of [['ruote', base], ['senza', base2]]) { const r = ruotato(b, g); medio[k].push({ ...r, tela: tinta(r.tela, LUNARE) }); } } }
-  const piccolo = (() => { const a = ruotato(aereo(0.6, {}), 7); return { ...a, tela: tinta(a.tela, LUNARE) }; })();
+  const piccolo = (() => { const a = ruotato(aereo(0.6, {}), 5); return { ...a, tela: tinta(a.tela, LUNARE) }; })();
   const minuscolo = (() => { const a = aereo(0.5, {}); return { ...a, tela: tinta(a.tela, LUNARE) }; })();
   const romano = (() => { const a = ruotato(aereo(0.48, { carrello: true }), -2); return { ...a, tela: tinta(a.tela, ALBEGGIA) }; })();
   // l'altopiano: sei strisce, dalla più lontana; le colline in fondo con le luci dei paesi
@@ -535,6 +535,7 @@ export async function creaDecollo(opz = {}) {
     };
     luci(20, 0.85, yp - 1, 1, '#f4f0e0');
     for (let x = -((s * 0.92) % 16); x < L; x += 16) R(ctx, x, yp + 6, 7 + Math.min(10, scia * 0.3), 1, '#c8c8d0');
+    luci(30, 1.0, yp + 12, 2, '#fff8e8', 'rgba(255,240,200,0.18)');                        // e quelle del bordo di qua, più grandi
     // l'aereo: rulla, frena coi motori su di giri, corre, alza il muso, si stacca (e tira su il carrello)
     const g = Math.round(beccheggio(t)), spr = (t < 7.3 ? medio.ruote : medio.senza)[g];
     const [ax, ay] = spr.punto(48, 12.6), x0 = Math.round(xAereo(t) - ax), y0 = Math.round(yp + 6 - h * 0.55 - ay);
@@ -580,6 +581,12 @@ export async function creaDecollo(opz = {}) {
       const g = ctx.createLinearGradient(0, 84, 0, 156); g.addColorStop(0, 'rgba(255,140,60,0)'); g.addColorStop(1, 'rgba(255,140,60,0.24)');
       ctx.fillStyle = g; ctx.fillRect(0, 84, L, 72); ctx.restore();
       ripeti(ctx, cittaNotte, 300 + pan * 1.1, 156 - 162);
+      // il Metro sul viadotto della linea A (come all'alba nella scena iniziale): piccolo, coi finestrini accesi
+      const vy = 146, vo = pan * 1.25;
+      R(ctx, 0, vy, L, 1, '#141630'); for (let x = -((vo % 22) + 22) % 22; x < L; x += 22) R(ctx, x, vy + 1, 1, 6, '#141630');
+      const tx = ((150 + u * 26 - vo) % 520 + 520) % 520 - 100;
+      for (let i = 0; i < 3; i++) { R(ctx, tx + i * 13, vy - 3, 12, 3, '#5a5a82'); R(ctx, tx + i * 13, vy - 3, 12, 1, '#8a8ab0'); for (let k = 1; k < 11; k += 2) R(ctx, tx + i * 13 + k, vy - 2, 1, 1, '#fff0b8'); }
+      R(ctx, tx + 38, vy - 2, 1, 1, '#fff6d8');
       // la Guayabal: la fila dei lampioni al sodio e le macchine (fari bianchi, luci rosse) che vanno e vengono
       const gy = 152, off = pan * 1.3;
       for (let x = -((off % 5) + 5) % 5; x < L; x += 5) R(ctx, x, gy, 1, 1, '#ffb050');
