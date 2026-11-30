@@ -492,7 +492,9 @@ const DIETRO = {
       R(ctx, tx - 7, Y(9) - 2, 16, 2, '#6a4422'); R(ctx, tx - 8, Y(9) - 5, 18, 3, '#9aa2ac'); R(ctx, tx - 8, Y(9) - 5, 18, 1, '#c8ced6');
       R(ctx, tx - 1, Y(10) + 2, 4, 4, '#2a2a30'); R(ctx, tx, Y(10) + 3, 2, 2, '#a0a0a8');
       linea(ctx, tx - 4, Y(12), tx + 5, base - 2, '#6a4422'); linea(ctx, tx + 5, Y(12), tx - 4, base - 2, '#6a4422');   // le croci
+      R(ctx, tx + 5, Y(9), 1, 3, '#2a2228'); R(ctx, tx + 4, Y(9) + 3, 3, 3, '#c8a050'); R(ctx, tx + 5, Y(9) + 4, 1, 1, '#fff2c0');   // la lanterna sotto il tettuccio
     }
+    for (const [x0, y0] of [[X(16) - 2, Y(19)], [X(14), Y(19)]]) { linea(ctx, x0, y0, X(12), y0 + (x0 - X(12)) + 2, '#6a4422'); linea(ctx, x0 + 1, y0, X(12) + 1, y0 + (x0 - X(12)) + 2, '#8a5a2a'); }   // le saette che reggono il pontile dalla sponda
     const cx = X(4), cy = Y(14);                                                     // la tabella di legno sui suoi due pali
     R(ctx, cx + 3, cy + 9, 1, Y(18) - cy - 9, '#6a4422'); R(ctx, cx + 33, cy + 9, 1, Y(18) - cy - 9, '#6a4422');
     R(ctx, cx - 1, cy - 1, 38, 11, CONTORNO); R(ctx, cx, cy, 36, 9, '#b07a3e'); R(ctx, cx, cy, 36, 1, '#d09a5c'); scrivi(ctx, 'GARRUCHA', cx + 3, cy + 2, '#2a1a10');
@@ -515,6 +517,7 @@ const PIENI = {
     for (let k = 0; k < 4; k++) { const bx = X(3) + k * 28; R(ctx, bx, Y(20), 3, 3, CEMENTO[1]); R(ctx, bx + 1, Y(20) + 3, 1, 2, CEMENTO[0]); }   // le mensole sotto lo sbalzo
     casaBarrio(ctx, X(20), Y(10), X(28) - X(20), Y(32) - Y(10), 17, { intonaco: '#6a8ae8', finestre: [[22, 28, 8, 8, '#ffffff'], [24, 86, 8, 8, '#ffd84a'], [24, 140, 8, 8, '#e86a9a']], porte: [[40, 162, 10, 14, '#c83a3a']], vasi: [[8, 40, 1], [50, 98, 6]] });
     tanque(ctx, X(4), Y(9), 16, 16);
+    R(ctx, X(20) + 2, Y(9) - 3, 2, Y(10) - Y(9) + 3, '#5a5a62'); R(ctx, X(20) + 2, Y(9) - 3, 1, Y(10) - Y(9) + 3, '#8a8a92');   // il palo dei panni sul tetto
   },
   terrazas(ctx, r) { const X = Xs(r), Y = Ys(r); tronco(ctx, X(37), Y(23), 16, Y(31) - Y(23)); },
 };
@@ -537,6 +540,20 @@ const FIORITURE = {
       R(ctx, a, terra - 2, b - a, 2, '#5a3a20');                                               // il cordolo delle aiuole
     }
     for (let x = X(38); x < X(58); x += 1) if (casualeH(x, 5) < 0.6) ciuffi(ctx, x, Y(21) - 1, 1, ['#ff3a6a', '#ffd84a'], 2, x);
+    // l'eucalipto accanto alla serra grande: il tronco dalla terrazza alta fino in cima, il ramo alto che sporge sopra la
+    // serra (il pezzo di legno su cui si sta: j, dipinto qui da ramo vero, con la GoGoldBar posata), la chioma in cima
+    const tx = X(70) + 3, base = Y(17);
+    for (let y = Y(0) - 8; y < base; y++) {
+      const w = 6 - Math.floor((base - y) / 60);
+      for (let x = 0; x < w; x++) { const n = casualeH(tx + x, y >> 2, 4); R(ctx, tx + x, y, 1, 1, x === 0 ? '#e0d4b8' : x === w - 1 ? '#5a4a3a' : n < 0.3 ? '#e8dcc0' : n < 0.6 ? '#a89070' : '#8a7458'); }
+    }
+    R(ctx, tx - 2, base - 2, 10, 2, '#5a4a3a');                                               // le radici
+    for (let cx = 66; cx <= 69; cx++) {                                                       // il ramo: la corteccia sul legno del piano
+      const x0 = X(cx), y0 = Y(3);
+      for (let x = 0; x < T; x++) { R(ctx, x0 + x, y0, 1, 1, '#e8dcc0'); R(ctx, x0 + x, y0 + 1, 1, 2, casualeH(x0 + x, 3) < 0.4 ? '#a89070' : '#8a7458'); R(ctx, x0 + x, y0 + 3, 1, 1, '#5a4a3a'); R(ctx, x0 + x, y0 + 4, 1, 1, 'rgba(16,10,26,0.3)'); }
+    }
+    linea(ctx, X(69) + 6, Y(3) + 1, tx, Y(3) + 5, '#8a7458'); linea(ctx, X(69) + 6, Y(3) + 2, tx, Y(3) + 6, '#5a4a3a');   // dove il ramo si attacca al tronco
+    for (const [cx, cy, rr] of [[tx + 3, Y(1) - 4, 14], [X(66) - 4, Y(3) - 11, 8], [tx + 10, Y(5), 8]]) chioma(ctx, cx, cy, rr, ['#2e5040', '#4a7058', '#7a9a78'], cx);
   },
   terrazas(ctx, r) {
     const X = Xs(r), Y = Ys(r);
@@ -565,10 +582,10 @@ export function sopraStanza(ctx, r, m, nome) {
   const X = Xs(r), Y = Ys(r);
   if (nome === 'fonda') {
     filo(ctx, X(6) + 1, Y(9), X(48) + 4, Y(18) - 66, 6, '#1e2028'); filo(ctx, X(48) + 4, Y(18) - 65, r.x1, Y(4), 4, '#1e2028');
-    banderine(ctx, X(11), Y(12) - 2, X(27), Y(12) - 2, 3);
+    banderine(ctx, X(11) + 2, Y(14) + 1, X(27) - 2, Y(14) + 1, 4);                              // le banderitas, da un palo all'altro della tettoia
   }
   if (nome === 'escaleras') {
-    filo(ctx, X(5), Y(9) - 2, X(20), Y(9), 4, '#3a3a40');                                          // i panni stesi tra i tetti
+    filo(ctx, X(5), Y(9) - 2, X(20) + 3, Y(9) - 2, 4, '#3a3a40');                                  // i panni stesi tra il tanque e il palo sul tetto di fronte
     for (let k = 0; k < 6; k++) { const x = X(7) + k * 18, y = Y(9) + Math.round(Math.sin((k + 0.5) / 6 * Math.PI) * 4) - 1; R(ctx, x, y, 6, 8, ['#e83a3a', '#ffffff', '#2a6ad8', '#ffd84a', '#3aa85a', '#e86a9a'][k]); R(ctx, x, y, 6, 1, '#2a2228'); }
     filo(ctx, X(37) + 1, Y(5) - 57, r.x1, Y(0), 3, '#1e2028'); filo(ctx, r.x0, Y(20), X(37) + 1, Y(5) - 57, 10, '#1e2028');
   }

@@ -77,50 +77,90 @@ con almeno tre righe d'aria libera sopra. La stanza 7 entra dal bordo sinistro s
 |---|---|---|---|
 | 1 | **fonda** | 0, 0, 64, 23 | la strada col cartello verde LAS PALMAS / AEROPUERTO JMC e il lampione; la GN senza benzina si ferma sotto la tettoia di lamiera della FONDA LA LOMA (le arepas de chócolo sulla griglia: +1 vita, tornano dopo un po'); il riscaldamento sui tetti: la tettoia, la casa bassa col tanque nero, il balconcino con la reja, la casa alta, su sul muro di pietra della montagna. Dietro: il barrio che si arrampica sulla collina |
 | 2 | **escaleras** | 64, -23, 40, 46 | la scalinata di cemento (sei gradini) sotto la casa a sbalzo, poi il pozzo tra la casa a sbalzo e quella di fronte (salto tra i muri), i tetti, il sentiero con la Virgen. **GoGoldBar 1** (`ritorno_laspalmas_escaleras`): un tratto del muro della casa a sbalzo lungo il pozzo è finto (non ci si aggrappa: l'indizio), dentro la nicchia. Un perico sopra i tetti |
-| 3 | **invernaderos** | 104, -43, 72, 30 | tre serre (telai di legno, la plastica tesa: ci si sta sopra, col tuffo rimbalza; dentro le file di crisantemi e astromelie, la tenda arrotolata); la FINCA EL ROSAL col corredor e, fuori, il **trío de cuerdas (musicanti 1, stile pasillo)**; le terrazze coi muretti di pietra. **GoGoldBar 2** (`ritorno_laspalmas_invernaderos`): alta sopra la serra grande, nell'aria: ci si arriva col doppio salto (tornando dalla silletera: il tuffo sulla plastica, il rimbalzo e il doppio salto). Un perico sopra le serre |
+| 3 | **invernaderos** | 104, -43, 72, 30 | tre serre (telai di legno, la plastica tesa: ci si sta sopra, col tuffo rimbalza; dentro le file di crisantemi e astromelie, la tenda arrotolata); la FINCA EL ROSAL col corredor e, fuori, il **trío de cuerdas (musicanti 1, stile pasillo)**; le terrazze coi muretti di pietra. **GoGoldBar 2** (`ritorno_laspalmas_invernaderos`): posata sul ramo alto dell'eucalipto accanto alla serra grande (il ramo, di legno, sporge sopra la serra; il tronco scende fino alla terrazza): dal tetto della serra ci vuole il doppio salto, quindi si torna qui dalla silletera. Un perico sopra le serre |
 | 4 | **silletera** | 176, -44, 48, 23 | la casa dei SILLETEROS DE SANTA ELENA (bahareque, tegole, la chambrana colorata, le silletas appoggiate al muro, le ortensie, un buñuelo sul tavolino); la **silletera** sul sentiero: il colloquio (ITA/ESP) e le **alpargatas** (la scheda); subito il muro liscio della terrazza, 9 righe: il primo doppio salto |
 | 5 | **terrazas** | 224, -76, 72, 46 | le terrazze di fiori coi muri: facile (un muro liscio di 9), lungo (il fosso coi rovi di mora), tra i muri (il tronco dell'eucalipto e il muro di pietra della terrazza, in cima il doppio salto per scavalcarlo), un altro fosso coi rovi, su fino al sentiero. Un perico nell'aperto |
 | 6 | **garrucha** | 296, -90, 72, 30 | il burrone col torrente in fondo e la vista sulla città al tramonto; le torrette di legno, il cavo, il cesto della garrucha che va e viene (`entita/garrucha.js`, un piano mobile come i tetti dei veicoli del livello 2); si sale dal pontile, si attraversa, si salta sulla sponda di là (più alta, coi rovi che pendono dal ciglio). Un perico sopra il burrone |
 
-**Il doppio salto** (`entita/vito.js`): spazio premuto in aria (fuori dal coyote, non contro un muro, non a un passo da terra
-mentre si cade: lì resta prenotato per l'atterraggio) → un secondo salto (~38 px), uno per volta; torna toccando terra,
-scivolando su un muro, rimbalzando (il dash no). Nel tuffo lo spazio non fa il doppio salto: resta per il rimbalzo alto, come
-s'impara nel livello 1. La capriola in avanti (`v.giroDoppio`), il fruscio, lo sbuffo di petali; nell'HUD la casella delle
-alpargatas col tasto SPAZIO / ESPACIO (A sul pad), spenta in aria quando il doppio salto è già usato. `poteri.doppio` passa
-da un livello all'altro come il dash. La scheda: ALPARGATAS, [SPAZIO] IN ARIA, "un secondo salto, leggero come i fiori…".
-**Muro liscio** (`P`, motore/mondo.js): pieno ma non ci si aggrappa (intonaco bianco con la fascia azzurra e i fiori dipinti):
-dove serve il doppio salto (un muro solo si può scalare saltando dal muro e tornandoci, quindi un muro alto non basta).
+**Il doppio salto** (`entita/vito.js`, la regola esatta: le stanze in cima la usano così).
+- *Quando parte*: spazio premuto in aria negli ultimi 0,05 s, con `poteri.doppio` (le alpargatas) e il doppio salto ancora
+  da usare (`v.doppio`). Prima hanno la precedenza, nell'ordine: giù+salto su una piattaforma (si scende), il salto da terra
+  col coyote (0,09 s dopo essersi staccati), il salto dal muro (scivolando, o 0,08 s dopo). Non parte: durante il dash;
+  nel tuffo (`v.tuffo`); cadendo a un passo da terra (quanto si cade in 0,12 s più 3 px). In questi casi lo spazio resta
+  nel buffer (0,12 s): nel tuffo, atterrando su una cosa elastica col salto tenuto si rimbalza alti (come s'impara nel
+  livello 1), su terra ferma diventa un salto normale.
+- *Cosa fa*: `vy = -262` (`PARAMETRI.doppio`: ~38 px; col primo salto ~85 px in tutto, ~10 tile), si può tagliare
+  lasciando lo spazio come un salto normale; si gira dalla parte tenuta; la capriola in avanti (`v.giroDoppio`, 0,3 s), il
+  fruscio, lo sbuffo di petali (evento `doppio`). Uno solo per volta in aria.
+- *Quando torna* (`v.doppio = true`): a terra; scivolando su un muro; a ogni rimbalzo (il tuffo su una cosa elastica o su una
+  testa, i teloni del livello 1, il trampolino). **Il dash non lo ridà** (né quando parte né quando finisce: come le ali di
+  Hollow Knight).
+- Nell'HUD la casella delle alpargatas col tasto SPAZIO / ESPACIO (A sul pad), spenta in aria quando è già usato.
+  `poteri.doppio` passa da un livello all'altro come il dash. La scheda: ALPARGATAS, [SPAZIO] IN ARIA, "un secondo salto,
+  leggero come i fiori. Uno per volta: torna a terra, sui muri, rimbalzando".
+- *Muro liscio* (`P`, motore/mondo.js): pieno ma non ci si aggrappa (intonaco bianco con la fascia azzurra e i fiori
+  dipinti). Serve dove ci vuole proprio il doppio salto: un muro solo, se ci si aggrappa, si scala saltando dal muro e
+  tornandoci, quindi un muro alto da solo non basta.
 
 **L'ora del giorno** (`motore/sera.js`): `SERA = { k, tramonto, notte, luci, nebbia }`, da leggere ovunque. `k` viene
 dall'altezza di Vito (`LIVELLO.sera.tappe = [[y px, k], ...]`), non torna mai indietro e si muove piano: 0 alla fonda (tardo
 pomeriggio), 0.2 ai invernaderos (il sole d'oro), 0.3-0.45 dalla silletera alla garrucha (il tramonto: il sole dietro la
 cordigliera di fronte, la cresta nera col filo arancio, i cumuli rosa), poi su fino alla cima della stanza più alta di
 STANZE_ALTO (meno 10 tile) dove `k = 1` (notte). `tramonto` è il picco dei colori (k ≈ 0.38), `notte` cresce da k 0.45,
-`luci` (le finestre della città e dei barrios) da k 0.5 a 0.8. `nebbia` resta 0: è lì per la nebbia dell'Alto (stanza 10).
-`fissaSera(k)` la fissa (test, foto). Lo sfondo approvato non si ridipinge: `arte/sfondo.js` mette sopra il cielo del giorno
-i cieli della sera (oro, tramonto in controluce, imbrunire, notte con le stelle), vela ogni fascia delle Ande col colore
-dell'ora e ci aggiunge il filo di luce sulla cresta; le luci della città (`disegnaLuciSera`) sono puntini caldi sulle finestre
-della città e dei barrios e sulle comunas dipinte sui pendii delle Ande vicine, sopra tutto (anche sopra la tinta della notte)
-tranne dove il livello le copre. Il gioco (`tingiSera` in gioco.js) tinge tutto col colore dell'ora (moltiplicato) e poi
-accende `LIVELLO.luci` (lampadine, lampioni, finestre: `{ x, y, r, col: 'rgba(r,g,b,A)', punto, w, h, fuoco }`).
-Lo sfondo resta inquadrato come per strada anche salendo (`LIVELLO.rifSfondo`, con un filo di parallasse).
+`luci` (le finestre della città e dei barrios) da k 0.5 a 0.8. `nebbia` resta 0: è lì per la nebbia dell'Alto (stanza 10),
+che può scriverla. `fissaSera(k)` la fissa (test, foto). Lo sfondo approvato non si ridipinge: `arte/sfondo.js` mette sopra il
+cielo del giorno i cieli della sera (oro, tramonto in controluce, imbrunire, notte con le stelle), vela ogni fascia delle Ande
+col colore dell'ora e ci aggiunge il filo di luce sulla cresta; le luci della città (`disegnaLuciSera`) sono puntini caldi
+sulle finestre della città e dei barrios e sulle comunas dipinte sui pendii delle Ande vicine, sopra tutto (anche sopra la
+tinta della notte) tranne dove il livello le copre. Il gioco (`tingiSera` in gioco.js) tinge tutto col colore dell'ora
+(moltiplicato) e poi accende `LIVELLO.luci`. Lo sfondo resta inquadrato come per strada anche salendo (`LIVELLO.rifSfondo`,
+con un filo di parallasse).
 
-**I meccanismi** (`LIVELLO.meccanismi`, gioco.js): `[crea(g)]`, ognuno `{ aggiorna(dt) → true se muove lui Vito, disegna,
-disegnaSopra, hud, nascondiVito }`. Qui: `creaBenzina` (entita/benzina.js: la GN che arriva tossendo, si ferma sotto la
-tettoia, il quadrante della benzina con la lancetta sulla E e la spia rossa, Vito scende; il salto salta la scena) e
-`creaGarrucha`. Le stanze in cima possono mettere lì le rocce che si sbriciolano, il vento, la nebbia.
+**L'interfaccia per le stanze in cima** (7-12).
+- `livelli/laspalmas-alto.js` (importato con `import * as`: quel che manca non dà errore) esporta:
+  - `STANZE_ALTO` — un array di `stanza(nome, x, y, w, h, f)` (motore/stanze.js) in **tile assolute del mondo**; si
+    aggiunge alle stanze 1-6. La stanza 7 entra dal bordo sinistro alla colonna `USCITA_BASSO.x` con una sporgenza il cui
+    pavimento è alla riga `USCITA_BASSO.riga` (si importa da `./laspalmas.js`). L'arrivo (`F`) sta nella stanza 12.
+  - `LIVELLO_ALTO` (facoltativo) — un oggetto; queste chiavi si sommano a quelle del livello, le altre si ignorano:
+    `musicanti` (gli stili, in ordine, dopo il `pasillo` della stanza 3: i musicanti si contano da sinistra, per x),
+    `personaggi`, `uccelli` (in tile, come nel livello 1: `{ tipo: 'perico', x, y, raggio }`), `cartelli`, `graffiti`,
+    `primoPiano`, `luci`, `meccanismi`, `meteoStanze` (`{ nomeStanza: 'sereno' | 'nuvoloso' | 'pioggia' }`), `panchine`,
+    `quiete`.
+- `arte/laspalmas-alto.js` esporta `ARTE_ALTO = { nomeStanza: f | { disegna, dietro, sopra } }`. `f(ctx, r, m)` (= `disegna`)
+  dipinge la stanza prima del contorno automatico: `r = { x0, y0, x1, y1 }` è il rettangolo della stanza in px (il disegno è
+  ritagliato lì), `m` il mondo (`m.codice(cx, cy)`, `m.tipo`, `m.eFinto`, …). `dietro` = quel che si vede dentro i muri finti,
+  `sopra` = i fili sottili (senza contorno, dietro a quel che c'è già). Per una stanza senza voce, o per dipingere i pieni dalla
+  propria funzione: `dipingiTerreno(ctx, r, m)` da `arte/laspalmas.js` (la terra T, la roccia K, il muro liscio P, il cemento
+  S, l'asfalto A, il legno j, la lamiera e, la plastica i, col contorno scuro). I `&` li dipinge la stanza.
+- `LIVELLO.meccanismi` (gioco.js): un array di `crea(g)`, chiamate una volta al caricamento, con `g = { mondo, vito, input,
+  audio, ev, cam, STANZE, polvere, scintille, avvisa, particelle, LIVELLO, DA, FERMO, stanza (getter), tempo (getter), ferisci,
+  rimettiCamera }`. Ognuna restituisce un oggetto con, a piacere:
+  - `aggiorna(dt)`: a ogni tick di gioco, prima di Vito (non durante i passaggi di stanza, i colloqui, le schede, il volo da
+    investito, né dopo l'arrivo: con `finito` i meccanismi si fermano); `true` = in questo tick Vito lo muove lui (la fisica di
+    Vito non gira);
+  - `disegna(ctx, v, t)`: dopo il livello e il traffico, prima della gente, degli uccelli e di Vito (`v` = la camera: sullo
+    schermo `x - v.x`, `y - v.y`);
+  - `disegnaSopra(ctx, v, t)`: dopo Vito e le particelle, prima delle piante davanti e della luce della sera;
+  - `hud(ctx, v, t)`: sopra l'HUD, in coordinate di schermo;
+  - `nascondiVito()`: `true` = Vito lo disegna il meccanismo.
+  Un piano mobile: `{ x0, x1, y, vx, elastico }` dentro `g.mondo.piani`, aggiornato a ogni tick (come entita/garrucha.js).
+  Suoni: niente anelli che restano accesi; se se ne aggiunge uno, va spento quando c'è `finito` (la scena del decollo
+  zittisce solo musicanti, radio, rumori del posto e moto).
+- `LIVELLO.luci`: `{ x, y, r, col: 'rgba(r,g,b,A)', punto, w, h, fuoco }` in px del mondo (`A` = l'alfa; `r` l'alone; `punto`
+  il colore del pixel acceso, `w × h`; `fuoco` = tremola), accese con `SERA.luci`. Vanno messe dove c'è davvero la lampadina o
+  la finestra dipinta.
+- I codici dei tile del livello: `T K P S A &` (pieni dipinti dal livello), `j e i r` (piani), `^` (rovi), `% G` (muro finto e
+  GoGoldBar dentro), `g c y b o` (GoGoldBar, musicanti, arepa de chócolo, buñuelo, perico); `R` (roccia che si sbriciola) è
+  già pieno in motore/mondo.js e lo fa chi fa la stanza 10. Il livello ha `fintiDipinti: true`, `spine: 'rovi'`,
+  `quotaMuri: 8`.
 
-**Per le stanze in cima** (`livelli/laspalmas-alto.js`): `STANZE_ALTO` si somma alle stanze; se il file esporta anche
-`LIVELLO_ALTO = { musicanti, personaggi, uccelli, cartelli, graffiti, primoPiano, luci, meccanismi, meteoStanze, panchine,
-quiete }`, si somma al livello (i musicanti: gli stili in ordine dopo il pasillo della stanza 3; i musicanti si ordinano per x).
-`ARTE_ALTO[nome]` è `(ctx, r, m) => …` (come `dipingiModa` del livello 2) o `{ disegna, dietro, sopra }`; se una stanza non
-ce l'ha, `dipingiTerreno` (arte/laspalmas.js) le dipinge la terra (T), la roccia (K), il muro liscio (P), il legno (j), la
-lamiera (e), la plastica (i), col contorno. Il livello ha `fintiDipinti: true` (i muri finti li dipinge la stanza) e
-`spine: 'rovi'`.
+**I meccanismi di qui**: `creaBenzina` (entita/benzina.js: la GN che arriva tossendo, si ferma sotto la tettoia, il
+quadrante della benzina con la lancetta sulla E e la spia rossa, Vito scende; il salto salta la scena) e `creaGarrucha`
+(entita/garrucha.js: il cesto, piano mobile, che va e viene sul cavo).
 
 **Altro.** Si arriva con la vita e gli oggetti che si hanno (la partita); `arrivi.guayabal` è sotto la tettoia (dopo la scena
-della GN); davanti alla GN parcheggiata, ↑: si torna alla Guayabal (in discesa va anche senza benzina) — il livello 3 deve
-avere `arrivi.laspalmas` e `prossimo: 'laspalmas'`. La radio della fonda (carrilera) suona lontano dai musicanti. Il tempo:
+della GN); davanti alla GN parcheggiata, ↑: si torna alla Guayabal (in discesa va anche senza benzina; il livello 3 ha
+`prossimo: 'laspalmas'` e `arrivi.laspalmas`: in sella alla chirimía). La radio della fonda (carrilera) suona lontano dai musicanti. Il tempo:
 sereno alla fonda e alle escaleras, poi i cumuli (che al tramonto diventano rosa). Uccelli: quattro pericos, uno per stanza
 nell'aperto (2, 3, 5, 6). Le spine sono i rovi di mora (più spine bianche in cima, le more scure).
 

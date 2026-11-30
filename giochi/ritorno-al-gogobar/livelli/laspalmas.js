@@ -91,7 +91,8 @@ const STANZE = [
   /* 3 · Los invernaderos. I campi di fiori sul pendio: le serre coi telai di legno e la plastica tesa (ci si sta sopra;
      col tuffo la plastica fa rimbalzare), le file di crisantemi e astromelie. Sulla terrazza di mezzo la finca col
      corredor: fuori suona il trío de cuerdas (musicanti 1: la ripresa). Sulla terrazza alta la serra grande.
-     GoGoldBar 2: in alto sopra la serra grande, nell'aria (col doppio salto, tornando; o col rimbalzo e il dash). */
+     GoGoldBar 2: in cima all'eucalipto accanto alla serra grande, sul ramo alto che sporge sopra la serra (dal tetto della
+     serra ci vuole il doppio salto: si torna qui dalla silletera). Il ramo è di legno (j), il tronco dietro scende a terra. */
   sta('invernaderos', (r, p) => {
     r(0, 25, 37, 29, 'T');                       // il campo basso
     r(4, 20, 15, 20, 'i');                       // la serra 1 (bassa: ci si sale da sotto, dentro le file di fiori)
@@ -100,7 +101,8 @@ const STANZE = [
     p(47, 20, 'c');                              // il trío de cuerdas fuori dalla finca
     r(58, 17, 71, 29, 'T'); r(58, 17, 58, 20, 'K');   // la terrazza alta
     r(60, 12, 69, 12, 'i');                      // la serra grande
-    p(64, 1, 'g');                               // la GoGoldBar, alta sopra la serra grande
+    r(66, 3, 69, 3, 'j');                        // il ramo alto dell'eucalipto (il tronco sta a destra della serra, dipinto dietro)
+    p(67, 2, 'g');                               // la GoGoldBar, posata sul ramo
     p(18, 9, 'o');                               // un perico sopra le serre
   }),
 
@@ -179,18 +181,21 @@ const rifSfondo = (camY) => camY - 17 - (camY - Y_STRADA) * 0.06;
 const luce = (nome, tx, ty, dx, dy, col, r, punto, extra = {}) => { const q = W(nome, tx, ty); return { x: q.x + dx, y: q.y + dy, col, r, punto, ...extra }; };
 const CALDA = 'rgba(255,190,110,A)', BIANCA = 'rgba(230,240,255,A)', FUOCO = 'rgba(255,140,60,A)';
 const LUCI = [
-  luce('fonda', 18, 13, 4, 10, CALDA, 22, '#fff2c0', { w: 2, h: 2 }),        // la lampadina sotto la tettoia
-  luce('fonda', 23, 17, 0, -2, FUOCO, 12, null, { fuoco: true }),           // la brace della griglia
-  luce('fonda', 6, 9, 0, 0, CALDA, 26, '#fff4d0', { w: 3, h: 2 }),          // il lampione della strada
-  luce('fonda', 32, 14, 2, 4, CALDA, 8, '#ffd27a', { w: 3, h: 3 }),          // le finestre delle case
-  luce('fonda', 43, 11, 0, 4, BIANCA, 8, '#e8f0ff', { w: 3, h: 3 }),
-  luce('fonda', 45, 14, 2, 4, CALDA, 8, '#ffd27a', { w: 3, h: 3 }),
-  luce('escaleras', 8, 15, 0, 0, CALDA, 9, '#ffd27a', { w: 3, h: 3 }), luce('escaleras', 23, 14, 0, 0, BIANCA, 9, '#e8f0ff', { w: 3, h: 3 }),
-  luce('escaleras', 24, 21, 0, 0, CALDA, 9, '#ffd27a', { w: 3, h: 3 }), luce('escaleras', 17, 25, 4, 0, CALDA, 18, '#fff2c0', { w: 2, h: 2 }),   // la lampadina del pianerottolo
-  luce('invernaderos', 45, 16, 0, 0, CALDA, 14, '#ffd27a', { w: 3, h: 3 }), luce('invernaderos', 47, 15, 0, -6, CALDA, 22, null),   // la finca, le lucine dei musicanti
-  luce('silletera', 9, 12, 4, 4, CALDA, 10, '#ffd27a', { w: 3, h: 3 }), luce('silletera', 18, 12, 4, 4, CALDA, 10, '#ffd27a', { w: 3, h: 3 }),
-  luce('silletera', 14, 11, 0, 0, CALDA, 20, '#fff2c0', { w: 2, h: 2 }),      // il bombillo del corredor
-  luce('garrucha', 8, 10, 0, 6, CALDA, 16, '#fff2c0', { w: 2, h: 2 }), luce('garrucha', 62, 10, 0, 6, CALDA, 16, '#fff2c0', { w: 2, h: 2 }),   // le lanterne delle torrette
+  luce('fonda', 18, 14, 4, 7, CALDA, 22, '#fff2c0', { w: 2, h: 2 }),         // la lampadina sotto la tettoia
+  luce('fonda', 23, 18, 0, -8, FUOCO, 12, null, { fuoco: true }),            // la brace della griglia
+  luce('fonda', 8, 9, -4, 3, CALDA, 26, '#fff4d0', { w: 3, h: 2 }),          // il lampione della strada
+  luce('fonda', 31, 14, 0, 5, CALDA, 8, '#ffd27a', { w: 3, h: 3 }),          // le finestre delle case
+  luce('fonda', 41, 10, 2, 5, BIANCA, 8, '#e8f0ff', { w: 3, h: 3 }), luce('fonda', 45, 10, 4, 5, CALDA, 8, '#ffd27a', { w: 3, h: 3 }),
+  luce('fonda', 43, 14, 6, 0, CALDA, 8, '#ffd27a', { w: 3, h: 3 }),
+  luce('escaleras', 3, 12, 6, 7, CALDA, 9, '#ffd27a', { w: 3, h: 3 }), luce('escaleras', 7, 12, 0, 7, BIANCA, 9, '#e8f0ff', { w: 3, h: 3 }),
+  luce('escaleras', 11, 12, 2, 7, CALDA, 9, '#ffd27a', { w: 3, h: 3 }),
+  luce('escaleras', 23, 14, 2, 0, BIANCA, 9, '#e8f0ff', { w: 3, h: 3 }), luce('escaleras', 23, 21, 4, 4, CALDA, 9, '#ffd27a', { w: 3, h: 3 }),
+  luce('escaleras', 23, 28, 4, 0, CALDA, 9, '#ffd27a', { w: 3, h: 3 }),
+  luce('invernaderos', 41, 18, 2, 6, CALDA, 12, '#ffd27a', { w: 3, h: 3 }), luce('invernaderos', 54, 18, 4, 6, CALDA, 12, '#ffd27a', { w: 3, h: 3 }),   // la finca
+  luce('invernaderos', 47, 16, 4, 3, CALDA, 22, null),                       // le lucine dei musicanti
+  luce('silletera', 6, 15, 1, 1, CALDA, 10, '#ffd27a', { w: 3, h: 3 }), luce('silletera', 15, 15, 1, 1, CALDA, 10, '#ffd27a', { w: 3, h: 3 }),
+  luce('silletera', 14, 18, -1, -35, CALDA, 20, '#fff2c0', { w: 2, h: 2 }),  // il bombillo del corredor
+  luce('garrucha', 8, 9, 5, 4, CALDA, 16, '#fff2c0', { w: 2, h: 2 }), luce('garrucha', 62, 9, 5, 4, CALDA, 16, '#fff2c0', { w: 2, h: 2 }),   // le lanterne sotto i tettucci delle torrette
 ];
 
 const GN = W('fonda', 18, 18);                  // dove si ferma la GN (sotto la tettoia)
