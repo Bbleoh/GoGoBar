@@ -161,9 +161,8 @@ corsie in profondità** (come nelle corse del livello 2) più la **ciclovia blu*
    seconda, che resta ferma (la gente che sale). **El trancón**: le tre corsie quasi ferme (45–55 px/s, macchine, taxi,
    busetas e camion quasi attaccati, che si muovono in blocco) e accanto **la ciclovia**, dove la camioneta non entra: la
    prima fuga (nella ciclovia le buche e un tombino da saltare). Poi i remix: il taxi del cliente, quella che inchioda, la
-   buseta che esce prima del semaforo col conto alla rovescia (in ciclo), il reductor della CALLE 34. **El lote**: il
-   terreno vuoto (la terra rossa con le erbacce, la rete rotta coi paletti storti, le macerie, le platanere, il cartello SE
-   VENDE ESTE LOTE; niente pali, alberi né lampioni davanti) e dietro lo sfondo del gioco, le Ande e la città come sono;
+   buseta che esce prima del semaforo col conto alla rovescia (in ciclo), il reductor della CALLE 34. **El lote**: un altro
+   lote baldío (un tratto aperto, come quelli delle sezioni 1–5: niente palazzi, dietro le Ande e la città come sono);
    poco traffico, quella da dietro. Poi la buseta che esce con quella da dietro che arriva, e con quella che inchioda.
    **Los dos buses**: il muro di due busetas e una tractomula affiancate, piano (160 px/s), su tutte le corsie: si passa
    solo d'ombra, nello spazio tra le due busetas, e la camioneta, finché è vicina, resta bloccata dietro (la seconda
@@ -201,7 +200,8 @@ fuori da una tienda, un trío, una chirimía). **GoGoldBar:** una per sezione da
   tubi, i ferri, OBRA METROPLUS); nella 4, appena sceso dal primo ponte, **la orilla de la quebrada** (la baranda,
   l'acqua che scorre, la riva coi sassi, le heliconias, i guaduales); nella 5, prima del murale, **la unidad deportiva**
   (la malla verde alta, le canchas con le righe, gli arcos, i tableros, i reflectores, i pelados che giocano, il
-  cartello). Sullo spartitraffico lì niente chiome larghe: qualche palma e i lampioni.
+  cartello); nella 6, nell'ora di punta, di nuovo **un lote baldío**. Sullo spartitraffico lì niente chiome larghe: qualche
+  palma e i lampioni.
 
 ## Deciso
 - Niente casco (i capelli al vento). Niente flash contro la camioneta.

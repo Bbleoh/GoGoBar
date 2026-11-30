@@ -1574,6 +1574,6 @@ export function creaMoto(LV, g) {
     // per i test e per tarare
     stato: { b, pk, veicoli, cose, buche, tut, PASSI, get caduta() { return caduta; }, get presa() { return presa; }, get grido() { return presa && presa.grido ? tx(presa.grido) : null; }, get distanza() { return pk.stato === 'caccia' ? distanza() : null; },
              get ultimaRipresa() { return ultimaRipresa; }, yCorsia,
-             estensione: (q) => [q.x - mezzaQ(q), q.x + mezzaQ(q)], estensioneMoto: () => [coda(), muso()], estensioneP: () => [pk.x - mezzaP() + 2, pk.x + mezzaP() - 2], cordolo, ciclovia, riparti, P, quota, pend, angoloStrada, minacciaDietro, reductores, xRed, righe, nuovoVeicolo, voci, semafori, xStop, xIncrocio, corsia3, strette, quotaC, PONTI, fotografi },
+             estensione: (q) => [q.x - mezzaQ(q), q.x + mezzaQ(q)], estensioneMoto: () => [coda(), muso()], estensioneP: () => [pk.x - mezzaP() + 2, pk.x + mezzaP() - 2], cordolo, ciclovia, riparti, P, quota, pend, angoloStrada, minacciaDietro, reductores, xRed, righe, nuovoVeicolo, voci, semafori, xStop, xIncrocio, corsia3, strette, quotaC, PONTI, fotografi, fuga, uscita: US },
   };
 }
