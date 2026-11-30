@@ -166,8 +166,8 @@ corsie in profondità** (come nelle corse del livello 2) più la **ciclovia blu*
    VENDE ESTE LOTE; niente pali, alberi né lampioni davanti) e dietro lo sfondo del gioco, le Ande e la città come sono;
    poco traffico, quella da dietro. Poi la buseta che esce con quella da dietro che arriva, e con quella che inchioda.
    **Los dos buses**: il muro di due busetas e una tractomula affiancate, piano (160 px/s), su tutte le corsie: si passa
-   solo d'ombra, nello spazio tra le due busetas, e la camioneta resta dietro (la seconda fuga); poi il secondo muro (un
-   camion e due busetas, un po' sfalsati).
+   solo d'ombra, nello spazio tra le due busetas, e la camioneta, finché è vicina, resta bloccata dietro (la seconda
+   fuga); poi il secondo muro (un camion e due busetas, un po' sfalsati).
    **Il finale:** il cartello verde annuncia LAS PALMAS / AEROPUERTO JMC; all'incrocio la coda è ferma al semaforo rosso
    nelle corsie 0–2 (gli stop accesi, in fondo alla corsia 2 una buseta), la corsia 3 è l'uscita (LAS PALMAS dipinto e le
    frecce). Da lì la moto va da sola nella corsia dell'uscita (niente più la fa cadere); la camioneta va dietro a Vito

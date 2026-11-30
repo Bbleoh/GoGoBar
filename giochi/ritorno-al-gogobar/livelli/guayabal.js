@@ -86,7 +86,7 @@ function sparsi(da, a, passo, seme, buche = 0.3) {
   return out;
 }
 /* il traffico che c'è: macchine, taxi, busetas tra da e a, ognuna nella sua corsia a 210-290 px/s (Vito le passa); lento:
-   quello dell'ora di punta, a 180-230 */
+   quello dell'ora di punta, a 180-235 */
 const TINTE = ['#f4f0ea', '#e8473c', '#2f7bd6', '#3a3e48', '#8a1a2a', '#3aa85a', '#c8c4b8'];
 function flusso(da, a, passo, seme, lento = false) {
   const out = [];
@@ -422,7 +422,8 @@ function coda(da, stop, seme) {
      reductor · el lote: il terreno vuoto (un tratto aperto), la vista sulle Ande e la città (poco traffico, quella da dietro) · la
      buseta che esce con quella da dietro che arriva, e con quella che inchioda · los dos buses: il muro di due busetas
      e una tractomula affiancate, piano, su tutte le corsie: si passa solo d'ombra, nello spazio tra le due busetas, e la
-     camioneta resta dietro (la seconda fuga); poi il secondo muro.
+     camioneta resta bloccata dietro finché è vicina (la seconda fuga: lontana, fuori dallo schermo, poi si fa largo e
+     torna, come sempre); poi il secondo muro.
    Il finale: la coda ferma al semaforo rosso dell'incrocio, nelle corsie 0-2; la corsia 3 è l'uscita per Las Palmas
    (LAS PALMAS dipinto, il cartello verde LAS PALMAS / AEROPUERTO JMC con la targhetta SALIDA). Da qui la moto va da sola
    nell'uscita; la camioneta resta in coda dietro la buseta, col megafono; dalla nariz la camera resta sull'incrocio e Vito
@@ -455,7 +456,7 @@ const HORAPICO = {
     { specie: 'taxi', dx: 4700, corsia: 0, vel: 235, fa: { tipo: 'passeggero', dx: 5350 } },
     ...flusso(6000, 6600, 300, 105, true),
     // el trancón: le tre corsie quasi ferme; accanto la ciclovia
-    ...trancon(7050, 9800, 106),
+    ...trancon(7150, 9850, 106),
     // il taxi del cliente, quella che inchioda, la buseta che esce prima del semaforo, il semaforo, il reductor
     ...flusso(11300, 13600, 420, 107, true),
     { specie: 'taxi', dx: 11500, corsia: 1, vel: 230, fa: { tipo: 'passeggero', dx: 12000 } },
@@ -468,7 +469,7 @@ const HORAPICO = {
     ...flusso(15600, 18000, 460, 108, true),
     daDietro(15800, '#c8282e'), buseta(16240, '#3aa85a'),
     inchioda('carro', 17150, 1, 230, '#8a1a2a'), buseta(17540, '#f08a24'),
-    // los dos buses: il muro su tutte le corsie, piano; si passa d'ombra tra le due busetas
+    // los dos buses: il muro su tutte le corsie, piano; si passa d'ombra tra le due busetas (la camioneta resta dietro)
     tractomula(18940, 0, 160, '#c8282e', '#e8e6de'),
     { specie: 'buseta', dx: 18900, corsia: 1, vel: 160, colore: '#e8473c' }, { specie: 'buseta', dx: 18900, corsia: 2, vel: 160, colore: '#3aa85a' },
     // il secondo muro (un camion e due busetas, un po' sfalsati)
@@ -479,7 +480,7 @@ const HORAPICO = {
     ...coda(22920, 23110, 110),
   ],
   riprese: [200, 1900, 3400, 5000, 6100, 6700, 7800, 9200, 10600, 11400, 12500, 13200, 14100, 15200, 15600, 16600, 17400, 18300, 19500, 20600, 21300, 22000],
-  ciclovia: [[6800, 11000]], aperture: [[6800, 6960], [10840, 11000]],
+  ciclovia: [[6800, 11000]], aperture: [[6800, 7080], [10840, 11000]],      // (l'entrata larga: il trancón si vede arrivare tardi)
   larghe: [[22050, 24000]],                        // la corsia 3 dell'uscita
   oro: { dx: 5650, corsia: 3 },                    // la GoGoldBar nel paradero, tra le due busetas
   uscita: { fuga: 22300, nariz: 23000, k: 0.22, max: 70, stop: 23110, cartello: 22890, arrivo: 23620, gap: 430, inquadra: -200 },

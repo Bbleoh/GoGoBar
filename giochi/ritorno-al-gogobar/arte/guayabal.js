@@ -1040,7 +1040,7 @@ export function creaScenario(LV) {
     // le strisce pedonali degli incroci (un po' in tralice: di là sono più a destra)
     for (const [cx] of cruci) if (cx + 40 > a && cx - 20 < x1) for (let yy = SU; yy < GIU; yy++) if (((yy - SU) >> 1) % 2 === 0) R(ctx, Math.round(cx + (GIU - yy) * 0.4), yy, 14, 1, '#ece8dc');
     // i paraderi: BUS dipinto in giallo nella fermata
-    for (const [p, q] of paraderi) if (q > a - 20 && q - 80 < x1) { scrivi(ctx, 'BUS', q - 70, yC(3) - 4, '#f2c200'); scrivi(ctx, 'BUS', q - 170, yC(3) - 4, '#f2c200'); }
+    for (const [p, q] of paraderi) for (const tx of [q - 70, q - 170]) if (tx + 12 > a && tx < x1) scrivi(ctx, 'BUS', tx, yC(3) - 4, '#f2c200');
     if (US) uscita(ctx, a, x1);
   }
   /* l'uscita per Las Palmas, in fondo all'avenida: prima, nella corsia 3, LAS PALMAS dipinto e le frecce; dalla nariz (x0)
