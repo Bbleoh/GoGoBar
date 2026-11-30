@@ -137,11 +137,16 @@ corsie in profondità** (come nelle corse del livello 2) più la **ciclovia blu*
    e la buca nella corsia 3 appena finiti i piloni (prima stavano sotto un pilone: non si vedevano). Poi il tratto
    fitto (quella che inchioda, quella da dietro, la strettoia col fango, la tractomula).
 5. **El mural** (~40 s, 16 000 px). Un momento di respiro: la strada si allarga (quattro corsie, la quarta con la sua
-   riga), poco traffico; di là, al posto dei palazzi, **il muro di contenimento col murale gigante**, pannello dopo
-   pannello (i fiori su fondo turchese, il colibrì sul sole a raggi, MEDELLIN in lettere 3D coi colori dell'arcobaleno e
-   il Metro sul viadotto, la silleta, il tucano), le piante che pendono in cima. Davanti al pannello di MEDELLIN **il
-   fotografo di strada** col treppiede e il cartello FOTO: chi gli passa davanti piano (sotto 150 px/s) si prende la
-   foto col flash e **la GoGoldBar**, che vola da Vito; ma rallentare costa, la camioneta si avvicina. Poi tornano i
+   riga), poco traffico; prima, **la unidad deportiva** (un tratto aperto: le canchas dietro la malla verde, e le Ande);
+   poi di là, al posto dei palazzi, **il muro di contenimento col murale gigante**, com'è davvero sull'Avenida Guayabal
+   (riferimenti/vito-a-roma/guayabal/web-telemedellin-mural-guayabal-2026.jpg): il fondo scuro verde petrolio con la
+   griglia al neon verde in prospettiva (una stanza dopo l'altra), e sopra, uno dopo l'altro, i pezzi: le lettere 3D
+   d'oro (GUAYABAL, MEDALLO, PARCE, BACANO, PARCERO: oro, giallo, arancione, la luce bianca, il fianco marrone, le
+   frecce), il grande cerchio rosso col telefono pubblico, il pelado dei cartoni col cappellino blu e la bomboletta, lo
+   spruzzo blu, il robot solo disegnato, le schegge rosse e arancioni; le piante che pendono in cima. Sullo
+   spartitraffico lì solo qualche palma, così il murale si vede. Davanti al cerchio rosso col telefono **il fotografo
+   di strada** col treppiede e il cartello FOTO, con sopra la GoGoldBar: chi gli passa davanti piano (sotto 150 px/s)
+   si prende la foto col flash e **la GoGoldBar**, che vola da Vito; ma rallentare costa, la camioneta si avvicina. Poi tornano i
    palazzi e il traffico cresce (si arriva all'ora di punta); in fondo **la chirimía** in piedi fuori dal CAFE LA
    CHIRIMIA (clarinetto, redoblante a tracolla, bombardino; camicie bianche e pañuelo rosso), la terza ripresa grossa.
 6. **Hora pico / la fuga.** L'ora di punta: traffico fitto, busetas che escono dalle fermate, taxi che inchiodano per un

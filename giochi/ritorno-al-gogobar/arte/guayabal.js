@@ -3,7 +3,8 @@
    parqueadero fino in fondo all'avenida. È troppo lunga per una tela sola: la si dipinge a pezzi larghi 256 px quando
    entrano nell'inquadratura (e i pezzi lontani si buttano), sempre uguali (tutto viene dalla x, non da un dado che gira).
    Due strati, perché in mezzo passano le cose che si muovono:
-     lontano  i palazzi di là (capannoni bianchi, officine con le insegne rosse e bianche, palazzi di mattoni, le tiende),
+     lontano  i palazzi di là (capannoni bianchi, officine con le insegne rosse e bianche, palazzi di mattoni, le tiende;
+              nei tratti aperti niente palazzi, solo cose basse e reti: dietro lo sfondo; il murale com'è davvero),
               il marciapiede di là coi pali di cemento e i cavi dappertutto, l'altra carreggiata (i veicoli che vanno a
               sinistra li disegna entita/moto.js tra i due strati, e lì anche i musicanti)
      vicino   lo spartitraffico verde (gli alberi, i lampioni a doppio braccio, i cartelli verdi e i semafori gialli sui
@@ -274,75 +275,93 @@ function cartelloReductor(peligro = false, semaforo = false) {
   righe.forEach((t, k) => scrivi(x, t, Math.round(cx - largo(t) / 2), ty + 2 + k * 7, lett));
   return contorna(c);
 }
-/* ── il murale (sezione 5): sul muro di contenimento di là, pannelli larghi 220 e alti 62, dipinti dalla x ── */
+/* ── il murale (sezione 5), com'è davvero sull'Avenida Guayabal (riferimenti/vito-a-roma/guayabal/
+   web-telemedellin-mural-guayabal-2026.jpg): il muro di contenimento lungo, il fondo scuro verde petrolio con la griglia
+   al neon verde in prospettiva (una stanza: il pavimento e il soffitto che scappano verso un punto, una dopo l'altra), e
+   sopra i pezzi: le lettere 3D d'oro (oro, giallo, arancione, la luce bianca, il fianco marrone, le frecce), il grande
+   cerchio rosso col telefono pubblico, il pelado coi cartoni col cappellino blu, lo spruzzo blu, il robot solo
+   disegnato, le schegge rosse e arancioni ── */
 const pieno = (x, cx, cy, r, col) => { for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (i * i + j * j <= r * r + r * 0.4) R(x, cx + i, cy + j, 1, 1, col); };
-function pannelloFiori() {
-  const W = 220, Hh = 62, [c, x] = tela(W, Hh);
-  for (let y = 0; y < Hh; y++) R(x, 0, y, W, 1, `rgb(${40 + y},${150 + y},${150 + y})`);
-  for (let k = 0; k < 9; k++) { const cx = 14 + k * 24 + Math.round(h2(k, 3) * 6), cy = 18 + Math.round(h2(3, k) * 26); R(x, cx - 1, cy, 2, Hh - cy, '#2e7a2a'); for (const d of [-1, 1]) for (let i = 0; i < 6; i++) R(x, cx + d * (2 + i), cy + 10 + i, 2, 2, '#3a9a3a'); }
-  for (let k = 0; k < 9; k++) {
-    const cx = 14 + k * 24 + Math.round(h2(k, 3) * 6), cy = 18 + Math.round(h2(3, k) * 26), col = ['#e8478a', '#8a4fd6', '#f08a24', '#e8302a', '#f2c200'][k % 5];
-    for (let p = 0; p < 6; p++) { const a = p / 6 * Math.PI * 2; pieno(x, cx + Math.round(Math.cos(a) * 6), cy + Math.round(Math.sin(a) * 6), 4, CONTORNO); }
-    for (let p = 0; p < 6; p++) { const a = p / 6 * Math.PI * 2; pieno(x, cx + Math.round(Math.cos(a) * 6), cy + Math.round(Math.sin(a) * 6), 3, col); pieno(x, cx + Math.round(Math.cos(a) * 5) - 1, cy + Math.round(Math.sin(a) * 5) - 1, 1, tono(col, 1.3)); }
-    pieno(x, cx, cy, 3, CONTORNO); pieno(x, cx, cy, 2, '#ffe066'); R(x, cx - 1, cy - 1, 1, 1, '#fff6c0');
-  }
-  return c;
-}
-function pannelloColibri() {
-  const W = 220, Hh = 62, [c, x] = tela(W, Hh), cx0 = 110, cy0 = 34;
-  for (let y = 0; y < Hh; y++) for (let i = 0; i < W; i++) { const a = Math.atan2(y - cy0, i - cx0); R(x, i, y, 1, 1, Math.floor((a + Math.PI) / (Math.PI / 10)) % 2 ? '#f2b81a' : '#f08a24'); }
-  const ala = (s) => { for (let k = 0; k < 6; k++) for (let i = 0; i < 18 - k * 2; i++) R(x, cx0 + s * (4 + i), cy0 - 18 + k * 3 + Math.round(i * i * 0.02) - (s > 0 ? 0 : 0), 1, 3, ['#2a7ab0', '#3aa0d0', '#2a9a6a', '#3ac08a', '#1e6a8a', '#4ab0e0'][k]); };
-  ala(-1); ala(1);
-  for (let j = -9; j <= 9; j++) { const w = Math.round(Math.sqrt(Math.max(0, 81 - j * j)) * 0.6); R(x, cx0 - w - 1, cy0 + j, w * 2 + 2, 1, CONTORNO); R(x, cx0 - w, cy0 + j, w * 2, 1, j < 0 ? '#2ab06a' : '#1e8a4a'); }   // il corpo
-  pieno(x, cx0 + 8, cy0 - 9, 5, CONTORNO); pieno(x, cx0 + 8, cy0 - 9, 4, '#2ab06a'); R(x, cx0 + 9, cy0 - 11, 2, 2, '#ffffff'); R(x, cx0 + 10, cy0 - 10, 1, 1, '#1b1426');   // la testa, l'occhio
-  for (let i = 0; i < 22; i++) R(x, cx0 + 12 + i, cy0 - 8 + Math.round(i * 0.25), 2, 1, '#1b1426');                                // il becco lungo
-  for (let k = 0; k < 4; k++) R(x, cx0 - 4 - k * 3, cy0 + 9 + k * 2, 5, 2, '#1e6a8a');                                             // la coda
-  for (let p = 0; p < 5; p++) { const a = p / 5 * Math.PI * 2; pieno(x, cx0 + 40 + Math.round(Math.cos(a) * 5), cy0 + Math.round(Math.sin(a) * 5), 3, '#e8302a'); }   // il fiore
-  pieno(x, cx0 + 40, cy0, 2, '#ffe066');
-  return c;
-}
-const LETTERE_MURALE = { M: ['10001', '11011', '10101', '10101', '10001', '10001', '10001'], E: ['11111', '10000', '10000', '11110', '10000', '10000', '11111'],
-  D: ['11110', '10001', '10001', '10001', '10001', '10001', '11110'], L: ['10000', '10000', '10000', '10000', '10000', '10000', '11111'],
-  I: ['11111', '00100', '00100', '00100', '00100', '00100', '11111'], N: ['10001', '11001', '10101', '10101', '10011', '10001', '10001'] };
-function pannelloMedellin() {
-  const W = 220, Hh = 62, [c, x] = tela(W, Hh);
-  for (let y = 0; y < Hh; y++) R(x, 0, y, W, 1, `rgb(${60 + y * 2},${140 + y},${230 - y})`);
-  for (const [cx, cy, r] of [[30, 12, 6], [40, 10, 8], [52, 13, 5], [170, 9, 7], [182, 11, 6]]) pieno(x, cx, cy, r, '#f4f8ff');
-  const parola = 'MEDELLIN', s = 3, w = 5 * s, gap = 4, x0 = Math.round((W - (parola.length * (w + gap) - gap)) / 2), y0 = 14;
+const GLIFI = { A: ['01110', '10001', '10001', '11111', '10001', '10001', '10001'], B: ['11110', '10001', '10001', '11110', '10001', '10001', '11110'],
+  C: ['01111', '10000', '10000', '10000', '10000', '10000', '01111'], D: ['11110', '10001', '10001', '10001', '10001', '10001', '11110'],
+  E: ['11111', '10000', '10000', '11110', '10000', '10000', '11111'], G: ['01111', '10000', '10000', '10011', '10001', '10001', '01111'],
+  L: ['10000', '10000', '10000', '10000', '10000', '10000', '11111'], M: ['10001', '11011', '10101', '10101', '10001', '10001', '10001'],
+  N: ['10001', '11001', '10101', '10101', '10011', '10001', '10001'], O: ['01110', '10001', '10001', '10001', '10001', '10001', '01110'],
+  P: ['11110', '10001', '10001', '11110', '10000', '10000', '10000'], R: ['11110', '10001', '10001', '11110', '10100', '10010', '10001'],
+  U: ['10001', '10001', '10001', '10001', '10001', '10001', '01110'], Y: ['10001', '10001', '01010', '00100', '00100', '00100', '00100'] };
+const ORO = ['#fff3a0', '#ffd84a', '#f9b52a', '#f0901e', '#e0661a'], FIANCO = ['#c85a1a', '#9a3e12', '#702c0e', '#4e1e0a'];
+/* le lettere 3D d'oro di una parola (si leggono, ma col carattere del wildstyle): inclinate in avanti, che saltellano,
+   le frecce che escono da qualche lettera, il fianco 3D in basso a destra, la luce bianca sugli spigoli */
+function graffito(parola, seme) {
+  const CW = 4, CH = 6, passo = 18, n = parola.length, W = n * passo + 34, Hh = 60, [c, x] = tela(W, Hh);
+  const M = new Uint8Array(W * Hh), metti_ = (i, j, v = 1) => { if (i >= 0 && j >= 0 && i < W && j < Hh) M[j * W + i] = v; };
+  const altezza = new Float32Array(W * Hh);                                   // (quanto in giù nella lettera: per il colore)
   [...parola].forEach((ch, k) => {
-    const m = LETTERE_MURALE[ch], col = ['#e8302a', '#f08a24', '#f2c200', '#3aa85a', '#2f9ad6', '#8a4fd6', '#e8478a', '#e8302a'][k], lx = x0 + k * (w + gap);
-    for (let pass = 0; pass < 2; pass++) m.forEach((riga, j) => [...riga].forEach((v, i) => {
-      if (v !== '1') return;
-      if (pass === 0) { R(x, lx + i * s + 3, y0 + j * s + 3, s, s, tono(col, 0.45)); R(x, lx + i * s + 2, y0 + j * s + 2, s, s, tono(col, 0.6)); }   // la profondità (il 3D)
-      else { R(x, lx + i * s, y0 + j * s, s, s, col); R(x, lx + i * s, y0 + j * s, s, 1, tono(col, 1.3)); }
-    }));
+    const g = GLIFI[ch]; if (!g) return;
+    const x0 = 6 + k * passo, y0 = 6 + Math.round(Math.sin(k * 1.7 + seme) * 3);
+    for (let r = 0; r < 7; r++) for (let q = 0; q < 5; q++) if (g[r][q] === '1') for (let dy = 0; dy < CH; dy++) for (let dx = -1; dx < CW + 1; dx++) {
+      const yy = y0 + r * CH + dy, xx = x0 + q * CW + dx + Math.round((48 - yy) * 0.22);
+      metti_(xx, yy); if (xx >= 0 && yy >= 0 && xx < W && yy < Hh) altezza[yy * W + xx] = (r * CH + dy) / (7 * CH);
+    }
+    if (h2(k, seme + 5) < 0.4) {                                              // la freccia: esce in alto a destra
+      const ax = x0 + 5 * CW + Math.round((48 - y0) * 0.22), ay = y0 + 2 + Math.floor(h2(seme, k) * 8);
+      for (let i = 0; i < 10; i++) for (let j = -Math.max(0, 3 - (i >> 2)); j <= Math.max(0, 3 - (i >> 2)); j++) { metti_(ax + i, ay - (i >> 1) + j); altezza[Math.max(0, ay - (i >> 1) + j) * W + Math.min(W - 1, ax + i)] = 0.2; }
+    }
   });
-  R(x, 0, 50, W, 2, '#8a8a86'); for (let i = 0; i < W; i += 22) R(x, i, 52, 3, 10, '#8a8a86');                                   // il viadotto del Metro
-  R(x, 60, 44, 70, 6, '#f4f0ea'); R(x, 60, 44, 70, 2, '#2f6ad0'); for (let i = 64; i < 126; i += 8) R(x, i, 46, 5, 2, '#3a4a5a');   // il treno
+  for (let d = 4; d >= 1; d--) for (let j = 0; j < Hh; j++) for (let i = 0; i < W; i++) if (M[j * W + i] && !M[(j + d) * W + i + d]) R(x, i + d, j + d, 1, 1, FIANCO[d - 1]);   // il fianco 3D
+  for (let j = 0; j < Hh; j++) for (let i = 0; i < W; i++) if (M[j * W + i]) {
+    const h = altezza[j * W + i], spigolo = !M[(j - 1) * W + i] || !M[j * W + i - 1];
+    R(x, i, j, 1, 1, spigolo ? '#fffbe0' : (i + j * 2) % 13 === 0 ? '#ffffff' : ORO[Math.min(4, Math.floor(h * 5))]);
+  }
+  return contorna(c);
+}
+/* il grande cerchio rosso col telefono pubblico (la cabina blu coi tasti, la cornetta nera col filo), le schegge */
+function telefonoRojo() {
+  const W = 80, Hh = 64, [c, x] = tela(W, Hh), cx = 40, cy = 32;
+  pieno(x, cx, cy, 30, '#5a0a10'); pieno(x, cx, cy, 28, '#b81c26'); pieno(x, cx, cy, 23, '#e2302a'); pieno(x, cx - 8, cy - 10, 9, '#ff5848'); pieno(x, cx - 11, cy - 13, 3, '#ff9a88');
+  for (let a = 0; a < 6; a++) { const an = a * 1.05 + 0.3, px = cx + Math.round(Math.cos(an) * 31), py = cy + Math.round(Math.sin(an) * 30); for (let k = 0; k < 6; k++) R(x, px + Math.round(Math.cos(an) * k), py + Math.round(Math.sin(an) * k * 0.8), 3 - (k >> 1), 2, k < 3 ? '#f06a14' : '#ffb03a'); }   // le schegge arancioni
+  R(x, cx - 11, cy - 18, 22, 34, '#16161e'); R(x, cx - 10, cy - 17, 20, 32, '#3a5a92'); R(x, cx - 10, cy - 17, 20, 2, '#6a8ac2'); R(x, cx + 8, cy - 15, 2, 28, '#2a4272');
+  R(x, cx - 7, cy - 13, 13, 6, '#a8d8c4'); R(x, cx - 7, cy - 13, 13, 1, '#d8f4e8'); scrivi(x, 'EPM', cx - 6, cy - 12, '#2a4272');
+  for (let r = 0; r < 4; r++) for (let k = 0; k < 3; k++) R(x, cx - 6 + k * 4, cy - 4 + r * 4, 3, 3, r === 3 && k !== 1 ? '#f2c200' : '#e8ecf4');
+  R(x, cx + 11, cy - 14, 5, 18, '#16161e'); R(x, cx + 12, cy - 15, 4, 4, '#2a2a34'); R(x, cx + 12, cy + 1, 4, 4, '#2a2a34');   // la cornetta
+  for (let k = 0; k < 9; k++) R(x, cx + 13 + (k % 2), cy + 5 + k, 1, 1, '#16161e');                                              // il filo
+  return contorna(c);
+}
+/* il pelado dei cartoni: la testa grande col cappellino blu a visiera, gli occhioni, il sorriso, la maglia verde, la
+   bomboletta alzata */
+function peladoGorra() {
+  const [c, x] = tela(44, 58);
+  R(x, 9, 34, 24, 24, '#2e9a50'); R(x, 9, 34, 24, 2, '#5ac87a'); R(x, 19, 36, 4, 6, '#f2c200');                     // la maglia
+  pieno(x, 20, 21, 12, '#f2b88c'); pieno(x, 17, 18, 4, '#ffd0b0');                                                   // la faccia
+  R(x, 7, 6, 26, 9, '#2f7bd6'); R(x, 7, 6, 26, 2, '#6aaaf4'); R(x, 9, 4, 20, 3, '#2f7bd6'); R(x, 26, 13, 13, 3, '#1f56a6');   // il cappellino, la visiera
+  R(x, 14, 17, 5, 6, '#ffffff'); R(x, 22, 17, 5, 6, '#ffffff'); R(x, 16, 19, 2, 3, '#1b1426'); R(x, 24, 19, 2, 3, '#1b1426');   // gli occhi
+  R(x, 15, 27, 10, 3, '#8a2a2a'); R(x, 16, 27, 8, 1, '#ffffff');                                                     // il sorriso
+  R(x, 33, 26, 4, 12, '#f2b88c'); R(x, 33, 18, 5, 8, '#e8302a'); R(x, 34, 16, 3, 2, '#c8c8d0'); for (let k = 0; k < 4; k++) R(x, 39 + k, 14 - k, 1, 1, '#9ad8ff');   // il braccio, la bomboletta, lo spruzzo
+  return contorna(c);
+}
+/* il robot solo disegnato (il contorno chiaro, il bianco dentro a metà), in fondo al murale */
+function robotSchizzo() {
+  const [c, x] = tela(46, 60), L1 = '#e8eaf2', L2 = '#9aa0b4';
+  const rett = (a, b, w, h) => { R(x, a, b, w, 1, L1); R(x, a, b + h - 1, w, 1, L1); R(x, a, b, 1, h, L1); R(x, a + w - 1, b, 1, h, L1); };
+  rett(10, 6, 26, 18); R(x, 11, 7, 12, 16, L2); rett(15, 11, 6, 5); rett(25, 11, 6, 5); R(x, 17, 13, 2, 2, '#3aff6a'); R(x, 27, 13, 2, 2, '#3aff6a');
+  R(x, 22, 1, 2, 5, L1); R(x, 21, 0, 4, 2, '#ff4a3a'); rett(8, 26, 30, 26); R(x, 9, 27, 14, 24, L2); rett(14, 32, 18, 8);
+  R(x, 2, 28, 6, 2, L1); R(x, 2, 28, 2, 14, L1); R(x, 38, 28, 6, 2, L1); R(x, 42, 28, 2, 14, L1); R(x, 12, 52, 4, 8, L1); R(x, 30, 52, 4, 8, L1);
   return c;
 }
-function pannelloSilleta() {
-  const W = 220, Hh = 62, [c, x] = tela(W, Hh), cx = 110, cy = 30;
-  R(x, 0, 0, W, Hh, '#e8742a'); for (let i = 0; i < W; i += 6) R(x, i, 0, 3, Hh, '#f08a3a');
-  R(x, cx - 30, cy + 22, 60, 4, '#7a5228'); R(x, cx - 28, cy - 2, 3, 30, '#7a5228'); R(x, cx + 25, cy - 2, 3, 30, '#7a5228');   // il telaio di legno
-  pieno(x, cx, cy, 25, CONTORNO);
-  for (let r = 24; r > 0; r -= 4) pieno(x, cx, cy, r, ['#e8302a', '#f2c200', '#f4f0ea', '#8a4fd6', '#e8478a', '#3aa85a'][(r / 4) % 6]);
-  for (let k = 0; k < 40; k++) { const a = h2(k, 5) * Math.PI * 2, r = 4 + h2(5, k) * 19; R(x, cx + Math.round(Math.cos(a) * r), cy + Math.round(Math.sin(a) * r), 2, 2, ['#ffffff', '#ffe066', '#ff8ab0', '#c8f0ff'][k % 4]); }
-  return c;
+/* lo spruzzo blu (la macchia, le gocce che colano) */
+function chorroAzul(seme) {
+  const [c, x] = tela(34, 34);
+  pieno(x, 17, 14, 10, '#2f7bd6'); for (let k = 0; k < 7; k++) { const an = h2(k, seme) * 6.28, r = 9 + h2(seme, k) * 5; pieno(x, 17 + Math.round(Math.cos(an) * r), 14 + Math.round(Math.sin(an) * r * 0.8), 2 + Math.floor(h2(k, seme + 1) * 3), '#2f7bd6'); }
+  pieno(x, 13, 10, 4, '#6ab0f4'); for (let k = 0; k < 4; k++) { const dx = 8 + k * 6; R(x, dx, 20, 2, 6 + Math.floor(h2(k, seme + 2) * 8), '#2f7bd6'); }
+  return contorna(c);
 }
-function pannelloTucan() {
-  const W = 220, Hh = 62, [c, x] = tela(W, Hh);
-  R(x, 0, 0, W, Hh, '#2e6a24');
-  for (let k = 0; k < 60; k++) pieno(x, Math.round(h2(k, 9) * W), Math.round(h2(9, k) * Hh), 5 + Math.round(h2(k, 2) * 5), ['#3a8a2a', '#4a9a3a', '#2e7a2a', '#5aaa48'][k % 4]);
-  const cx = 100, cy = 32;
-  for (let j = -14; j <= 14; j++) { const w = Math.round(Math.sqrt(Math.max(0, 196 - j * j)) * 0.55); R(x, cx - w - 1, cy + j, w * 2 + 2, 1, CONTORNO); R(x, cx - w, cy + j, w * 2, 1, '#1b1b22'); }   // il corpo nero
-  pieno(x, cx + 3, cy - 6, 6, '#f4f0ea'); pieno(x, cx + 3, cy - 8, 4, '#ffe066');                                                // il petto
-  pieno(x, cx + 4, cy - 14, 3, '#2f9ad6'); R(x, cx + 4, cy - 14, 1, 1, '#1b1426');                                                // l'occhio
-  for (let i = 0; i < 34; i++) { const h = Math.round(8 - i * 0.18); R(x, cx + 7 + i, cy - 18 + Math.round(i * 0.15), 1, h, i > 28 ? '#e8302a' : i > 14 ? '#f2c200' : '#f08a24'); R(x, cx + 7 + i, cy - 19 + Math.round(i * 0.15), 1, 1, CONTORNO); }   // il becco
-  R(x, cx - 6, cy + 14, 3, 8, '#5a3a24'); R(x, cx - 30, cy + 21, 70, 3, '#5a3a24');                                               // il ramo
-  return c;
+/* le schegge rosse e arancioni tra un pezzo e l'altro */
+function schegge(seme) {
+  const [c, x] = tela(40, 50);
+  for (let k = 0; k < 5; k++) { const bx = 4 + Math.floor(h2(k, seme) * 26), by = 6 + Math.floor(h2(seme, k) * 34), l = 8 + Math.floor(h2(k, seme + 3) * 8), col = ['#e8302a', '#f06a14', '#ffb03a', '#c81c26', '#f2c200'][k];
+    for (let i = 0; i < l; i++) R(x, bx + i, by - Math.round(i * 0.6), Math.max(1, 4 - (i >> 2)), Math.max(1, 4 - (i >> 2)), col); }
+  return contorna(c);
 }
-const PANNELLI = [pannelloFiori, pannelloColibri, pannelloMedellin, pannelloSilleta, pannelloTucan];
 /* il fotografo di strada: la macchina sul treppiede col panno nero, il cartello FOTOS (lui lo mette la scena) */
 function treppiede() {
   const [c, x] = tela(42, 30);
@@ -496,17 +515,41 @@ export function creaScenario(LV) {
     pezzo(lontano, c, x, PIEDI);
     x += c.width + (h2(n, 9) < 0.3 ? 2 + Math.floor(h2(n, 10) * 8) : 0);
   }
-  /* il muro di contenimento del murale, da a a b: il cemento coi giunti, le piante che pendono in cima, i pannelli dipinti uno
-     dopo l'altro (con un po' di muro tra uno e l'altro); il fotografo davanti al pannello di MEDELLIN */
+  /* il muro di contenimento del murale, da a a b: il cemento in cima e al piede, le piante che pendono; dipinto tutto il
+     fondo scuro con la griglia al neon in prospettiva (un punto di fuga ogni 300 px), e sopra i pezzi uno dopo l'altro;
+     il grande cerchio rosso col telefono proprio dietro al fotografo */
   function muroMurale(a, b) {
-    const H0 = PIEDI - 74;
+    const H0 = PIEDI - 74, Y1 = H0 + 4, Y2 = PIEDI - 4, YH = Y1 + 29;
+    const fondo = (y) => { const u = Math.abs(y - YH) / 33; return u < 0.35 ? '#173c40' : u < 0.7 ? '#12323a' : '#0d2830'; };
+    const PIAN = []; for (let i = 0, d = 2; d < 40; i++, d = Math.round(2 + 1.55 ** (i + 2))) PIAN.push(d);   // le righe orizzontali, sempre più rade verso fuori
     for (let xx = a; xx < b; xx += 128) { const x0 = xx, x1 = Math.min(b, xx + 128); metti(lontano, x0 - 1, x1 + 1, (ctx) => {
       R(ctx, x0, H0, x1 - x0, 74, '#b8b2a6'); R(ctx, x0, H0, x1 - x0, 2, '#d8d2c6'); R(ctx, x0, PIEDI - 3, x1 - x0, 3, '#9a9486');
-      for (let k = x0 - (x0 % 32); k < x1; k += 32) if (k >= x0) R(ctx, k, H0 + 2, 1, 69, '#a8a296');
+      for (let y = Y1; y < Y2; y++) R(ctx, x0, y, x1 - x0, 1, fondo(y));
+      for (let k = x0; k < x1; k++) {
+        const vx = a + 150 + Math.round((k - a - 150) / 300) * 300;          // il punto di fuga di questa stanza
+        for (let y = Y1; y < Y2; y++) {
+          const dy = y - YH; if (dy === 0) continue;
+          const t = (k - vx) / (Math.abs(dy) * 1.7), j = Math.round(t), riga = PIAN.includes(Math.abs(dy));
+          const raggio = Math.abs(j) <= 9 && Math.abs((k - vx) - j * Math.abs(dy) * 1.7) < 0.6;
+          if (riga || raggio) R(ctx, k, y, 1, 1, Math.abs(dy) < 6 ? '#2a9a58' : '#3ade78');
+        }
+      }
       for (let k = x0; k < x1; k++) if (h2(k, 13) < 0.5) R(ctx, k, H0 - 2, 1, 3 + Math.floor(h2(k, 14) * 6), h2(k, 15) < 0.5 ? '#2e7a2a' : '#4a9a3a');   // le piante in cima
+      R(ctx, x0, Y1 - 1, x1 - x0, 1, '#6a665c'); R(ctx, x0, Y2, x1 - x0, 1, '#6a665c');
     }); }
-    for (let xx = a + 30, k = 0; xx + 220 < b - 20; xx += 250, k++) { const c = PANNELLI[k % PANNELLI.length](), x0 = xx; metti(lontano, x0 - 1, x0 + 221, (ctx) => { R(ctx, x0 - 1, H0 + 5, 222, 64, CONTORNO); ctx.drawImage(c, x0, H0 + 6); }); }
-    for (const fx of fotografi) if (fx > a && fx < b) { const c = treppiede(); let pg = null; metti(lontano, fx - 30, fx + 30, (ctx) => { pg = pg || passeggero(GENTE[2], FERMO, true); ctx.drawImage(c, fx - 24, PIEDI + 2 - 30); ctx.drawImage(pg, fx - 4, PIEDI + 2 - 30); }); }   // (il fotografo si cuoce al primo disegno: la gente è più sotto)
+    // i pezzi, uno dopo l'altro (sempre gli stessi: dalla x)
+    const fx = fotografi.find((f) => f > a && f < b);
+    const SEQ = [['pelado'], ['parola', 'GUAYABAL'], ['schegge'], ['parola', 'MEDALLO'], ['chorro'], ['parola', 'PARCE'], ['robot'], ['parola', 'BACANO'], ['schegge'], ['parola', 'GUAYABAL'], ['chorro'], ['parola', 'MEDALLO'], ['pelado'], ['parola', 'PARCERO']];
+    const tela_ = (p, k) => p[0] === 'parola' ? graffito(p[1], k * 3 + 1) : p[0] === 'pelado' ? peladoGorra() : p[0] === 'robot' ? robotSchizzo() : p[0] === 'chorro' ? chorroAzul(k) : p[0] === 'telefono' ? telefonoRojo() : schegge(k);
+    const posa = (c, x0) => { const y = Y2 - c.height - Math.max(0, Math.floor((Y2 - Y1 - c.height) / 2)); metti(lontano, x0 - 1, x0 + c.width + 1, (ctx) => ctx.drawImage(c, x0, y)); };
+    let fatto = !fx;
+    for (let xx = a + 24, k = 0; xx < b - 40; k++) {
+      const c = tela_(SEQ[k % SEQ.length], k);
+      if (!fatto && xx + c.width > fx - 60) { const t = telefonoRojo(); posa(t, fx - (t.width >> 1)); xx = fx + (t.width >> 1) + 20; fatto = true; continue; }
+      if (xx + c.width > b - 16) break;
+      posa(c, xx); xx += c.width + 14 + Math.floor(h2(k, 17) * 20);
+    }
+    for (const f of fotografi) if (f > a && f < b) { const c = treppiede(); let pg = null; metti(lontano, f - 30, f + 30, (ctx) => { pg = pg || passeggero(GENTE[2], FERMO, true); ctx.drawImage(c, f - 24, PIEDI + 2 - 30); ctx.drawImage(pg, f + 3, PIEDI + 2 - 30); }); }   // (il fotografo si cuoce al primo disegno: la gente è più sotto; accanto al cartello FOTO, dove sta la GoGoldBar)
   }
   // l'incrocio: la calle che entra di là (il palazzo all'angolo, la targa della calle)
   function cartelloCalle(cx, nome) {
@@ -678,7 +721,7 @@ export function creaScenario(LV) {
     return contorna(c);
   })();
   for (let p = PARCO + 40, k = 0; p < FINE + 300; p += 60 + Math.floor(h2(k, 61) * 140), k++) {
-    if (cruci.some(([q]) => Math.abs(q - p) < 40) || tienda0.some((q) => Math.abs(q - p) < 70) || sullaLoma(p - 16, p + 24)) continue;   // (non davanti ai musicanti, non sulla loma)
+    if (cruci.some(([q]) => Math.abs(q - p) < 40) || tienda0.some((q) => Math.abs(q - p) < 70) || fotografi.some((q) => Math.abs(q - p) < 50) || sullaLoma(p - 16, p + 24)) continue;   // (non davanti ai musicanti, non sulla loma)
     if (h2(k, 62) < 0.15) { pezzo(lontano, carrito, p - 13, PIEDI + 2); continue; }
     const pg = GENTE[Math.floor(h2(k, 63) * GENTE.length)], c = passeggero(pg, POSE_GENTE[Math.floor(h2(k, 64) * POSE_GENTE.length)], h2(k, 65) < 0.5);
     metti(lontano, p - 16, p + 16, (ctx) => ctx.drawImage(c, p - 16, PIEDI + 2 - 30));
@@ -766,13 +809,13 @@ export function creaScenario(LV) {
   const segnali = [...sezioni.flatMap((s) => (s.arte.reductores || []).flatMap((x) => [x - 460, x - 250])), ...semafori.flatMap((x) => [x - 480, x - 40, x, x + 40, x + 70])];   // i cartelli, le aperture degli incroci
   const liberi = (cx, r) => !tienda0.some((t) => Math.abs(t - cx) < r) && !cartelli.some(([q]) => Math.abs(q - cx) < r * 0.6) && !segnali.some((q) => Math.abs(q - cx) < r * 0.5);
   for (let p = GATE + 60, k = 0; p < FINE + 300; p += 70 + Math.floor(h2(k, 31) * 60), k++) {
-    if (!liberi(p, 60) || aperto(p - 36, p + 36) || inObra(p - 36) || inObra(p + 36)) continue;
-    const vista = inAperto(p - 36) || inAperto(p + 36);                     // (nei tratti aperti niente chiome larghe: qualche palma, la vista resta aperta)
+    if (!liberi(p, 60) || aperto(p - 36, p + 36) || inObra(p - 36) || inObra(p + 36) || fotografi.some((f) => Math.abs(f - p) < 90)) continue;   // (davanti al fotografo niente: lo si deve vedere)
+    const vista = inAperto(p - 36) || inAperto(p + 36) || murali.some(([q0, q1]) => p + 36 > q0 && p - 36 < q1);   // (nei tratti aperti e davanti al murale niente chiome larghe: qualche palma, si vede)
     if (vista && h2(k, 39) < 0.55) continue;
     const c = vista || h2(k, 32) < 0.18 ? palmetta(k) : alberone(48 + Math.floor(h2(k, 33) * 24), 52 + Math.floor(h2(k, 34) * 16), k);
     pezzo(vicino, c, p - (c.width >> 1), 108);
   }
-  for (let p = GATE + 130; p < FINE + 300; p += 190) if (liberi(p, 30) && !aperto(p - 22, p + 22) && !inObra(p)) { const c = lampioneDoppio(); pezzo(vicino, c, p - 22, 108); }
+  for (let p = GATE + 130; p < FINE + 300; p += 190) if (liberi(p, 30) && !aperto(p - 22, p + 22) && !inObra(p) && !fotografi.some((f) => Math.abs(f - p) < 50)) { const c = lampioneDoppio(); pezzo(vicino, c, p - 22, 108); }
   // i lavori del Metroplús sullo spartitraffico: la rete verde (polisombra) sui paletti, i cartelli OBRA METROPLUS, le
   // escavatrici gialle e i tubi di cemento dietro la rete, gli operai col gilet arancione
   for (const [p, q] of obras) {

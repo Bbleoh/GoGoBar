@@ -340,11 +340,13 @@ const PUENTE = {
   arte: { seme: 9, cartelli: [[3500, ['PUENTE CALLE 10', 'CENTRO']], [13300, ['CALLE 10', 'EL POBLADO']], [21000, ['AV. LAS VEGAS', 'EL POBLADO']]], aperti: [[5250, 7250, 'quebrada']] },
 };
 
-/* 5 · El mural (~40 s): un momento di respiro. La strada si allarga (quattro corsie), di là al posto dei palazzi il muro
-   di contenimento col murale gigante (i fiori, il colibrì, MEDELLIN in 3D col Metro, la silleta, il tucano), poco
-   traffico. Davanti al pannello di MEDELLIN il fotografo di strada col treppiede e il cartello FOTO: chi gli passa davanti
-   piano si prende la foto col flash e la GoGoldBar (ma la camioneta si avvicina). Poi i palazzi, il traffico che cresce
-   (si arriva all'ora di punta); in fondo la chirimía fuori dal café (la terza ripresa grossa) */
+/* 5 · El mural (~40 s): un momento di respiro. La strada si allarga (quattro corsie); prima la unidad deportiva (un tratto
+   aperto, le canchas), poi di là al posto dei palazzi il muro di contenimento col murale gigante com'è davvero (la griglia
+   al neon verde sul fondo scuro, le lettere 3D d'oro, il cerchio rosso col telefono, il pelado col cappellino blu, il
+   robot), poco traffico. Davanti al cerchio rosso il fotografo di strada col treppiede e il cartello FOTO con sopra la
+   GoGoldBar: chi gli passa davanti piano si prende la foto col flash e la GoGoldBar (ma la camioneta si avvicina). Poi i
+   palazzi, il traffico che cresce (si arriva all'ora di punta); in fondo la chirimía fuori dal café (la terza ripresa
+   grossa) */
 const MURAL = {
   nome: 'mural', lungo: 16000,
   larghe: [[600, 11000]],
@@ -365,7 +367,7 @@ const MURAL = {
   riprese: [200, 2200, 4400, 6600, 8800, 11000, 13200, 15400],
   ciclovia: [], aperture: [],
   foto: { dx: 6790 },                              // il fotografo davanti al pannello di MEDELLIN
-  oro: { dx: 6790, corsia: 0, alto: 78 },          // la GoGoldBar sopra di lui (vola da Vito quando fa la foto)
+  oro: { dx: 6797, corsia: 0, alto: 56 },          // la GoGoldBar appoggiata sul suo cartello FOTO (vola da Vito quando fa la foto)
   arte: { seme: 11, murale: [2400, 9800], aperti: [[450, 2350, 'cancha']], cartelli: [[1500, ['EL POBLADO', 'AV. 80']], [11400, ['CALLE 30', 'EL POBLADO']]], tienda: 15400, insegna: ['CAFE LA CHIRIMIA', '#a8d8c0'] },
 };
 
