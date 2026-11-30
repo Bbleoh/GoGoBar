@@ -512,6 +512,8 @@ export function creaScenario(LV) {
     else c = lotto(40 + Math.floor(h2(n, 2) * 30), n);
     const lm2 = lome.find((l) => x + c.width > l.inizio - 460 && x < l.fine + 420);
     if (lm2) { const c2 = palazzo(lm2.inizio - 460 - x + 2, 7, n, NEGOZI[n % NEGOZI.length]); pezzo(lontano, c2, x, PIEDI); x = lm2.inizio - 458; continue; }   // (fino alle torri)
+    const fermo = [...aperti, ...murali].find(([p]) => x + c.width > p - 2 && x < p - 2);   // (mai dentro un tratto aperto né sopra il murale: lì il palazzo finisce prima)
+    if (fermo) { if (fermo[0] - 2 - x > 12) pezzo(lontano, palazzo(fermo[0] - 2 - x, 3, n, NEGOZI[n % NEGOZI.length]), x, PIEDI); x = fermo[0] - 2; continue; }
     pezzo(lontano, c, x, PIEDI);
     x += c.width + (h2(n, 9) < 0.3 ? 2 + Math.floor(h2(n, 10) * 8) : 0);
   }
@@ -697,14 +699,16 @@ export function creaScenario(LV) {
     // i pelados che giocano (si cuociono al primo disegno: la gente è più sotto), il pallone
     campi.forEach((p, k) => {
       const xs = [p + 30 + (k * 17) % 30, p + 70, p + 104 - (k * 11) % 20];
+      let pgs = null;
       metti(lontano, p, p + 150, (ctx) => {
-        xs.forEach((x0, j) => { const c = passeggero(GENTE[(k + j) % GENTE.length], POSE_GENTE[(k + j) % 2 ? 2 : 3], j % 2 === 1); ctx.drawImage(c, x0 - 16, PIEDI - 4 - 30); });
+        pgs = pgs || xs.map((x0, j) => passeggero(GENTE[(k + j) % GENTE.length], POSE_GENTE[(k + j) % 2 ? 2 : 3], j % 2 === 1));
+        xs.forEach((x0, j) => ctx.drawImage(pgs[j], x0 - 16, PIEDI - 4 - 30));
         R(ctx, p + 58 + (k * 13) % 30, PIEDI - 7, 2, 2, '#ffffff'); R(ctx, p + 58 + (k * 13) % 30, PIEDI - 5, 2, 1, '#1b1426');
       });
     });
     aPezzi(a, b, (ctx, x0, x1) => malla(ctx, x0, x1, 34, 40, '#2e6a3a', 'rgba(70,150,90,0.42)'));   // la malla verde alta, davanti ai pelados
     const cx = a + 18 + Math.round((campi[0] ? campi[0] - a : 40) * 0.3);
-    metti(lontano, cx - 40, cx + 40, (ctx) => { const t1 = 'UNIDAD DEPORTIVA', t2 = 'GUAYABAL', w = largo(t1) + 8; R(ctx, cx - 1, PIEDI - 37, w + 2, 17, CONTORNO); R(ctx, cx, PIEDI - 36, w, 15, '#1e7a4a'); R(ctx, cx, PIEDI - 36, w, 1, '#3a9a6a'); scrivi(ctx, t1, cx + 4, PIEDI - 34, '#ffffff'); scrivi(ctx, t2, cx + Math.round(w / 2 - largo(t2) / 2), PIEDI - 27, '#f2c200'); });
+    metti(lontano, cx - 2, cx + 74, (ctx) => { const t1 = 'UNIDAD DEPORTIVA', t2 = 'GUAYABAL', w = largo(t1) + 8; R(ctx, cx - 1, PIEDI - 37, w + 2, 17, CONTORNO); R(ctx, cx, PIEDI - 36, w, 15, '#1e7a4a'); R(ctx, cx, PIEDI - 36, w, 1, '#3a9a6a'); scrivi(ctx, t1, cx + 4, PIEDI - 34, '#ffffff'); scrivi(ctx, t2, cx + Math.round(w / 2 - largo(t2) / 2), PIEDI - 27, '#f2c200'); });
   }
   // la gente sul marciapiede di là (davanti ai negozi, alla fermata, col carrito della fruta): piccola, lontana, viva
   const GENTE = [SIGNORA, STUDENTE, NONNO,
