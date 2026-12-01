@@ -21,6 +21,7 @@
    il gioco le dà volume e panorama secondo dove sta Vito (più vicino = più forte, a destra = a destra).
    creaMusica() → { avvia(), banda(stile) → { vol, pan }, aggiorna() }
 ════════════════════════════════════════════════════════════════ */
+import { inPausa, registraAudio } from './pausa.js';
 const nota = (n) => 440 * Math.pow(2, (n - 69) / 12);
 
 /* le canzoni: un passo = un ottavo; '-' tiene la nota, null pausa. accordi = una fondamentale (MIDI) per battuta */
@@ -132,12 +133,12 @@ export function creaMusica() {
   let ctx = null, master = null, rumore = null, inProva = false;
   const bande = [];
   function avvia() {
-    if (ctx) { if (ctx.state === 'suspended' && !document.hidden) ctx.resume(); return; }
+    if (ctx) { if (ctx.state === 'suspended' && !document.hidden && !inPausa()) ctx.resume(); return; }
     try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
     master = ctx.createGain(); master.gain.value = 0.5; master.connect(ctx.destination);
     rumore = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const d = rumore.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    addEventListener('visibilitychange', () => { if (document.hidden) ctx.suspend(); else ctx.resume(); });
+    registraAudio(ctx); addEventListener('visibilitychange', () => { if (document.hidden) ctx.suspend(); else if (!inPausa()) ctx.resume(); });
   }
   ['pointerdown', 'keydown', 'touchend'].forEach((e) => addEventListener(e, avvia, { passive: true }));
   addEventListener('gamepadconnected', avvia);

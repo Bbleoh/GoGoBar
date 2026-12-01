@@ -30,6 +30,8 @@ export const PARAMETRI = {
   accovacciatoH: 10, accovacciatoVel: 24,                 // accovacciati (giù a terra): bassi come la capriola, si va piano
   attesaArepa: 1, attesaFlash: 2,     // gli oggetti non finiscono: dopo ogni uso c'è il conto alla rovescia (secondi)
   pogo: 239,             // rimbalzo del tuffo sulle cose elastiche (toldos, tetti, teste)
+  telone: 365, teloneAnticipo: 0.2, teloneRitardo: 0.15,   // i teloni del mercato (livello 1): saltando ci si rimbalza alti (~74 px, il salto ~48),
+                                                          // premendo il salto fino a 0,2 s prima di toccarlo o 0,15 s dopo, o saltando da fermi sopra
   doppio: 262, giroDoppio: 0.3,   // il doppio salto (le alpargatas): ~38 px in più (~4,7 tile); la capriola dura 0,3 s
   invulnColpito: 1.0,
 };
@@ -61,6 +63,7 @@ export function creaVito(x, y, poteri = {}, vitaMax = 3) {
 export function aggiornaVito(v, input, m, dt, ev) {
   const asse = input.asse();
   const eraATerra = v.aTerra, vyPrima = v.vy;
+  if (v.aTerra || v.vy <= 0) v.apiceY = v.y;                         // da dove si sta cadendo (la cima del salto, o il bordo da cui si è scesi)
 
   // ── tempi
   v.coyote -= dt; v.muroCoyote -= dt; v.bloccoX -= dt; v.dashAttesa -= dt; v.invuln -= dt;
@@ -133,11 +136,22 @@ export function aggiornaVito(v, input, m, dt, ev) {
       v.sulMuro = true; v.muroDir = asse; v.muroCoyote = P.muroCoyote; if (!v.azione) v.dir = -asse; v.dashAria = true; v.doppio = true; v.giroDoppio = 0;
     }
 
+    // ── il salto premuto appena dopo il rimbalzo su un telone: diventa il rimbalzo alto (arriva alla stessa altezza,
+    //    come se fosse stato premuto prima)
+    if (v.teloneT > 0) {
+      v.teloneT -= dt;
+      const salito = v.teloneY - v.y, cima = (P.telone * P.telone) / (2 * P.gravita);
+      if (v.vy < 0 && salito < cima && input.inBuffer('salto', tick(0.05))) { input.consuma('salto'); v.vy = -Math.sqrt(2 * P.gravita * (cima - salito)); v.teloneT = 0; ev('rimbalzo', { x: v.x, y: v.y + 4 }); }
+    }
     // ── salto
     if (input.inBuffer('salto', tick(P.bufferSalto))) {
       const suPiattaforma = v.aTerra && input.tenuto('giu') && soloPiattaforma(m, v);
       if (suPiattaforma) {
         input.consuma('salto'); v.attraversa = Math.floor((v.y + 0.5) / T); v.aTerra = false; v.coyote = 0; v.y += 1;
+      } else if (v.coyote > 0 && v.aTerra && m.teloniElastici && soloPiattaforma(m, v) && suTelone(m, v)) {
+        input.consuma('salto');                                      // in piedi su un telone, il salto è il rimbalzo alto (sempre uguale: non si taglia)
+        v.vy = -P.telone; v.coyote = 0; v.tagliato = true; v.aTerra = false; v.tuffo = false; v.inAriaT = 0; v.dashAria = true; v.doppio = true;
+        ev('rimbalzo', { x: v.x, y: v.y + 4 });
       } else if (v.coyote > 0) {
         input.consuma('salto');
         v.vy = -P.salto; v.coyote = 0; v.tagliato = false; v.aTerra = false; v.tuffo = false; v.inAriaT = 0;
@@ -190,15 +204,22 @@ export function aggiornaVito(v, input, m, dt, ev) {
     if (bordo < 4 && !toccaTipo(m, v.x - v.w / 2 + 1, p.y - v.h, v.x + v.w / 2 - 1, p.y - 1, 1)) { v.y = p.y; v.piano = p; v.trasporto = p.vx; break; }
   }
   if (ent.soffitto) v.tagliato = true;
+  const teloneAlto = () => input.tenuto('salto') || input.inBuffer('salto', tick(P.teloneAnticipo));                     // (i teloni: sotto)
+  const teloneBasso = () => Math.sqrt(2 * P.gravita * Math.min(26.5, 0.5 * (v.y - v.apiceY)));                           // metà della caduta, al più 3/4 di salto
   if (v.aTerra && !eraATerra && suTrampolino(m, v)) {                // il mini trampolino della palestra: rimbalza sempre (tenendo il salto, più in alto)
     const alto = input.tenuto('salto');
     v.vy = -(alto ? P.salto * 1.25 : P.salto * 0.85); v.aTerra = false; v.tuffo = false; v.tagliato = !alto; v.dashAria = true; v.doppio = true; v.coyote = 0; v.inAriaT = 0;
     ev('rimbalzo', { x: v.x, y: v.y + 4 });
-  } else if (v.aTerra && !eraATerra && !v.tuffo && m.teloniElastici && vyPrima > 140 && soloPiattaforma(m, v) && suTelone(m, v)) {
-    // i teloni del mercato (livello 1): cadendoci sopra si rimbalza (più da più in alto, fino a 3/4 di un salto); tenendo il
-    // salto, poco più di un salto (il trampolino della palestra dà di più). Un passo giù no: ci si cammina sopra
-    const alto = input.tenuto('salto');
-    v.vy = -(alto ? P.salto * 1.1 : P.salto * Math.min(0.75, 0.45 + (vyPrima / P.cadutaMax) * 0.3)); v.aTerra = false; v.tagliato = !alto; v.dashAria = true; v.doppio = true; v.coyote = 0; v.inAriaT = 0;
+  } else if (v.aTerra && !eraATerra && !v.tuffo && m.teloniElastici && vyPrima > 140 && soloPiattaforma(m, v) && suTelone(m, v)
+             && (teloneAlto() || teloneBasso() >= 90)) {
+    // i teloni del mercato (livello 1): cadendoci sopra si rimbalza alto metà della caduta (al più 3/4 di un salto), e così i
+    // rimbalzi si spengono (24, 12, 6 px, fermo: prima si rimbalzava per sempre, 26 px ogni volta); col salto (tenuto, premuto fino a 0,2 s prima, o fino a
+    // 0,15 s dopo: sopra) il rimbalzo alto, sempre uguale (lasciare il salto non lo taglia: utente, 2026-12-01, "make it easier
+    // to bounce higher when you jump"). Un passo giù no: ci si cammina sopra
+    const alto = teloneAlto();
+    if (alto) input.consuma('salto');
+    v.vy = -(alto ? P.telone : teloneBasso()); v.aTerra = false; v.tagliato = true; v.dashAria = true; v.doppio = true; v.coyote = 0; v.inAriaT = 0;
+    v.teloneT = alto ? 0 : P.teloneRitardo; v.teloneY = v.y;
     ev('rimbalzo', { x: v.x, y: v.y + 4 });
   } else if (v.aTerra && !eraATerra) {
     if (v.tuffo && ((soloPiattaforma(m, v) && suElastico(m, v)) || (v.piano && v.piano.elastico))) {   // teloni, chiome, tetti delle busetas: si rimbalza

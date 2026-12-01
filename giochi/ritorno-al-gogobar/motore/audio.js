@@ -1,6 +1,7 @@
 /* Effetti sonori: per ora quelli CC0 di Corri Marf (giochi/corri-marf/sfx/, vedi la sua LICENZA.txt).
    Ogni effetto può avere più varianti (salto-1, salto-2...): se ne sceglie una a caso,
    con un filo di intonazione casuale così i colpi ripetuti non suonano meccanici. */
+import { inPausa, registraAudio } from './pausa.js';
 const CARTELLA = '../corri-marf/sfx/';
 const SUONI = {
   salto:   ['salto-1', 'salto-2', 'salto-3'],
@@ -27,9 +28,9 @@ export function creaAudio() {
   let volume = 0.7;
 
   function avvia() {
-    if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
+    if (ctx) { if (ctx.state === 'suspended' && !inPausa()) ctx.resume(); return; }
     try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
-    master = ctx.createGain(); master.gain.value = volume; master.connect(ctx.destination);
+    master = ctx.createGain(); master.gain.value = volume; master.connect(ctx.destination); registraAudio(ctx);
     for (const nome of new Set(Object.values(SUONI).flat())) {
       fetch(CARTELLA + nome + '.mp3').then((r) => r.arrayBuffer()).then((d) => ctx.decodeAudioData(d))
         .then((b) => { buffer[nome] = b; }).catch(() => {});

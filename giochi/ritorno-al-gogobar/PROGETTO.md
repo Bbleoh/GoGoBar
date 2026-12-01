@@ -68,6 +68,9 @@ Oggetti trovati per strada (usi limitati):
 - **Flash del telefono** (↑ + azione): acceca per un attimo chi ha davanti.
 - **Buñuelos e mazamorra**: ridanno vita.
 
+Pausa: **Esc** (o P, o Start sul pad) ferma il gioco e i suoni e apre il menu: continua, torna al titolo (partita nuova),
+esci dal gioco (la pagina dei giochi del GoGoBar).
+
 ## Cosa si riusa dal sito
 
 - Account, GoGoldBar, classifica (`risorse/js/`, `classifica.js` come negli altri giochi), radio del sito.

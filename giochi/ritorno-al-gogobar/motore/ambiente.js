@@ -5,6 +5,7 @@
      vento     il vento della cresta (livello 4): il soffio che sale con le raffiche e fischia
    creaAmbiente() → { avvia(), fiume(vol), traffico(vol), vento(vol), passa(vol, pan, verso), clacson(vol, pan), aggiorna() }
 ════════════════════════════════════════════════════════════════ */
+import { inPausa, registraAudio } from './pausa.js';
 export function creaAmbiente() {
   let ctx = null, master = null, bianco = null, marrone = null;
   const anelli = {};
@@ -22,7 +23,7 @@ export function creaAmbiente() {
     return { f, g };
   }
   function avvia() {
-    if (ctx) { if (ctx.state === 'suspended' && !document.hidden) ctx.resume(); return; }
+    if (ctx) { if (ctx.state === 'suspended' && !document.hidden && !inPausa()) ctx.resume(); return; }
     try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
     master = ctx.createGain(); master.gain.value = 0.6; master.connect(ctx.destination);
     bianco = rumore(2.3, false); marrone = rumore(3.1, true);
@@ -30,7 +31,7 @@ export function creaAmbiente() {
     anelli.fiumeScroscio = anello(bianco, 'bandpass', 1300, 0.7);       // lo scroscio contro i piloni
     anelli.motori = anello(marrone, 'lowpass', 260, 0.9);               // il rombo dell'Autopista
     anelli.vento = anello(bianco, 'bandpass', 520, 1.4);                // il vento della cresta
-    addEventListener('visibilitychange', () => { if (document.hidden) ctx.suspend(); else ctx.resume(); });
+    registraAudio(ctx); addEventListener('visibilitychange', () => { if (document.hidden) ctx.suspend(); else if (!inPausa()) ctx.resume(); });
   }
   ['pointerdown', 'keydown', 'touchend'].forEach((e) => addEventListener(e, avvia, { passive: true }));
   addEventListener('gamepadconnected', avvia);

@@ -10,7 +10,8 @@
      perico     gira in tondo attorno al suo posto, sempre uguale, un giro ogni 3,2 s (chi in un verso chi nell'altro): non insegue,
                 è un ostacolo a ritmo: si guarda il giro e si passa quando è dall'altra parte
    Facili da schivare (utente, 2026-11-29): avvisano a lungo, scendono piano, e le scatole sono un po' più piccole del
-   disegno (lo sfiorano non conta). Toccarli toglie 1 di vita. Il flash li spaventa: volano via in alto e tornano dopo un po'.
+   disegno (lo sfiorano non conta). Toccarli toglie 1 di vita. Il flash li spaventa: volano via in alto, restano lontani
+   (fuori dallo schermo) e tornano piano; per 14 s dal flash non attaccano (utente, 2026-12-01: tornavano troppo presto).
    Nessuno attacca appena Vito entra nella sua stanza: prima deve esserci da 2 secondi.
    Una paloma posata, se Vito ci arriva addosso, vola via e basta.
 ════════════════════════════════════════════════════════════════ */
@@ -49,8 +50,10 @@ export function corpoUccello(u) {
   const w = u.tipo === 'gallinazo' ? 5 : u.tipo === 'paloma' ? 4 : 3;              // (un po' più piccole del disegno)
   return { x0: u.x - w, x1: u.x + w, y0: u.y - 2, y1: u.y + 2 };
 }
-export const innocuo = (u) => u.stato === 'spaventato' || u.stato === 'torna' || u.stato === 'becca' || u.stato === 'mangia' || u.stato === 'scende';
-export function spaventa(u, daX) { u.stato = 'spaventato'; u.st = 2.4; u.dir = Math.sign(u.x - daX) || 1; }
+export const innocuo = (u) => u.stato === 'spaventato' || u.stato === 'lontano' || u.stato === 'torna' || u.stato === 'becca' || u.stato === 'mangia' || u.stato === 'scende';
+/* spaventato: vola via in alto per 2,4 s; poi (lontano: col flash) resta via ancora un po', e torna piano */
+export function spaventa(u, daX, lontano = 0) { u.stato = 'spaventato'; u.st = 2.4; u.via = lontano; u.dir = Math.sign(u.x - daX) || 1; }
+export const PAURA_FLASH = { via: 6, paura: 14 };                    // col flash: 6 s lontano dopo la fuga, e per 14 s non attacca
 
 /* il primo pieno sotto (x, y) entro "fino" px: per posarsi */
 function terraSotto(m, x, y, fino) {
@@ -91,10 +94,12 @@ export function aggiornaUccello(u, dt, m, vito, arepas, ev) {
   // stati comuni: spaventato (vola via in alto) e il ritorno al suo giro
   if (u.stato === 'spaventato') {
     u.y -= 100 * dt; u.x += u.dir * 60 * dt;
+    if (u.st <= 0) { if (u.via > 0) { u.stato = 'lontano'; u.st = u.via; } else u.stato = 'torna'; }
+  } else if (u.stato === 'lontano') {                                // via, sopra lo schermo: aspetta
     if (u.st <= 0) u.stato = 'torna';
   } else if (u.stato === 'torna') {
     const tx = u.tipo === 'perico' ? u.casa.x + Math.cos(u.ang) * u.giro : u.cx, ty = u.tipo === 'perico' ? u.casa.y + Math.sin(u.ang) * u.giro * 0.8 : u.cy;
-    if (verso(u, tx, ty, 90, dt)) { u.stato = 'vola'; u.st = 1 + caso() * 1.5; }
+    if (verso(u, tx, ty, u.via > 0 ? 60 : 90, dt)) { u.stato = 'vola'; u.st = 1 + caso() * 1.5; u.via = 0; }
   } else if (u.stato === 'picchia') {                                // le picchiate (gallinazo e paloma)
     suCurva(u);
     if (u.st <= 0) { u.stato = 'risale'; }

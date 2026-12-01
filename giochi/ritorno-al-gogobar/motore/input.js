@@ -12,7 +12,8 @@ const TASTI = {
   flash:    ['KeyE', 'Digit2', 'Numpad2'],      // il flash del telefono
   colpo:    ['KeyX', 'KeyJ'],                   // vecchio tasto unico: arepa, ↑ flash
   dash:     ['KeyC', 'KeyL', 'ShiftLeft', 'ShiftRight'],
-  pausa:    ['Escape', 'KeyP', 'Enter'],
+  pausa:    ['Escape', 'KeyP'],                  // il menu della pausa (gioco.js)
+  invio:    ['Enter', 'NumpadEnter'],             // conferma nei menu (come il salto)
 };
 // pad standard: A salto (premuto in aria: tuffo), X arepa, Y flash, B / RB / RT dash, Start pausa;
 // croce e levetta sinistra per muoversi

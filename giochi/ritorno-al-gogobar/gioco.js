@@ -12,10 +12,11 @@ import { creaMondo, sovrapposti, muovi, T } from './motore/mondo.js';
 import { componi, stanzaDi } from './motore/stanze.js';
 import { creaCamera } from './motore/camera.js';
 import { creaAudio } from './motore/audio.js';
+import { pausaAudio } from './motore/pausa.js';
 import { creaVito, aggiornaVito, areaTuffo, rimbalza, ferisci, scegliAnimazione, PARAMETRI, TICK } from './entita/vito.js';
 import { creaLoquito, aggiornaLoquito, corpoLoquito, testaLoquito, innocuo, stordisci } from './entita/loquito.js';
 import { LOQUITO } from './sprite/loquito.js';
-import { creaUccello, aggiornaUccello, corpoUccello, innocuo as uccelloInnocuo, spaventa, AVVISO } from './entita/uccelli.js';
+import { creaUccello, aggiornaUccello, corpoUccello, innocuo as uccelloInnocuo, spaventa, AVVISO, PAURA_FLASH } from './entita/uccelli.js';
 import { SPRITE_UCCELLI } from './sprite/uccelli.js';
 import { creaManichino, aggiornaManichino, corpoManichino, testaManichino, spingiManichino } from './entita/manichino.js';
 import { spriteOggetto } from './sprite/oggetti.js';
@@ -400,13 +401,13 @@ function ev(nome, d) {
     case 'lancia': audio.suona('lancio', 0.5); arepas.push({ x: d.x, y: d.y, vx: d.dir * 97 + vito.vx * 0.3, vy: -74, ferma: false, vita: 6, giro: 0 }); break;
     case 'flash': {
       // il flash del telefono: abbaglia davanti fino a 120 px, un po' dietro, e in alto fin dove girano i gallinazos
-      // vicini: gli uccelli scappano e per 4 s non attaccano; manichini e loquitos storditi
+      // vicini: gli uccelli scappano, restano lontani e per 14 s non attaccano (PAURA_FLASH); manichini e loquitos storditi
       audio.suona('flash', 0.8); lampoFlash = 0.25; flashSchermo = 0.16; cam.trema(1, 0.1);
       const colpito = (x, y) => { const dx = (x - d.x) * d.dir, dy = y - (vito.y - 12); return dx > -45 && dx < 120 && dy > -100 && dy < 50 && (dx > 0 || Math.hypot(dx, dy) < 50); };
       for (const m of manichini) if (colpito(m.x, m.y - 10)) { m.storditoT = 3; spingiManichino(m, 0.4, d.dir); }
       for (const q of loquitos) if (colpito(q.x, q.y - 10)) stordisci(q);
       let presi = 0;
-      for (const u of uccelli) if (colpito(u.x, u.y)) { spaventa(u, d.x); u.paura = 4; presi++; }
+      for (const u of uccelli) if (colpito(u.x, u.y) && u.stato !== 'lontano') { spaventa(u, d.x, PAURA_FLASH.via); u.paura = PAURA_FLASH.paura; presi++; }
       // la foto: se nel lampo c'è almeno un uccello è una foto buona (il tintero ne vuole tre: contano solo dopo che le ha chieste)
       if (presi && vito.trovati.fotoChieste && (vito.trovati.foto || 0) < 3) { vito.trovati.foto = (vito.trovati.foto || 0) + 1; fotoPulse = 1.4; }
       break;
@@ -451,7 +452,7 @@ function aggiornaParticelle(dt) {
 let passoPrima = -1;
 function aggiorna(dt) {
   input.aggiorna(fermo > 0);
-  if (input.appena('pausa') && false) {}
+  if (input.appena('pausa') && !cambio && !decollo) { apriPausa(); return; }   // Esc, P, Start: il menu della pausa
   tempo += dt;
   meteo.aggiorna(dt);
   if (meteo.tuono) audio.suona('tuono', meteo.tuonoForza, 0.5 + meteo.tuonoForza * 0.1);   // lontano: più piano
@@ -1108,6 +1109,7 @@ function disegna() {
   }
   // le ombre degli uccelli per terra (si vede dove sono rispetto al pavimento) e le loro scie quando vanno veloci
   for (const u of uccelli) {
+    if (u.stato === 'lontano') continue;                                // (scappato dal flash: non c'è)
     let gy = null;
     for (let yy = Math.ceil(u.y + 4); yy < u.y + 170; yy += 4) { const t = mondo.tipo(Math.floor(u.x / T), Math.floor(yy / T)); if (t === 1 || t === 2) { gy = Math.floor(yy / T) * T; break; } }
     if (gy !== null) {
@@ -1128,6 +1130,7 @@ function disegna() {
   }
   // uccelli: in volo la sagoma a M che batte le ali, la paloma posata di profilo
   for (const u of uccelli) {
+    if (u.stato === 'lontano') continue;
     const sp = SPRITE_UCCELLI[u.tipo];
     const posata = (u.stato === 'becca' || u.stato === 'mangia') && sp.posata;
     const img = posata ? sp.posata[u.dir >= 0 ? 1 : -1][Math.floor(tempo * 4 + u.cx) % 2] : sp.volo[u.frame];
@@ -1464,6 +1467,63 @@ function avviaDecollo() {
     .catch((e) => { console.warn('scena del decollo saltata:', e); decollo.saltata = true; });   // se non si carica: il riepilogo, come sempre
 }
 
+/* ── la pausa (Esc, P o Start sul pad; utente, 2026-12-01): il gioco si ferma sotto un velo (l'ultima immagine), i suoni
+   tacciono (motore/pausa.js), e il menu: CONTINUA, TORNA AL TITOLO (una partita nuova), ESCI DAL GIOCO (la pagina dei giochi
+   del GoGoBar). ↑ ↓ scelgono, salto o Invio confermano, Esc / Start di nuovo continua; col mouse si sceglie e si clicca ── */
+let pausa = null;
+const VOCI_PAUSA = [
+  { nome: () => tr('CONTINUA', 'SEGUIR'), fa: () => chiudiPausa() },
+  { nome: () => tr('TORNA AL TITOLO', 'VOLVER AL TITULO'), fa: () => { try { sessionStorage.removeItem(PARTITA); } catch (e) {} location.search = ''; } },
+  { nome: () => tr('ESCI DAL GIOCO', 'SALIR DEL JUEGO'), fa: () => { location.href = '../../#giochi'; } },
+];
+function apriPausa() {
+  const foto = document.createElement('canvas'); foto.width = L; foto.height = A; foto.getContext('2d').drawImage(tela, 0, 0);
+  pausa = { t: 0, voce: 0, foto, rette: [], scelta: false };
+  pausaAudio(true);
+}
+function chiudiPausa() {
+  pausa = null; pausaAudio(false);
+  if (input.svuota) input.svuota();                            // il tasto che ha chiuso il menu non è un salto
+  resto = 0; ultimo = performance.now();
+}
+function aggiornaPausa() {
+  const p = pausa; p.t += 1 / 60;
+  if (p.scelta) return;                                         // (si sta già andando via)
+  if (input.appena('pausa')) { chiudiPausa(); return; }
+  const n = VOCI_PAUSA.length;
+  if (input.appena('su')) p.voce = (p.voce + n - 1) % n;
+  if (input.appena('giu')) p.voce = (p.voce + 1) % n;
+  if (p.t > 0.15 && (input.appena('salto') || input.appena('invio'))) scegliPausa(p.voce);
+}
+function scegliPausa(i) { if (i > 0) pausa.scelta = true; pausa.voce = i; VOCI_PAUSA[i].fa(); }
+function disegnaPausa() {
+  const p = pausa, k = Math.min(1, p.t / 0.2), e = k * k * (3 - 2 * k);
+  ctx.drawImage(p.foto, 0, 0);
+  ctx.fillStyle = `rgba(8,5,16,${(0.62 * e).toFixed(2)})`; ctx.fillRect(0, 0, L, A);
+  const W = 176, H = 98, x0 = Math.round(L / 2 - W / 2), y0 = Math.round(A / 2 - H / 2 + (1 - e) * 10);
+  ctx.globalAlpha = e;
+  ctx.fillStyle = '#1b1426'; ctx.fillRect(x0 - 2, y0 - 2, W + 4, H + 4);
+  ctx.fillStyle = '#2e2840'; ctx.fillRect(x0, y0, W, H); ctx.fillStyle = '#4a4262'; ctx.fillRect(x0, y0, W, 1); ctx.fillRect(x0, y0, 1, H);
+  testoGrande(tr('PAUSA', 'PAUSA'), L / 2, y0 + 6, '#e4b33c', 2);
+  ctx.fillStyle = '#e4b33c'; ctx.fillRect(x0 + 4, y0 + 20, W - 8, 1);
+  p.rette = VOCI_PAUSA.map((v, i) => {
+    const t = v.nome(), y = y0 + 28 + i * 18, su = i === p.voce;
+    if (su) { ctx.fillStyle = '#3e3656'; ctx.fillRect(x0 + 6, y - 3, W - 12, 16); ctx.fillStyle = '#ffe066'; ctx.fillRect(x0 + 6, y - 3, 2, 16); }
+    testoGrande(t, L / 2, y, su ? '#ffe066' : '#b9b2cc', 2);
+    if (su && Math.floor(p.t * 3) % 2 === 0) { testoGrande('>', L / 2 - t.length * 4 - 8, y, '#ffe066', 2); testoGrande('<', L / 2 + t.length * 4 + 7, y, '#ffe066', 2); }
+    return { x0: x0 + 6, x1: x0 + W - 6, y0: y - 3, y1: y + 13 };
+  });
+  const aiuto = input.padUsato ? tr('START: CONTINUA', 'START: SEGUIR') : tr('ESC: CONTINUA', 'ESC: SEGUIR');
+  scrivi(ctx, aiuto, Math.round(L / 2 - aiuto.length * 2), y0 + H - 9, '#8a82a2');
+  ctx.globalAlpha = 1;
+}
+{
+  const punto = (e) => { const r = tela.getBoundingClientRect(); return { x: (e.clientX - r.left) * L / r.width, y: (e.clientY - r.top) * A / r.height }; };
+  const sopra = (e) => { if (!pausa || pausa.scelta) return -1; const q = punto(e); return pausa.rette.findIndex((b) => q.x >= b.x0 && q.x < b.x1 && q.y >= b.y0 && q.y < b.y1); };
+  tela.addEventListener('pointermove', (e) => { const i = sopra(e); if (i >= 0) pausa.voce = i; });
+  tela.addEventListener('pointerdown', (e) => { const i = sopra(e); if (i >= 0) { e.preventDefault(); scegliPausa(i); } });
+}
+
 /* ── ciclo ── */
 let ultimo = performance.now(), resto = 0;
 function ciclo(ora) {
@@ -1490,8 +1550,13 @@ function ciclo(ora) {
     requestAnimationFrame(ciclo);
     return;
   }
-  while (resto >= TICK) { aggiorna(TICK); resto -= TICK; }
-  disegna();
+  if (pausa) {                                                 // in pausa: il menu sopra l'ultima immagine, il gioco fermo
+    input.aggiorna(); aggiornaPausa(); if (pausa) disegnaPausa(); else disegna();
+    resto = 0; requestAnimationFrame(ciclo);
+    return;
+  }
+  while (resto >= TICK && !pausa) { aggiorna(TICK); resto -= TICK; }
+  if (pausa) disegnaPausa(); else disegna();
   requestAnimationFrame(ciclo);
 }
 requestAnimationFrame(ciclo);
@@ -1504,7 +1569,7 @@ addEventListener('keydown', (e) => { if (e.code === 'F3') { DEBUG.attivo = !DEBU
 // per i test automatici e per tarare dalla console
 window.__ritorno = { strada2, corsa, corse, intro, vito, input, mondo, manichini, cam, PARAMETRI, DEBUG, meteo, arepas, raccogli, canne: musicanti, musicanti, musica, radio, ambiente, lingotti, loquitos, uccelli, STANZE, traffico, porte, moto,
   get investito() { return investito; }, get alba() { return albaVista; }, forzaAlba(k) { alba = albaVista = k; }, get nelFiume() { return nelFiume; }, get regalo() { return regalo; }, get colloquio() { return colloquio; }, get scheda() { return scheda; }, get lingua() { return LINGUA; }, cambiaLingua, get battuta() { return battuta; }, get seduto() { return seduto; }, venditore, usciteLivello, personaggi,
-  get tempo() { return tempo; }, get resto() { return resto; }, get ultimo() { return ultimo; },
+  get tempo() { return tempo; }, get resto() { return resto; }, get ultimo() { return ultimo; }, get pausa() { return pausa; },
   get stanza() { return stanza; }, get finito() { return finito; }, get passaggio() { return passaggio; }, finti, LIVELLO, fondoLivello,
   SERA, fissaSera, meccanismi, sfondo };
 if (SCENA === 'decollo') avviaDecollo();

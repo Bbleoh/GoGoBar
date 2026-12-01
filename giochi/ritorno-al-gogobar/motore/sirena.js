@@ -11,10 +11,11 @@
      bip      il bip-bip-bip della retromarcia (le macchine che escono dalle officine)
    creaSuoniMoto() → { avvia(), aggiorna({ sirena 0..1, vicino 0..1, motore 0..1, giri 0..1+, gas, aria, rombo 0..1, vento 0..1+ }), stridio(vol), crac(), bip(vol) }
 ════════════════════════════════════════════════════════════════ */
+import { inPausa, registraAudio } from './pausa.js';
 export function creaSuoniMoto() {
   let ctx = null, master = null, s = null, m = null, r = null, w = null, rumore = null, fase = 0, prima = 0;
   function avvia() {
-    if (ctx) { if (ctx.state === 'suspended' && !document.hidden) ctx.resume(); return; }
+    if (ctx) { if (ctx.state === 'suspended' && !document.hidden && !inPausa()) ctx.resume(); return; }
     try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
     master = ctx.createGain(); master.gain.value = 0.55; master.connect(ctx.destination);
     const pan = (v) => { if (!ctx.createStereoPanner) return null; const p = ctx.createStereoPanner(); p.pan.value = v; return p; };
@@ -44,7 +45,7 @@ export function creaSuoniMoto() {
     w = { src: ctx.createBufferSource(), f: ctx.createBiquadFilter(), g: ctx.createGain() };
     w.src.buffer = rumore; w.src.loop = true; w.f.type = 'bandpass'; w.f.Q.value = 0.6; w.f.frequency.value = 700; w.g.gain.value = 0;
     w.src.connect(w.f).connect(w.g).connect(master); w.src.start();
-    addEventListener('visibilitychange', () => { if (document.hidden) ctx.suspend(); else ctx.resume(); });
+    registraAudio(ctx); addEventListener('visibilitychange', () => { if (document.hidden) ctx.suspend(); else if (!inPausa()) ctx.resume(); });
   }
   ['pointerdown', 'keydown', 'touchend'].forEach((e) => addEventListener(e, avvia, { passive: true }));
   addEventListener('gamepadconnected', avvia);
