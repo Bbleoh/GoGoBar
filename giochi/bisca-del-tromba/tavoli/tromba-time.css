@@ -101,7 +101,7 @@ body[data-gioco="ttime"] #ttime{display:flex;}
 #tt-bonus .b-btn.sel{box-shadow:0 0 0 3px var(--gold),0 0 16px rgba(212,175,90,.8);transform:translateY(-2px);}
 
 /* temi: il panno verde della Bisca con una sfumatura per bonus */
-#tt-bonus .bonus-card{background:radial-gradient(ellipse at 50% 30%,#1c5a35 0%,var(--felt) 55%,var(--felt-dark) 100%);}
+#tt-bonus .bonus-card{background:var(--tessuto),radial-gradient(ellipse at 50% 30%,#1c5a35 0%,var(--felt) 55%,var(--felt-dark) 100%);}
 #tt-bonus.th-cf .bonus-card{background:radial-gradient(ellipse at 50% 35%,#2b2f6a 0%,#0f3a22 60%,#06200f 100%);}
 #tt-bonus.th-pa .bonus-card{background:radial-gradient(ellipse at 50% 20%,#5a1a4a 0%,#0f3a22 62%,#06200f 100%);}
 #tt-bonus.th-ch .bonus-card{background:radial-gradient(ellipse at 50% 30%,#1a6a50 0%,#0f3a22 55%,#06200f 100%);}

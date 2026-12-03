@@ -47,7 +47,9 @@ function ogBase(id, opz) {
     el: null,
     $(s) { return this.el.querySelector(s); },
     $$(s) { return this.el.querySelectorAll(s); },
-    bet() { if (typeof puntateFisse !== 'function') return 0; const c = puntateFisse(); return c[Math.min(this.puntI, c.length - 1)] || 0; },
+    // fiche del gioco: di base quelle fisse di slot e plinko (un gioco può aggiungerne, es. Tromba Time l'1%)
+    fiches() { return typeof puntateFisse === 'function' ? puntateFisse() : []; },
+    bet() { const c = this.fiches(); return c[Math.min(this.puntI, c.length - 1)] || 0; },
 
     /* ── da sovrascrivere ── */
     inGioco() { return false; },          // c'è una mano aperta (puntata già pagata)
@@ -168,8 +170,10 @@ function ogBase(id, opz) {
     chiudi(puntata, molt, testo) { this.mostra(puntata, this.incassa(puntata, molt), testo); },
 
     cambiaPuntata(d) {
-      if (this.occupato() || typeof puntateFisse !== 'function') return;
-      const n = puntateFisse().length, i = Math.max(0, Math.min(n - 1, Math.min(this.puntI, n - 1) + d));
+      if (this.occupato()) return;
+      const n = this.fiches().length;
+      if (!n) return;
+      const i = Math.max(0, Math.min(n - 1, Math.min(this.puntI, n - 1) + d));
       if (i === this.puntI) return;
       this.puntI = i; sfxChip(); this.aggiorna();
     },
@@ -238,7 +242,7 @@ function ogBase(id, opz) {
       }
       this.$('.og-saldo').textContent = ggb(balance - this.nascosto);
       this.$('.og-puntata').textContent = ggb(this.puntataInGioco() || this.bet());
-      const n = typeof puntateFisse === 'function' ? puntateFisse().length : 0, pi = Math.min(this.puntI, Math.max(0, n - 1));
+      const n = this.fiches().length, pi = Math.min(this.puntI, Math.max(0, n - 1));
       this.$('.og-meno').disabled = !fermo || pi <= 0;
       this.$('.og-piu').disabled = !fermo || pi >= n - 1;
       const ul = this.$('.og-vincita');

@@ -1,6 +1,8 @@
   :root{
     --gold:#d4af5a; --gold-light:#f3dc9a; --gold-dim:rgba(212,175,90,.35);
     --felt:#0f3a22; --felt-dark:#06200f;
+    /* filigrana tessile del panno verde (trama + grana), sopra ai gradienti */
+    --tessuto:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cdefs%3E%3Cpattern id='t' width='4' height='4' patternUnits='userSpaceOnUse'%3E%3Crect width='2' height='4' fill='%23fff' fill-opacity='.035'/%3E%3Crect y='0' width='4' height='1' fill='%23000' fill-opacity='.10'/%3E%3Crect x='2' y='2' width='2' height='1' fill='%23000' fill-opacity='.06'/%3E%3C/pattern%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .22 0'/%3E%3C/filter%3E%3C/defs%3E%3Crect width='160' height='160' fill='url%28%23t%29'/%3E%3Crect width='160' height='160' filter='url%28%23n%29' opacity='.55'/%3E%3C/svg%3E");
     --ink:#f6efe0; --muted:rgba(246,239,224,.62);
     --panel:rgba(6,14,9,.78); --panel-solid:#08150c;
     --win:#3ddc84; --lose:#ff5b4f; --push:#f5b13d;
@@ -30,17 +32,16 @@
   .tb-right{justify-content:flex-end;}
   #title-bar{font-family:'Cinzel Decorative',serif;color:var(--gold);font-size:clamp(1rem,2.1vw,1.7rem);
     text-shadow:0 0 18px rgba(212,175,90,.6),0 2px 4px #000;letter-spacing:2px;text-align:center;white-space:nowrap;}
-  .top-btn{display:inline-flex;align-items:center;gap:6px;height:52px;padding:0 18px;border-radius:999px;
-    background:var(--panel);border:1px solid var(--gold-dim);color:var(--gold-light);
-    font-family:var(--ui);font-weight:700;font-size:1.25rem;letter-spacing:1px;cursor:pointer;
-    backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);transition:background .15s,border-color .15s,opacity .15s;}
-  .top-btn:hover:not(:disabled){background:rgba(212,175,90,.18);border-color:var(--gold);}
-  .top-btn:disabled{opacity:.4;cursor:not-allowed;}
-  .top-btn.radio-on{border-color:var(--gold);background:rgba(212,175,90,.18);}
-  .top-btn.cashout{border-color:rgba(61,220,132,.5);color:var(--win);}
-  .top-btn.cashout:hover:not(:disabled){background:rgba(61,220,132,.14);}
-  .tb-right .icon-btn{width:52px;height:52px;padding:0;justify-content:center;font-size:1.5rem;}
-  .top-btn .lbl{font-size:.88rem;}
+  /* pulsanti della barra: stessa grafica del pulsante account della home (tassello giallo, ombra rossa, Courier Prime) */
+  .top-btn{display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 14px;border-radius:0;
+    background:#e4b33c;border:0;color:#1a1408;box-shadow:3px 3px 0 #d2452f;
+    font-family:'Courier Prime','Courier New',monospace;font-weight:700;font-size:1.15rem;letter-spacing:.02em;cursor:pointer;
+    transition:transform .15s,box-shadow .15s,background .2s,opacity .15s;}
+  .top-btn:hover:not(:disabled){background:#f6d77a;transform:translate(-1px,-1px);box-shadow:4px 4px 0 #d2452f;}
+  .top-btn:disabled{opacity:.45;cursor:not-allowed;}
+  .top-btn.radio-on{background:#d2452f;color:#f2ead6;box-shadow:3px 3px 0 #e4b33c;}
+  .tb-right .icon-btn{width:44px;height:44px;padding:0;justify-content:center;font-size:1.3rem;}
+  .top-btn .lbl{font-size:.82rem;}
   .icon-btn.off{opacity:.5;}
   /* BUY-IN */
   body[data-run="0"] #in-run,body:not([data-run]) #in-run{display:none;}
@@ -48,7 +49,7 @@
   #buyin,#in-run{display:flex;flex-direction:column;align-items:center;gap:clamp(10px,2.2vh,20px);width:100%;}
   #buyin-tavoli{display:grid;grid-template-columns:repeat(4,minmax(0,190px));gap:clamp(10px,1.8vw,20px);justify-content:center;width:100%;}
   .buyin{display:flex;flex-direction:column;align-items:center;gap:4px;padding:16px 10px;border-radius:20px;cursor:pointer;color:var(--ink);
-    background:radial-gradient(ellipse at 50% 25%,#1c5a35 0%,var(--felt) 60%,var(--felt-dark) 100%);border:2px solid var(--gold-dim);
+    background:var(--tessuto),radial-gradient(ellipse at 50% 25%,#1c5a35 0%,var(--felt) 60%,var(--felt-dark) 100%);border:2px solid var(--gold-dim);
     box-shadow:0 14px 30px rgba(0,0,0,.6),inset 0 0 0 4px rgba(0,0,0,.25);transition:transform .18s,border-color .18s;font-family:var(--text);}
   .buyin:hover:not(:disabled){transform:translateY(-5px);border-color:var(--gold);}
   .buyin:disabled{opacity:.4;cursor:not-allowed;filter:grayscale(.5);}
@@ -82,10 +83,10 @@
   .gg-icona[data-gogobar-radio]:hover{background:#f6d77a;color:#1a1408;transform:translate(-1px,-1px);box-shadow:4px 4px 0 #d2452f;}
   .gg-icona[data-gogobar-radio].radio-on{background:#d2452f;color:#f2ead6;box-shadow:3px 3px 0 #e4b33c;}
   .gg-icona[data-gogobar-radio].radio-on:hover{background:#e0553d;color:#f2ead6;box-shadow:4px 4px 0 #e4b33c;}
-  .gg-account{font-family:'DM Mono',monospace;font-size:.8rem;letter-spacing:.06em;color:#f6d77a;background:none;cursor:pointer;
-    border:1px solid rgba(228,179,60,.45);border-radius:999px;padding:0 .9rem;height:40px;
-    max-width:11rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:none;transition:background .2s;}
-  .gg-account:hover{background:rgba(228,179,60,.1);}
+  .gg-account{font-family:'Courier Prime','Courier New',monospace;font-weight:700;font-size:.82rem;letter-spacing:.02em;color:#1a1408;background:#e4b33c;cursor:pointer;
+    border:0;border-radius:0;padding:0 .8rem;height:40px;box-shadow:3px 3px 0 #d2452f;
+    max-width:11rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:none;transition:transform .15s,box-shadow .15s,background .2s;}
+  .gg-account:hover{background:#f6d77a;transform:translate(-1px,-1px);box-shadow:4px 4px 0 #d2452f;}
   .gg-account[hidden]{display:none;}
 
   /* PALCO: il croupier sta dietro al tavolo centrato e se ne vede solo la metà di sopra.
@@ -98,7 +99,7 @@
 
   #table{flex:0 1 auto;width:min(980px,100%);min-width:0;min-height:0;position:relative;z-index:2;display:flex;flex-direction:column;justify-content:space-between;
     gap:clamp(6px,2vh,28px);padding:16px clamp(12px,2.5vw,32px) 20px;border-radius:28px;overflow:auto;
-    background:radial-gradient(ellipse at 50% 45%,#1c5a35 0%,var(--felt) 45%,var(--felt-dark) 100%);
+    background:var(--tessuto),radial-gradient(ellipse at 50% 45%,#1c5a35 0%,var(--felt) 45%,var(--felt-dark) 100%);
     border:2px solid var(--gold-dim);
     box-shadow:0 20px 60px rgba(0,0,0,.6),inset 0 0 0 6px rgba(0,0,0,.25),inset 0 0 0 7px rgba(212,175,90,.25),inset 0 0 60px rgba(0,0,0,.55);}
   .seat{display:flex;flex-direction:column;align-items:center;gap:8px;}
