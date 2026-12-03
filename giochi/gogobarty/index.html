@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+  <meta name="theme-color" content="#0e0c0a"/>
+  <title>GoGoBarty · GoGoBar</title>
+  <meta name="description" content="Passatevi il telefono, tirate i dadi e fate indovinare la parola con poche parole."/>
+  <meta property="og:title" content="GoGoBarty · GoGoBar"/>
+  <meta property="og:image" content="copertina.jpg"/>
+  <link rel="icon" href="../../favicon.ico"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{--oro:#e4b33c;--oro-chiaro:#ffd977;--fondo:#0e0c0a;--carta:#1b1712;--bordo:#3a2f1c;--testo:#f4ead6;--muto:#a99a7c;--rosso:#ff6b6b;--verde:#7ddc8f;}
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+    html,body{margin:0;height:100%;background:var(--fondo);color:var(--testo);font-family:Fredoka,system-ui,sans-serif;overflow:hidden;}
+    body{display:flex;flex-direction:column;align-items:center;
+      padding:max(12px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));
+      background:radial-gradient(ellipse at 50% 0%,#2a2010 0%,var(--fondo) 60%);user-select:none;-webkit-user-select:none;}
+    #alto{width:100%;max-width:520px;display:flex;align-items:center;justify-content:space-between;min-height:44px;}
+    #alto a,#alto button{color:var(--muto);text-decoration:none;font:600 15px Fredoka,sans-serif;background:none;border:0;padding:8px 4px;cursor:pointer;min-width:70px;text-align:left;}
+    #alto button{text-align:right;}
+    #timer{font:700 30px Fredoka,sans-serif;color:var(--oro);letter-spacing:1px;font-variant-numeric:tabular-nums;min-width:90px;text-align:center;transition:color .2s,transform .2s;}
+    #timer.poco{color:var(--rosso);animation:pulsa 1s infinite;}
+    #timer.fermo{color:var(--muto);}
+    @keyframes pulsa{50%{transform:scale(1.12);}}
+    #titolo{font:700 clamp(30px,9vw,44px) Fredoka,sans-serif;color:var(--oro);margin:4px 0 0;text-shadow:0 2px 0 #6b4c10;}
+    main{flex:1;width:100%;max-width:520px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;min-height:0;}
+    #box{position:relative;width:100%;background:var(--carta);border:2px solid var(--bordo);border-radius:20px;padding:22px 18px;
+      min-height:180px;max-height:62vh;overflow-y:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;
+      box-shadow:0 10px 30px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.04);}
+    #box p{margin:0;font-size:20px;line-height:1.3;}
+    #box .piccolo{font-size:15px;color:var(--muto);}
+    #box .parola{font:700 clamp(28px,9vw,46px)/1.1 Fredoka,sans-serif;color:var(--oro-chiaro);word-break:break-word;hyphens:auto;}
+    #box .parola.mini{font-size:clamp(20px,6vw,28px);}
+    #box input{width:100%;max-width:300px;font:600 24px Fredoka,sans-serif;text-align:center;padding:12px;border-radius:14px;border:2px solid var(--bordo);background:#0e0c0a;color:var(--testo);outline:none;}
+    #box input:focus{border-color:var(--oro);}
+    .errore{color:var(--rosso)!important;font-size:15px!important;min-height:1.2em;}
+    #bottone{width:min(100%,340px);min-height:76px;font:700 26px Fredoka,sans-serif;color:#2b1d03;border:0;border-radius:40px;cursor:pointer;
+      background:linear-gradient(180deg,var(--oro-chiaro),var(--oro) 55%,#b9841f);box-shadow:0 6px 0 #7a5410,0 12px 24px rgba(0,0,0,.5);transition:transform .08s,box-shadow .08s,opacity .2s;}
+    #bottone:active{transform:translateY(5px);box-shadow:0 1px 0 #7a5410,0 4px 10px rgba(0,0,0,.5);}
+    #bottone:disabled{opacity:.4;cursor:default;transform:none;}
+    /* classifica */
+    .classifica{width:100%;display:flex;flex-direction:column;gap:6px;}
+    .riga{display:grid;grid-template-columns:22px 1fr auto;align-items:center;gap:8px;font-size:17px;text-align:left;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.03);position:relative;overflow:hidden;}
+    .riga .barra{position:absolute;left:0;top:0;bottom:0;background:rgba(228,179,60,.13);z-index:0;}
+    .riga>*{position:relative;z-index:1;}
+    .riga.io{outline:2px solid var(--oro);}
+    .riga .pos{color:var(--muto);font-size:14px;}
+    .riga b{font-variant-numeric:tabular-nums;}
+    .riga .d{font-size:14px;margin-left:6px;}
+    .su{color:var(--verde);} .giu{color:var(--rosso);}
+    /* scelte (chi ha indovinato) */
+    .scelte{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;}
+    .scelte button{font:600 18px Fredoka,sans-serif;padding:14px 8px;border-radius:14px;border:2px solid var(--bordo);background:#0e0c0a;color:var(--testo);cursor:pointer;word-break:break-word;}
+    .scelte button.sel{border-color:var(--oro);background:#3a2b0e;color:var(--oro-chiaro);}
+    .scelte button.nessuno{grid-column:1/-1;color:var(--muto);}
+    /* dadi */
+    #tavolo{position:relative;width:100%;height:170px;border-radius:14px;background:radial-gradient(ellipse at center,#1e5a34,#123a22);box-shadow:inset 0 0 0 3px #4b3416,inset 0 4px 18px rgba(0,0,0,.6);overflow:hidden;flex-shrink:0;}
+    .dado{position:absolute;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:12px;background:linear-gradient(145deg,#fffdf6,#e5ddcb);
+      box-shadow:0 4px 0 #b8ad96,0 8px 12px rgba(0,0,0,.45);display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:7px;cursor:default;}
+    .dado i{width:11px;height:11px;border-radius:50%;background:#1b1712;align-self:center;justify-self:center;visibility:hidden;}
+    .dado i.on{visibility:visible;}
+    .dado.rosso i.on{background:#c0262d;}
+    .dado.scegli{cursor:pointer;animation:invita 1.2s infinite;}
+    .dado.scelto{box-shadow:0 0 0 4px var(--oro),0 4px 0 #b8ad96,0 8px 18px rgba(228,179,60,.6);animation:none;}
+    .dado.scartato{opacity:.45;animation:none;}
+    @keyframes invita{50%{box-shadow:0 0 0 3px rgba(228,179,60,.7),0 4px 0 #b8ad96,0 8px 12px rgba(0,0,0,.45);}}
+    .etichetta-dado{position:absolute;transform:translate(-50%,0);font:700 14px Fredoka,sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:2px 8px;border-radius:8px;white-space:nowrap;pointer-events:none;}
+    /* moneta (stessa della Bisca) */
+    #moneta-scena{perspective:700px;height:150px;display:flex;align-items:center;justify-content:center;}
+    #moneta{position:relative;width:120px;height:120px;transform-style:preserve-3d;}
+    #moneta.lancio{animation:monetaSu 1.8s cubic-bezier(.3,.6,.4,1);}
+    @keyframes monetaSu{0%{translate:0 0;}45%{translate:0 -28px;}100%{translate:0 0;}}
+    #moneta .faccia{position:absolute;inset:0;border-radius:50%;backface-visibility:hidden;display:flex;align-items:center;justify-content:center;
+      background:radial-gradient(circle at 35% 30%,#fff3b0,#e2b13c 45%,#a8761a 80%);border:5px solid #f6d36b;box-shadow:inset 0 0 0 4px #b8862a,0 6px 18px rgba(0,0,0,.6);}
+    #moneta .faccia img{width:70%;height:70%;object-fit:contain;filter:drop-shadow(0 2px 2px rgba(0,0,0,.4));}
+    #moneta .croce{transform:rotateY(180deg);}
+    #moneta .croce img{width:58%;height:58%;}
+    .vs{display:flex;gap:14px;justify-content:center;font-size:16px;color:var(--muto);flex-wrap:wrap;}
+    .vs b{color:var(--testo);}
+    .vincitore{font:700 clamp(30px,9vw,44px)/1.1 Fredoka,sans-serif;color:var(--oro-chiaro);}
+    .nascosto{display:none!important;}
+    #alto>.nascosto{display:block!important;visibility:hidden;}
+  </style>
+</head>
+<body>
+  <div id="alto">
+    <a href="../../" id="esci">← GoGoBar</a>
+    <div id="timer" class="nascosto">0:20</div>
+    <button id="ricomincia" type="button" class="nascosto">Ricomincia</button>
+  </div>
+  <h1 id="titolo">GoGoBarty</h1>
+  <main>
+    <div id="box" aria-live="polite"></div>
+    <button id="bottone" type="button">Inizia</button>
+  </main>
+
+  <script src="parole.js?v=1"></script>
+  <script>
+  'use strict';
+  /* ══════════ CASO ══════════
+     Tutto il caso viene da crypto.getRandomValues: è seminato dal sistema
+     operativo, quindi ogni avvio parte da uno stato diverso. */
+  function casuale() {
+    const a = new Uint32Array(1); crypto.getRandomValues(a);
+    return a[0] / 4294967296;
+  }
+  const intero = n => Math.floor(casuale() * n);
+  function mescola(lista) {
+    const a = lista.slice();
+    for (let i = a.length - 1; i > 0; i--) { const j = intero(i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  }
+
+  /* ══════════ SUONI (sintetizzati, niente file) ══════════ */
+  let ac = null;
+  function audio() {
+    if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+    if (ac && ac.state === 'suspended') ac.resume();
+    return ac;
+  }
+  function tono(f, dur, tipo = 'sine', vol = .15, rit = 0) {
+    const c = audio(); if (!c) return;
+    const t = c.currentTime + rit, o = c.createOscillator(), g = c.createGain();
+    o.type = tipo; o.frequency.setValueAtTime(f, t);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g).connect(c.destination); o.start(t); o.stop(t + dur + .02);
+  }
+  let rumore = null;
+  function colpo(forza) {          // un dado che sbatte sul tavolo
+    const c = audio(); if (!c) return;
+    if (!rumore) {
+      rumore = c.createBuffer(1, c.sampleRate * .08, c.sampleRate);
+      const d = rumore.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3);
+    }
+    const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = rumore; s.playbackRate.value = .8 + Math.random() * .6;
+    f.type = 'bandpass'; f.frequency.value = 1800 + Math.random() * 2200; f.Q.value = 1.4;
+    g.gain.value = Math.min(.5, .08 + forza * .5);
+    s.connect(f).connect(g).connect(c.destination); s.start();
+  }
+  const SFX = {
+    tap()      { tono(660, .07, 'triangle', .08); },
+    parola()   { tono(523, .12, 'triangle', .12); tono(784, .2, 'triangle', .12, .1); },
+    tic()      { tono(1000, .06, 'square', .05); },
+    fine()     { tono(392, .25, 'sawtooth', .12); tono(262, .5, 'sawtooth', .12, .22); },
+    giusto()   { [523, 659, 784].forEach((f, i) => tono(f, .22, 'triangle', .13, i * .09)); },
+    zero()     { tono(300, .2, 'square', .1); tono(200, .35, 'square', .1, .18); },
+    moneta()   { tono(1200, .12, 'triangle', .07); tono(1800, .18, 'triangle', .06, .07); },
+    vittoria() { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tono(f, .3, 'triangle', .14, i * .13)); },
+  };
+
+  /* ══════════ STATO ══════════ */
+  const MIN_GIOCATORI = 3, MAX_GIOCATORI = 10, MIN_PUNTI = 10;
+  const T_PAROLA = 20, T_DESCRIVI = 120;
+  let S = {};
+  const box = document.getElementById('box'), btn = document.getElementById('bottone'),
+        timerEl = document.getElementById('timer'), titolo = document.getElementById('titolo');
+  let azione = null;                 // cosa fa il pulsante adesso
+  btn.addEventListener('click', () => { audio(); if (azione) azione(); });
+  document.getElementById('ricomincia').addEventListener('click', () => {
+    if (confirm('Ricominciare la partita da capo?')) nuovaPartita();
+  });
+
+  function schermo(html, testoBottone, fn, attivo = true) {
+    box.innerHTML = html; btn.textContent = testoBottone; azione = fn; btn.disabled = !attivo;
+    box.scrollTop = 0;
+  }
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  /* ── mazzo di parole: mai due volte la stessa, mai la stessa per prima ── */
+  function preparaMazzo() {
+    let m = mescola(window.PAROLE_GOGOBARTY || []);
+    let ultima = null; try { ultima = localStorage.getItem('gogobarty.prima'); } catch (e) {}
+    if (m.length > 1 && m[0] === ultima) { const j = 1 + intero(m.length - 1); [m[0], m[j]] = [m[j], m[0]]; }
+    try { localStorage.setItem('gogobarty.prima', m[0]); } catch (e) {}
+    return m;
+  }
+  function pescaParola() {
+    if (!S.mazzo.length) S.mazzo = preparaMazzo();   // finite tutte (2.440!): si rimescola
+    return S.mazzo.shift();
+  }
+
+  /* ══════════ IMPOSTAZIONI ══════════ */
+  function nuovaPartita() {
+    fermaTimer(); timerEl.classList.add('nascosto');
+    document.getElementById('ricomincia').classList.add('nascosto');
+    document.getElementById('esci').classList.remove('nascosto');
+    titolo.classList.remove('nascosto');
+    S = { giocatori: [], obiettivo: 0, n: 0, turno: 0, mazzo: preparaMazzo() };
+    chiediNumero('Quanti giocatori siete?', `Da ${MIN_GIOCATORI} a ${MAX_GIOCATORI}`, '', v => {
+      if (!(v >= MIN_GIOCATORI && v <= MAX_GIOCATORI)) return `Servono da ${MIN_GIOCATORI} a ${MAX_GIOCATORI} giocatori.`;
+      S.n = v; chiediObiettivo();
+    });
+  }
+  function chiediObiettivo() {
+    chiediNumero('A quanti punti si vuole arrivare?', `Almeno ${MIN_PUNTI}`, '', v => {
+      if (!(v >= MIN_PUNTI)) return `Il minimo è ${MIN_PUNTI} punti.`;
+      if (v > 9999) return 'Facciamo meno di 10.000, dai.';
+      S.obiettivo = v; chiediNome(0);
+    });
+  }
+  function chiediNumero(domanda, aiuto, valore, ok) {
+    schermo(`<p>${domanda}</p><input id="campo" type="number" inputmode="numeric" pattern="[0-9]*" value="${valore}" placeholder="${aiuto}"><p class="errore" id="err"></p>`,
+      'Conferma', invia);
+    const campo = document.getElementById('campo');
+    campo.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); invia(); } });
+    setTimeout(() => campo.focus(), 50);
+    function invia() {
+      const v = parseInt(campo.value, 10), e = ok(v);
+      if (e) { document.getElementById('err').textContent = e; SFX.zero(); campo.focus(); } else SFX.tap();
+    }
+  }
+  function chiediNome(i) {
+    schermo(`<p>Giocatore ${i + 1} come ti chiami?</p><input id="campo" type="text" maxlength="16" autocomplete="off" autocapitalize="words" enterkeyhint="done"><p class="errore" id="err"></p>`,
+      'Conferma', invia);
+    const campo = document.getElementById('campo');
+    campo.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); invia(); } });
+    setTimeout(() => campo.focus(), 50);
+    function invia() {
+      const nome = campo.value.trim().replace(/\s+/g, ' ');
+      const err = document.getElementById('err');
+      if (!nome) { err.textContent = 'Scrivi un nome.'; SFX.zero(); return campo.focus(); }
+      if (S.giocatori.some(g => g.nome.toLowerCase() === nome.toLowerCase())) { err.textContent = 'Questo nome c’è già.'; SFX.zero(); return campo.focus(); }
+      SFX.tap(); campo.blur();
+      S.giocatori.push({ nome, punti: 0 });
+      if (S.giocatori.length < S.n) chiediNome(i + 1);
+      else { S.turno = 0; inizioPartita(); }
+    }
+  }
+  function inizioPartita() {
+    document.getElementById('ricomincia').classList.remove('nascosto');
+    document.getElementById('esci').classList.add('nascosto');
+    tienimiSveglio();
+    chiamaGiocatore();
+  }
+
+  /* ══════════ NUMERO DI DADI ══════════ */
+  function regolaDadi(punti) {
+    if (punti < 0) return { dadi: 3, dimezza: false };
+    const perc = Math.floor(punti * 100 / S.obiettivo);
+    if (perc < 50) return { dadi: 2, dimezza: false };
+    if (perc < 80) return { dadi: 1, dimezza: false };
+    return { dadi: 1, dimezza: true };            // 80-99%
+  }
+  function descriviRegola(r) {
+    if (r.dadi === 3) return 'Sei sotto zero: tiri <b>3 dadi</b>.';
+    if (r.dadi === 2) return 'Tiri <b>2 dadi</b>.';
+    if (r.dimezza) return 'Sei vicino alla vittoria: tiri <b>1 dado</b> e il valore si <b>dimezza</b>.';
+    return 'Tiri <b>1 dado</b>.';
+  }
+
+  /* ══════════ CLASSIFICA ══════════ */
+  function classificaHtml(evidenzia, delta) {
+    const ordinati = S.giocatori.map((g, i) => ({ ...g, i })).sort((a, b) => b.punti - a.punti);
+    return '<div class="classifica">' + ordinati.map((g, k) => {
+      const w = Math.max(0, Math.min(100, g.punti * 100 / S.obiettivo));
+      const d = delta && delta[g.i] ? `<span class="d ${delta[g.i] > 0 ? 'su' : 'giu'}">${delta[g.i] > 0 ? '+' : ''}${delta[g.i]}</span>` : '';
+      return `<div class="riga${g.i === evidenzia ? ' io' : ''}"><span class="barra" style="width:${w}%"></span><span class="pos">${k + 1}</span><span>${esc(g.nome)}</span><b>${g.punti}${d}</b></div>`;
+    }).join('') + `</div><p class="piccolo">Si vince a ${S.obiettivo} punti</p>`;
+  }
+
+  /* ══════════ IL TURNO ══════════ */
+  function chiamaGiocatore() {
+    fermaTimer(); timerEl.classList.add('nascosto'); titolo.classList.remove('nascosto');
+    const g = S.giocatori[S.turno];
+    S.t = { regola: regolaDadi(g.punti) };
+    schermo(`<p class="piccolo">Passa il telefono a</p><p class="parola">${esc(g.nome)}</p><p class="piccolo">${descriviRegola(S.t.regola)} Non far vedere lo schermo!</p>${classificaHtml(S.turno)}`,
+      'Dammi una parola', mostraParola);
+  }
+  function mostraParola() {
+    SFX.parola();
+    S.t.parola = pescaParola();
+    titolo.classList.add('nascosto');
+    schermo(`<p class="piccolo">La tua parola</p><p class="parola">${esc(S.t.parola)}</p><p class="piccolo">${descriviRegola(S.t.regola)}</p>`,
+      'Tira i dadi', tiraDadi);
+    avviaTimer(T_PAROLA, tiraDadi);
+  }
+  function tiraDadi() {
+    if (S.t.tirato) return; S.t.tirato = true;
+    fermaTimer();
+    const r = S.t.regola;
+    schermo(`<p class="parola mini">${esc(S.t.parola)}</p><div id="tavolo"></div><p id="info">I dadi rotolano…</p>`,
+      'Chi ha indovinato?', fermaEScegli, false);
+    avviaTimer(T_DESCRIVI, () => fermaEScegli(true));
+    lancia(document.getElementById('tavolo'), r.dadi, valori => dadiFermi(valori));
+  }
+  function dadiFermi(valori) {
+    const r = S.t.regola, info = document.getElementById('info');
+    S.t.valori = valori;
+    if (valori.length === 1) {
+      const v = r.dimezza ? Math.floor(valori[0] / 2) : valori[0];
+      if (r.dimezza) etichetta(0, `${valori[0]} ÷ 2 = ${v}`);
+      if (v === 0) {                                     // tiro nullo: si passa
+        fermaTimer(); timerEl.classList.add('fermo'); SFX.zero();
+        info.innerHTML = '<b>Zero parole!</b> Il turno passa al prossimo giocatore.';
+        btn.textContent = 'Avanti'; btn.disabled = false; azione = prossimo;
+        return;
+      }
+      scegliDado(0, v);
+    } else {
+      info.innerHTML = 'Tocca il dado che vuoi usare: il suo numero è quante parole puoi dire.';
+      dadiEl.forEach((d, i) => { d.classList.add('scegli'); d.onclick = () => scegliDado(i, valori[i]); });
+    }
+  }
+  function scegliDado(i, v) {
+    if (S.t.scelto != null) return;
+    S.t.scelto = i; S.t.valore = v;
+    S.t.rifiutati = S.t.valori.reduce((s, x, k) => k === i ? s : s + x, 0);
+    dadiEl.forEach((d, k) => { d.classList.remove('scegli'); d.onclick = null; d.classList.add(k === i ? 'scelto' : 'scartato'); });
+    if (dadiEl.length > 1) SFX.tap();
+    document.getElementById('info').innerHTML = `Puoi usare <b>${v} parol${v === 1 ? 'a' : 'e'}</b> per farla indovinare. Vai!`;
+    btn.disabled = false;
+  }
+  function fermaEScegli(scaduto) {
+    if (S.t.chiAperto) return;
+    if (S.t.scelto == null) {                   // tempo scaduto prima di scegliere: si usa il primo dado
+      if (!S.t.valori) return;
+      if (S.t.valori.length > 1) scegliDado(0, S.t.valori[0]); else return;
+    }
+    S.t.chiAperto = true;
+    fermaTimer(); timerEl.classList.add('fermo');
+    if (scaduto === true) SFX.fine(); else SFX.tap();
+    const altri = S.giocatori.map((g, i) => ({ g, i })).filter(x => x.i !== S.turno);
+    let scelta = null;
+    schermo(`<p>${scaduto === true ? 'Tempo scaduto! ' : ''}Chi ha indovinato <b>${esc(S.t.parola)}</b>?</p>
+      <div class="scelte">${altri.map(x => `<button type="button" data-i="${x.i}">${esc(x.g.nome)}</button>`).join('')}<button type="button" class="nessuno" data-i="-1">Nessuno</button></div>`,
+      'Conferma', () => { if (scelta !== null) assegnaPunti(scelta); }, false);
+    box.querySelectorAll('.scelte button').forEach(b => b.addEventListener('click', () => {
+      box.querySelectorAll('.scelte button').forEach(x => x.classList.remove('sel'));
+      b.classList.add('sel'); scelta = +b.dataset.i; btn.disabled = false; SFX.tap();
+    }));
+  }
+
+  /* ══════════ PUNTI ══════════
+     chi descrive: metà (per difetto) dei dadi rifiutati + 1
+     chi indovina: metà (per difetto) del dado scelto
+     tutti gli altri: perdono quanto ha preso chi ha indovinato
+     nessuno indovina: niente a nessuno */
+  function assegnaPunti(chi) {
+    const delta = {};
+    if (chi >= 0) {
+      const aChiDescrive = Math.floor(S.t.rifiutati / 2) + 1;
+      const aChiIndovina = Math.floor(S.t.valore / 2);
+      S.giocatori.forEach((g, i) => {
+        delta[i] = i === S.turno ? aChiDescrive : i === chi ? aChiIndovina : -aChiIndovina;
+        g.punti += delta[i];
+      });
+      SFX.giusto();
+    } else SFX.zero();
+    const vincitori = S.giocatori.filter(g => g.punti >= S.obiettivo);
+    const testa = chi >= 0
+      ? `<p><b>${esc(S.giocatori[chi].nome)}</b> ha indovinato <b>${esc(S.t.parola)}</b>!</p>`
+      : `<p>Nessuno ha indovinato <b>${esc(S.t.parola)}</b>.</p>`;
+    schermo(testa + classificaHtml(S.turno, delta), vincitori.length ? 'Chi ha vinto?' : 'Avanti',
+      vincitori.length ? () => finePartita(vincitori) : prossimo);
+  }
+  function prossimo() {
+    S.turno = (S.turno + 1) % S.giocatori.length;
+    timerEl.classList.remove('fermo');
+    chiamaGiocatore();
+  }
+
+  /* ══════════ FINE PARTITA ══════════ */
+  function finePartita(arrivati) {
+    fermaTimer(); timerEl.classList.add('nascosto'); titolo.classList.remove('nascosto');
+    const max = Math.max(...arrivati.map(g => g.punti));
+    const pari = arrivati.filter(g => g.punti === max);
+    if (pari.length === 1) return proclama(pari[0]);
+    spareggio(mescola(pari));
+  }
+  function spareggio(rimasti) {          // la moneta a due a due finché ne resta uno
+    if (rimasti.length === 1) return proclama(rimasti[0]);
+    const [a, b] = rimasti;
+    schermo(`<p>Spareggio a <b>${a.punti}</b> punti!</p>
+      <div id="moneta-scena"><div id="moneta"><div class="faccia testa"><img src="../../risorse/img/maneki-neko.webp" alt="Testa"></div><div class="faccia croce"><img src="ggb.webp" alt="Croce"></div></div></div>
+      <div class="vs"><span>Testa: <b>${esc(a.nome)}</b></span><span>Croce: <b>${esc(b.nome)}</b></span></div><p id="esito-moneta" class="piccolo">&nbsp;</p>`,
+      'Lancia la moneta', lanciaMoneta);
+    function lanciaMoneta() {
+      btn.disabled = true;
+      const testa = casuale() < .5;
+      const m = document.getElementById('moneta');
+      void m.offsetWidth;
+      m.style.transition = 'transform 1.8s cubic-bezier(.2,.7,.25,1)';
+      m.style.transform = 'rotateY(' + (360 * 6 + (testa ? 0 : 180)) + 'deg)';
+      m.classList.add('lancio'); SFX.moneta();
+      setTimeout(() => {
+        const vince = testa ? a : b, perde = testa ? b : a;
+        document.getElementById('esito-moneta').innerHTML = `È uscito <b>${testa ? 'testa' : 'croce'}</b>: passa ${esc(vince.nome)}!`;
+        SFX.moneta();
+        const resto = [vince].concat(rimasti.slice(2));
+        btn.textContent = resto.length > 1 ? 'Prossimo lancio' : 'Avanti'; btn.disabled = false;
+        azione = () => spareggio(resto);
+      }, 1900);
+    }
+  }
+  function proclama(g) {
+    SFX.vittoria(); lasciamiDormire();
+    schermo(`<p class="piccolo">Ha vinto</p><p class="vincitore">🏆 ${esc(g.nome)}</p>${classificaHtml(S.giocatori.indexOf(g))}`,
+      'Nuova partita', nuovaPartita);
+  }
+
+  /* ══════════ TIMER ══════════ */
+  let tId = null;
+  function avviaTimer(secondi, allaFine) {
+    fermaTimer();
+    const fine = performance.now() + secondi * 1000;
+    let ultimo = null;
+    timerEl.classList.remove('nascosto', 'fermo', 'poco');
+    const passo = () => {
+      const resta = Math.max(0, Math.ceil((fine - performance.now()) / 1000));
+      if (resta !== ultimo) {
+        ultimo = resta;
+        timerEl.textContent = Math.floor(resta / 60) + ':' + String(resta % 60).padStart(2, '0');
+        timerEl.classList.toggle('poco', resta <= 5);
+        if (resta <= 5 && resta > 0) SFX.tic();
+      }
+      if (resta <= 0) { fermaTimer(); allaFine(); }
+    };
+    passo(); tId = setInterval(passo, 100);
+  }
+  function fermaTimer() { clearInterval(tId); tId = null; timerEl.classList.remove('poco'); }
+
+  /* ══════════ DADI: una piccola simulazione fisica ══════════
+     Ogni dado parte con velocità e rotazione casuali, rimbalza sui bordi e
+     sugli altri dadi perdendo energia, e mentre rotola cambia faccia a ogni
+     urto. La faccia su cui si ferma è quella che esce. */
+  const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+  let dadiEl = [];
+  function disegnaFaccia(el, v) {
+    el.querySelectorAll('i').forEach((p, k) => p.classList.toggle('on', PIPS[v].includes(k)));
+  }
+  function etichetta(i, testo) {
+    const d = dadiEl[i]; if (!d) return;
+    const e = document.createElement('div'); e.className = 'etichetta-dado'; e.textContent = testo;
+    e.style.left = d.style.left; e.style.top = (parseFloat(d.style.top) + 36) + 'px';
+    if (parseFloat(d.style.top) > 100) e.style.top = (parseFloat(d.style.top) - 62) + 'px';
+    d.parentNode.appendChild(e);
+  }
+  function lancia(tavolo, n, finito) {
+    const W = tavolo.clientWidth, H = tavolo.clientHeight, R = 30;
+    dadiEl = [];
+    const dadi = [];
+    for (let i = 0; i < n; i++) {
+      const el = document.createElement('div'); el.className = 'dado' + (S.t.regola.dimezza ? ' rosso' : '');
+      el.innerHTML = '<i></i>'.repeat(9); tavolo.appendChild(el); dadiEl.push(el);
+      dadi.push({ el, x: R + 4 + casuale() * 30, y: H * (.25 + casuale() * .5),
+        vx: 9 + casuale() * 7, vy: (casuale() - .5) * 14, a: casuale() * 360, va: (casuale() - .5) * 40,
+        faccia: 1 + intero(6), fermo: false });
+    }
+    let fermi = 0;
+    function urto(d, forza) {
+      if (forza > .8) { d.faccia = 1 + intero(6); colpo(Math.min(1, forza / 14)); }
+    }
+    function frame() {
+      for (const d of dadi) {
+        if (d.fermo) continue;
+        d.x += d.vx; d.y += d.vy; d.a += d.va;
+        d.vx *= .975; d.vy *= .975; d.va *= .96;
+        if (d.x < R) { d.x = R; urto(d, Math.abs(d.vx)); d.vx = Math.abs(d.vx) * .6; d.va += d.vy * 2; }
+        if (d.x > W - R) { d.x = W - R; urto(d, Math.abs(d.vx)); d.vx = -Math.abs(d.vx) * .6; d.va -= d.vy * 2; }
+        if (d.y < R) { d.y = R; urto(d, Math.abs(d.vy)); d.vy = Math.abs(d.vy) * .6; d.va -= d.vx * 2; }
+        if (d.y > H - R) { d.y = H - R; urto(d, Math.abs(d.vy)); d.vy = -Math.abs(d.vy) * .6; d.va += d.vx * 2; }
+      }
+      // urti fra dadi
+      for (let i = 0; i < dadi.length; i++) for (let j = i + 1; j < dadi.length; j++) {
+        const p = dadi[i], q = dadi[j], dx = q.x - p.x, dy = q.y - p.y, dist = Math.hypot(dx, dy) || 1;
+        if (dist < R * 2) {
+          const nx = dx / dist, ny = dy / dist, sovr = (R * 2 - dist) / 2;
+          p.x -= nx * sovr; p.y -= ny * sovr; q.x += nx * sovr; q.y += ny * sovr;
+          const rel = (q.vx - p.vx) * nx + (q.vy - p.vy) * ny;
+          if (rel < 0) {
+            p.vx += rel * nx * .85; p.vy += rel * ny * .85; q.vx -= rel * nx * .85; q.vy -= rel * ny * .85;
+            p.fermo = q.fermo = false;
+            urto(p, -rel); urto(q, -rel);
+          }
+        }
+      }
+      fermi = 0;
+      for (const d of dadi) {
+        if (!d.fermo && Math.hypot(d.vx, d.vy) < .25) {
+          d.fermo = true; d.vx = d.vy = d.va = 0;
+          d.a = Math.round(d.a / 90) * 90 + (casuale() - .5) * 16;   // si appoggia su una faccia
+        } else if (!d.fermo && Math.hypot(d.vx, d.vy) > 1.5 && casuale() < .25) d.faccia = 1 + intero(6); // rotola
+        if (d.fermo) fermi++;
+        d.el.style.left = d.x + 'px'; d.el.style.top = d.y + 'px';
+        d.el.style.transform = `rotate(${d.a}deg)`;
+        disegnaFaccia(d.el, d.faccia);
+      }
+      if (fermi < dadi.length) requestAnimationFrame(frame);
+      else setTimeout(() => finito(dadi.map(d => d.faccia)), 250);
+    }
+    colpo(.6);
+    requestAnimationFrame(frame);
+  }
+
+  /* ══════════ schermo sempre acceso durante la partita ══════════ */
+  let wake = null;
+  async function tienimiSveglio() { try { wake = await navigator.wakeLock.request('screen'); } catch (e) {} }
+  function lasciamiDormire() { try { wake && wake.release(); } catch (e) {} wake = null; }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && wake) tienimiSveglio(); });
+
+  /* ══════════ via ══════════ */
+  schermo(`<p>Passatevi il telefono e non fate vedere lo schermo agli altri.</p>
+    <p class="piccolo">A ogni turno ricevi una parola segreta e tiri i dadi: il numero che esce è quante parole puoi dire per farla indovinare. Hai 2 minuti.</p>`,
+    'Inizia', nuovaPartita);
+  </script>
+</body>
+</html>
