@@ -217,11 +217,14 @@ export function creaTocco({ input, tela, icone = {}, adatta = () => {} }) {
     const p = [...dita.values()].some((t) => t.cosa === 'pausa');
     if (p !== pausa.premuto) { pausa.premuto = p; input.tocca('pausa', p); }
   }
-  const eDito = (e) => e.pointerType === 'touch' || e.pointerType === 'pen';
+  // il dito accende i comandi; il mouse mai. La penna li usa solo se ci sono già (un tablet con la penna), ma non li
+  // accende: su un computer la penna di una tavoletta grafica fa da mouse, e lì i comandi touch non devono comparire
+  // (utente, 2026-12-03)
+  const eDito = (e) => e.pointerType === 'touch' || (e.pointerType === 'pen' && COMANDI === 'tocco');
   let chiestoSchermo = false;
   addEventListener('pointerdown', (e) => {
     if (!eDito(e)) return;
-    cambiaComandi('tocco');                                      // (un tocco: i comandi diventano quelli del touch)
+    if (e.pointerType === 'touch') cambiaComandi('tocco');       // (un tocco: i comandi diventano quelli del touch)
     if (!acceso || e.defaultPrevented) return;                   // (preso prima dalla tela: una voce del menu della pausa)
     if (e.target && e.target.closest && e.target.closest('a, button, input')) return;   // i link della pagina e la lingua
     const x = e.clientX, y = e.clientY;

@@ -29,6 +29,12 @@ Comandi: tastiera, pad e touch (motore/tocco.js, dal 3 dicembre 2026): sul telef
 con le lettere del pad (A salto, B capriola/dash, X arepa, Y flash; X e Y compaiono quando l'oggetto è trovato), la pausa in
 alto; grandi in proporzione al lato corto dello schermo. Le scritte e i cartelli del tutorial seguono i comandi in uso
 (motore/comandi.js): [SPAZIO] SALTA diventa [A] SALTA. In verticale il gioco sta in alto e i comandi sotto.
+Sul computer (mouse, tastiera, pad, penna di una tavoletta grafica) i comandi touch non compaiono: li accende solo un dito.
+Menu dei livelli (dal 3 dicembre 2026, scena/menu.js, motore/partite.js): dopo che la scena iniziale è stata vista una volta,
+il titolo ha GIOCA e LIVELLI; nell'elenco si scelgono solo i livelli già giocati (gli altri ???); un livello scelto riparte
+dal suo inizio con quel che Vito aveva arrivandoci la prima volta e la vita piena (?livello=<id>&menu).
+I progressi (scena vista, livelli giocati) stanno sull'account GoGoBar (ritorno/<idAccount>, regole in firebase/regole.json)
+con una copia nel browser; da ospite solo nel browser, e al primo accesso passano all'account.
 
 ## Schermo e scala
 

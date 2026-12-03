@@ -15,6 +15,7 @@
 ════════════════════════════════════════════════════════════════ */
 import { L, A } from '../motore/schermo.js';
 import { COMANDI } from '../motore/comandi.js';
+import { creaMenu } from './menu.js';
 import { treno, interno, banchina, catenaria, pantografo, sedili, P, INTERNO, FILO } from '../arte/metro.js';
 import { scrivi } from '../arte/scena.js';
 import { LINGUA, tr, tx, cambiaLingua } from '../motore/lingua.js';
@@ -169,9 +170,36 @@ export async function creaIntro() {
   };
   // sul titolo, sinistra e destra scelgono la lingua (italiano / español) invece di partire
   const scegli = (verso) => { cambiaLingua(verso < 0 ? 'it' : 'es'); suoni.avvia(); it.lingueT = 1.2; };
+  // il menu del titolo (GIOCA / LIVELLI): dalla seconda volta, quando la scena iniziale è già stata vista (scena/menu.js)
+  const menu = creaMenu();
+  const lingueSotto = (q) => q && q.y > A - 30 && q.y < A - 6 && q.x > L / 2 - 56 && q.x < L / 2 + 56;
+  function tastoMenu(e) {
+    if (e.target && e.target.closest && e.target.closest('.lingue')) return;     // il selettore della pagina
+    if (e.clientX !== undefined) {                                             // il mouse o il dito: la voce toccata
+      if (it.tempo <= 1.2) return;
+      const q = puntoTela(e);
+      if (!q) return;
+      if (!menu.aperto && lingueSotto(q)) { scegli(q.x < L / 2 + 5 ? -1 : 1); return; }
+      if (menu.tocca(q.x, q.y) === 'gioca') avvia(false);
+      return;
+    }
+    const c = e.code || '';
+    if (/^(ArrowUp|KeyW)$/.test(c)) { menu.su(); return; }
+    if (/^(ArrowDown|KeyS)$/.test(c)) { menu.giu(); return; }
+    if (menu.aperto) {
+      if (/^(Escape|Backspace)$/.test(c)) menu.indietro();
+      else if (!/^(ArrowLeft|ArrowRight|KeyA|KeyD)$/.test(c)) menu.conferma();
+      return;
+    }
+    if (c === 'Backspace') return;                                             // (indietro, ma non c'è niente dietro)
+    if (/^(ArrowLeft|ArrowRight|KeyA|KeyD)$/.test(c)) { scegli(/Left|KeyA/.test(c) ? -1 : 1); return; }
+    if (c === 'Escape') { avvia(true); return; }                               // (come sempre: Esc salta la scena)
+    if (menu.conferma() === 'gioca') avvia(false);
+  }
   const tasto = (e) => {
-    if (e.repeat || it.finita) return;
+    if (e.repeat || it.finita || menu.scelto) return;                         // (scelto un livello: si sta già andando)
     if (e.code && /^(F\d+|Tab|Alt|Control|Meta|Shift|Caps)/.test(e.code)) return;
+    if (it.scena < 0 && !it.uscita && menu.attivo) { tastoMenu(e); return; }
     if (it.scena < 0 && /^(ArrowLeft|ArrowRight|KeyA|KeyD)$/.test(e.code || '')) { scegli(/Left|KeyA/.test(e.code) ? -1 : 1); return; }
     if (e.target && e.target.closest && e.target.closest('.lingue')) return;     // il selettore della pagina
     if (it.scena < 0 && e.clientX !== undefined && it.tempo > 1.2) {           // un tocco (o un clic) su ITALIANO / ESPAÑOL sceglie quella
@@ -188,20 +216,35 @@ export async function creaIntro() {
   // touchend serve a sbloccare l'audio (sull'iPhone il pointerdown del dito non vale come gesto)
   const sblocca = () => { if (!it.finita) suoni.avvia(); };
   addEventListener('keydown', tasto); addEventListener('pointerdown', tasto); addEventListener('touchend', sblocca);
+  // il mouse sopra una voce del menu la accende
+  const punta = (e) => { if (e.pointerType !== 'mouse' || it.scena >= 0 || !menu.attivo) return; const q = puntoTela(e); if (q) menu.punta(q.x, q.y); };
+  addEventListener('pointermove', punta);
   // il pad: A (il salto) o Start, letti a ogni tick
-  let padPrima = false, latoPrima = 0;
+  let padPrima = false, latoPrima = 0, suPrima = false, giuPrima = false, bPrima = false;
   const leggiPad = () => {
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
-    let a = false, start = false, lato = 0;
+    let a = false, start = false, lato = 0, su = false, giu = false, b = false;
     for (const p of pads) if (p && p.connected) {
       a = a || !!(p.buttons[0] && p.buttons[0].pressed); start = start || !!(p.buttons[9] && p.buttons[9].pressed);
+      b = b || !!(p.buttons[1] && p.buttons[1].pressed);
       if ((p.buttons[14] && p.buttons[14].pressed) || (p.axes[0] || 0) < -0.6) lato = -1;
       if ((p.buttons[15] && p.buttons[15].pressed) || (p.axes[0] || 0) > 0.6) lato = 1;
+      su = su || !!(p.buttons[12] && p.buttons[12].pressed) || (p.axes[1] || 0) < -0.6;
+      giu = giu || !!(p.buttons[13] && p.buttons[13].pressed) || (p.axes[1] || 0) > 0.6;
     }
     const ora = a || start;
-    if (ora && !padPrima && !it.finita) avvia(false);
-    if (lato && lato !== latoPrima && it.scena < 0 && !it.finita) scegli(lato);
-    padPrima = ora; latoPrima = lato;
+    if (menu.scelto) { padPrima = ora; return; }                              // (scelto un livello: si sta già andando)
+    if (it.scena < 0 && !it.uscita && menu.attivo && !it.finita) {          // il menu del titolo: ↑ ↓, A / Start, B indietro
+      if (su && !suPrima) menu.su();
+      if (giu && !giuPrima) menu.giu();
+      if (b && !bPrima) menu.indietro();
+      if (ora && !padPrima && menu.conferma() === 'gioca') avvia(false);
+      if (lato && lato !== latoPrima && !menu.aperto) scegli(lato);
+    } else {
+      if (ora && !padPrima && !it.finita) avvia(false);
+      if (lato && lato !== latoPrima && it.scena < 0 && !it.finita) scegli(lato);
+    }
+    padPrima = ora; latoPrima = lato; suPrima = su; giuPrima = giu; bPrima = b;
   };
   const una = (nome) => { if (it.eventi[nome]) return false; it.eventi[nome] = true; return true; };
 
@@ -437,7 +480,20 @@ export async function creaIntro() {
     leggiPad();
     it.tempo += dt;
     if (it.salta > 0) it.salta -= dt;
-    if (it.uscita) { it.uscita += dt; if (it.uscita > 0.7) chiudi(); return; }
+    menu.aggiorna(dt);
+    if (menu.scelto && !it.uscita) it.uscita = 0.01;                    // un livello scelto dal menu: si spegne e si va lì
+    if (it.uscita) {
+      it.uscita += dt;
+      if (it.uscita > 0.7) {
+        if (!menu.scelto) chiudi();
+        else if (!it.andato) {
+          it.andato = true;
+          try { sessionStorage.removeItem('ritorno.partita.v1'); } catch (e) {}
+          location.search = `?livello=${menu.scelto}&menu`;                  // (gioco.js: dall'inizio, con quel che si aveva arrivandoci)
+        }
+      }
+      return;
+    }
     if (it.scena < 0) return;
     it.t += dt;
     const sc = SCENE[it.scena];
@@ -454,7 +510,7 @@ export async function creaIntro() {
   }
   function chiudi() {
     if (it.finita) return;
-    it.finita = true; removeEventListener('keydown', tasto); removeEventListener('pointerdown', tasto); removeEventListener('touchend', sblocca);
+    it.finita = true; removeEventListener('keydown', tasto); removeEventListener('pointerdown', tasto); removeEventListener('touchend', sblocca); removeEventListener('pointermove', punta);
     suoni.chiudi(0.8);
   }
 
@@ -480,7 +536,8 @@ export async function creaIntro() {
       ctx.globalAlpha = vis;
       ctx.drawImage(titolo, Math.round(L / 2 - titolo.width / 2), 24);
       const sotto = tx(sottotitolo); ctx.drawImage(sotto, Math.round(L / 2 - sotto.width / 2), 48);
-      if (it.scena < 0 && it.tempo > 1.6 && Math.floor(it.tempo * 1.6) % 2 === 0) { const p = (COMANDI === 'tocco' ? tr('TOCCA LO SCHERMO', 'TOCA LA PANTALLA') : tr('PREMI UN TASTO', 'PULSA UNA TECLA')); scritta(ctx, p, Math.round(L / 2 - p.length * 2), A - 30, 99, '#ffe8c8'); }
+      if (it.scena < 0 && menu.attivo && it.tempo > 1.2) menu.disegna(ctx, vis);
+      else if (it.scena < 0 && it.tempo > 1.6 && Math.floor(it.tempo * 1.6) % 2 === 0) { const p = (COMANDI === 'tocco' ? tr('TOCCA LO SCHERMO', 'TOCA LA PANTALLA') : tr('PREMI UN TASTO', 'PULSA UNA TECLA')); scritta(ctx, p, Math.round(L / 2 - p.length * 2), A - 30, 99, '#ffe8c8'); }
       if (it.scena < 0 && it.tempo > 1.2) {                         // la lingua: < ITALIANO  ESPAÑOL >, quella scelta accesa
         const x0 = Math.round(L / 2 - 39), y = A - 19, acc = '#ffe8c8', spento = '#7a6a8a', k = it.lingueT > 0 ? 1 : 0;
         scritta(ctx, '<', x0 - 8 - k, y, 99, LINGUA === 'it' ? spento : acc); scritta(ctx, '>', x0 + 80 + k, y, 99, LINGUA === 'es' ? spento : acc);
@@ -488,6 +545,10 @@ export async function creaIntro() {
         ctx.fillStyle = acc; ctx.fillRect(LINGUA === 'it' ? x0 : x0 + 48, y + 7, LINGUA === 'it' ? 31 : 27, 1);
       }
       ctx.globalAlpha = 1;
+    }
+    if (it.scena < 0 && menu.attivo) {
+      menu.disegnaLista(ctx);
+      if (it.uscita && menu.scelto) { ctx.fillStyle = `rgba(5,3,10,${Math.min(1, it.uscita / 0.6).toFixed(2)})`; ctx.fillRect(0, 0, L, A); }
     }
     // la didascalia: dove e quando, battuta a macchina
     if (sc.nome === 'valle' && it.scena === 0 && t > 2) {
@@ -503,6 +564,7 @@ export async function creaIntro() {
   return {
     aggiorna, disegna,
     get finita() { return it.finita; },
+    menu,                                                                       // (per i test)
     /* per le foto e i test: salta a un'inquadratura e a un tempo */
     vai(n = 0, t = 0) { if (it.scena < 0) suoni.avvia(); it.scena = Math.max(0, Math.min(SCENE.length - 1, n | 0)); it.t = t; },
     stato: it,

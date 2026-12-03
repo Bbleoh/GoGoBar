@@ -37,6 +37,7 @@ import { passeggero, SEDUTO } from './sprite/passeggeri.js';
 import { creaPersonaggio, aggiornaPersonaggio, riceviArepa, daiGiacca, daiAlpargatas, BATTUTE } from './entita/personaggi.js';
 import { tr, D, tx, LINGUA, cambiaLingua, quandoCambia } from './motore/lingua.js';
 import { quandoCambianoComandi } from './motore/comandi.js';
+import { segnaGiocato, ingressoDi, segnaIntroVista } from './motore/partite.js';
 import { creaMusica } from './motore/musica.js';
 import { creaAmbiente } from './motore/ambiente.js';
 import { creaStrada } from './entita/strada.js';
@@ -53,6 +54,9 @@ const nomeLivello = new URLSearchParams(location.search).get('livello');
 const DA = new URLSearchParams(location.search).get('da');
 // ?scena=decollo: la scena del decollo da sola (per provarla e per guardarla), senza la scena iniziale
 const SCENA = new URLSearchParams(location.search).get('scena');
+// ?menu: scelto dal menu dei livelli del titolo (scena/menu.js): dall'inizio, senza la scena iniziale, con quel che Vito
+// aveva arrivandoci (motore/partite.js) e la vita piena
+const DAL_MENU = /[?&]menu\b/.test(location.search);
 const { LIVELLO } = await import(LIVELLI[nomeLivello] || LIVELLI.metro);
 
 const tela = document.getElementById('gioco');
@@ -66,7 +70,7 @@ const { ctx, adatta } = creaSchermo(tela);
 }
 
 // la scena iniziale (il Metro nella valle all'alba) prima del prologo; ?nointro la salta (per i test)
-const intro = LIVELLO.intro === 'metro' && !DA && !SCENA && !/[?&]nointro\b/.test(location.search)
+const intro = LIVELLO.intro === 'metro' && !DA && !SCENA && !DAL_MENU && !/[?&]nointro\b/.test(location.search)
   ? await import('./scena/intro.js').then((m) => m.creaIntro()).catch((e) => { console.warn('scena iniziale saltata:', e); return null; })   // se non si carica, si gioca e basta
   : null;
 const input = creaInput();
@@ -198,15 +202,17 @@ Object.assign(vito.trovati, LIVELLO.trovati || {});      // in palestra gli ogge
 // passando da un livello all'altro (avanti o indietro) Vito si porta dietro la vita e gli oggetti trovati,
 // e arriva dove il livello dice per chi viene da lì (LIVELLO.arrivi[da]); tornando nella stazione è già giorno
 const PARTITA = 'ritorno.partita.v1';
+function portaPartita(p) {
+  vito.vitaMax = Math.max(vito.vitaMax, p.vitaMax || 0); vito.vita = Math.max(1, Math.min(vito.vitaMax, p.vita || vito.vitaMax)); Object.assign(vito.trovati, JSON.parse(JSON.stringify(p.trovati || {})));
+  for (const [k, on] of Object.entries(p.poteri || {})) if (on) vito.poteri[k] = true;      // i poteri presi non si perdono (il dash del sarto)
+  for (const [k, on] of Object.entries(LIVELLO.trovati || {})) if (on) vito.trovati[k] = true;   // e quel che il livello dà per certo resta (come la vita e i poteri)
+  if (vito.poteri.dash && LIVELLO.giacca) cuociVito(true);
+}
+if (DAL_MENU && !DA) { const p = ingressoDi(LIVELLO.id); if (p) portaPartita({ ...p, vita: 0 }); }   // (vita 0: piena)
 if (DA) {
   try {
     const p = JSON.parse(sessionStorage.getItem(PARTITA) || 'null');
-    if (p) {
-      vito.vitaMax = Math.max(vito.vitaMax, p.vitaMax || 0); vito.vita = Math.max(1, Math.min(vito.vitaMax, p.vita || vito.vitaMax)); Object.assign(vito.trovati, p.trovati || {});
-      for (const [k, on] of Object.entries(p.poteri || {})) if (on) vito.poteri[k] = true;      // i poteri presi non si perdono (il dash del sarto)
-      for (const [k, on] of Object.entries(LIVELLO.trovati || {})) if (on) vito.trovati[k] = true;   // e quel che il livello dà per certo resta (come la vita e i poteri)
-      if (vito.poteri.dash && LIVELLO.giacca) cuociVito(true);
-    }
+    if (p) portaPartita(p);
   } catch (e) {}
   const a = LIVELLO.arrivi && LIVELLO.arrivi[DA];
   if (a) { vito.x = a.x; vito.y = a.y; vito.dir = a.dir || 1; vito.partenza = { x: a.x, y: a.y }; vito.sicuro = { x: a.x, y: a.y }; }
@@ -215,6 +221,11 @@ if (DA) {
 if (venditore && vito.vitaMax > (LIVELLO.vita || 3)) venditore.dato = true;      // la mazamorra l'ha già avuta
 // la sera del livello 4: l'ora viene dall'altezza (motore/sera.js); si parte da quella del punto dove si arriva
 if (LIVELLO.sera) fissaSera(oraAllAltezza(LIVELLO.sera.tappe, vito.y));
+// i livelli giocati (il menu del titolo, sull'account: motore/partite.js): quel che Vito ha entrando, segnato al primo tick
+// di gioco (il prologo si carica sotto la scena iniziale: guardare solo il titolo non conta), e solo la prima volta che si
+// arriva nel livello (rientrandoci dopo essere tornati indietro si avrebbe già quel che si prende lì)
+const ingresso = !SCENA && !(DA && DA === LIVELLO.prossimo) ? JSON.parse(JSON.stringify({ vitaMax: vito.vitaMax, trovati: vito.trovati, poteri: vito.poteri })) : null;
+let ingressoSegnato = !ingresso;
 function cambiaLivello(id) {
   if (cambio) return;
   try { sessionStorage.setItem(PARTITA, JSON.stringify({ vita: vito.vita, vitaMax: vito.vitaMax, trovati: vito.trovati, poteri: vito.poteri })); } catch (e) {}
@@ -464,6 +475,7 @@ function aggiornaParticelle(dt) {
 /* ── un tick di gioco ── */
 let passoPrima = -1;
 function aggiorna(dt) {
+  if (!ingressoSegnato) { ingressoSegnato = true; segnaGiocato(LIVELLO.id, ingresso); }
   input.aggiorna(fermo > 0);
   if (input.appena('pausa') && !cambio && !decollo) { apriPausa(); return; }   // Esc, P, Start: il menu della pausa
   tempo += dt;
@@ -1572,7 +1584,7 @@ function ciclo(ora) {
   if (intro && !intro.finita) {                               // prima la scena iniziale; finita, il gioco si accende dal nero
     while (resto >= TICK && !intro.finita) { intro.aggiorna(TICK); resto -= TICK; }
     intro.disegna(ctx);
-    if (intro.finita) { velo = 1; cambio = { t: 0, fase: 'su' }; if (input.svuota) input.svuota(); else input.consuma('salto'); }
+    if (intro.finita) { segnaIntroVista(); velo = 1; cambio = { t: 0, fase: 'su' }; if (input.svuota) input.svuota(); else input.consuma('salto'); }   // (vista: dalla prossima volta il titolo ha il menu dei livelli)
     requestAnimationFrame(ciclo);
     return;
   }
@@ -1588,6 +1600,9 @@ function ciclo(ora) {
 requestAnimationFrame(ciclo);
 
 addEventListener('keydown', (e) => { if (e.code === 'F3') { DEBUG.attivo = !DEBUG.attivo; e.preventDefault(); } });
+// tornando qui col tasto Indietro del browser la pagina può riapparire com'era lasciata (nel nero, a metà di un cambio
+// di livello o di una scelta dal menu, e lì ferma): si ricarica
+addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
 
 // i comandi spariscono alla prima mossa
 
