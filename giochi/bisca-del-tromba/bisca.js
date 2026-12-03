@@ -10,7 +10,7 @@ function slotOccupata() { return typeof sOccupata === 'function' && sOccupata();
 function plinkoOccupato() { return typeof pOccupata === 'function' && pOccupata(); }
 function portiereOccupato() { return typeof ptOccupato === 'function' && ptOccupato(); }
 function mineOccupato() { return typeof mnOccupato === 'function' && mnOccupato(); }
-// Hi-Lo, Dice, Torre del Drago, Moles, Keno e Tromba Time si registrano qui (originali.js): id → gioco
+// Hi-Lo, Dice, Torre del Drago, Moles, Keno, Tromba Time e Poker si registrano qui (originali.js): id → gioco
 const ORIGINALI = {};
 function originaliOccupati() { return Object.values(ORIGINALI).some(g => g.occupato()); }
 function tavoloLibero() { return phase === 'bet' && !rouletteOccupata() && !slotOccupata() && !plinkoOccupato() && !portiereOccupato() && !mineOccupato() && !originaliOccupati(); }
@@ -306,8 +306,8 @@ function mineIncassoSospeso(r) {   // stessa formula di mnMolt in mine.js
   return Math.floor(r.puntata * Math.min(Math.floor(0.94 * p * 100 + 1e-9) / 100, 1000));
 }
 // mano a metà di Hi-Lo, Torre del Drago o Moles: { g, puntata, molt } (molt = moltiplicatore raggiunto, 1 se non avevi ancora giocato)
-const ORIG_NOMI = { hilo: 'Hi-Lo', torre: 'Torre del Drago', talpe: 'Moles' };
-function origValida(r) { return !!r && typeof r === 'object' && !!ORIG_NOMI[r.g] && r.puntata > 0 && r.puntata <= 100000 && r.molt >= 1 && r.molt <= 1000; }
+const ORIG_NOMI = { hilo: 'Hi-Lo', torre: 'Torre del Drago', talpe: 'Moles', poker: 'Poker' };   // poker: le fiches che avevi davanti, molt 1
+function origValida(r) { return !!r && typeof r === 'object' && !!ORIG_NOMI[r.g] && r.puntata > 0 && r.puntata <= (r.g === 'poker' ? 1e12 : 100000) && r.molt >= 1 && r.molt <= 1000; }
 function applicaAccount(d) {
   d = d || {};
   const st = d.stats || {};
@@ -1645,7 +1645,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && document.getElementById('lb-panel').classList.contains('open')) { toggleLeaderboard(); return; }
   if (document.getElementById('overlay').classList.contains('show')) return;
   if (gioco === 'lobby') {
-    const t = { b: 'blackjack', r: 'roulette', s: 'slot', p: 'plinko', g: 'portiere', m: 'mine', h: 'hilo', d: 'dado', t: 'torre', o: 'talpe', k: 'keno', w: 'ttime' }[e.key.toLowerCase()];
+    const t = { b: 'blackjack', r: 'roulette', s: 'slot', p: 'plinko', g: 'portiere', m: 'mine', h: 'hilo', d: 'dado', t: 'torre', o: 'talpe', k: 'keno', w: 'ttime', e: 'poker' }[e.key.toLowerCase()];
     if (t && run) { e.preventDefault(); vaiA(t); }
     return;
   }
