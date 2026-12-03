@@ -12,8 +12,9 @@
    Le corsie: la 0 (la più lontana, quella dove si cammina) per terra a y = 120, poi 131 e 142; la ciclovia (3) a 154.
    La moto va a 420 px/s in quinta (1 s = 420 px): le sezioni sono lunghe, e tutto quello che va schivato si annuncia
    prima (le buche e i tombini sul bordo destro, i reductores coi cartelli e le righe bianche, le macchine con le luci).
-   In tutto ~4 minuti e mezzo di avenida (richiesta dell'utente, 2026-11-30: i lavori molto più corti, ~21 s invece di
-   ~60, e le altre sezioni lunghe un po' più corte, togliendo il riempitivo tra un pezzo e l'altro).
+   In tutto ~4 minuti e 20 di avenida (richiesta dell'utente, 2026-11-30: i lavori molto più corti, ~21 s invece di
+   ~60, e le altre sezioni lunghe un po' più corte, togliendo il riempitivo tra un pezzo e l'altro; 2026-12-01: il murale
+   da 7400 a 1800 px, e la sua sezione più corta di tanto).
    Le sezioni si aggiungono in SEZIONI, una dopo l'altra (ognuna da dove finisce quella prima); l'arrivo è giù per
    l'uscita dell'ultima (o, senza uscita, in fondo).
      ostacoli  [tipo, dx, corsia, w?]   hueco (la buca: sbanda e rallenta), tombino (aperto: si cade), parche (il rattoppo:
@@ -30,8 +31,9 @@
      semafori  [{ dx, modo, calle }]   il semaforo col conto alla rovescia (dx della riga di stop; l'incrocio subito dopo):
                modo giallo (a tutta si passa col giallo), rosso (si arriva che scatta il rosso: il traffico che
                attraversa, fermarsi o passare tra uno e l'altro o d'ombra), ciclo
-     baie      [[da, a]]   la bahía davanti alle officine: la corsia 3 senza cordolo, con le macchine ferme (traffico in
-               corsia 3 a vel 0) e quelle che escono in retromarcia (fa: { tipo: 'retro' })
+     baie      [[da, a]]   la bahía davanti alle officine: il parcheggio ricavato nel marciapiede (il cordolo rientra:
+               BAHIA), la corsia 3 lì, con le macchine ferme nei posti dipinti (traffico in corsia 3 a vel 0) e quelle che
+               escono in retromarcia (fa: { tipo: 'retro' })
      reductores [[dx, calle]]   el reductor gigante di traverso su tutte le corsie all'incrocio con la calle (le strisce
                pedonali subito dopo, il semaforo, i cartelli REDUCTOR DE VELOCIDAD e PELIGRO prima, le righe bianche)
      traffico  { specie, dx, corsia, vel, colore?, fa?, blocco? }   compare quando Vito arriva a dx - 420 (fuori dallo
@@ -103,10 +105,16 @@ function flusso(da, a, passo, seme, lento = false) {
 const inchioda = (specie, dx, corsia, vel, colore) => ({ specie, dx, corsia, vel, colore, fa: { tipo: 'inchioda' } });
 const retro = (dx, colore = '#f4f0ea', specie = 'carro') => ({ specie, dx, corsia: 3, vel: 210, colore, fa: { tipo: 'retro' } });
 const tractomula = (dx, corsia, vel, colore = '#c8282e', cassa = '#e8e6de') => ({ specie: 'tractomula', dx, corsia, vel, colore, cassa });
-/* le macchine ferme nella bahía, un posto ogni 52 px (qualcuno vuoto), tranne dove ci sono quelle della retro e i buchi */
+/* la bahía davanti alle officine (richiesta dell'utente, 2026-12-01: "le macchine parcheggiate sembrano occupare una corsia
+   intera"): non è una corsia ma il parcheggio, ricavato nel marciapiede di qua. Il cordolo rientra di giu px (la corsia 3
+   lì è più vicina a noi: le macchine ferme ci stanno dentro tutte, sotto la riga continua della corsia 2, che resta
+   libera alla vista), con le punte inclinate lunghe rampa px; i posti dipinti ogni posto px dall'inizio della bahía, e
+   ogni macchina ferma sta in un posto (il centro a da + posto, da + 2 posto...) */
+const BAHIA = { giu: 11, rampa: 20, posto: 52 };
+/* le macchine ferme nella bahía, una per posto (qualcuno vuoto), tranne dove ci sono quelle della retro e i buchi */
 function parcheggio(da, a, seme, liberi = []) {
   const out = [];
-  for (let x = da, k = 0; x < a; x += 52, k++) {
+  for (let x = da + BAHIA.posto, k = 0; x <= a - BAHIA.posto; x += BAHIA.posto, k++) {
     if (dado(k, seme) < 0.22 || liberi.some(([p, q]) => x > p - 30 && x < q + 30)) continue;
     out.push({ specie: dado(seme, k) < 0.3 ? 'taxi' : 'carro', dx: x, corsia: 3, vel: 0, colore: TINTE[Math.floor(dado(k, seme + 9) * TINTE.length)] });
   }
@@ -338,35 +346,38 @@ const PUENTE = {
   arte: { seme: 9, cartelli: [[3500, ['PUENTE CALLE 10', 'CENTRO']], [13100, ['CALLE 10', 'EL POBLADO']], [20600, ['AV. LAS VEGAS', 'EL POBLADO']]], aperti: [[5250, 7250, 'quebrada']] },
 };
 
-/* 5 · El mural (~40 s): un momento di respiro. La strada si allarga (quattro corsie); prima la unidad deportiva (un tratto
-   aperto, le canchas), poi di là al posto dei palazzi il muro di contenimento col murale gigante com'è davvero (la griglia
-   al neon verde sul fondo scuro, le lettere 3D d'oro, il cerchio rosso col telefono, il pelado col cappellino blu, il
-   robot), poco traffico. Davanti al cerchio rosso il fotografo di strada col treppiede e il cartello FOTO con sopra la
-   GoGoldBar: chi gli passa davanti piano si prende la foto col flash e la GoGoldBar (ma la camioneta si avvicina). Poi i
-   palazzi, il traffico che cresce (si arriva all'ora di punta); in fondo la chirimía fuori dal café (la terza ripresa
-   grossa) */
+/* 5 · El mural (~25 s): un momento di respiro. La strada si allarga (quattro corsie); prima la unidad deportiva (un tratto
+   aperto, le canchas), poi di là al posto dei palazzi il muro di contenimento col murale (rifatto su richiesta
+   dell'utente, 2026-12-01: "il graffito enorme è orribile, fallo più corto e cambia il disegno": da 7400 a 1800 px, un
+   pezzo solo alla maniera della Comuna 13, arte/guayabal.js murale()): il sole al centro coi raggi su tutto il muro, la
+   montagna con le case della comuna, il colibrí e l'heliconia, GUAYABAL, l'orchidea e le mariposas amarillas, la faccia
+   della donna coi fiori nei capelli, il metrocable col tucano. Poco traffico. Davanti alla faccia il fotografo di strada
+   col treppiede e il cartello FOTO con sopra la GoGoldBar: chi gli passa davanti piano si prende la foto col flash e la
+   GoGoldBar (ma la camioneta si avvicina, e subito dopo arriva quella da dietro). Poi i palazzi, il traffico che cresce
+   (si arriva all'ora di punta); in fondo la chirimía fuori dal café (la terza ripresa grossa). Accorciando il murale la
+   sezione è più corta di 5600 px (era 16000): quello che c'era dopo il murale è venuto avanti tale e quale */
 const MURAL = {
-  nome: 'mural', lungo: 16000,
-  larghe: [[600, 11000]],
+  nome: 'mural', lungo: 10400,
+  larghe: [[600, 5400]],
   ostacoli: [
     ...sparsi(400, 2000, 300, 81, 0.15),
-    ['hueco', 3800, 1, 16], ['parche', 5200, 2, 24], ['hueco', 7600, 0, 18], ['parche', 8800, 3, 22],
-    ...sparsi(11500, 15200, 280, 82, 0.3),
+    ['hueco', 2700, 0, 18], ['parche', 3700, 2, 24], ['hueco', 4500, 1, 16], ['parche', 5000, 3, 22],
+    ...sparsi(5900, 9600, 280, 82, 0.3),
   ],
   traffico: [
     { specie: 'carro', dx: 1200, corsia: 1, vel: 250, colore: '#f4f0ea' },
-    { specie: 'taxi', dx: 4200, corsia: 2, vel: 240 },
-    daDietro(6800, '#3a3e48'),
-    { specie: 'buseta', dx: 8600, corsia: 0, vel: 220, colore: '#3aa85a' },
-    ...flusso(11000, 15200, 420, 83),
-    inchioda('carro', 12600, 1, 240, '#2f7bd6'),
-    daDietro(13800, '#c8282e'),
+    { specie: 'taxi', dx: 2600, corsia: 2, vel: 240 },
+    daDietro(3265, '#3a3e48'),                                                    // passato il fotografo (chi ha rallentato per la foto la sente arrivare)
+    { specie: 'buseta', dx: 4800, corsia: 0, vel: 220, colore: '#3aa85a' },
+    ...flusso(5400, 9600, 420, 83),
+    inchioda('carro', 7000, 1, 240, '#2f7bd6'),
+    daDietro(8200, '#c8282e'),
   ],
-  riprese: [200, 2200, 4400, 6600, 8800, 11000, 13200, 15400],
+  riprese: [200, 2200, 4400, 6200, 7800, 9800],
   ciclovia: [], aperture: [],
-  foto: { dx: 6790 },                              // il fotografo davanti al pannello di MEDELLIN
-  oro: { dx: 6797, corsia: 0, alto: 56 },          // la GoGoldBar appoggiata sul suo cartello FOTO (vola da Vito quando fa la foto)
-  arte: { seme: 11, murale: [2400, 9800], aperti: [[450, 2350, 'cancha']], cartelli: [[1500, ['EL POBLADO', 'AV. 80']], [11400, ['CALLE 30', 'EL POBLADO']]], tienda: 15400, insegna: ['CAFE LA CHIRIMIA', '#a8d8c0'] },
+  foto: { dx: 3255 },                              // il fotografo davanti al murale: la faccia gli sta dietro, un po' a destra (al centro del muro)
+  oro: { dx: 3262, corsia: 0, alto: 56 },          // la GoGoldBar appoggiata sul suo cartello FOTO (vola da Vito quando fa la foto)
+  arte: { seme: 11, murale: [2400, 4200], aperti: [[450, 2350, 'cancha']], cartelli: [[1500, ['EL POBLADO', 'AV. 80']], [5800, ['CALLE 30', 'EL POBLADO']]], tienda: 9800, insegna: ['CAFE LA CHIRIMIA', '#a8d8c0'] },
 };
 
 /* la buseta ferma al paradero (corsia 3) con la freccia accesa: esce nella corsia 2 quando Vito arriva (fa: null, resta
@@ -475,16 +486,22 @@ const SEZIONI_DATI = [SALIDA, TALLERES, OBRAS, PUENTE, MURAL, HORAPICO];
 
 /* le sezioni nel mondo: una dopo l'altra dal cancello (x assolute) */
 let x0 = CANCELLO;
+/* dove sta una macchina ferma nella bahía (corsia 3): nel posto dipinto più vicino (anche quelle della retro) */
+const nelPosto = (s, q) => {
+  const b = q.corsia === 3 && (s.baie || []).find(([p, r]) => q.dx > p && q.dx < r);
+  return b ? b[0] + BAHIA.posto * Math.max(1, Math.min(Math.floor((b[1] - b[0]) / BAHIA.posto) - 1, Math.round((q.dx - b[0]) / BAHIA.posto))) : q.dx;
+};
+const inBahia = (s, dx) => (s.baie || []).some(([p, q]) => dx > p + BAHIA.rampa && dx < q - BAHIA.rampa);
 const SEZIONI = SEZIONI_DATI.map((s) => {
   const a = x0; x0 += s.lungo;
   const red = s.reductores || [], sem = s.semafori || [];
   return {
     nome: s.nome, x0: a, x1: a + s.lungo,
     ostacoli: [...s.ostacoli.map(([tipo, dx, corsia, w]) => ({ tipo, x: a + dx, corsia, w })), ...red.map(([dx]) => ({ tipo: 'reductor', x: a + dx, corsia: 0 }))],
-    traffico: s.traffico.map((q) => ({ ...q, x: a + q.dx, fa: q.fa && { ...q.fa, a: a + q.fa.dx, ...(q.fa.entro ? { entro: a + q.fa.entro } : {}) } })),
+    traffico: s.traffico.map((q) => ({ ...q, x: a + nelPosto(s, q), fa: q.fa && { ...q.fa, a: a + q.fa.dx, ...(q.fa.entro ? { entro: a + q.fa.entro } : {}) } })),
     riprese: s.riprese.map((dx) => a + dx),
     semafori: sem.map((q) => ({ x: a + q.dx, modo: q.modo, calle: q.calle })), baie: (s.baie || []).map(([p, q]) => [a + p, a + q]),
-    oro: s.oro && { x: a + s.oro.dx, corsia: s.oro.corsia, alto: s.oro.alto || 0 }, strette: (s.strette || []).map(([p, q]) => [a + p, a + q]),
+    oro: s.oro && { x: a + s.oro.dx, corsia: s.oro.corsia, alto: s.oro.alto || 0, giu: s.oro.corsia === 3 && inBahia(s, s.oro.dx) ? BAHIA.giu : 0 }, strette: (s.strette || []).map(([p, q]) => [a + p, a + q]),   // (la GoGoldBar nella bahía: più giù, come la corsia 3 lì)
     larghe: (s.larghe || []).map(([p, q]) => [a + p, a + q]), foto: s.foto && { x: a + s.foto.dx },
     paraderi: (s.paraderi || []).map(([p, q]) => [a + p, a + q]), caccia: s.caccia,
     uscita: s.uscita && (() => { const u = s.uscita; return { fuga: a + u.fuga, x0: a + u.nariz, k: u.k, max: u.max, stop: a + u.stop, cartello: a + u.cartello, arrivo: a + u.arrivo, gap: u.gap, hold: a + u.nariz + u.inquadra }; })(),
@@ -509,7 +526,7 @@ export const LIVELLO = {
   stanzeVirtuali: SEZIONI.map((s) => ({ nome: s.nome, x0: s.x0, y0: -330, x1: s.x1, y1: px(23) })),   // (alte: la camera sale sulla loma)
   // i musicanti e l'arrivo dell'avenida (fuori dal mondo a tile): in px. L'arrivo: giù per l'uscita, quando Vito è già uscito dallo schermo
   oggetti: [...SEZIONI.filter((s) => s.arte.tienda).map((s) => ({ tipo: 'musicanti', x: s.arte.tienda, y: 79 })), { tipo: 'arrivo', x: USCITA ? USCITA.arrivo : FINE - 100, y: Y + CORSIE[3] },
-            ...SEZIONI.filter((s) => s.oro).map((s) => ({ tipo: 'gogoldbar', x: s.oro.x, y: Y + CORSIE[s.oro.corsia] - s.oro.alto }))],   // (le GoGoldBar: una per sezione, fuori dalla linea veloce)
+            ...SEZIONI.filter((s) => s.oro).map((s) => ({ tipo: 'gogoldbar', x: s.oro.x, y: Y + CORSIE[s.oro.corsia] - s.oro.alto + s.oro.giu }))],   // (le GoGoldBar: una per sezione, fuori dalla linea veloce)
   quotaMuri: px(1),
   vita: 4,                                       // quella con cui si arriva dal livello 2
   poteri: { dash: true },                        // la giacca del sarto
@@ -521,7 +538,7 @@ export const LIVELLO = {
   musicanti: ['vallenato', 'bambuco', 'chirimia'],   // fuori dalla tienda in fondo alla sezione 1, fuori dall'estadero in fondo alla 3, fuori dal café in fondo alla 5
   meteoStanze: { parqueadero: 'sereno', salida: 'sereno', talleres: 'sereno', obras: 'sereno', puente: 'sereno', mural: 'sereno', horapico: 'sereno' },
   moto: {
-    y: Y, corsie: CORSIE,
+    y: Y, corsie: CORSIE, bahia: BAHIA,          // (la bahía: il cordolo che rientra, i posti)
     parcheggio: { x: 330 },                      // la GN rossa, nella corsia 0
     cuidador: { x: 360 },
     parco: 190,                                  // fin dove arriva il parco (poi il parcheggio)

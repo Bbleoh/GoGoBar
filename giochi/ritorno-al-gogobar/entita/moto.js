@@ -34,7 +34,7 @@
 ════════════════════════════════════════════════════════════════ */
 import { cuociSella, SELLA, motoSola, vitoInVolo, camioneta, CAMIONETA, SPRITE_CUIDADOR, cono as spriteCono, rampa as spriteRampa, contorno, tractomula, ALTO_TRACTOMULA, frontale, rampaTerra, barrera } from '../sprite/moto.js';
 import { VEICOLI } from '../arte/traffico.js';
-import { creaScenario, profilo, casetaParadero } from '../arte/guayabal.js';
+import { creaScenario, profilo, rientro, casetaParadero, cartelloBahia } from '../arte/guayabal.js';
 import { creaSuoniMoto } from '../motore/sirena.js';
 import { tr, D, tx } from '../motore/lingua.js';
 import { scrivi } from '../arte/scena.js';
@@ -183,7 +183,12 @@ export function creaMoto(LV, g) {
   // viene verso di noi (scende sullo schermo di k px per px, fino a max), la strada che gira e se ne va
   const US = M.uscita || null;
   const scendeUscita = (c, x) => (US && c > 2.5 && x > US.x0 ? Math.min(US.max, (x - US.x0) * US.k) : 0);
-  const quotaC = (c, x) => quota(x) + (c < 1.5 ? qPonte(x) : 0) - scendeUscita(c, x);
+  // la bahía davanti alle officine (M.bahia): il cordolo rientra nel marciapiede, e la corsia 3 lì è più vicina a noi (più
+  // giù sullo schermo): le macchine ferme ci stanno dentro, sotto la riga della corsia 2. Chi entra o esce dalla bahía
+  // (la moto, quella della retro) scende o sale con la corsia (tra la 2 e la 3 per quanto è vicino alla 3)
+  const giuBaia = rientro(M);
+  const scendeBaia = (c, x) => (c > 2 ? giuBaia(x) * Math.min(1, c - 2) : 0);
+  const quotaC = (c, x) => quota(x) + (c < 1.5 ? qPonte(x) : 0) - scendeUscita(c, x) - scendeBaia(c, x);
   const pendC = (c, x) => pend(x) + (c < 1.5 ? pPonte(x) : 0);
   const angoloC = (c, x) => Math.atan(pendC(c, x)) * GRADI;
   const sulPonte = (x) => PONTI.some((p) => x > p.inizio - 4 && x < p.fine + 4);
@@ -229,6 +234,7 @@ export function creaMoto(LV, g) {
   const larghe = SEZ.flatMap((s) => s.larghe || []);                  // dove la corsia 3 c'è e basta (sotto il ponte)
   const paraderi = SEZ.flatMap((s) => s.paraderi || []);              // le fermate delle busetas: la corsia 3 per la buseta ferma
   const casete = paraderi.map(([p, q], k) => ({ x: q - 110, img: casetaParadero(k + 1) }));   // (la caseta dove si ferma la buseta)
+  const CARTELLO_P = cartelloBahia(), cartelliP = baie.flatMap(([p, q]) => [p - 10, q + 10]);   // la P blu sul marciapiede, ai due capi della bahía
   const corsia3 = (x) => ciclovia(x) || baia(x) || paraderi.some(([p, q]) => x > p && x < q) || larghe.some(([p, q]) => x > p && x < q);
   const nCorsie = (x) => (corsia3(x) ? 4 : 3);
   // gli ostacoli per terra (le buche, i tombini, i rattoppi), e le cose che si muovono (i coni, le rampe del tutorial)
@@ -1044,7 +1050,7 @@ export function creaMoto(LV, g) {
     avanti = subito ? voluto : avanti + (voluto - avanti) * Math.min(1, dt * 1.6);
     const cx = caduta ? caduta.x : b.x;
     const cc = caduta ? caduta.c : b.c, xq = cx + avanti * 0.5 + b.v * 0.25;
-    let qv = quotaC(cc, xq) + scendeUscita(cc, xq);                           // (la discesa dell'uscita no: la camera resta all'altezza della strada)
+    let qv = quotaC(cc, xq) + scendeUscita(cc, xq) + scendeBaia(cc, xq);      // (la discesa dell'uscita e la bahía no: la camera resta all'altezza della strada)
     if (b.aria && !caduta) qv = Math.max(qv, b.alt - 66);                      // in aria (la cresta, le rampe): non esce dallo schermo in alto (con la livella sopra)
     const su = b.alt + 176 - yCorsia(b.c) - panorama() * 22;                  // (salendo guarda avanti, verso la cima, ma Vito resta sullo schermo: per terra al massimo a y 171)
     if (!caduta) qv = Math.min(qv, su);
@@ -1300,6 +1306,7 @@ export function creaMoto(LV, g) {
     } });
     // le casete dei paraderi, sul marciapiede di qua: davanti alla buseta ferma (e a chi passa nella corsia 3)
     for (const c of casete) if (vis(c.x, 60)) lista.push({ y: GIU_ + 11, f: () => ctx.drawImage(c.img, Math.round(c.x - 26 - v.x), Math.round(GIU_ + 11 - c.img.height - v.y)) });
+    for (const x of cartelliP) if (vis(x, 20)) lista.push({ y: GIU_ + 9, f: () => ctx.drawImage(CARTELLO_P, Math.round(x - 8 - v.x), Math.round(GIU_ + 9 + giuBaia(x) - CARTELLO_P.height - v.y)) });   // (i cartelli della bahía, sul marciapiede)
     // il cuidador (dietro la prima fila) e la GN parcheggiata
     if (vis(cuidador.x, 30)) lista.push({ y: Y0 - 2, f: () => {
       const s = SPRITE_CUIDADOR[cuidador.saluto > 0 || !inSella ? Math.floor(t * 4) % 2 : 2];

@@ -10,6 +10,7 @@
 import { stanza } from '../motore/stanze.js';
 import { T } from '../motore/mondo.js';
 import { dipingiModa, fintiModa, filiModa, primoPianoGlorieta } from '../arte/stanze-moda.js';
+import { fulmineTorre } from '../entita/fulmine.js';
 
 const px = (tile) => tile * T;
 
@@ -176,9 +177,12 @@ const fondali = STANZE.map((s) => ({ stanza: s.nome, disegna: (ctx, r, m) => dip
    il ciclo del semaforo). Si cambia due volte: dalla buseta al camion fermo al rosso lì accanto (saltando la sombrilla ci
    si atterra già sopra, o dalla FIN DE RUTA sul separador: i tetti si sovrappongono, 7 px più su), dal camion (scarica
    accanto alla bahía) al taxi che aspetta il passeggero. Altezze sopra l'asfalto: tetto buseta 25, camion 32 (la cabina
-   28), taxi 14, macchine 11. Giù sotto il portale (45) sulla buseta, sotto la testa del semaforo (48) sul camion, sotto il
-   pasacalle (31) sul taxi; la sombrilla si salta (l'orlo 5 px sopra il tetto della buseta); la valla solo d'ombra (in
-   fondo al cassone, se no il dash porta giù davanti al camion). */
+   28), taxi 14, macchine 11. Quel che pende scende a 16 px sopra il tetto (in piedi prende Vito in faccia, accovacciati si
+   passa): giù sotto la testa del semaforo (48) sul camion, sotto il pasacalle (30, con le nappe) sul taxi; la sombrilla si
+   salta (l'orlo 5 px sopra il tetto della buseta), o ci si sale; la valla solo d'ombra (in fondo al cassone, se no il dash
+   porta giù davanti al camion). Il portale GLORIETA SANTA MARIA non è un ostacolo: il cartello (da 49) passa sopra Vito
+   in piedi sulla buseta, e sulla trave (71) si cammina da un palo all'altro: dal tetto della pensilina ci si salta sopra,
+   dalla buseta che ci passa sotto pure (col salto pieno), e di lì si torna giù sui tetti o in strada. */
 function glorieta() {
   const G = (k) => px(400 + k);
   return {
@@ -208,13 +212,13 @@ function glorieta() {
       { x: G(60), ciclo: { verde: 5, giallo: 1.5, rosso: 5.5 }, fase: 4.5, verso: -1, lato: { x: G(62) } },
     ],
     ostacoli: [
-      // sulla buseta
-      { tipo: 'senal', x0: G(16), x1: G(23), basso: 45, alto: 66, testo: ['GLORIETA', 'SANTA MARIA'] },
+      // sulla buseta: il portale della glorieta (non fa male: ci si cammina sopra, sulla trave), la sombrilla
+      { tipo: 'senal', x0: G(16), x1: G(23), basso: 49, alto: 66, testo: ['GLORIETA', 'SANTA MARIA'] },
       { tipo: 'sombrilla', x0: G(32), x1: G(34), basso: 30, alto: 39 },              // sulla buseta (tetto 25): l'orlo 5 px sopra
       // sul camion (dopo la testa del semaforo)
       { tipo: 'valla', x0: G(56), x1: G(58), basso: 34, alto: 96 },
       // sul taxi (lontano dai cordoli: chi va a piedi e sale sul marciapiede col saltello non ci sbatte la testa)
-      { tipo: 'pasacalle', x0: G(76), x1: G(79) + 4, basso: 31, alto: 41, testo: 'ITAGUI', colori: ['#2a9a5a', '#ffffff'] },   // (verde come i pasacalles della 52: non come la valla, non giallo sul taxi)
+      { tipo: 'pasacalle', x0: G(76), x1: G(79) + 4, basso: 30, alto: 44, testo: 'ITAGUI', colori: ['#2a9a5a', '#ffffff'] },   // (verde: non come la valla; le nappe bianche e verdi, non gialle sul taxi)
     ],
   };
 }
@@ -242,8 +246,9 @@ export const LIVELLO = {
                  techos: 'pioggia', glorieta: 'pioggia', callejon: 'nuvoloso', chimeneas: 'sereno' },
   arcobaleno: 'chimeneas',
   // la corsa sui tetti della 52 (entita/corsa.js): le linee, il semaforo, gli ostacoli sopra la strada.
-  // Altezze sopra l'asfalto: tetto buseta 25, Metroplús 27 (corsia di là), taxi 14. Gli ostacoli da passare giù stanno
-  // a 45: accovacciati (15) sulla buseta 40, sul Metroplús 42; in piedi (22) 47 e 49
+  // Altezze sopra l'asfalto: tetto buseta 25, Metroplús 27 (corsia di là), taxi 14. Gli ostacoli da passare giù scendono
+  // (frangia compresa) a 16 px sopra il tetto del loro veicolo: 41 sulla buseta, 43 sul Metroplús. Accovacciati (15) si
+  // passa netti; in piedi (23 coi capelli) prendono Vito in faccia, non solo la punta della testa (che non fa male)
   // I veicoli non spariscono sotto i piedi: la buseta finisce la corsa accanto alla estación del Metroplús e resta lì
   corsa: {
     x0: px(0), x1: px(320), y: px(23 + 19),
@@ -255,17 +260,18 @@ export const LIVELLO = {
       { specie: 'taxi', colori: ['#f0c020'], vel: 165, ogni: 4.5, fase: 3, corsia: 3 },
       { specie: 'moto', vel: 190, ogni: 6.5, fase: 5, corsia: 3 },
     ],
-    semafori: [{ x: px(116), ciclo: { verde: 6, giallo: 1.5, rosso: 4.5 }, fase: 2, testa: { x: px(119), basso: 45 } }],
+    semafori: [{ x: px(116), ciclo: { verde: 6, giallo: 1.5, rosso: 4.5 }, fase: 2, testa: { x: px(119), basso: 41 } }],
     ostacoli: [
       // sulla buseta. Prima si va un po' (dal paradero alla 50), per sentire la corsa
-      { tipo: 'silleta', x0: px(50), x1: px(62), basso: 45, alto: 64, testo: 'FERIA DE LAS FLORES' },
-      { tipo: 'sombrilla', x0: px(72), x1: px(74), basso: 30, alto: 39 },              // salto: la sombrilla sale da sotto
+      { tipo: 'silleta', x0: px(50), x1: px(62), basso: 41, alto: 56, testo: 'FERIA DE LAS FLORES' },
+      { tipo: 'sombrilla', x0: px(72), x1: px(74), basso: 30, alto: 39 },              // salto: la sombrilla sale da sotto (o ci si sale)
       // sul Metroplús
-      { tipo: 'puente', x0: px(176), x1: px(188), basso: 45, alto: 70 },
+      { tipo: 'puente', x0: px(176), x1: px(188), basso: 43, alto: 70 },
       { tipo: 'sombrilla', x0: px(208), x1: px(210), basso: 33, alto: 42 },
       { tipo: 'valla', x0: px(225), x1: px(227), basso: 30, alto: 96 },                 // solo d'ombra (il dash)
-      { tipo: 'pasacalle', x0: px(241), x1: px(252), basso: 45, alto: 55, testo: 'VIVA EL VERDE', colori: ['#2a9a5a', '#ffffff'] },
-      { tipo: 'galibo', x0: px(263), x1: px(268), basso: 45, alto: 56 },
+      // (bianco e verde del Nacional, la stoffa bianca: sul Metroplús verde non sparisce)
+      { tipo: 'pasacalle', x0: px(241), x1: px(252), basso: 43, alto: 57, testo: 'VIVA EL VERDE', colori: ['#f4f0ea', '#1f8a4a'] },
+      { tipo: 'galibo', x0: px(263), x1: px(268), basso: 43, alto: 55 },
     ],
   },
   // la seconda corsa: la glorieta de Santa María, sotto la pioggia (qui sotto, glorieta())
@@ -294,4 +300,10 @@ export const LIVELLO = {
            [px(320 + 31) + 4, px(23 + 16), 1.1, 62, 'campana'], [px(320 + 47) + 4, px(23 + 18), 2.0, 12], [px(320 + 39), px(23 + 18), 1.8, 20], [px(320 + 10) + 4, px(23 + 18), 2.6]] } },
   cartelli: [],
   primoPiano: [],
+  // los techos: arrivando dai musicanti del tango, il fulmine cade sulla torre a traliccio accanto (non fa male a nessuno;
+  // una volta per visita). La torre: l'antenna sulla colonna 66 (la luce rossa in cima), la piattaforma alla riga 2, le
+  // gambe sulle colonne 64 e 68 fino alla riga 13, i piedi sul tetto della casita (arte/stanze-moda.js, techos)
+  meccanismi: [fulmineTorre({ stanza: 'techos', punta: { x: px(320 + 66) + 4, y: 0 }, pannelli: [{ x: px(320 + 65) + 2, y: 8 }, { x: px(320 + 67) + 6, y: 8 }],
+    piattaforma: px(2), gambeY: [px(3), px(13)], gambe: [{ x: px(320 + 64) + 4, piede: { x: px(320 + 62) + 3, y: px(16) - 4 } }, { x: px(320 + 68) + 4, piede: { x: px(320 + 70) + 4, y: px(16) - 4 } }],
+    luce: { x: px(320 + 66) + 2, y: 0, w: 4, h: 2 } })],
 };

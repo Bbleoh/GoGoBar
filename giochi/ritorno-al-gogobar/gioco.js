@@ -1312,6 +1312,7 @@ function disegna() {
   if (meteo.buio > 0) { ctx.fillStyle = `rgba(14,20,38,${meteo.buio * 0.45 * (1 - meteo.lampo * 0.6)})`; ctx.fillRect(0, 0, L, A); }   // il temporale scurisce anche il primo piano (il lampo lo schiarisce)
   pioggia.disegnaDavanti(ctx, v);
   if (meteo.lampo > 0) { ctx.fillStyle = `rgba(225,232,255,${meteo.lampo * 0.16})`; ctx.fillRect(0, 0, L, A); }   // un filo di lampo anche sul primo piano
+  for (const mc of meccanismi) if (mc.disegnaLuce) mc.disegnaLuce(ctx, v, tempo);   // sopra il buio della pioggia: la luce dei meccanismi (il fulmine sulla torre del livello 2: il lampo e la saetta)
   if (flashSchermo > 0) { ctx.fillStyle = `rgba(255,255,255,${Math.min(1, flashSchermo / 0.16) * 0.35})`; ctx.fillRect(0, 0, L, A); }   // il lampo del flash
   // all'alba tutto è più caldo e rosato (il bianco del Metro, il cemento, Vito), poi d'oro, poi il giorno
   if (albaVista > 0.01) {

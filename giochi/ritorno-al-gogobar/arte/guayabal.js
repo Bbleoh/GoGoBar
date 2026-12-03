@@ -4,12 +4,14 @@
    entrano nell'inquadratura (e i pezzi lontani si buttano), sempre uguali (tutto viene dalla x, non da un dado che gira).
    Due strati, perché in mezzo passano le cose che si muovono:
      lontano  i palazzi di là (capannoni bianchi, officine con le insegne rosse e bianche, palazzi di mattoni, le tiende;
-              nei tratti aperti niente palazzi, solo cose basse e reti: dietro lo sfondo; il murale com'è davvero),
+              nei tratti aperti niente palazzi, solo cose basse e reti: dietro lo sfondo; il murale della sezione 5),
               il marciapiede di là coi pali di cemento e i cavi dappertutto, l'altra carreggiata (i veicoli che vanno a
               sinistra li disegna entita/moto.js tra i due strati, e lì anche i musicanti)
      vicino   lo spartitraffico verde (gli alberi, i lampioni a doppio braccio, i cartelli verdi e i semafori gialli sui
               bracci), le nostre tre corsie con le strisce, la ciclovia blu col cordolo giallo e nero, le strisce pedonali
-              degli incroci, il marciapiede di qua. Nel parqueadero: il parco a sinistra, il recinto con i cartelli, le
+              degli incroci, il marciapiede di qua; davanti alle officine la bahía (il parcheggio ricavato nel
+              marciapiede: il cordolo rientra, i posti dipinti, la riga continua della corsia 2; rientro(M) dice quanto).
+              Nel parqueadero: il parco a sinistra, il recinto con i cartelli, le
               macchine e le moto nella fila di dietro, le righe dei posti, la caseta della talanquera
    Dove la strada sale (la loma: L.moto.quote, la quota lungo la x) tutto sale con lei: la terra si dipinge piatta e poi
    la si sposta su colonna per colonna; sotto, il muro di contenimento con la ringhiera di qua; di là il muretto con la
@@ -22,6 +24,7 @@
    rosso, la riga di stop, la nariz zebrata, la corsia 3 che si stacca e scende verso di noi col suo marciapiede).
    creaScenario(L) → { disegna(ctx, v, strato, tempo), cancello(ctx, v, k, tempo), xCancello(y) }
    profilo(quote) → { quota(x), pend(x), angolo(x) }: la strada che sale e scende (quote = [[x, quota], ...] in px)
+   rientro(L.moto) → (x) => quanto più giù (verso di noi) è la corsia 3 nella bahía lì (0 fuori)
    Le y (px nel mondo): i palazzi coi piedi a 79; l'altra carreggiata da 86 a 101; lo spartitraffico da 101 a 111; le
    nostre corsie da 111 (la 0 per terra a 120, la 1 a 131, la 2 a 142); la ciclovia a 154; il marciapiede da 157.
 ════════════════════════════════════════════════════════════════ */
@@ -306,6 +309,15 @@ export function casetaParadero(seme = 1) {
   R(x, 5, Hh - 2, W - 10, 2, '#9a968c');                                                                           // la base
   return contorna(c);
 }
+/* il cartello della bahía, sul marciapiede di qua ai due capi del parcheggio: la P bianca sul quadrato blu (la zona di
+   parcheggio), il palo grigio (lo disegna entita/moto.js davanti alla strada, come la caseta del paradero) */
+export function cartelloBahia() {
+  const [c, x] = tela(15, 32), P = ['11110', '11011', '11011', '11110', '11000', '11000', '11000'];
+  R(x, 7, 12, 1, 20, '#8a909c'); R(x, 8, 12, 1, 20, '#5a606c');                                                  // il palo
+  R(x, 2, 1, 11, 11, '#f4f0ea'); R(x, 3, 2, 9, 9, '#1f5fc8'); R(x, 3, 2, 9, 1, '#4a86e0');                        // la tabella
+  P.forEach((r, j) => [...r].forEach((v, i) => { if (v === '1') R(x, 5 + i, 3 + j, 1, 1, '#ffffff'); }));
+  return contorna(c);
+}
 /* il cartello del reductor (sullo spartitraffico): il rombo giallo col bordo nero e la gobba, sotto la tabella bianca
    REDUCTOR / DE VELOCIDAD; o (peligro) la tabella rossa PELIGRO col rombo e il punto esclamativo */
 function cartelloReductor(peligro = false, semaforo = false) {
@@ -322,92 +334,249 @@ function cartelloReductor(peligro = false, semaforo = false) {
   righe.forEach((t, k) => scrivi(x, t, Math.round(cx - largo(t) / 2), ty + 2 + k * 7, lett));
   return contorna(c);
 }
-/* ── il murale (sezione 5), com'è davvero sull'Avenida Guayabal (riferimenti/vito-a-roma/guayabal/
-   web-telemedellin-mural-guayabal-2026.jpg): il muro di contenimento lungo, il fondo scuro verde petrolio con la griglia
-   al neon verde in prospettiva (una stanza: il pavimento e il soffitto che scappano verso un punto, una dopo l'altra), e
-   sopra i pezzi: le lettere 3D d'oro (oro, giallo, arancione, la luce bianca, il fianco marrone, le frecce), il grande
-   cerchio rosso col telefono pubblico, il pelado coi cartoni col cappellino blu, lo spruzzo blu, il robot solo
-   disegnato, le schegge rosse e arancioni ── */
-const pieno = (x, cx, cy, r, col) => { for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (i * i + j * j <= r * r + r * 0.4) R(x, cx + i, cy + j, 1, 1, col); };
+/* ── il murale (sezione 5; rifatto su richiesta dell'utente, 2026-12-01: "il graffito enorme è orribile: fallo più corto e
+   cambia il disegno"). Prima era lungo 7400 px, una fila di parole d'oro ripetute sulla griglia al neon; ora è un pezzo
+   solo, alla maniera dei murales della Comuna 13, lungo 1800 px (a tutta, ~4 s). Un'unica composizione: il sole al
+   centro, dietro la faccia, e i raggi che attraversano tutto il muro (caldi a sinistra, l'alba; freddi a destra, la
+   sera); sotto, per tutta la lunghezza, la montagna con le case della comuna una sull'altra; sopra, da sinistra: il
+   colibrí che beve dall'heliconia, GUAYABAL a lettere grosse, l'orchidea (la flor de mayo) e le mariposas amarillas che
+   volano verso la faccia; al centro la faccia (la donna coi fiori nei capelli, gli occhi chiusi, gli orecchini d'oro e il
+   collare di chaquiras: davanti, il fotografo di strada); a destra il metrocable sopra le case col tucano sul ramo, altre
+   mariposas, il secondo colibrí, e in fondo la fascia a triangoli come un tessuto. A pixel come il resto, ogni figura
+   col contorno scuro: si legge anche a tutta ── */
 const GLIFI = { A: ['01110', '10001', '10001', '11111', '10001', '10001', '10001'], B: ['11110', '10001', '10001', '11110', '10001', '10001', '11110'],
-  C: ['01111', '10000', '10000', '10000', '10000', '10000', '01111'], D: ['11110', '10001', '10001', '10001', '10001', '10001', '11110'],
-  E: ['11111', '10000', '10000', '11110', '10000', '10000', '11111'], G: ['01111', '10000', '10000', '10011', '10001', '10001', '01111'],
-  L: ['10000', '10000', '10000', '10000', '10000', '10000', '11111'], M: ['10001', '11011', '10101', '10101', '10001', '10001', '10001'],
-  N: ['10001', '11001', '10101', '10101', '10011', '10001', '10001'], O: ['01110', '10001', '10001', '10001', '10001', '10001', '01110'],
-  P: ['11110', '10001', '10001', '11110', '10000', '10000', '10000'], R: ['11110', '10001', '10001', '11110', '10100', '10010', '10001'],
+  G: ['01111', '10000', '10000', '10011', '10001', '10001', '01111'], L: ['10000', '10000', '10000', '10000', '10000', '10000', '11111'],
   U: ['10001', '10001', '10001', '10001', '10001', '10001', '01110'], Y: ['10001', '10001', '01010', '00100', '00100', '00100', '00100'] };
-const ORO = ['#fff3a0', '#ffd84a', '#f9b52a', '#f0901e', '#e0661a'], FIANCO = ['#c85a1a', '#9a3e12', '#702c0e', '#4e1e0a'];
-/* le lettere 3D d'oro di una parola (si leggono, ma col carattere del wildstyle): inclinate in avanti, che saltellano,
-   le frecce che escono da qualche lettera, il fianco 3D in basso a destra, la luce bianca sugli spigoli */
-function graffito(parola, seme) {
-  const CW = 4, CH = 6, passo = 18, n = parola.length, W = n * passo + 34, Hh = 60, [c, x] = tela(W, Hh);
-  const M = new Uint8Array(W * Hh), metti_ = (i, j, v = 1) => { if (i >= 0 && j >= 0 && i < W && j < Hh) M[j * W + i] = v; };
-  const altezza = new Float32Array(W * Hh);                                   // (quanto in giù nella lettera: per il colore)
-  [...parola].forEach((ch, k) => {
-    const g = GLIFI[ch]; if (!g) return;
-    const x0 = 6 + k * passo, y0 = 6 + Math.round(Math.sin(k * 1.7 + seme) * 3);
-    for (let r = 0; r < 7; r++) for (let q = 0; q < 5; q++) if (g[r][q] === '1') for (let dy = 0; dy < CH; dy++) for (let dx = -1; dx < CW + 1; dx++) {
-      const yy = y0 + r * CH + dy, xx = x0 + q * CW + dx + Math.round((48 - yy) * 0.22);
-      metti_(xx, yy); if (xx >= 0 && yy >= 0 && xx < W && yy < Hh) altezza[yy * W + xx] = (r * CH + dy) / (7 * CH);
-    }
-    if (h2(k, seme + 5) < 0.4) {                                              // la freccia: esce in alto a destra
-      const ax = x0 + 5 * CW + Math.round((48 - y0) * 0.22), ay = y0 + 2 + Math.floor(h2(seme, k) * 8);
-      for (let i = 0; i < 10; i++) for (let j = -Math.max(0, 3 - (i >> 2)); j <= Math.max(0, 3 - (i >> 2)); j++) { metti_(ax + i, ay - (i >> 1) + j); altezza[Math.max(0, ay - (i >> 1) + j) * W + Math.min(W - 1, ax + i)] = 0.2; }
-    }
-  });
-  for (let d = 4; d >= 1; d--) for (let j = 0; j < Hh; j++) for (let i = 0; i < W; i++) if (M[j * W + i] && !M[(j + d) * W + i + d]) R(x, i + d, j + d, 1, 1, FIANCO[d - 1]);   // il fianco 3D
-  for (let j = 0; j < Hh; j++) for (let i = 0; i < W; i++) if (M[j * W + i]) {
-    const h = altezza[j * W + i], spigolo = !M[(j - 1) * W + i] || !M[j * W + i - 1];
-    R(x, i, j, 1, 1, spigolo ? '#fffbe0' : (i + j * 2) % 13 === 0 ? '#ffffff' : ORO[Math.min(4, Math.floor(h * 5))]);
+/* a pixel interi (niente sfumature sui bordi): l'ellisse (anche girata), il poligono, il tratto */
+function ellisse(x, cx, cy, rx, ry, col, ang = 0) {
+  const c = Math.cos(ang), s = Math.sin(ang), m = Math.ceil(Math.max(rx, ry)) + 1;
+  for (let j = Math.floor(cy) - m; j <= Math.ceil(cy) + m; j++) for (let i = Math.floor(cx) - m; i <= Math.ceil(cx) + m; i++) {
+    const dx = i + 0.5 - cx, dy = j + 0.5 - cy, a = (dx * c + dy * s) / rx, b = (-dx * s + dy * c) / ry;
+    if (a * a + b * b <= 1) R(x, i, j, 1, 1, col);
+  }
+}
+function poligono(x, P, col) {
+  const xs = P.map((p) => p[0]), ys = P.map((p) => p[1]);
+  for (let j = Math.floor(Math.min(...ys)); j <= Math.ceil(Math.max(...ys)); j++) for (let i = Math.floor(Math.min(...xs)); i <= Math.ceil(Math.max(...xs)); i++) {
+    const X = i + 0.5, Y = j + 0.5; let dentro = false;
+    for (let k = 0, l = P.length - 1; k < P.length; l = k++) { const [xa, ya] = P[k], [xb, yb] = P[l]; if ((ya > Y) !== (yb > Y) && X < xa + (Y - ya) * (xb - xa) / (yb - ya)) dentro = !dentro; }
+    if (dentro) R(x, i, j, 1, 1, col);
+  }
+}
+function tratto(x, x0, y0, x1, y1, col, w = 1) {
+  const n = Math.max(1, Math.round(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0))));
+  for (let k = 0; k <= n; k++) R(x, Math.round(x0 + (x1 - x0) * k / n), Math.round(y0 + (y1 - y0) * k / n), w, w, col);
+}
+const specchio = (c) => { const [c2, x2] = tela(c.width, c.height); x2.translate(c.width, 0); x2.scale(-1, 1); x2.drawImage(c, 0, 0); return c2; };
+/* il colibrí in volo verso destra: le ali alzate, la gola fucsia, il becco lungo */
+function colibri() {
+  const [c, x] = tela(82, 54);
+  poligono(x, [[42, 24], [52, 4], [59, 6], [49, 26]], '#1a8a9a');                                                  // l'ala di là
+  poligono(x, [[34, 28], [13, 6], [21, 3], [31, 7], [46, 24]], '#5ad8e8');                                         // l'ala di qua
+  for (const [a, b] of [[[33, 26], [17, 6]], [[37, 25], [24, 4]], [[41, 24], [30, 6]]]) tratto(x, a[0], a[1], b[0], b[1], '#2a9ab8');
+  tratto(x, 14, 5, 30, 6, '#b8f4fa');
+  poligono(x, [[25, 35], [6, 47], [12, 49], [19, 44], [15, 52], [21, 52], [31, 39]], '#1a7a4a');                   // la coda a forbice
+  ellisse(x, 37, 33, 15, 8, '#2fbf6a', -0.45); ellisse(x, 35, 31, 10, 4, '#6ae08a', -0.45);                      // il corpo verde
+  ellisse(x, 40, 37, 10, 3.5, '#b8f0c8', -0.45);                                                                    // la pancia
+  ellisse(x, 53, 22, 7, 6.5, '#28c8a0'); ellisse(x, 52, 19, 4, 2, '#8af4d8');                                       // la testa
+  poligono(x, [[47, 26], [57, 25], [55, 31], [46, 31]], '#e8308a'); R(x, 50, 27, 4, 1, '#ff8ac8');                 // la gola
+  R(x, 54, 20, 2, 2, '#1b1426'); R(x, 54, 20, 1, 1, '#ffffff');                                                     // l'occhio
+  tratto(x, 59, 23, 80, 29, '#1b1426'); tratto(x, 59, 22, 66, 24, '#1b1426');                                      // il becco
+  return contorna(c);
+}
+/* l'heliconia: lo stelo, le brattee rosse a zig-zag con l'orlo giallo e la punta verde, le foglie larghe */
+function heliconia() {
+  const [c, x] = tela(42, 66);
+  poligono(x, [[20, 65], [2, 40], [7, 38], [21, 58]], '#3a9a3a'); poligono(x, [[22, 65], [40, 44], [35, 42], [21, 58]], '#2e8a2e');
+  tratto(x, 20, 64, 5, 40, '#5ab84a'); tratto(x, 22, 64, 37, 44, '#4aa83a');
+  R(x, 20, 5, 2, 60, '#2e7a2a');
+  for (let k = 0; k < 5; k++) {
+    const y = 6 + k * 9, s = k % 2 ? -1 : 1, tip = [21 + s * 17, y - 3];
+    poligono(x, [[21, y + 1], tip, [21 + s * 13, y + 4], [21, y + 10]], '#e8302a');
+    poligono(x, [[21, y + 5], [21 + s * 13, y + 4], [21, y + 10]], '#b81c26');
+    tratto(x, 21, y + 1, tip[0], tip[1], '#ffd23f'); R(x, tip[0] - (s > 0 ? 2 : 0), tip[1], 3, 2, '#7ad84a');
   }
   return contorna(c);
 }
-/* il grande cerchio rosso col telefono pubblico (la cabina blu coi tasti, la cornetta nera col filo), le schegge */
-function telefonoRojo() {
-  const W = 80, Hh = 64, [c, x] = tela(W, Hh), cx = 40, cy = 32;
-  pieno(x, cx, cy, 30, '#5a0a10'); pieno(x, cx, cy, 28, '#b81c26'); pieno(x, cx, cy, 23, '#e2302a'); pieno(x, cx - 8, cy - 10, 9, '#ff5848'); pieno(x, cx - 11, cy - 13, 3, '#ff9a88');
-  for (let a = 0; a < 6; a++) { const an = a * 1.05 + 0.3, px = cx + Math.round(Math.cos(an) * 31), py = cy + Math.round(Math.sin(an) * 30); for (let k = 0; k < 6; k++) R(x, px + Math.round(Math.cos(an) * k), py + Math.round(Math.sin(an) * k * 0.8), 3 - (k >> 1), 2, k < 3 ? '#f06a14' : '#ffb03a'); }   // le schegge arancioni
-  R(x, cx - 11, cy - 18, 22, 34, '#16161e'); R(x, cx - 10, cy - 17, 20, 32, '#3a5a92'); R(x, cx - 10, cy - 17, 20, 2, '#6a8ac2'); R(x, cx + 8, cy - 15, 2, 28, '#2a4272');
-  R(x, cx - 7, cy - 13, 13, 6, '#a8d8c4'); R(x, cx - 7, cy - 13, 13, 1, '#d8f4e8'); scrivi(x, 'EPM', cx - 6, cy - 12, '#2a4272');
-  for (let r = 0; r < 4; r++) for (let k = 0; k < 3; k++) R(x, cx - 6 + k * 4, cy - 4 + r * 4, 3, 3, r === 3 && k !== 1 ? '#f2c200' : '#e8ecf4');
-  R(x, cx + 11, cy - 14, 5, 18, '#16161e'); R(x, cx + 12, cy - 15, 4, 4, '#2a2a34'); R(x, cx + 12, cy + 1, 4, 4, '#2a2a34');   // la cornetta
-  for (let k = 0; k < 9; k++) R(x, cx + 13 + (k % 2), cy + 5 + k, 1, 1, '#16161e');                                              // il filo
+/* le lettere grosse (una parola, una volta sola): a blocchi, un po' saltellanti, il giallo che scende all'arancione e al
+   rosso, la luce bianca sugli spigoli, la riga rosa in mezzo, l'ombra 3D viola */
+function letteroni(parola) {
+  const B = 4, passo = 5 * B + 4, n = parola.length, W = n * passo + 12, Hh = 7 * B + 14, [c, x] = tela(W, Hh);
+  const M = new Uint8Array(W * Hh), Y = new Float32Array(W * Hh), salta = [1, -1, 2, 0, -2, 1, -1, 2];
+  [...parola].forEach((ch, k) => {
+    const g = GLIFI[ch]; if (!g) return;
+    const x0 = 4 + k * passo, y0 = 5 + salta[k % salta.length];
+    for (let r = 0; r < 7; r++) for (let q = 0; q < 5; q++) if (g[r][q] === '1') for (let dy = 0; dy < B; dy++) for (let dx = 0; dx < B; dx++) {
+      const i = x0 + q * B + dx, j = y0 + r * B + dy; M[j * W + i] = 1; Y[j * W + i] = (r * B + dy) / (7 * B);
+    }
+  });
+  for (let d = 4; d >= 1; d--) for (let j = 0; j < Hh - d; j++) for (let i = 0; i < W - d; i++) if (M[j * W + i] && !M[(j + d) * W + i + d]) R(x, i + d, j + d, 1, 1, d > 2 ? '#2a1240' : '#4a2a78');
+  const GR = ['#fff27a', '#ffe04a', '#ffc83a', '#f9a02a', '#f97a2a', '#f0502a', '#d8302a'];
+  for (let j = 0; j < Hh; j++) for (let i = 0; i < W; i++) if (M[j * W + i]) {
+    const h = Y[j * W + i], luce = !M[(j - 1) * W + i] || !M[j * W + i - 1];
+    R(x, i, j, 1, 1, luce ? '#fffbe8' : h > 0.42 && h < 0.5 ? '#f0509a' : GR[Math.min(6, Math.floor(h * 7))]);
+  }
   return contorna(c);
 }
-/* il pelado dei cartoni: la testa grande col cappellino blu a visiera, gli occhioni, il sorriso, la maglia verde, la
-   bomboletta alzata */
-function peladoGorra() {
-  const [c, x] = tela(44, 58);
-  R(x, 9, 34, 24, 24, '#2e9a50'); R(x, 9, 34, 24, 2, '#5ac87a'); R(x, 19, 36, 4, 6, '#f2c200');                     // la maglia
-  pieno(x, 20, 21, 12, '#f2b88c'); pieno(x, 17, 18, 4, '#ffd0b0');                                                   // la faccia
-  R(x, 7, 6, 26, 9, '#2f7bd6'); R(x, 7, 6, 26, 2, '#6aaaf4'); R(x, 9, 4, 20, 3, '#2f7bd6'); R(x, 26, 13, 13, 3, '#1f56a6');   // il cappellino, la visiera
-  R(x, 14, 17, 5, 6, '#ffffff'); R(x, 22, 17, 5, 6, '#ffffff'); R(x, 16, 19, 2, 3, '#1b1426'); R(x, 24, 19, 2, 3, '#1b1426');   // gli occhi
-  R(x, 15, 27, 10, 3, '#8a2a2a'); R(x, 16, 27, 8, 1, '#ffffff');                                                     // il sorriso
-  R(x, 33, 26, 4, 12, '#f2b88c'); R(x, 33, 18, 5, 8, '#e8302a'); R(x, 34, 16, 3, 2, '#c8c8d0'); for (let k = 0; k < 4; k++) R(x, 39 + k, 14 - k, 1, 1, '#9ad8ff');   // il braccio, la bomboletta, lo spruzzo
+/* un fiore (per i capelli e i prati): il girasole, l'ibisco rosa, il fiore arancione */
+function fiore(x, cx, cy, tipo, r = 5) {
+  if (tipo === 'sole') { for (let k = 0; k < 10; k++) { const a = k / 10 * 6.283; ellisse(x, cx + Math.cos(a) * r * 0.75, cy + Math.sin(a) * r * 0.75, r * 0.42, r * 0.42, k % 2 ? '#ffd23f' : '#f9b52a'); } ellisse(x, cx, cy, r * 0.5, r * 0.5, '#6a3a1a'); R(x, cx - 1, cy - 1, 1, 1, '#9a5a2a'); return; }
+  const [a, b, m] = tipo === 'rosa' ? ['#f0509a', '#c8287a', '#ffe04a'] : ['#f9902a', '#e8602a', '#fff27a'];
+  for (let k = 0; k < 5; k++) { const an = k / 5 * 6.283 - 1.57; ellisse(x, cx + Math.cos(an) * r * 0.55, cy + Math.sin(an) * r * 0.55, r * 0.55, r * 0.55, a); }
+  ellisse(x, cx, cy, r * 0.4, r * 0.4, b); R(x, cx, cy - 2, 1, 2, m); R(x, cx + 1, cy - 3, 1, 1, m);
+}
+/* la faccia, al centro: la donna coi capelli ricci pieni di fiori, gli occhi chiusi con l'ombretto turchese, le labbra
+   rosse, gli orecchini d'oro, il collare di chaquiras sulla blusa turchese */
+function faccia() {
+  const W = 116, Hh = 68, [c, x] = tela(W, Hh), cx = 58;
+  poligono(x, [[18, 68], [28, 58], [46, 54], [70, 54], [88, 58], [98, 68]], '#2fb8c8');                             // la blusa
+  for (let i = 22; i < 95; i += 6) R(x, i, 64 + (i % 4), 3, 1, '#8ae8f0');
+  ellisse(x, cx, 30, 32, 30, '#2a1a30');                                                                            // i capelli
+  for (let k = 0; k < 140; k++) { const a = h2(k, 5) * 6.283, r = Math.sqrt(h2(5, k)) * 29; R(x, Math.round(cx + Math.cos(a) * r), Math.round(30 + Math.sin(a) * r * 0.95), 2, 1, k % 3 ? '#4a2a5a' : '#140c1c'); }
+  for (const [fx, fy, t, r] of [[33, 9, 'sole', 6], [46, 3, 'rosa', 5], [58, 1, 'sole', 6], [71, 3, 'rosa', 5], [83, 9, 'sole', 6], [28, 23, 'arancio', 5], [88, 23, 'arancio', 5], [39, 5, 'arancio', 3], [77, 5, 'arancio', 3]]) {
+    ellisse(x, fx + 4, fy + 3, 3, 1.5, '#3a9a3a', 0.6); fiore(x, fx, fy, t, r);
+  }
+  R(x, cx - 8, 50, 17, 10, '#8a4a24'); R(x, cx - 8, 50, 5, 10, '#9a5a2e');                                         // il collo
+  for (let row = 0; row < 3; row++) for (let i = cx - 22; i <= cx + 22; i++) {                                     // il collare di chaquiras
+    const y = Math.round(55 + row * 2 + (i - cx) * (i - cx) / 70);
+    R(x, i, y, 1, 2, ['#e8302a', '#ffd23f', '#2a6ad8', '#ffffff', '#1b1426', '#3ab84a'][(Math.floor((i - cx + 30) / 2) + row * 2) % 6]);
+  }
+  ellisse(x, cx - 16, 37, 2.5, 4, '#8a4a24'); ellisse(x, cx + 16, 37, 2.5, 4, '#7a4020');                            // le orecchie
+  ellisse(x, cx, 33, 15.5, 19, '#a8602e'); ellisse(x, cx - 4, 31, 11, 15, '#b87040');                               // la faccia, la luce da sinistra
+  ellisse(x, cx - 9, 40, 3, 2, '#c8584a'); ellisse(x, cx + 9, 40, 3, 2, '#a84a3a');                                 // le guance
+  ellisse(x, cx - 7, 29.5, 3.5, 1.6, '#2a9ab8'); ellisse(x, cx + 7, 29.5, 3.5, 1.6, '#2a9ab8');                     // l'ombretto
+  for (const s of [-1, 1]) {                                                                                         // gli occhi chiusi: la riga delle ciglia, le ciglia, le sopracciglia
+    const ex = cx + s * 7;
+    R(x, ex - 4, 30, 1, 1, '#1b1426'); R(x, ex - 3, 31, 7, 1, '#1b1426'); R(x, ex + 4, 30, 1, 1, '#1b1426');
+    for (const d of [-3, -1, 1, 3]) R(x, ex + d, 32, 1, 1, '#1b1426');
+    tratto(x, ex - 4, 25, ex + 3, 24, '#1b1426');
+  }
+  R(x, cx, 32, 1, 8, '#8a4a24'); R(x, cx - 2, 40, 2, 1, '#5a2a14'); R(x, cx + 2, 40, 2, 1, '#5a2a14'); R(x, cx - 1, 39, 2, 1, '#c88a5a');   // il naso
+  poligono(x, [[cx - 6, 45], [cx, 44], [cx + 6, 45], [cx, 46]], '#8a1a3a'); ellisse(x, cx, 47, 5, 1.6, '#c83a5a'); R(x, cx - 2, 47, 2, 1, '#f07a8a');   // le labbra
+  for (const s of [-1, 1]) for (let a = 0; a < 16; a++) { const an = a / 16 * 6.283; R(x, Math.round(cx + s * 16 + Math.cos(an) * 3), Math.round(45 + Math.sin(an) * 3.4), 1, 1, a < 8 ? '#ffd23f' : '#f9a02a'); }   // gli orecchini d'oro
   return contorna(c);
 }
-/* il robot solo disegnato (il contorno chiaro, il bianco dentro a metà), in fondo al murale */
-function robotSchizzo() {
-  const [c, x] = tela(46, 60), L1 = '#e8eaf2', L2 = '#9aa0b4';
-  const rett = (a, b, w, h) => { R(x, a, b, w, 1, L1); R(x, a, b + h - 1, w, 1, L1); R(x, a, b, 1, h, L1); R(x, a + w - 1, b, 1, h, L1); };
-  rett(10, 6, 26, 18); R(x, 11, 7, 12, 16, L2); rett(15, 11, 6, 5); rett(25, 11, 6, 5); R(x, 17, 13, 2, 2, '#3aff6a'); R(x, 27, 13, 2, 2, '#3aff6a');
-  R(x, 22, 1, 2, 5, L1); R(x, 21, 0, 4, 2, '#ff4a3a'); rett(8, 26, 30, 26); R(x, 9, 27, 14, 24, L2); rett(14, 32, 18, 8);
-  R(x, 2, 28, 6, 2, L1); R(x, 2, 28, 2, 14, L1); R(x, 38, 28, 6, 2, L1); R(x, 42, 28, 2, 14, L1); R(x, 12, 52, 4, 8, L1); R(x, 30, 52, 4, 8, L1);
+/* il tucano sul ramo: nero, il petto giallo chiaro, l'occhio azzurro, il becco enorme giallo e arancione con la punta rossa */
+function tucano() {
+  const [c, x] = tela(58, 48);
+  tratto(x, 0, 42, 57, 37, '#6a4a2a', 3); for (const [a, b] of [[8, 38], [44, 35], [52, 34]]) ellisse(x, a, b, 3, 1.5, '#3a9a3a', -0.4);   // il ramo, le foglie
+  poligono(x, [[10, 30], [5, 46], [11, 47], [17, 34]], '#1e1e24');                                                  // la coda
+  ellisse(x, 17, 27, 9, 13, '#26262e', 0.15); ellisse(x, 15, 24, 4, 8, '#3a3a46', 0.15);                           // il corpo
+  R(x, 13, 37, 6, 3, '#e8302a');                                                                                    // il rosso sotto la coda
+  ellisse(x, 23, 19, 6, 7, '#fff2b0'); R(x, 18, 25, 10, 1, '#e8302a');                                             // il petto
+  ellisse(x, 21, 11, 7, 6.5, '#26262e');                                                                            // la testa
+  ellisse(x, 25, 10, 2.5, 2.5, '#3ab8f0'); R(x, 25, 10, 1, 1, '#1b1426');                                          // l'occhio
+  poligono(x, [[28, 6], [52, 10], [54, 13], [47, 16], [28, 16]], '#f9902a'); poligono(x, [[28, 6], [52, 10], [50, 11], [28, 10]], '#ffd23f');   // il becco
+  tratto(x, 28, 6, 50, 9, '#3ab84a'); poligono(x, [[47, 10], [54, 13], [47, 16]], '#e8302a'); tratto(x, 28, 12, 51, 13, '#1b1426');
+  R(x, 15, 38, 2, 3, '#5a8ab8'); R(x, 20, 38, 2, 3, '#5a8ab8');                                                    // le zampe
+  return contorna(c);
+}
+/* l'orchidea (la Cattleya, la flor de mayo): i sepali stretti lilla, i petali larghi rosa, il labello viola con la gola gialla */
+function orquidea() {
+  const [c, x] = tela(48, 48);
+  poligono(x, [[22, 47], [8, 34], [12, 33], [24, 42]], '#3a9a3a'); poligono(x, [[26, 47], [42, 36], [38, 34], [24, 42]], '#2e8a2e'); R(x, 23, 30, 2, 17, '#2e7a2a');
+  ellisse(x, 24, 9, 3.5, 9, '#d8a0e8'); ellisse(x, 13, 27, 3.5, 9, '#d8a0e8', 1.0); ellisse(x, 35, 27, 3.5, 9, '#d8a0e8', -1.0);   // i sepali
+  ellisse(x, 13, 16, 10, 6.5, '#e070c8', -0.5); ellisse(x, 35, 16, 10, 6.5, '#e070c8', 0.5);                     // i petali
+  ellisse(x, 11, 15, 6, 3, '#f0a0e0', -0.5); ellisse(x, 37, 15, 6, 3, '#f0a0e0', 0.5);
+  ellisse(x, 24, 24, 7.5, 8, '#a8185a'); ellisse(x, 24, 26, 5.5, 5, '#c82a7a'); ellisse(x, 24, 20, 3, 4, '#ffd23f'); R(x, 23, 18, 2, 3, '#ffffff');   // il labello
+  return contorna(c);
+}
+/* la guacamaya in volo verso destra: rossa, le ali col giallo e il blu, la coda lunga, la faccia bianca e il becco a uncino */
+function guacamaya() {
+  const [c, x] = tela(70, 52);
+  poligono(x, [[31, 30], [2, 45], [5, 49], [34, 35]], '#c8202a'); tratto(x, 29, 32, 6, 46, '#2a6ad8');            // la coda
+  poligono(x, [[37, 24], [31, 4], [41, 2], [49, 22]], '#1f4aa8');                                                  // l'ala di là
+  ellisse(x, 39, 29, 13, 7, '#e8302a', -0.2); ellisse(x, 37, 27, 8, 3, '#ff5a4a', -0.2);                         // il corpo
+  poligono(x, [[34, 27], [9, 7], [18, 3], [31, 10], [47, 23]], '#2a6ad8');                                         // l'ala di qua: blu in punta,
+  poligono(x, [[35, 27], [19, 12], [26, 8], [47, 23]], '#ffd23f');                                                 // il giallo,
+  poligono(x, [[37, 27], [28, 17], [33, 14], [47, 24]], '#e8302a'); tratto(x, 10, 6, 18, 4, '#5a9ae8');          // il rosso vicino al corpo
+  ellisse(x, 54, 21, 6, 5.5, '#e8302a'); ellisse(x, 56, 22, 3, 2.5, '#f4f0ea'); R(x, 56, 21, 1, 1, '#1b1426');     // la testa, la faccia bianca
+  poligono(x, [[59, 18], [65, 19], [65, 25], [62, 23], [59, 23]], '#e8e4d8'); R(x, 59, 23, 3, 2, '#1b1426');       // il becco
+  return contorna(c);
+}
+/* la mariposa amarilla (k: la posa delle ali; grande: il doppio) */
+function mariposa(k = 0, grande = false) {
+  const s = grande ? 2 : 1, [c, x] = tela(12 * s + 2, 10 * s + 2), alte = k % 2 === 0;
+  for (const d of [-1, 1]) {
+    ellisse(x, (6 + d * 3) * s + 1, (alte ? 3.5 : 4.5) * s + 1, 3 * s, (alte ? 3 : 2.2) * s, '#ffd23f', d * 0.5);
+    ellisse(x, (6 + d * 2.5) * s + 1, 7 * s + 1, 2 * s, 1.8 * s, '#f9b52a', d * 0.3);
+    R(x, (6 + d * 4.5) * s + 1, (alte ? 1.5 : 3) * s + 1, s, s, '#e8602a');
+  }
+  R(x, 6 * s + 1, 2 * s + 1, s, 7 * s, '#1b1426'); R(x, 5 * s + 1, s, 1, 2, '#1b1426'); R(x, 7 * s + 1, s, 1, 2, '#1b1426');
+  return contorna(c);
+}
+/* la fascia a triangoli in fondo al murale (come un tessuto: rosso, giallo, turchese, viola) */
+function tessuto(x, u0, w, H) {
+  const C = ['#e8302a', '#ffd23f', '#2fb8c8', '#8a3ab8', '#f9902a', '#3ab84a'];
+  R(x, u0, 0, w, H, '#1b1426');
+  for (let i = 0; i < w; i++) for (let j = 0; j < H; j++) {
+    const fila = Math.floor(j / 11), v = j % 11, k = Math.floor((i + fila * 6) / 12), t = (i + fila * 6) % 12, su = Math.abs(t - 6) <= v * 0.6;
+    R(x, u0 + i, j, 1, 1, v === 0 ? '#1b1426' : su ? C[(k + fila) % C.length] : C[(k + fila + 3) % C.length]);
+  }
+}
+/* il murale intero, dipinto una volta (largo W, alto H = la parte dipinta del muro), la faccia centrata in uF */
+function murale(W, H, uF) {
+  const [c, x] = tela(W, H), img = x.createImageData(W, H), D = img.data;
+  const hex = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+  // i raggi del sole (al centro, dietro la faccia): il colore cambia lungo il muro (l'alba a sinistra, la sera a destra)
+  const STOP = [[0, '#f06a2a'], [0.25, '#f0509a'], [0.5, '#f9a82a'], [0.64, '#f0608a'], [0.8, '#9a3ab8'], [1, '#2f4ac8']].map(([k, h]) => [k * W, hex(h)]);
+  const tinta = (u) => { let i = 0; while (i < STOP.length - 2 && u > STOP[i + 1][0]) i++; const [a, A] = STOP[i], [b, B] = STOP[i + 1], t = Math.min(1, Math.max(0, (u - a) / (b - a))); return A.map((v, k) => v + (B[k] - v) * t); };
+  const vS = 30, SOLE = 40;
+  // la montagna con le case della comuna, lungo tutto il muro (in basso)
+  const monte = (u) => H - Math.round(13 + 6 * Math.sin(u / 83) + 4 * Math.sin(u / 31 + 1.3) + 2 * Math.sin(u / 13));
+  for (let v = 0; v < H; v++) for (let u = 0; u < W; u++) {
+    const i = (v * W + u) * 4, du = u - uF, dv = v - vS, r = Math.hypot(du, dv);
+    let col;
+    if (r < SOLE) col = hex(r < SOLE - 10 ? '#ffe680' : r < SOLE - 4 ? '#ffd23f' : '#f9a02a');
+    else if (r < SOLE + 2) col = hex('#e8602a');
+    else {
+      const th = Math.atan2(dv, du * 0.2), raggio = Math.floor((th + Math.PI) / (Math.PI / 13)) % 2, t = tinta(u);
+      col = raggio ? t.map((q) => q + (255 - q) * 0.22) : t;
+    }
+    if (v >= monte(u)) col = hex(v === monte(u) ? '#3aa85a' : (u + v) % 7 === 0 ? '#1a4a32' : '#1e5a3a');
+    D[i] = col[0]; D[i + 1] = col[1]; D[i + 2] = col[2]; D[i + 3] = 255;
+  }
+  x.putImageData(img, 0, 0);
+  // le case della comuna, una sull'altra su per la montagna: file dall'alto (lontane) in giù (vicine, davanti), larghe e
+  // alte a caso, il mattone e i colori, il lato in ombra, il tetto di teja o il tanque dell'acqua, le finestre (qualcuna
+  // accesa) e le porte; qualche albero in mezzo
+  const CASE = ['#c8643a', '#b8542e', '#e8a8b8', '#f0d080', '#a8d8c0', '#b8c8f0', '#f4f0ea', '#e8473c', '#2f9ad6', '#f9902a'];
+  for (let r = 8; r >= 0; r--) {
+    const vb = H - 3 * r;
+    for (let u = Math.floor(h2(r, 41) * 7); u < W - 4;) {
+      const w = 4 + Math.floor(h2(u, r + 31) * 5), hh = 4 + Math.floor(h2(r + 31, u) * 4), top = vb - hh, q = h2(u, r + 21);
+      if (top < Math.max(monte(u), monte(u + w - 1)) - 1) { u += w; continue; }
+      if (q < 0.1) { ellisse(x, u + w / 2, top + 2, w / 2 + 0.5, 3, q < 0.05 ? '#2e8a3a' : '#3aa84a'); u += w; continue; }
+      const col = CASE[Math.floor(h2(r, u) * CASE.length)];
+      R(x, u, top, w, hh, col); R(x, u + w - 1, top, 1, hh, tono(col, 0.75));
+      if (q < 0.55) R(x, u, top, w, 1, '#8a3a2a'); else if (q < 0.7) { R(x, u + 1, top - 2, 2, 2, '#f4f0ea'); R(x, u + 1, top - 2, 2, 1, '#2f6ad0'); }   // la teja, o il tanque
+      const fin = (i) => (h2(u + i, r) < 0.25 ? '#ffe680' : '#2a2438');
+      if (w >= 6) { R(x, u + 1, top + 2, 2, 1, fin(1)); R(x, u + w - 3, top + 2, 1, 1, fin(2)); } else R(x, u + 1 + Math.floor(q * 2), top + 2, 1, 1, fin(1));
+      if (hh >= 6 && h2(r, u + 7) < 0.5) R(x, u + w - 3, top + hh - 2, 1, 2, '#3a2a24');                              // la porta
+      u += w;
+    }
+  }
+  // il metrocable sopra le case, a destra: le torri, il cavo, le cabine rosse
+  const [c0, c1] = [uF + 170, uF + 620], cav = (u) => 14 + (u - c0) * 10 / (c1 - c0) + 6 * Math.sin((u - c0) / (c1 - c0) * Math.PI);
+  for (const t of [c0, c1]) { const top = Math.round(cav(t)) - 1; for (let v = top; v < H; v++) { R(x, t - 2, v, 1, 1, '#3a3e48'); R(x, t + 2, v, 1, 1, '#3a3e48'); if ((v - top) % 4 === 0) R(x, t - 2, v, 5, 1, '#5a606c'); } R(x, t - 4, top, 9, 2, '#5a606c'); }
+  for (let u = c0; u <= c1; u++) R(x, u, Math.round(cav(u)), 1, 1, '#1b1426');
+  for (let u = c0 + 40; u < c1 - 20; u += 74) { const v = Math.round(cav(u)); R(x, u, v, 1, 4, '#1b1426'); R(x, u - 4, v + 4, 9, 7, '#1b1426'); R(x, u - 3, v + 5, 7, 5, '#e8302a'); R(x, u - 2, v + 6, 5, 2, '#bfe4f4'); R(x, u - 3, v + 5, 7, 1, '#ff6a5a'); }
+  // le figure, da sinistra
+  const posa = (img, u, v) => x.drawImage(img, Math.round(u), Math.round(v));
+  posa(heliconia(), 150, H - 64); posa(colibri(), 70, 2);
+  posa(letteroni('GUAYABAL'), 250, 8);
+  posa(orquidea(), uF - 340, H - 50);
+  for (const [du, dv, k, g] of [[-430, 30, 0, false], [-280, 6, 1, true], [-230, 26, 0, false], [-190, 12, 1, false], [-150, 30, 0, true], [-110, 8, 1, false], [-85, 40, 0, false]]) posa(mariposa(k, g), uF + du, dv);
+  posa(faccia(), uF - 58, H - 66);
+  posa(tucano(), uF + 300, H - 52);
+  for (const [du, dv, k, g] of [[90, 10, 1, false], [120, 34, 0, true], [430, 10, 0, false], [470, 30, 1, true], [520, 16, 0, false]]) posa(mariposa(k, g), uF + du, dv);
+  for (const [du, t, r] of [[560, 'sole', 8], [586, 'rosa', 6], [610, 'sole', 7], [640, 'arancio', 7], [668, 'rosa', 8], [700, 'sole', 6]]) {   // i fiori grandi sulla montagna
+    const fu = uF + du, fv = H - 12 - Math.round(4 * Math.sin(du));
+    R(x, fu, fv, 1, H - fv, '#2e7a2a'); ellisse(x, fu - 3, fv + 6, 3, 1.5, '#3a9a3a', 0.5); ellisse(x, fu + 3, fv + 9, 3, 1.5, '#3a9a3a', -0.5); fiore(x, fu, fv, t, r);
+  }
+  posa(specchio(guacamaya()), uF + 590, 4);
+  tessuto(x, W - 70, 70, H);
   return c;
-}
-/* lo spruzzo blu (la macchia, le gocce che colano) */
-function chorroAzul(seme) {
-  const [c, x] = tela(34, 34);
-  pieno(x, 17, 14, 10, '#2f7bd6'); for (let k = 0; k < 7; k++) { const an = h2(k, seme) * 6.28, r = 9 + h2(seme, k) * 5; pieno(x, 17 + Math.round(Math.cos(an) * r), 14 + Math.round(Math.sin(an) * r * 0.8), 2 + Math.floor(h2(k, seme + 1) * 3), '#2f7bd6'); }
-  pieno(x, 13, 10, 4, '#6ab0f4'); for (let k = 0; k < 4; k++) { const dx = 8 + k * 6; R(x, dx, 20, 2, 6 + Math.floor(h2(k, seme + 2) * 8), '#2f7bd6'); }
-  return contorna(c);
-}
-/* le schegge rosse e arancioni tra un pezzo e l'altro */
-function schegge(seme) {
-  const [c, x] = tela(40, 50);
-  for (let k = 0; k < 5; k++) { const bx = 4 + Math.floor(h2(k, seme) * 26), by = 6 + Math.floor(h2(seme, k) * 34), l = 8 + Math.floor(h2(k, seme + 3) * 8), col = ['#e8302a', '#f06a14', '#ffb03a', '#c81c26', '#f2c200'][k];
-    for (let i = 0; i < l; i++) R(x, bx + i, by - Math.round(i * 0.6), Math.max(1, 4 - (i >> 2)), Math.max(1, 4 - (i >> 2)), col); }
-  return contorna(c);
 }
 /* il fotografo di strada: la macchina sul treppiede col panno nero, il cartello FOTOS (lui lo mette la scena) */
 function treppiede() {
@@ -480,6 +649,13 @@ export function profilo(quote) {
   return { quota, pend, angolo: (x) => Math.atan(pend(x)) * 180 / Math.PI };
 }
 
+/* la bahía davanti alle officine (M.bahia: { giu, rampa }): il cordolo di qua rientra nel marciapiede di giu px, con le
+   punte inclinate lunghe rampa px. rientro(M) → (x) => quanto più giù è lì la corsia 3 (0 fuori dalle bahías) */
+export function rientro(M) {
+  const B = M.bahia || { giu: 0, rampa: 1 }, baie = (M.sezioni || []).flatMap((s) => s.baie || []);
+  return (x) => { for (const [p, q] of baie) if (x > p && x < q) return B.giu * Math.min(1, (x - p) / B.rampa, (q - x) / B.rampa); return 0; };
+}
+
 export function creaScenario(LV) {
   const M = LV.moto, Y0 = M.y, GATE = M.cancello, FINE = M.fine, PARCO = M.parco;
   const yC = (k) => Y0 + M.corsie[k];
@@ -489,6 +665,7 @@ export function creaScenario(LV) {
   const ciclovie = sezioni.flatMap((s) => s.ciclovia), aperture = sezioni.flatMap((s) => s.aperture);
   const inCiclo = (x) => ciclovie.some(([p, q]) => x >= p && x < q), aperta = (x) => aperture.some(([p, q]) => x >= p && x < q);
   const baie = sezioni.flatMap((s) => s.baie || []), inBaia = (x) => baie.some(([p, q]) => x >= p && x < q);   // la bahía davanti alle officine (corsia 3)
+  const giuBaia = rientro(M), BA = M.bahia || { giu: 0, rampa: 1, posto: 52 };   // (lì il cordolo rientra: le macchine ferme stanno nella bahía, fuori dalle corsie)
   const larghe = sezioni.flatMap((s) => s.larghe || []), inLarga = (x) => larghe.some(([p, q]) => x >= p && x < q) && !sullaLoma(x, x);   // la strada larga: la corsia 3 è una corsia
   const lontano = [], vicino = [], dietro = [];                             // dietro: per terra giù in strada, dietro la strada che sale (si dipinge prima di lei)
   const { quota } = profilo(M.quote || []);
@@ -566,40 +743,19 @@ export function creaScenario(LV) {
     pezzo(lontano, c, x, PIEDI);
     x += c.width + (h2(n, 9) < 0.3 ? 2 + Math.floor(h2(n, 10) * 8) : 0);
   }
-  /* il muro di contenimento del murale, da a a b: il cemento in cima e al piede, le piante che pendono; dipinto tutto il
-     fondo scuro con la griglia al neon in prospettiva (un punto di fuga ogni 300 px), e sopra i pezzi uno dopo l'altro;
-     il grande cerchio rosso col telefono proprio dietro al fotografo */
+  /* il muro di contenimento del murale, da a a b: il cemento in cima e al piede, le piante che pendono; la pittura (murale():
+     dipinta una volta, la prima volta che serve) a pezzi larghi 128; la faccia proprio dietro al fotografo, un po' a
+     destra (lui, il treppiede e il cartello FOTO stanno davanti ai capelli: la faccia si vede tutta) */
   function muroMurale(a, b) {
-    const H0 = PIEDI - 74, Y1 = H0 + 4, Y2 = PIEDI - 4, YH = Y1 + 29;
-    const fondo = (y) => { const u = Math.abs(y - YH) / 33; return u < 0.35 ? '#173c40' : u < 0.7 ? '#12323a' : '#0d2830'; };
-    const PIAN = []; for (let i = 0, d = 2; d < 40; i++, d = Math.round(2 + 1.55 ** (i + 2))) PIAN.push(d);   // le righe orizzontali, sempre più rade verso fuori
+    const H0 = PIEDI - 74, Y1 = H0 + 4, Y2 = PIEDI - 4;
+    const fx = fotografi.find((f) => f > a && f < b), uF = fx !== undefined ? fx - a + 45 : (b - a) >> 1;
+    let dipinto = null; const pittura = () => dipinto || (dipinto = murale(b - a, Y2 - Y1, uF));
     for (let xx = a; xx < b; xx += 128) { const x0 = xx, x1 = Math.min(b, xx + 128); metti(lontano, x0 - 1, x1 + 1, (ctx) => {
       R(ctx, x0, H0, x1 - x0, 74, '#b8b2a6'); R(ctx, x0, H0, x1 - x0, 2, '#d8d2c6'); R(ctx, x0, PIEDI - 3, x1 - x0, 3, '#9a9486');
-      for (let y = Y1; y < Y2; y++) R(ctx, x0, y, x1 - x0, 1, fondo(y));
-      for (let k = x0; k < x1; k++) {
-        const vx = a + 150 + Math.round((k - a - 150) / 300) * 300;          // il punto di fuga di questa stanza
-        for (let y = Y1; y < Y2; y++) {
-          const dy = y - YH; if (dy === 0) continue;
-          const t = (k - vx) / (Math.abs(dy) * 1.7), j = Math.round(t), riga = PIAN.includes(Math.abs(dy));
-          const raggio = Math.abs(j) <= 9 && Math.abs((k - vx) - j * Math.abs(dy) * 1.7) < 0.6;
-          if (riga || raggio) R(ctx, k, y, 1, 1, Math.abs(dy) < 6 ? '#2a9a58' : '#3ade78');
-        }
-      }
+      ctx.drawImage(pittura(), x0 - a, 0, x1 - x0, Y2 - Y1, x0, Y1, x1 - x0, Y2 - Y1);
       for (let k = x0; k < x1; k++) if (h2(k, 13) < 0.5) R(ctx, k, H0 - 2, 1, 3 + Math.floor(h2(k, 14) * 6), h2(k, 15) < 0.5 ? '#2e7a2a' : '#4a9a3a');   // le piante in cima
       R(ctx, x0, Y1 - 1, x1 - x0, 1, '#6a665c'); R(ctx, x0, Y2, x1 - x0, 1, '#6a665c');
     }); }
-    // i pezzi, uno dopo l'altro (sempre gli stessi: dalla x)
-    const fx = fotografi.find((f) => f > a && f < b);
-    const SEQ = [['pelado'], ['parola', 'GUAYABAL'], ['schegge'], ['parola', 'MEDALLO'], ['chorro'], ['parola', 'PARCE'], ['robot'], ['parola', 'BACANO'], ['schegge'], ['parola', 'GUAYABAL'], ['chorro'], ['parola', 'MEDALLO'], ['pelado'], ['parola', 'PARCERO']];
-    const tela_ = (p, k) => p[0] === 'parola' ? graffito(p[1], k * 3 + 1) : p[0] === 'pelado' ? peladoGorra() : p[0] === 'robot' ? robotSchizzo() : p[0] === 'chorro' ? chorroAzul(k) : p[0] === 'telefono' ? telefonoRojo() : schegge(k);
-    const posa = (c, x0) => { const y = Y2 - c.height - Math.max(0, Math.floor((Y2 - Y1 - c.height) / 2)); metti(lontano, x0 - 1, x0 + c.width + 1, (ctx) => ctx.drawImage(c, x0, y)); };
-    let fatto = !fx;
-    for (let xx = a + 24, k = 0; xx < b - 40; k++) {
-      const c = tela_(SEQ[k % SEQ.length], k);
-      if (!fatto && xx + c.width > fx - 60) { const t = telefonoRojo(); posa(t, fx - (t.width >> 1)); xx = fx + (t.width >> 1) + 20; fatto = true; continue; }
-      if (xx + c.width > b - 16) break;
-      posa(c, xx); xx += c.width + 14 + Math.floor(h2(k, 17) * 20);
-    }
     for (const f of fotografi) if (f > a && f < b) { const c = treppiede(); let pg = null; metti(lontano, f - 30, f + 30, (ctx) => { pg = pg || passeggero(GENTE[2], FERMO, true); ctx.drawImage(c, f - 24, PIEDI + 2 - 30); ctx.drawImage(pg, f + 3, PIEDI + 2 - 30); }); }   // (il fotografo si cuoce al primo disegno: la gente è più sotto; accanto al cartello FOTO, dove sta la GoGoldBar)
   }
   // l'incrocio: la calle che entra di là (il palazzo all'angolo, la targa della calle)
@@ -894,10 +1050,10 @@ export function creaScenario(LV) {
   for (const [p, q] of baie) for (let xx = p + 30, k = 0; xx < q - 20; xx += 70 + Math.floor(h2(k, 91) * 90), k++) {
     const r = h2(k, 92), x0 = xx;
     metti(vicino, x0 - 8, x0 + 16, (ctx) => {
-      const y = GIU + 12;
+      const y = GIU + 12 + Math.round(giuBaia(x0 + 4));                      // (sul marciapiede: davanti alla bahía è più giù)
       if (r < 0.45) for (let j = 0; j < 2 + (k % 3); j++) { R(ctx, x0 - 1, y - 4 - j * 3, 10, 4, CONTORNO); R(ctx, x0, y - 3 - j * 3, 8, 3, '#1e1e24'); R(ctx, x0 + 2, y - 3 - j * 3, 4, 1, '#4a4a52'); }
       else if (r < 0.7) { R(ctx, x0 - 1, y - 9, 7, 10, CONTORNO); R(ctx, x0, y - 8, 5, 8, '#2f6ad0'); R(ctx, x0, y - 6, 5, 1, '#1f4a90'); R(ctx, x0 + 7, y - 7, 6, 8, CONTORNO); R(ctx, x0 + 8, y - 6, 4, 6, '#c8282e'); }
-      else { R(ctx, x0 + 3, y - 14, 1, 14, '#5a606c'); for (let a2 = 0; a2 < 16; a2++) { const an = a2 / 16 * Math.PI * 2; R(ctx, x0 + 3 + Math.round(Math.cos(an) * 4), y - 16 + Math.round(Math.sin(an) * 4), 1, 1, '#1e1e24'); } R(ctx, x0 + 2, y - 17, 3, 3, '#c8c8d0'); }
+      else { R(ctx, x0 + 3, y - 8, 1, 8, '#5a606c'); for (let a2 = 0; a2 < 16; a2++) { const an = a2 / 16 * Math.PI * 2; R(ctx, x0 + 3 + Math.round(Math.cos(an) * 3), y - 10 + Math.round(Math.sin(an) * 3), 1, 1, '#1e1e24'); } R(ctx, x0 + 2, y - 11, 3, 3, '#c8c8d0'); }   // (basso: tutto sul marciapiede, davanti alle macchine ferme)
     }, null);
   }
   // ── il parqueadero: il recinto di rete coi cartelli, la fila di dietro (macchine e moto), la caseta, i lampioni
@@ -999,12 +1155,8 @@ export function creaScenario(LV) {
         R(ctx, xx, yC(2) + 3, 1, GIU - yC(2) - 3, '#2e6fd0'); R(ctx, xx, yC(2) + 3, 1, 1, '#5a8ae0');            // la ciclovia blu
         if (!aperta(xx)) { R(ctx, xx, yC(2) + 2, 1, 2, Math.floor(xx / 4) % 2 ? '#f2c200' : '#1e1e24'); }       // il cordolo giallo e nero
         else if (xx % 6 < 3) R(ctx, xx, yC(2) + 2, 1, 1, '#f4f0ea');                                            // l'apertura: la riga tratteggiata
-      } else if (inBaia(xx)) {
-        R(ctx, xx, yC(2) + 3, 1, GIU - yC(2) - 3, h2(xx >> 2, 3) < 0.5 ? '#6e6e6a' : '#72726e');                // la bahía: asfalto più chiaro
-        if (xx % 6 < 3) R(ctx, xx, yC(2) + 3, 1, 1, '#f4f0ea');                                                  // la riga tratteggiata
-        if (xx % 52 === 0) R(ctx, xx, yC(2) + 5, 1, GIU - yC(2) - 7, '#e8e4d8');                                // i posti
-        if (h2(xx, 41) < 0.05) R(ctx, xx, GIU - 4, 3, 1, '#3a3a40');                                             // le macchie d'olio
-      } else if (inParadero(xx)) {
+      } else if (inBaia(xx)) {}                                                                                  // la bahía: la si dipinge dopo il marciapiede (colonnaBaia)
+      else if (inParadero(xx)) {
         R(ctx, xx, yC(2) + 3, 1, GIU - yC(2) - 3, h2(xx >> 2, 4) < 0.5 ? '#70706c' : '#747470');                // il paradero: asfalto più chiaro
         if (xx % 6 < 3) R(ctx, xx, yC(2) + 3, 1, 1, '#f2c200');                                                  // la riga gialla tratteggiata
         R(ctx, xx, GIU - 2, 1, 1, '#f2c200');                                                                    // e quella lungo il cordolo
@@ -1023,9 +1175,10 @@ export function creaScenario(LV) {
     // la zona verde in fondo al marciapiede: l'erba, il cordolo basso, le piante (basse: non coprono la strada)
     R(ctx, a, GIU + 15, x1 - a, H - GIU - 15, '#5a9a3a'); R(ctx, a, GIU + 14, x1 - a, 1, '#a8a498');
     for (let xx = a; xx < x1; xx += 2) if (h2(xx, 17) < 0.55) R(ctx, xx, GIU + 15 + Math.floor(h2(xx, 18) * 8), 1, 2, h2(xx, 19) < 0.5 ? '#3a7a2a' : '#7aba4a');
-    for (let xx = a - (a % 46); xx < x1 + 46; xx += 46) { const q = h2(xx, 23); if (q < 0.45) cespuglio(ctx, xx + Math.floor(q * 30), H - 1, xx); }
-    for (let xx = a - (a % 200); xx < x1; xx += 200) { if (h2(xx, 5) < 0.5) { R(ctx, xx + 40, GIU + 16, 10, 4, '#5a5a5e'); for (let k = 0; k < 10; k += 2) R(ctx, xx + 40 + k, GIU + 16, 1, 4, '#2a2a30'); } }   // le griglie dei tombini (chiusi)
-    for (let xx = a - (a % 340); xx < x1; xx += 340) if (xx > GATE) { R(ctx, xx + 120, GIU + 14, 5, 9, CONTORNO); R(ctx, xx + 121, GIU + 15, 3, 7, '#f2c200'); R(ctx, xx + 120, GIU + 17, 5, 1, '#c89a00'); }   // l'idrante giallo
+    for (let xx = a - (a % 46); xx < x1 + 46; xx += 46) { const q = h2(xx, 23); if (q < 0.45 && giuBaia(xx + Math.floor(q * 30)) < 2) cespuglio(ctx, xx + Math.floor(q * 30), H - 1, xx); }
+    for (const [p, q] of baie) if (q > a && p < x1) for (let xx = Math.max(a, p); xx < Math.min(x1, q); xx++) colonnaBaia(ctx, xx, p, q);   // la bahía, col marciapiede più giù
+    for (let xx = a - (a % 200); xx < x1; xx += 200) { if (h2(xx, 5) < 0.5 && giuBaia(xx + 45) < 1) { const yg = GIU + 16 + Math.round(giuBaia(xx + 45)); R(ctx, xx + 40, yg, 10, 4, '#5a5a5e'); for (let k = 0; k < 10; k += 2) R(ctx, xx + 40 + k, yg, 1, 4, '#2a2a30'); } }   // le griglie dei tombini (chiusi; davanti alla bahía l'erba è più giù, fuori dallo schermo)
+    for (let xx = a - (a % 340); xx < x1; xx += 340) if (xx > GATE && giuBaia(xx + 122) < 1) { const yi = GIU + Math.round(giuBaia(xx + 122)); R(ctx, xx + 120, yi + 14, 5, 9, CONTORNO); R(ctx, xx + 121, yi + 15, 3, 7, '#f2c200'); R(ctx, xx + 120, yi + 17, 5, 1, '#c89a00'); }   // l'idrante giallo
     // gli incroci col semaforo: lo spartitraffico aperto (asfalto), la calle che continua di qua giù dal marciapiede
     for (const sx of semafori) {
       const cx = sx + 30;
@@ -1073,6 +1226,28 @@ export function creaScenario(LV) {
         R(ctx, xx, y, 1, 1, r < 3 ? (r === 0 ? '#f4f0ea' : '#d8d4c8') : r < 13 ? ((xx % 16 === 0 || r === 10) ? COL.cemento[2] : COL.cemento[3]) : r < 15 ? '#a8a498' : h2(xx, y) < 0.25 ? '#3a7a2a' : '#5a9a3a');
       }
     }
+  }
+  /* la bahía, una colonna alla volta (richiesta dell'utente, 2026-12-01: "le macchine parcheggiate sembrano occupare una
+     corsia intera"): è il parcheggio ricavato nel marciapiede, non una corsia. Il cordolo rientra (giuBaia: le punte
+     inclinate), il fondo è di lastre di cemento, più chiaro dell'asfalto; tra la corsia 2 e la bahía la riga bianca
+     continua (fin lì è strada: le macchine ferme stanno tutte sotto); i posti dipinti in tralice come le strisce, uno per
+     macchina ferma (dall'inizio della bahía, ogni BA.posto px: dove le mette livelli/guayabal.js), il bordo della cuneta
+     lungo il cordolo, le macchie d'olio; sotto, il cordolo, il marciapiede e l'erba, giù quanto rientra la bahía */
+  function colonnaBaia(ctx, xx, p, q) {
+    const d = Math.round(giuBaia(xx)), y0 = yC(2) + 3, gc = GIU + d, yr = yC(3) + d;          // la riga della corsia 2, il cordolo, dove poggiano le ruote
+    const n = Math.floor((q - p) / BA.posto) - 1, mezzo = BA.posto >> 1;                     // i posti: le righe da p + mezzo a p + mezzo + n posti
+    for (let y = y0 + 1; y < gc; y++) {
+      const lastra = (xx - Math.round((yr - y) * 0.4) - p + 1000 * BA.posto) % (BA.posto >> 1) === 0 || y === y0 + 6;   // le fughe tra le lastre
+      const k = xx - p - mezzo - Math.round((yr - y) * 0.4);
+      const riga = k >= 0 && k <= n * BA.posto && k % BA.posto === 0;
+      R(ctx, xx, y, 1, 1, riga ? '#f4f0ea' : y >= gc - 1 ? '#6e6a62' : lastra ? '#7c786e' : h2(xx, y) < 0.12 ? '#8a867c' : h2(y, xx) > 0.9 ? '#a29e94' : '#96928a');
+    }
+    if (h2(xx, 41) < 0.04 && d > 6) R(ctx, xx, yr - 2, 3, 1, '#4a4842');                    // le macchie d'olio (sotto le macchine)
+    R(ctx, xx, y0, 1, 1, '#f4f0ea'); R(ctx, xx, y0 - 1, 1, 1, '#d8d4c8');                    // la riga continua della corsia 2
+    R(ctx, xx, gc, 1, 3, '#d8d4c8'); R(ctx, xx, gc, 1, 1, '#f4f0ea');                         // il cordolo, rientrato
+    R(ctx, xx, gc + 3, 1, 10, xx % 16 === 0 ? COL.cemento[2] : COL.cemento[3]); R(ctx, xx, gc + 13, 1, 1, COL.cemento[2]);   // il marciapiede
+    R(ctx, xx, gc + 14, 1, 1, '#a8a498');
+    if (gc + 15 < H) { R(ctx, xx, gc + 15, 1, H - gc - 15, '#5a9a3a'); if (xx % 2 === 0 && h2(xx, 17) < 0.55) R(ctx, xx, gc + 15 + Math.floor(h2(xx, 18) * 4), 1, 2, h2(xx, 19) < 0.5 ? '#3a7a2a' : '#7aba4a'); }
   }
   function cespuglio(ctx, cx, terra, seme) {                                                                   // le piante basse della zona verde
     if (h2(seme, 3) < 0.5) {                                                                                   // le heliconias: foglie larghe e i becchi rossi e gialli

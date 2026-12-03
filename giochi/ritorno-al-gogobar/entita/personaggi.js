@@ -11,7 +11,8 @@
                Vito la giacca di jeans nera → il dash-ombra
      pauli     la padrona del Wellness center: chiama; il lancio sui tetti e il circuito li fa gioco.js (↑ davanti a lei)
      radio     il signore del vicolo con la radio: ascolta la partita, e ogni tanto il gol
-     empanadas la venditrice sul tetto del chiosco: un'empanada, +1 vita (una volta)
+     empanadas la venditrice sul marciapiede della palestra: chiama e dà un'empanada (+1 vita, una volta) solo a Vito
+               ferito; a vita piena sta zitta (non offre quel che non serve)
    Livello 4:
      silletera la silletera anziana di Santa Elena, davanti alla casa dei silleteros: chiama; arrivandole vicino un
                colloquio (gioco.js: parla) e regala a Vito le alpargatas → il doppio salto (daiAlpargatas)
@@ -85,12 +86,12 @@ export function daiAlpargatas(p, g) {
   p.dato = true; p.fa = 1.6;
   g.vito.poteri.doppio = true; g.suona('raccogli');
 }
-/* il buñuelo dell'abuela (se le arepas le ha già) e l'empanada si danno una volta sola: con la vita piena si tengono per
-   quando servono (intanto chiamano e basta) */
-const regaloInutile = (p, v) => v.vita >= v.vitaMax && ((p.tipo === 'abuela' && v.trovati.arepa) || p.tipo === 'empanadas');
+/* il buñuelo dell'abuela (se le arepas le ha già) si dà una volta sola: con la vita piena si tiene per quando serve
+   (intanto chiama e basta). L'empanada: più sotto (a vita piena la venditrice sta zitta) */
+const regaloInutile = (p, v) => v.vita >= v.vitaMax && p.tipo === 'abuela' && v.trovati.arepa;
 export function aggiornaPersonaggio(p, g, dt) {
   const v = g.vito;
-  if (p.voce && (p.voce.t -= dt) <= 0) { p.voce = null; p.zittoT = 4 + Math.random() * 3; }   // dopo aver parlato sta un po' zitto
+  if (p.voce && (p.voce.t -= dt) <= 0) { p.voce = p.voce.poi ? { testo: p.voce.poi, t: 1.6, dono: p.voce.dono } : null; p.zittoT = 4 + Math.random() * 3; }   // dopo aver parlato sta un po' zitto (o dice la riga dopo)
   if (p.zittoT > 0) p.zittoT -= dt;
   if (p.tipo === 'perro') {
     if (p.abbaiaT > 0) p.abbaiaT -= dt;
@@ -125,6 +126,16 @@ export function aggiornaPersonaggio(p, g, dt) {
     if (!p.voce && vicino && !g.zitti && !(p.zittoT > 0)) { p.voce = { testo: p.dato ? BATTUTE.silletera.dopo : BATTUTE.silletera.chiama, t: 1.8 }; p.zittoT = 3; }
     return;
   }
+  if (p.tipo === 'empanadas') {                                       // parla solo se ha qualcosa per Vito: a vita piena sta zitta (niente offerte che non servono)
+    const piena = v.vita >= v.vitaMax;
+    if (p.voce && !p.voce.dono && (piena || p.dato)) p.voce = null;   // (se intanto la vita torna piena, smette di chiamare)
+    if (!p.dato && !piena && tocca) {                                 // l'empanada: +1 vita, una volta; poi buon appetito, e basta
+      p.dato = true; p.fa = 1.2; p.voce = { testo: BATTUTE.empanadas.fa, t: 2.4, dono: true, poi: BATTUTE.empanadas.dopo };
+      if (!v.trovati.empanada) { v.trovati.empanada = true; v.vita += 1; g.fluttua(1); }
+      g.suona('mangia');
+    } else if (!p.dato && !piena && !p.voce && vicino && !g.zitti && !(p.zittoT > 0)) p.voce = { testo: BATTUTE.empanadas.chiama, t: 1.5 };
+    return;
+  }
   if (p.pronto) return;                                                // il sarto aspetta Vito per la giacca (il colloquio)
   if (!p.dato && tocca && p.tipo === 'tintero' && (v.trovati.foto || 0) < 3) {   // il tintero vuole prima le tre foto
     v.trovati.fotoChieste = true;
@@ -138,10 +149,6 @@ export function aggiornaPersonaggio(p, g, dt) {
     if (p.tipo === 'abuela') {
       if (!v.trovati.arepa) { v.trovati.arepa = true; v.attesa.arepa = 0; p.voce = { testo: BATTUTE.abuela.faArepe, t: 3.6 }; g.scopri('arepa'); }
       else { v.vita += 1; g.fluttua(1); }
-      g.suona('mangia');
-    }
-    if (p.tipo === 'empanadas') {
-      if (!v.trovati.empanada) { v.trovati.empanada = true; v.vita += 1; g.fluttua(1); }
       g.suona('mangia');
     }
   } else if (!p.voce && vicino && !g.zitti && !(p.zittoT > 0)) {   // zitti mentre Vito pensa ad alta voce

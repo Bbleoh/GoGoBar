@@ -41,7 +41,8 @@ corsie in profondità** (come nelle corse del livello 2) più la **ciclovia blu*
   audit-ostacoli.py): la moto va dal fanalino dietro alla ruota davanti; in salita e in discesa (la loma, le rampe dei
   ponti) la moto, i veicoli e la camioneta sono girati con la strada e lungo la x sono più corti, e così le loro
   hitbox; cambiando corsia si urta solo chi è davvero accanto (prima bastava una macchina 30 px dietro); le file di
-  coni stanno tutte dentro la loro hitbox; il fango ha la crosta chiara, che si vede anche sotto il ponte.
+  coni stanno tutte dentro la loro hitbox; il fango ha la crosta chiara, che si vede anche sotto il ponte; le macchine
+  ferme delle bahías non hanno un pixel sopra la riga della corsia 2 (2026-12-01).
 - **Tutto si annuncia prima** (a 420 px/s lo schermo davanti è poco più di mezzo secondo): quello che inchioda accende
   gli stop quando gli si arriverebbe addosso in 1,6 s (e lo si vede); quello che arriva da dietro parte a 2,6 s e suona
   a 1,1 s; sul **bordo destro** le buche (il triangolo ambra), i tombini e i coni (rosso) nella loro corsia, e il
@@ -100,7 +101,15 @@ corsie in profondità** (come nelle corse del livello 2) più la **ciclovia blu*
    tienda.
 2. **Los talleres** (~53 s, 22 100 px; era 24 000). Di là officine e ricambi una dopo l'altra (AUTOMOTRIZ, BATERÍAS, LLANTAS,
    RECTIFICADORA...), di qua **la bahía** davanti alle officine: la corsia 3 con le macchine ferme dei mecánicos, le
-   gomme impilate e i bidoni sul marciapiede. Le cose nuove, prima una alla volta: **la macchina che esce in
+   gomme impilate e i bidoni sul marciapiede. **La bahía è un parcheggio, non una corsia** (richiesta dell'utente,
+   2026-12-01: "le macchine parcheggiate sembrano occupare una corsia intera"): le macchine ferme urtano solo nella
+   corsia 3, ma erano disegnate con le ruote 3 px sopra il cordolo e la carrozzeria alta 19 px copriva tutta la corsia 2
+   (10-11 righe sopra la sua riga): sembravano ferme in mezzo alla strada. Ora il parcheggio è ricavato nel marciapiede,
+   come le bahías vere: il cordolo rientra di 11 px (le punte inclinate), lì la corsia 3 è più vicina a noi e le
+   macchine ci stanno dentro tutte, sotto la riga bianca continua della corsia 2 (che resta libera alla vista: chi ci
+   passa ha le ruote sopra i tetti delle macchine ferme); il fondo di lastre di cemento, più chiaro dell'asfalto; i posti
+   dipinti in tralice, uno per macchina (ogni macchina ferma sta nel suo posto); la P blu sul marciapiede ai due capi.
+   Chi entra nella bahía (la GoGoldBar, la moto, quella della retro) scende col fondo; le hitbox non cambiano. Le cose nuove, prima una alla volta: **la macchina che esce in
    retromarcia** dalla bahía (quando Vito ci arriverebbe in 2,6 s: le luci bianche della retro e il bip-bip-bip, esce
    piano all'indietro nella corsia 2 e ci resta ferma con le quattro frecce finché Vito arriva, poi parte; sul bordo
    destro il triangolo rosso dei veicoli fermi), tre di fila; **la tractomula** verso la Mayorista (lunga 122 px, alta,
@@ -139,19 +148,30 @@ corsie in profondità** (come nelle corse del livello 2) più la **ciclovia blu*
    sopra arriva quella da dietro, sotto i piloni più fitti col fango tra due piloni (lì conviene rallentare, o salire),
    e la buca nella corsia 3 appena finiti i piloni (prima stavano sotto un pilone: non si vedevano). Poi il tratto
    fitto (quella che inchioda, quella da dietro, la strettoia col fango, la tractomula).
-5. **El mural** (~40 s, 16 000 px). Un momento di respiro: la strada si allarga (quattro corsie, la quarta con la sua
-   riga), poco traffico; prima, **la unidad deportiva** (un tratto aperto: le canchas dietro la malla verde, e le Ande);
-   poi di là, al posto dei palazzi, **il muro di contenimento col murale gigante**, com'è davvero sull'Avenida Guayabal
-   (riferimenti/vito-a-roma/guayabal/web-telemedellin-mural-guayabal-2026.jpg): il fondo scuro verde petrolio con la
-   griglia al neon verde in prospettiva (una stanza dopo l'altra), e sopra, uno dopo l'altro, i pezzi: le lettere 3D
-   d'oro (GUAYABAL, MEDALLO, PARCE, BACANO, PARCERO: oro, giallo, arancione, la luce bianca, il fianco marrone, le
-   frecce), il grande cerchio rosso col telefono pubblico, il pelado dei cartoni col cappellino blu e la bomboletta, lo
-   spruzzo blu, il robot solo disegnato, le schegge rosse e arancioni; le piante che pendono in cima. Sullo
-   spartitraffico lì solo qualche palma, così il murale si vede. Davanti al cerchio rosso col telefono **il fotografo
-   di strada** col treppiede e il cartello FOTO, con sopra la GoGoldBar: chi gli passa davanti piano (sotto 150 px/s)
-   si prende la foto col flash e **la GoGoldBar**, che vola da Vito; ma rallentare costa, la camioneta si avvicina. Poi tornano i
-   palazzi e il traffico cresce (si arriva all'ora di punta); in fondo **la chirimía** in piedi fuori dal CAFE LA
-   CHIRIMIA (clarinetto, redoblante a tracolla, bombardino; camicie bianche e pañuelo rosso), la terza ripresa grossa.
+5. **El mural** (~25 s, 10 400 px; era ~40 s, 16 000 px). Un momento di respiro: la strada si allarga (quattro corsie,
+   la quarta con la sua riga), poco traffico; prima, **la unidad deportiva** (un tratto aperto: le canchas dietro la
+   malla verde, e le Ande); poi di là, al posto dei palazzi, **il muro di contenimento col murale**. Rifatto su
+   richiesta dell'utente (2026-12-01: "il graffito enorme è orribile, fallo più corto e cambia il disegno"): era lungo
+   7400 px, la griglia al neon col fondo scuro e una fila di parole d'oro ripetute (GUAYABAL, MEDALLO, PARCE...) col
+   telefono rosso, il pelado e il robot (dal murale vero, web-telemedellin-mural-guayabal-2026.jpg); ora è **un pezzo
+   solo di 1800 px** (~4 s a tutta), alla maniera dei murales della Comuna 13, una composizione unica che si legge
+   anche a tutta: il **sole** al centro e i suoi **raggi** su tutto il muro, caldi a sinistra (l'alba: arancione, rosa)
+   e freddi a destra (la sera: rosa, viola, blu); sotto, per tutta la lunghezza, **la montagna con le case della
+   comuna** una sull'altra (i colori, le finestre accese, i tanques, qualche albero); sopra, da sinistra, **il colibrí**
+   che beve dall'**heliconia**, **GUAYABAL** a lettere grosse (una volta sola: il giallo che scende al rosso, l'ombra
+   viola), **l'orchidea** (la flor de mayo) e le **mariposas amarillas** che volano verso il centro; al centro **la
+   faccia** della donna dai capelli ricci pieni di fiori (girasoli, ibiscos), gli occhi chiusi, gli orecchini d'oro e il
+   collare di chaquiras, col sole dietro la testa; a destra **il metrocable** con le cabine rosse sopra le case, **il
+   tucano** sul ramo, altre mariposas, i fiori grandi e **la guacamaya** in volo; in fondo la fascia a triangoli come un
+   tessuto. Ogni figura col contorno scuro, a pixel come il resto (arte/guayabal.js, murale()). Le piante che pendono in
+   cima. Sullo spartitraffico lì solo qualche palma, così il murale si vede. Davanti alla faccia (un po' a sinistra:
+   lui e il cartello stanno davanti ai capelli, la faccia si vede tutta) **il fotografo di strada** col treppiede e il
+   cartello FOTO, con sopra la GoGoldBar: chi gli passa davanti piano (sotto 150 px/s) si prende la foto col flash e
+   **la GoGoldBar**, che vola da Vito; ma rallentare costa, la camioneta si avvicina, e appena passato arriva quella da
+   dietro. Accorciato il murale, quello che c'era dopo (i palazzi, il traffico che cresce) è venuto avanti tale e
+   quale: tornano i palazzi e il traffico cresce (si arriva all'ora di punta); in fondo **la chirimía** in piedi fuori
+   dal CAFE LA CHIRIMIA (clarinetto, redoblante a tracolla, bombardino; camicie bianche e pañuelo rosso), la terza
+   ripresa grossa.
 6. **Hora pico / la fuga** (~53 s, 22 400 px; era 24 000). L'ora di punta: traffico fitto e più lento (180–230 px/s), la camioneta
    vicinissima (l'elastico più corto: col gas sempre giù resta a ~300 px invece di ~400). Le cose nuove, prima una alla
    volta: **la buseta che lascia il paradero** (la fermata: la caseta col cartello PARADERO e il pannello delle rutas sul
@@ -181,9 +201,10 @@ corsie in profondità** (come nelle corse del livello 2) più la **ciclovia blu*
 
 **Musicanti** (punti di ripresa): tre, sul bordo della strada tra una sezione e l'altra (stili da decidere: vallenato
 fuori da una tienda, un trío, una chirimía). **GoGoldBar:** una per sezione dalla 2 alla 6, fuori dalla linea veloce.
-**Durata:** ~4 minuti e mezzo di avenida, più il tutorial (erano 5 e mezzo: richiesta dell'utente, 2026-11-30, "shorten
+**Durata:** ~4 minuti e 20 di avenida, più il tutorial (erano 5 e mezzo: richiesta dell'utente, 2026-11-30, "shorten
 a bit the bike level, the construction phase should be way shorter"; i lavori da ~60 a ~21 s, e dalle altre sezioni
-lunghe, tranne il murale, tolto un 6–10% di riempitivo tra un pezzo e l'altro).
+lunghe, tranne il murale, tolto un 6–10% di riempitivo tra un pezzo e l'altro; 2026-12-01, il murale da 7400 a 1800 px:
+la sua sezione da ~40 a ~25 s).
 
 ## Arte (dalle note in riferimenti/vito-a-roma/guayabal/NOTE.md)
 - **La GN 125 rossa:** serbatoio a goccia rosso, faro tondo cromato, sella nera a gradino, manubrio alto, scarico cromato.
