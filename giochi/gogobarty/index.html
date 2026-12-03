@@ -19,6 +19,12 @@
     body{display:flex;flex-direction:column;align-items:center;
       padding:max(12px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));
       background:radial-gradient(ellipse at 50% 0%,#2a2010 0%,var(--fondo) 60%);user-select:none;-webkit-user-select:none;}
+    /* il maneki neko della home intarsiato nello sfondo */
+    body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+      background:url(../../risorse/img/maneki-neko.webp) center 58%/auto min(78vh,120vw) no-repeat;
+      filter:grayscale(1) sepia(1) brightness(.55) contrast(1.4) drop-shadow(0 -1px 0 rgba(255,220,140,.35)) drop-shadow(0 2px 1px rgba(0,0,0,.9));
+      opacity:.16;}
+    body{isolation:isolate;}
     #alto{width:100%;max-width:520px;display:flex;align-items:center;justify-content:space-between;min-height:44px;}
     #alto a,#alto button{color:var(--muto);text-decoration:none;font:600 15px Fredoka,sans-serif;background:none;border:0;padding:8px 4px;cursor:pointer;min-width:70px;text-align:left;}
     #alto button{text-align:right;}
@@ -41,6 +47,10 @@
     #bottone{width:min(100%,340px);min-height:76px;font:700 26px Fredoka,sans-serif;color:#2b1d03;border:0;border-radius:40px;cursor:pointer;
       background:linear-gradient(180deg,var(--oro-chiaro),var(--oro) 55%,#b9841f);box-shadow:0 6px 0 #7a5410,0 12px 24px rgba(0,0,0,.5);transition:transform .08s,box-shadow .08s,opacity .2s;}
     #bottone:active{transform:translateY(5px);box-shadow:0 1px 0 #7a5410,0 4px 10px rgba(0,0,0,.5);}
+    #bottone.stop{color:#fff;background:linear-gradient(180deg,#ff6b5e,#e0262d 55%,#a3121a);box-shadow:0 6px 0 #6d0b10,0 12px 24px rgba(0,0,0,.5);text-shadow:0 2px 0 rgba(0,0,0,.3);letter-spacing:.5px;}
+    #bottone.stop:not(:disabled){animation:stopPulsa 1.4s infinite;}
+    @keyframes stopPulsa{50%{box-shadow:0 6px 0 #6d0b10,0 0 32px rgba(255,60,60,.55);}}
+    #bottone.stop:active{box-shadow:0 1px 0 #6d0b10;}
     #bottone:disabled{opacity:.4;cursor:default;transform:none;}
     /* classifica */
     .classifica{width:100%;display:flex;flex-direction:column;gap:6px;}
@@ -83,6 +93,26 @@
     .vs b{color:var(--testo);}
     .vincitore{font:700 clamp(30px,9vw,44px)/1.1 Fredoka,sans-serif;color:var(--oro-chiaro);}
     .nascosto{display:none!important;}
+    /* versione PC: tutto più grande */
+    @media (min-width:900px) and (min-height:600px) and (pointer:fine){
+      #alto,main{max-width:760px;}
+      #alto a,#alto button{font-size:18px;}
+      #timer{font-size:44px;}
+      #titolo{font-size:64px;}
+      #box{padding:34px 32px;min-height:260px;border-radius:26px;}
+      #box p{font-size:26px;}
+      #box .piccolo{font-size:19px;}
+      #box .parola{font-size:64px;}
+      #box .parola.mini{font-size:36px;}
+      #box input{max-width:420px;font-size:30px;}
+      #bottone{width:460px;min-height:96px;font-size:34px;border-radius:50px;}
+      .riga{font-size:21px;padding:9px 14px;}
+      .scelte button{font-size:22px;padding:18px 10px;}
+      #tavolo{height:240px;}
+      .dado{width:76px;height:76px;margin:-38px 0 0 -38px;border-radius:16px;padding:10px;}
+      .dado i{width:14px;height:14px;}
+      .vincitore{font-size:60px;}
+    }
     #alto>.nascosto{display:block!important;visibility:hidden;}
   </style>
 </head>
@@ -98,9 +128,12 @@
     <button id="bottone" type="button">Inizia</button>
   </main>
 
-  <script src="parole.js?v=1"></script>
+  <script src="parole.js?v=2"></script>
   <script>
   'use strict';
+  // su PC (mouse e schermo grande) si passa il pc, non il telefono
+  const PC = matchMedia('(min-width:900px) and (pointer:fine)').matches && !('ontouchstart' in window);
+  const APPARECCHIO = PC ? 'pc' : 'telefono';
   /* ══════════ CASO ══════════
      Tutto il caso viene da crypto.getRandomValues: è seminato dal sistema
      operativo, quindi ogni avvio parte da uno stato diverso. */
@@ -167,6 +200,7 @@
   });
 
   function schermo(html, testoBottone, fn, attivo = true) {
+    btn.classList.remove('stop');
     box.innerHTML = html; btn.textContent = testoBottone; azione = fn; btn.disabled = !attivo;
     box.scrollTop = 0;
   }
@@ -269,7 +303,7 @@
     fermaTimer(); timerEl.classList.add('nascosto'); titolo.classList.remove('nascosto');
     const g = S.giocatori[S.turno];
     S.t = { regola: regolaDadi(g.punti) };
-    schermo(`<p class="piccolo">Passa il telefono a</p><p class="parola">${esc(g.nome)}</p><p class="piccolo">${descriviRegola(S.t.regola)} Non far vedere lo schermo!</p>${classificaHtml(S.turno)}`,
+    schermo(`<p class="piccolo">Passa il ${APPARECCHIO} a</p><p class="parola">${esc(g.nome)}</p><p class="piccolo">${descriviRegola(S.t.regola)} Non far vedere lo schermo!</p>${classificaHtml(S.turno)}`,
       'Dammi una parola', mostraParola);
   }
   function mostraParola() {
@@ -285,7 +319,8 @@
     fermaTimer();
     const r = S.t.regola;
     schermo(`<p class="parola mini">${esc(S.t.parola)}</p><div id="tavolo"></div><p id="info">I dadi rotolano…</p>`,
-      'Chi ha indovinato?', fermaEScegli, false);
+      'STOP AL TEMPO!!!', fermaEScegli, false);
+    btn.classList.add('stop');
     avviaTimer(T_DESCRIVI, () => fermaEScegli(true));
     lancia(document.getElementById('tavolo'), r.dadi, valori => dadiFermi(valori));
   }
@@ -304,8 +339,17 @@
       scegliDado(0, v);
     } else {
       info.innerHTML = 'Tocca il dado che vuoi usare: il suo numero è quante parole puoi dire.';
-      dadiEl.forEach((d, i) => { d.classList.add('scegli'); d.onclick = () => scegliDado(i, valori[i]); });
+      btn.classList.remove('stop'); btn.textContent = 'Conferma dado'; btn.disabled = true;
+      azione = () => { if (S.t.provvisorio != null) scegliDado(S.t.provvisorio, valori[S.t.provvisorio]); };
+      dadiEl.forEach((d, i) => { d.classList.add('scegli'); d.onclick = () => provaDado(i, valori[i]); });
     }
+  }
+  function provaDado(i, v) {                    // prima scelta, da confermare col pulsante
+    if (S.t.scelto != null) return;
+    S.t.provvisorio = i; SFX.tap();
+    dadiEl.forEach((d, k) => d.classList.toggle('scelto', k === i));
+    document.getElementById('info').innerHTML = `Usi il <b>${v}</b>: potrai dire <b>${v} parol${v === 1 ? 'a' : 'e'}</b>. Confermi?`;
+    btn.disabled = false;
   }
   function scegliDado(i, v) {
     if (S.t.scelto != null) return;
@@ -314,13 +358,14 @@
     dadiEl.forEach((d, k) => { d.classList.remove('scegli'); d.onclick = null; d.classList.add(k === i ? 'scelto' : 'scartato'); });
     if (dadiEl.length > 1) SFX.tap();
     document.getElementById('info').innerHTML = `Puoi usare <b>${v} parol${v === 1 ? 'a' : 'e'}</b> per farla indovinare. Vai!`;
+    btn.textContent = 'STOP AL TEMPO!!!'; btn.classList.add('stop'); azione = fermaEScegli;
     btn.disabled = false;
   }
   function fermaEScegli(scaduto) {
     if (S.t.chiAperto) return;
     if (S.t.scelto == null) {                   // tempo scaduto prima di scegliere: si usa il primo dado
       if (!S.t.valori) return;
-      if (S.t.valori.length > 1) scegliDado(0, S.t.valori[0]); else return;
+      if (S.t.valori.length > 1) { const k = S.t.provvisorio ?? 0; scegliDado(k, S.t.valori[k]); } else return;
     }
     S.t.chiAperto = true;
     fermaTimer(); timerEl.classList.add('fermo');
@@ -442,7 +487,7 @@
     d.parentNode.appendChild(e);
   }
   function lancia(tavolo, n, finito) {
-    const W = tavolo.clientWidth, H = tavolo.clientHeight, R = 30;
+    const W = tavolo.clientWidth, H = tavolo.clientHeight, R = matchMedia('(min-width:900px) and (min-height:600px) and (pointer:fine)').matches ? 40 : 30;
     dadiEl = [];
     const dadi = [];
     for (let i = 0; i < n; i++) {
@@ -505,7 +550,7 @@
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && wake) tienimiSveglio(); });
 
   /* ══════════ via ══════════ */
-  schermo(`<p>Passatevi il telefono e non fate vedere lo schermo agli altri.</p>
+  schermo(`<p>Passatevi il ${APPARECCHIO} e non fate vedere lo schermo agli altri.</p>
     <p class="piccolo">A ogni turno ricevi una parola segreta e tiri i dadi: il numero che esce è quante parole puoi dire per farla indovinare. Hai 2 minuti.</p>`,
     'Inizia', nuovaPartita);
   </script>
