@@ -90,12 +90,6 @@
     .legenda .t0 i { background: #24231f; border: 1px solid #3a3a33; border-radius: 0; }
     .legenda .t1 i { background: radial-gradient(circle, #fff1b8, var(--tiepido) 55%, rgba(246,177,60,0) 75%); }
     .legenda .t2 i { background: radial-gradient(circle, #fff6d6, #ffb347 30%, var(--caldo) 55%, rgba(255,60,30,0) 78%); }
-    .posti { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; list-style: none; }
-    .posti li { font-family: var(--display); font-weight: 400; font-size: 1.18rem; letter-spacing: .02em; text-transform: uppercase; border: 2px solid var(--line); border-radius: 0; padding: .3rem .75rem; display: inline-flex; gap: .45rem; align-items: center; }
-    .posti li small { font-family: var(--mono); font-weight: 700; font-size: 0.83rem; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
-    .posti li.l2 { border-color: rgba(255,106,43,.5); }
-    .posti li.l2 small { color: var(--caldo); }
-    .posti li.l1 small { color: var(--tiepido); }
 
     footer { margin-top: 4rem; border-top: 1px solid var(--line); padding: 2rem var(--pad); font-family: var(--mono); font-size: 0.87rem; letter-spacing: .04em; color: var(--muted); }
     footer strong { color: var(--ivory); font-weight: 700; }
@@ -146,7 +140,6 @@
       <span class="t1"><i></i>Visitato</span>
       <span class="t2"><i></i>Ci abitiamo</span>
     </div>
-    <ul class="posti" id="posti"></ul>
   </section>
 </main>
 
@@ -207,13 +200,6 @@
   const luoghi = (DATI.luoghi || []).filter(l => LIVELLI[l.livello] && isFinite(l.lat) && isFinite(l.lon));
   const NS = 'http://www.w3.org/2000/svg';
   const svgEl = (tag, attr) => { const e = document.createElementNS(NS, tag); for (const k in attr) e.setAttribute(k, attr[k]); return e; };
-
-  const posti = document.getElementById('posti');
-  luoghi.slice().sort((a, b) => b.livello - a.livello).forEach(function (l) {
-    const li = el('li', 'l' + l.livello, l.nome);
-    li.append(el('small', null, LIVELLI[l.livello]));
-    posti.append(li);
-  });
 
   const box = document.getElementById('mappa');
   fetch('../risorse/img/planisfero.svg?v=1').then(r => r.ok ? r.text() : Promise.reject()).then(function (testo) {
