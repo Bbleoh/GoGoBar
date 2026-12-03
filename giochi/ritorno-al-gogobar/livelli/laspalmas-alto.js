@@ -94,13 +94,13 @@ const STANZE = [
     partenza: [30, 43], musicanti: 'trova', pericos: [[47, 22, 26]] },
 
   /* 9 · El mirador: la piazzola sopra la città al tramonto; il chiosco delle obleas e del canelazo, il balcone d'acciaio
-     sospeso sul vuoto con la ringhiera (sotto, la città), i lampioni che si accendono. La GoGoldBar sopra l'insegna del
+     sospeso sul vuoto con la ringhiera (sotto, la città), i lampioni che si accendono. Sopra l'insegna del
      chiosco, alta: un doppio salto preciso dal tetto (o un salto dal muro sul fianco dell'insegna). A destra le rocce della
      montagna salgono nella nebbia. */
   { s: stanza('mirador', OX + 56, OY + 46, 64, 23, (r, p) => {
       r(0, 16, 23, 22, 'K');                       // il marciapiede della piazzola
       r(9, 12, 20, 12, 'e');                       // il tetto di lamiera del chiosco
-      r(11, 2, 18, 4, 'K'); p(14, 1, 'g');         // l'insegna OBLEAS · CANELAZO sui suoi pali; in cima la GoGoldBar
+      r(11, 2, 18, 4, 'K');                        // l'insegna OBLEAS · CANELAZO sui suoi pali (la GoGoldBar in cima era troppo in vista: tolta, utente 2026-12-03)
       r(24, 16, 45, 16, 'K');                      // il balcone d'acciaio sospeso sul vuoto
       r(46, 14, 54, 22, 'K'); r(55, 9, 63, 22, 'K');   // le rocce della montagna, verso la nebbia
     }),

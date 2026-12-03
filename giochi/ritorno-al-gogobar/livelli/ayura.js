@@ -225,7 +225,7 @@ export const LIVELLO = {
   // la gente nascosta: il tintero in cima al cavalcavia, l'abuela in cima al palazzo alto, il cane al parquecito
   personaggi: [
     { tipo: 'tintero', x: px(200 + 12) + 4, y: px(6) },
-    { tipo: 'abuela', x: px(420 + 11) + 4, y: px(10) },               // sull'ultimo balcone del palazzo alto
+    { tipo: 'abuela', x: px(420 + 11) + 4, y: px(10), oro: true },    // sull'ultimo balcone del palazzo alto; dopo il suo regalo, una GoGoldBar
     { tipo: 'perro', x: px(340 + 26) + 4, y: px(46 + 14) },           // dorme accanto alla panchina del parquecito
   ],
   mazamorrero: { x: px(440 + 15), y: px(23 + 18) },     // in piazza, prima del portico

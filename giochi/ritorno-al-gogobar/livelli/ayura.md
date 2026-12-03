@@ -1,7 +1,7 @@
 # Livello 1 · Ayurá → Centro de la Moda
 
 Vito scende dalla metro ad Ayurá e deve arrivare al **Centro de la Moda** di Itagüí (il livello 2).
-Circa **5 minuti**, **9 stanze** (~12 schermi), **3 canne** (punti di ripresa), **3 GoGoldBar** nascosti.
+Circa **5 minuti**, **9 stanze** (~12 schermi), **3 canne** (punti di ripresa), **3 GoGoldBar** nascosti, più quella che regala l'abuela in cima al palazzo alto (dal 2026-12-03).
 Il dash non c'è ancora (si sblocca nel livello 2).
 
 ## Regole (da Celeste e Hollow Knight)

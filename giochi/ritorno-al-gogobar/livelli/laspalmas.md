@@ -50,7 +50,7 @@ il salto dal muro e il tuffo).
 12. **La bajada al aeropuerto** — dall'altra parte: l'altopiano di Rionegro, le luci dell'aeroporto, la recinzione e
     il terminal. L'arrivo → la scena del decollo → Roma.
 
-**GoGoldBar:** 4, ben nascoste (dietro un muro finto nel barrio, sopra una serra, sopra il chiosco del mirador, nella
+**GoGoldBar:** 3 dal 2026-12-03 (quella sopra l'insegna del mirador tolta: troppo in vista). In origine 4, ben nascoste (dietro un muro finto nel barrio, sopra una serra, sopra il chiosco del mirador, nella
 nebbia). **Durata:** 8–10 minuti. **Vita di partenza:** quella con cui si arriva.
 
 ## Pericoli

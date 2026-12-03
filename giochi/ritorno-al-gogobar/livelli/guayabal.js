@@ -197,8 +197,8 @@ const SALIDA = {
      semaforo col conto alla rovescia (a tutta si passa col giallo) · la retro accanto alla tractomula, la retro con quella
      che inchioda · il secondo semaforo, che scatta rosso quando si arriva: le macchine ferme alla riga, il traffico che
      attraversa (fermarsi, passare tra uno e l'altro, o d'ombra) · il tratto fitto · l'ultimo reductor.
-   La GoGoldBar nella bahía, in un buco tra le macchine ferme (ci si entra dalla corsia 2 e se ne esce prima della
-   prossima) */
+   Nella bahía un buco tra le macchine ferme (ci si entra dalla corsia 2 e se ne esce prima della prossima; la GoGoldBar
+   che c'era è stata tolta, troppo in vista: utente 2026-12-03) */
 const TALLERES = {
   nome: 'talleres', lungo: 22100,
   ostacoli: [
@@ -244,7 +244,7 @@ const TALLERES = {
   ],
   riprese: [200, 2200, 5200, 6800, 8600, 10500, 12500, 14000, 15900, 17200, 19100, 21000],
   ciclovia: [], aperture: [],
-  oro: { dx: 12250, corsia: 3 },                   // la GoGoldBar nella bahía
+  // (la GoGoldBar qui era troppo in vista, in mezzo alla corsia: tolta, utente 2026-12-03)
   arte: { seme: 5, talleres: true, cartelli: [[600, ['PLAZA MAYORISTA', 'ITAGUI']], [13900, ['CALLE 10', 'EL POBLADO']]], aperti: [[6400, 8450, 'bodega']] },
 };
 
@@ -295,7 +295,7 @@ function piloni(da, a, passo, prima = 2) {
 
 /* 4 · El puente de la Calle 10 (~52 s): il bivio. Le corsie 0 e 1 salgono sul cavalcavia (la rampa a 45°, il piano alto,
    e dalla cresta, a tutta, il salto lungo con le Ande davanti); le corsie 2 e 3 passano sotto, tra i piloni coi
-   graffiti sull'asfalto dipinto a strisce rosse e gialle (lo slalom), con la GoGoldBar nella corsia 3. La camioneta
+   graffiti sull'asfalto dipinto a strisce rosse e gialle (lo slalom). La camioneta
    prende sempre il ponte. Tra un ponte e l'altro i remix di prima: il semaforo, la bahía con la retro, la tractomula,
    due reductores di fila; il secondo ponte più alto e più lungo (sopra quella da dietro, sotto i piloni più fitti e
    il fango); poi il tratto fitto */
@@ -334,7 +334,7 @@ const PUENTE = {
   ],
   riprese: [200, 2000, 3800, 5400, 7000, 8800, 10800, 12300, 13200, 15000, 16600, 18300, 20100],
   ciclovia: [], aperture: [],
-  oro: { dx: 4595, corsia: 3 },                    // la GoGoldBar sotto il primo ponte, nella corsia 3 subito dopo il pilone della 2: si prende restando nella 3 fino all'ultimo prima del pilone che viene (frenando un po')
+  // (la GoGoldBar sotto il primo ponte, in corsia 3, era troppo in vista: tolta, utente 2026-12-03)
   arte: { seme: 9, cartelli: [[3500, ['PUENTE CALLE 10', 'CENTRO']], [13100, ['CALLE 10', 'EL POBLADO']], [20600, ['AV. LAS VEGAS', 'EL POBLADO']]], aperti: [[5250, 7250, 'quebrada']] },
 };
 
@@ -400,7 +400,7 @@ function coda(da, stop, seme) {
    più corto). Le cose nuove, una alla volta e poi insieme:
      la buseta che lascia il paradero (ferma nella fermata con la freccia accesa: quando Vito arriva lo sbuffo nero e il
      clacson, ed entra piano nella corsia 2) · al paradero col traffico accanto (si scappa nella corsia libera, o si frena)
-     · il paradero con due busetas e la GoGoldBar in mezzo (ci si infila nella fermata quando la prima esce, e se ne esce
+     · il paradero con due busetas (ci si infila nella fermata quando la prima esce, e se ne esce
      prima della seconda) · el trancón: le tre corsie quasi ferme, e accanto la ciclovia dove la camioneta non entra (la
      prima fuga) · il taxi del cliente, quella che inchioda, il semaforo, la buseta che esce prima del semaforo, il
      reductor · el lote: il terreno vuoto (un tratto aperto), la vista sulle Ande e la città (poco traffico, quella da dietro) · la
@@ -435,7 +435,7 @@ const HORAPICO = {
     buseta(1800, '#3aa85a'),
     // al paradero col traffico accanto: nella corsia 1 una macchina, si scappa nella 0 (o si frena)
     { specie: 'carro', dx: 3150, corsia: 1, vel: 225, colore: '#2f7bd6' }, buseta(3400, '#e8473c'),
-    // il paradero con due busetas: la prima esce, la seconda resta (la gente che sale); in mezzo la GoGoldBar
+    // il paradero con due busetas: la prima esce, la seconda resta (la gente che sale)
     buseta(4530, '#f08a24'), buseta(4960, '#2f7bd6', null),
     { specie: 'taxi', dx: 3700, corsia: 0, vel: 235, fa: { tipo: 'passeggero', dx: 4350 } },
     ...flusso(5000, 5600, 300, 105, true),
@@ -466,7 +466,7 @@ const HORAPICO = {
   riprese: [200, 900, 2400, 4000, 5100, 5700, 6800, 8200, 9600, 10400, 11500, 12200, 13100, 14200, 14600, 15600, 16400, 17300, 18500, 19600, 20400],
   ciclovia: [[5800, 10000]], aperture: [[5800, 6080], [9840, 10000]],      // (l'entrata larga: il trancón si vede arrivare tardi)
   larghe: [[20450, 22400]],                        // la corsia 3 dell'uscita
-  oro: { dx: 4650, corsia: 3 },                    // la GoGoldBar nel paradero, tra le due busetas
+  // (la GoGoldBar qui era troppo in vista, in mezzo alla corsia: tolta, utente 2026-12-03)
   uscita: { fuga: 20700, nariz: 21400, k: 0.22, max: 70, stop: 21510, cartello: 21290, arrivo: 22020, gap: 430, inquadra: -200 },
   arte: { seme: 13, cartelli: [[700, ['LAS PALMAS', 'AEROPUERTO JMC']], [10250, ['CALLE 33', 'CENTRO']], [19500, ['LAS PALMAS', 'AEROPUERTO JMC']]], aperti: [[13000, 14600, 'lote']] },
 };

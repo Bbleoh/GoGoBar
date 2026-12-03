@@ -20,7 +20,7 @@ Il salto si porta dietro la velocità del veicolo; il tetto della buseta e del M
 ## Le stanze
 1. **La 52** (lunga 300 tile): il marciapiede del Centro de la Moda (si torna al livello 1 dal portico), il primo
    paradero, la corsa; al paradero de la 30 il sarto degli arreglos (**dash-ombra**) e la salsa (*musicanti 1*); il
-   semaforo (col rosso tutto si ferma); il puente peatonal (GoGoldBar 1, ci si sale dal tetto); la estación del
+   semaforo (col rosso tutto si ferma); il puente peatonal (ci si sale dal tetto; la GoGoldBar che c'era, troppo in vista, dal 2026-12-03 la regala l'abuela del livello 1); la estación del
    Metroplús; il capolinea davanti al **Wellness center**.
 2. **Wellness center** (palestra, al primo piano). Nera e verde slime, specchi, musica da allenamento.
    **Pauli** (enorme, muscolosissima) la gestisce. Tapis roulant, sacchi da boxe, rack dei bilancieri (appoggi),

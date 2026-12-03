@@ -321,7 +321,8 @@ const radio = LIVELLO.musica ? musica.banda(LIVELLO.musica) : null;
 const lingotti = mondo.oggetti.filter((o) => o.tipo === 'gogoldbar').map((o) => {
   const s = stanzaDi(STANZE, o.x, o.y - 4);
   return { ...o, id: `ritorno_${LIVELLO.id}_${s >= 0 ? STANZE[s].nome : Math.round(o.x)}`, fantasma: false };
-});
+}).concat(personaggi.filter((p) => p.oro).map((p) => (   // e quelle che regala qualcuno (l'abuela in cima al palazzo): nascoste finché non la dà
+  { tipo: 'gogoldbar', x: p.x + 6, y: p.y - 8, id: `ritorno_${LIVELLO.id}_${p.tipo}`, fantasma: false, dono: p, nascosto: true })));
 const VALORE_LINGOTTO = 1000;
 const OSPITE = 'ritorno.lingotti.ospite.v1';           // senza account: quelle trovate restano almeno su questo browser
 const leggiOspite = () => { try { return JSON.parse(localStorage.getItem(OSPITE)) || {}; } catch (e) { return {}; } };
@@ -651,9 +652,10 @@ function aggiorna(dt) {
     if (p.tipo !== 'perro' && Math.abs(vito.x - p.x) < 70 && Math.abs(vito.y - p.y) < 30) vito.alRiparo = true;
   }
   if (pauli) aggiornaPauli(dt);
+  aggiornaDoni(dt);
   // GoGoldBar nascoste: 1000 l'una, una volta sola per account; poi resta il fantasma
   for (const g of lingotti) {
-    if (g.fantasma || !sovrapposti(corpo, { x0: g.x - 5, x1: g.x + 5, y0: g.y - 9, y1: g.y })) continue;
+    if (g.fantasma || g.nascosto || !sovrapposti(corpo, { x0: g.x - 5, x1: g.x + 5, y0: g.y - 9, y1: g.y })) continue;
     g.fantasma = true; ev('lingotto', g);
     if (conAccount() && GGB.tesoro) GGB.tesoro(g.id, VALORE_LINGOTTO).then((nuovo) => avvisa(nuovo ? `+${VALORE_LINGOTTO} GOGOLDBAR` : tr('GIA TROVATA', 'YA ENCONTRADA')),
       () => { g.fantasma = false; avvisa(tr('NON SALVATA: RIPROVA', 'NO GUARDADA: OTRA VEZ')); });     // errore vero (offline...): la si può riprendere
@@ -831,6 +833,28 @@ function disegnaArcobaleno() {
   ctx.restore();
 }
 /* la mazamorra: il bicchiere passa dalla mano del venditore a Vito, e a 0,75 s la vita massima sale di 1 */
+/* le GoGoldBar regalate (utente, 2026-12-03: quella più in vista del ponte del livello 2 la tiene l'abuela in cima al
+   palazzo alto): toccata lei, dopo il suo regalo di sempre (le arepas o il buñuelo, e la sua battuta), dice la sua e la
+   GoGoldBar le vola dalle mani a Vito; arrivata, la si prende come le altre (una volta per account) */
+function aggiornaDoni(dt) {
+  for (const g of lingotti) {
+    if (!g.dono || g.fantasma) continue;
+    const p = g.dono;
+    if (g.volo) {                                                  // in volo: un arco dalle mani di lei a Vito, che può muoversi
+      g.volo.t += dt;
+      const k = Math.min(1, g.volo.t / 0.7), e = k * k * (3 - 2 * k);
+      g.x = g.volo.x + (vito.x - g.volo.x) * e; g.y = g.volo.y + (vito.y - 4 - g.volo.y) * e - Math.sin(k * Math.PI) * 16;
+      if (k >= 1) { g.x = vito.x; g.y = vito.y - 4; }            // (arrivata: la prende il controllo qui sotto)
+      continue;
+    }
+    if (!g.chiesto && Math.abs(vito.x - p.x) < 16 && Math.abs(vito.y - p.y) < 10) g.chiesto = true;
+    if (g.chiesto && !p.voce && !scheda && !colloquio && Math.abs(vito.x - p.x) < 90 && Math.abs(vito.y - p.y) < 40) {   // (Vito ancora lì)
+      p.voce = { testo: BATTUTE[p.tipo].oro, t: 3.2 }; p.zittoT = 5; p.fa = 1.2;
+      g.nascosto = false; g.volo = { t: 0, x: g.x, y: g.y };
+      audio.suona('raccogli', 0.45, 1.25); scintille(g.x, g.y - 4, 10, 0, ['#fff1a0', '#e8b830', '#ffffff']);
+    }
+  }
+}
 function aggiornaRegalo(dt) {
   regalo.t += dt; vito.vx = 0; vito.invuln = Math.max(vito.invuln, 0.3);
   if (!regalo.bevuto && regalo.t > 0.75) {
@@ -1108,7 +1132,8 @@ function disegna() {
     ctx.fillStyle = '#6dbe45'; ctx.fillRect(x - 3, y - 32, 21, 1);
   }
   for (const g of lingotti) {
-    const dy = Math.round(Math.sin(tempo * 2.5 + g.x) * 1.2), x = Math.round(g.x - 5 - v.x), y = Math.round(g.y - 9 - v.y + dy);
+    if (g.nascosto || (g.dono && g.fantasma)) continue;           // (quella regalata: niente fantasma dove non è mai stata)
+    const dy = g.volo ? 0 : Math.round(Math.sin(tempo * 2.5 + g.x) * 1.2), x = Math.round(g.x - 5 - v.x), y = Math.round(g.y - 9 - v.y + dy);
     if (g.fantasma) { ctx.globalAlpha = 0.45; ctx.drawImage(LINGOTTO.fantasma, x, y); ctx.globalAlpha = 1; continue; }
     ctx.drawImage(LINGOTTO.pieno, x, y);
     if ((tempo * 1.3 + g.x) % 2 < 0.15) { ctx.fillStyle = '#ffffff'; ctx.fillRect(x + 3, y + 1, 1, 1); ctx.fillRect(x + 2, y + 2, 3, 1); ctx.fillRect(x + 3, y + 3, 1, 1); }

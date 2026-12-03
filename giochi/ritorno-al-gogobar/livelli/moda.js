@@ -16,7 +16,7 @@ const px = (tile) => tile * T;
 const STANZE = [
   /* 1 · La 52: dal Centro de la Moda al Wellness center sopra il traffico. Si prendono le arepas all'asador, si sale sul
      tetto della buseta al paradero e si va: giù sotto la silleta e la testa del semaforo, su sopra la sombrilla; al secondo
-     paradero il sarto (gli si lanciano due arepas: il dash-ombra) e la salsa; al rosso tutto si ferma; il puente peatonal da cui si sale (la GoGoldBar); la buseta
+     paradero il sarto (gli si lanciano due arepas: il dash-ombra) e la salsa; al rosso tutto si ferma; il puente peatonal da cui si sale; la buseta
      finisce la corsa alla estación del Metroplús (FIN DE RUTA): si cambia; sotto il viadotto del Metro, la valla da
      passare d'ombra, il gálibo; il Metroplús arriva al capolinea davanti alla palestra: giù. L'asfalto non perdona. */
   stanza('la52', 0, 23, 320, 23, (r, p) => {
@@ -28,7 +28,7 @@ const STANZE = [
     p(93, 17, 'c');
     r(105, 19, 105, 22, '.');                    // il tombino col coperchio mezzo spostato: resta una fessura (ci si cade dritti, o a piedi). Sotto, la alcantarilla
     r(132, 12, 144, 12, '=');                    // il puente peatonal (dal tetto di un camion o di una buseta, col salto)
-    p(138, 11, 'g');
+    // (la GoGoldBar sul ponte era troppo in vista: utente, 2026-12-03. Ora la regala l'abuela del livello 1)
     r(156, 18, 166, 22, 'S');                    // la estación del Metroplús: lì si cambia (la buseta finisce la corsa accanto)
     // il pozzo della alcantarilla esce qui, nascosto: dentro la banchina un muro finto (si vede solo standoci dentro), in
     // cima una botola che sembra marciapiede (da sotto si passa, da sopra ci si sta e basta: si entra solo dalla fogna)

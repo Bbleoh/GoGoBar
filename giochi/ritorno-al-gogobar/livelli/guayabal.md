@@ -111,8 +111,8 @@ corsie in profondità** (come nelle corse del livello 2) più la **ciclovia blu*
    **il secondo semaforo scatta rosso quando si arriva**: le macchine ferme alla riga, dalla calle il traffico che
    attraversa (macchine, taxi, moto viste di fronte, giù lungo le strisce: prese in pieno si cade; d'ombra si passa).
    Aspettare il verde costa (la camioneta passa il rosso piano, con la sirena, ma arriva): passare tra uno e l'altro, o
-   d'ombra. Il tratto fitto, l'ultimo reductor. **La GoGoldBar** nella bahía, in un buco tra le macchine ferme: ci si
-   entra dalla corsia 2 e se ne esce prima della prossima.
+   d'ombra. Il tratto fitto, l'ultimo reductor. Nella bahía un buco tra le macchine ferme: ci si
+   entra dalla corsia 2 e se ne esce prima della prossima (la GoGoldBar che c'era è stata tolta il 2026-12-03: troppo in vista).
 3. **Las obras del Metroplús** (~21 s, 8 900 px; erano ~60 s e 24 000 px: richiesta dell'utente, 2026-11-30, "the
    construction phase should be way shorter"). Sullo spartitraffico i lavori della linea: la terra smossa, la
    rete verde (polisombra) sui paletti, le escavatrici gialle, i tubi di cemento, i cartelli OBRA METROPLUS. In strada
@@ -132,8 +132,8 @@ corsie in profondità** (come nelle corse del livello 2) più la **ciclovia blu*
    corsie 0 e 1 salgono sul cavalcavia (la rampa a 45° col muro di cemento coi graffiti e le ringhiere, il piano alto
    80 px: da lassù lo sfondo, le Ande e la città; dalla cresta, a tutta, **il salto lungo** oltre la rampa che scende,
    da far atterrare dritto); le corsie 2 e 3 passano **sotto**: la soletta sopra, i piloni di cemento coi graffiti a
-   turno nella corsia 2 e nella 3 (lo slalom: presi in pieno si cade), l'asfalto dipinto a strisce rosse e gialle, e
-   **la GoGoldBar** nella corsia 3 tra i piloni. Tra il ponte e la strada sotto non si passa. **La camioneta prende
+   turno nella corsia 2 e nella 3 (lo slalom: presi in pieno si cade), l'asfalto dipinto a strisce rosse e gialle (la GoGoldBar
+   nella corsia 3 tra i piloni è stata tolta il 2026-12-03: troppo in vista). Tra il ponte e la strada sotto non si passa. **La camioneta prende
    sempre il ponte** (e da lassù non prende chi passa sotto). Tra un ponte e l'altro i remix di prima: il semaforo,
    la bahía con la retro, la tractomula, **due reductores di fila**. Il secondo ponte più alto (90 px) e più lungo:
    sopra arriva quella da dietro, sotto i piloni più fitti col fango tra due piloni (lì conviene rallentare, o salire),
@@ -158,7 +158,7 @@ corsie in profondità** (come nelle corse del livello 2) più la **ciclovia blu*
    marciapiede di qua, la corsia 3 più chiara con la riga gialla e BUS dipinto; la buseta ferma con la freccia già accesa e
    sul bordo destro il triangolo giallo nella corsia 2; quando Vito ci arriverebbe in 1,3 s lo sbuffo nero del diesel e il
    clacson, ed entra piano nella corsia 2 davanti a lui, poi va lenta), da sola con le corsie 0 e 1 libere; poi col
-   traffico nella corsia accanto (si scappa nell'altra, o si frena); poi **il paradero con due busetas e la GoGoldBar** in
+   traffico nella corsia accanto (si scappa nell'altra, o si frena); poi **il paradero con due busetas** (la GoGoldBar in mezzo tolta il 2026-12-03) in
    mezzo: quando la prima esce ci si infila nella fermata dietro di lei, si prende la GoGoldBar e se ne esce prima della
    seconda, che resta ferma (la gente che sale). **El trancón**: le tre corsie quasi ferme (45–55 px/s, macchine, taxi,
    busetas e camion quasi attaccati, che si muovono in blocco) e accanto **la ciclovia**, dove la camioneta non entra: la

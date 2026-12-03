@@ -31,7 +31,9 @@ export const BATTUTE = {
              senza: [D('E LA MACCHINETTA, NIENTE?', 'Y CAMARITA NO TIENE?'), D("A UN TURISTA NE E' CADUTA UNA\nLAGGIU, VERSO IL FIUME...", 'A UN TURISTA SE LE CAYO UNA\nALLA ABAJO POR EL RIO...'),
                      D('...DOVE SUONANO LA PAPAYERA\nDI DICEMBRE. CHE ROBA', '...DONDE TOCAN LA PAPAYERA\nDE DICIEMBRE. QUE COSA')] },
   abuela: { chiama: D('AY, FIGLIOLO MIO...', 'AY MIJITO...'), fa: D("MANGI QUALCOSA,\nE' TROPPO MAGRO", 'COMA ALGO QUE ESTA MUY FLACO'),
-            faArepe: D('TENGA, AREPITAS: LE TIRI\nAI LOQUITOS, SI DISTRAGGONO', 'TOME AREPITAS: SE LAS TIRA\nA LOS LOQUITOS Y SE DISTRAEN'), dopo: D('SI RIGUARDI, FIGLIOLO', 'CUIDESE MIJO') },
+            faArepe: D('TENGA, AREPITAS: LE TIRI\nAI LOQUITOS, SI DISTRAGGONO', 'TOME AREPITAS: SE LAS TIRA\nA LOS LOQUITOS Y SE DISTRAEN'), dopo: D('SI RIGUARDI, FIGLIOLO', 'CUIDESE MIJO'),
+            // la GoGoldBar che tiene da parte per Vito (gioco.js, il regalo dopo il suo di sempre)
+            oro: D("E QUESTA LA TENEVO\nDA PARTE PER LEI, FIGLIOLO", 'Y ESTO SE LO TENIA\nGUARDADO, MIJO') },
   sastre: { chiama: D("CIAO! MI DA UN'AREPITA,\nFIGLIOLO?", 'HOLA! TIENE UNA AREPITA MIJO?'), grazie: D("GRAZIE FIGLIOLO!\nE UN'ALTRA?", 'GRACIAS MIJO! Y OTRA?'),
             dopo: D('LE STA A PENNELLO', 'LE QUEDO DE MAQUINA'),
             // i due colloqui che non si saltano (gioco.js: parla): la prima volta che Vito gli arriva vicino, e con la seconda arepa
