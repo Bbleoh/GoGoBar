@@ -58,6 +58,13 @@ const CONTENUTI = {
       immagine: 'giochi/ritorno-al-gogobar/copertina.jpg?v=1',
       inEvidenza: true,
     },
+    {
+      titolo: 'GoGoBarty',
+      descrizione: 'Passatevi il telefono, tirate i dadi e fate indovinare la parola con meno parole possibile.',
+      tag: ['Party', 'Dadi', 'Dal vivo'],
+      link: 'giochi/gogobarty/',
+      immagine: 'giochi/gogobarty/copertina.jpg?v=1',
+    },
   ],
 
   // I video sono divisi in playlist, nell'ordine in cui appaiono sul sito.
