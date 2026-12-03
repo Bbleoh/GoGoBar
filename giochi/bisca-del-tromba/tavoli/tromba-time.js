@@ -342,6 +342,8 @@ const TASTO_CASELLA = { '1': '1', '2': '2', '5': '5', '0': '10', c: 'CF', p: 'PA
 const TT = Object.assign(ogBase('ttime', { titolo: 'Tromba Time', icona: '🎡', pref: 'tt', auto: true,
   tasti: 'Tasti: 1 2 5 0 numeri · C P H T bonus · U annulla · X raddoppia · Canc pulisci · Spazio gira · ↑↓ fiche · A auto' }), {
   bets: {}, undo: [], storia: [], forza: null, angolo: 0, girando: false, esito: null, totale: 0, pausaAuto: 900,
+  // fiche: 1% del buy-in (richiesta di Leo, 03/12/2026) più quelle fisse (10/20/50/100 al tavolo da 100)
+  fiches() { return run ? [run.tavolo / 100].concat(puntateFisse()) : []; },
 
   benvenuto() { return 'Metti le fiche sulle caselle e premi GIRA. Più bonus puntate, più il Tromba ride.'; },
   infoModoAuto() { return 'Tengo le tue puntate sul tavolo: scegli 5, 10 o 20 giri.'; },

@@ -74,7 +74,7 @@ ogRegistra({
   entra() {
     const sez = document.getElementById('poker');
     if (!PK.frame) {
-      sez.innerHTML = '<iframe class="pk-frame" src="tavoli/poker.html?v=1" title="Poker Texas Hold\'em"></iframe>';
+      sez.innerHTML = '<iframe class="pk-frame" src="tavoli/poker.html?v=2" title="Poker Texas Hold\'em"></iframe>';
       PK.frame = sez.querySelector('iframe');
     }
     this.aggiorna();
