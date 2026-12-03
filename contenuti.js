@@ -205,12 +205,17 @@ const CONTENUTI = {
     // lat/lon in gradi decimali (si trovano su Google Maps: tasto destro sul punto).
     luoghi: [
       { nome: 'Roma', lat: 41.9028, lon: 12.4964, livello: 2 },
-      // paesi (e la California): il punto sta più o meno al centro
+      // paesi e stati americani: il punto sta più o meno al centro
+      { nome: 'Arizona',    lat: 34.05,  lon: -111.09, livello: 1 },
       { nome: 'California', lat: 36.78,  lon: -119.42, livello: 1 },
       { nome: 'Cina',       lat: 35.86,  lon: 104.19,  livello: 1 },
       { nome: 'Colombia',   lat: 4.57,   lon: -74.30,  livello: 1 },
       { nome: 'Ecuador',    lat: -1.83,  lon: -78.18,  livello: 1 },
       { nome: 'Germania',   lat: 51.17,  lon: 10.45,   livello: 1 },
+      { nome: 'Grecia',     lat: 39.07,  lon: 21.82,   livello: 1 },
+      { nome: 'Islanda',    lat: 64.96,  lon: -19.02,  livello: 1 },
+      { nome: 'Nevada',     lat: 38.80,  lon: -116.42, livello: 1 },
+      { nome: 'Turchia',    lat: 38.96,  lon: 35.24,   livello: 1 },
     ],
   },
 
