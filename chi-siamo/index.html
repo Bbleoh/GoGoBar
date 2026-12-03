@@ -173,6 +173,12 @@
   // ── la banda ──
   const banda = document.getElementById('banda');
   const membri = (DATI.membri || []).slice(0, 10);
+  // a ogni visita la banda si mescola (Fisher-Yates); i posti senza foto restano in fondo
+  for (let i = membri.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [membri[i], membri[j]] = [membri[j], membri[i]];
+  }
+  membri.sort((a, b) => !a.foto - !b.foto);
   while (membri.length < 10) membri.push({});
   // nome può essere una lista (es. ['Leo', 'Banana']): a ogni visita se ne pesca uno a caso
   const pesca = n => Array.isArray(n) ? n[Math.floor(Math.random() * n.length)] : n;
