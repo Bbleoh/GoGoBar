@@ -12,6 +12,7 @@
      sbloccati: { id: data },             ← giochi e album pagati
      brani:     { slug: data },           ← brani ascoltati (per i trofei degli album)
      video:     { idYoutube: data },      ← video visti (per i trofei delle playlist)
+     tesori:    { id: data },             ← GoGoldBar nascoste nei giochi (Ritorno al GoGoBar), una volta sola
      creato
    }
 
@@ -29,6 +30,9 @@
      sbloccoDi(album)       → id dello sblocco che apre quell'album (o null)
      segui(audio, fn)       → conta i brani ascoltati su quell'<audio>; fn() = file del brano in corso
      trofeo(id)             → assegna un trofeo (una volta sola)
+     trovato(id)            → true se quella GoGoldBar nascosta è già stata presa da questo account
+     tesoro(id, valore)     → Promise<true se nuova>: prende una GoGoldBar nascosta e aggiunge valore al saldo,
+                              una volta sola (le regole del database rifiutano la seconda)
      ascoltato(file)        → un brano ascoltato fino in fondo
      visto(idYoutube)       → un video visto fino in fondo
      catalogo()             → [{ id, nome, desc, valore, gruppo, ok, data, fatti, totale }]
@@ -123,12 +127,12 @@
   }
   function stato() {
     var acc = A && A.attivo ? A.stato().account : null;
-    if (!acc || !d) return { account: acc, saldo: null, perClick: 1, click: 0, guadagnati: 0, spesi: 0, trofei: {}, sbloccati: {}, brani: {}, video: {} };
+    if (!acc || !d) return { account: acc, saldo: null, perClick: 1, click: 0, guadagnati: 0, spesi: 0, trofei: {}, sbloccati: {}, brani: {}, video: {}, tesori: {} };
     var p = pend();
     return {
       account: acc, saldo: (d.saldo || 0) + p.ggb, perClick: perClick(),
       click: (d.click || 0) + p.click, guadagnati: (d.guadagnati || 0) + p.ggb, spesi: d.spesi || 0,
-      trofei: d.trofei || {}, sbloccati: d.sbloccati || {}, brani: d.brani || {}, video: d.video || {}, creato: d.creato || null
+      trofei: d.trofei || {}, sbloccati: d.sbloccati || {}, brani: d.brani || {}, video: d.video || {}, tesori: d.tesori || {}, creato: d.creato || null
     };
   }
   function avvisa() {
@@ -219,6 +223,24 @@
     }, function (e) {
       if (e && e.negato) return rileggiSaldo().then(function () { throw insufficiente(); });
       throw e;
+    });
+  }
+
+  /* ── GoGoldBar nascoste nei giochi ── */
+  function trovato(tid) { return !!(d && d.tesori && d.tesori[tid]); }
+  function tesoro(tid, valore) {
+    valore = Math.round(Number(valore) || 0);
+    if (!id || !d) return Promise.reject(new Error('Serve il tuo account GoGoBar.'));
+    if (trovato(tid)) return Promise.resolve(false);
+    d.tesori = d.tesori || {}; d.tesori[tid] = Date.now(); memorizza(); avvisa();
+    var extra = {}; extra['tesori/' + tid] = ORA;
+    // un solo aggiornamento: il tesoro e il saldo insieme (se il tesoro c'è già, il database rifiuta tutto)
+    return aggiungi(valore, extra).then(function () { return true; }, function (e) {
+      // rifiutato: si ricarica il portafogli. Se ora risulta presa (da un'altra scheda o un altro dispositivo)
+      // è "già trovata"; se no era un errore vero (offline...) e si rilancia
+      if (d && d.tesori) delete d.tesori[tid];
+      memorizza(); avvisa();
+      return carica().then(function () { if (trovato(tid)) return false; throw e; }, function () { throw e; });
     });
   }
 
@@ -465,7 +487,7 @@
     saldo: function () { return stato().saldo; },
     perClick: perClick, clic: clic, aggiungi: aggiungi,
     sbloccato: sbloccato, sblocca: sblocca, chiediSblocco: chiediSblocco, albumBloccato: albumBloccato, sbloccoDi: sbloccoDi, segui: segui,
-    trofeo: trofeo, catalogo: catalogo, annuncia: annuncia,
+    trofeo: trofeo, catalogo: catalogo, annuncia: annuncia, trovato: trovato, tesoro: tesoro,
     ascoltato: function (file) { segna('brani', slugBrano(file)); },
     visto: function (yt) { segna('video', chiaveVideo(yt)); },
     SBLOCCHI: SBLOCCHI, formatta: formatta, valuta: valuta, simbolo: G, icona: ICONA, glifo: ICONA,

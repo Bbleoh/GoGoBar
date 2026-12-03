@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="UTF-8"><title>Anteprima cielo · Ritorno al GoGoBar</title>
+<style>body{margin:0;background:#111;color:#ddd;font:12px monospace;padding:8px}canvas{image-rendering:pixelated;display:block;margin:4px 0 14px}</style></head>
+<body>
+<!-- Strumento per chi sviluppa: cielo, nuvole e montagne di ogni tempo, senza il livello davanti. -->
+<div id="out"></div>
+<script type="module">
+import { creaSfondo, disegnaSfondo } from '../arte/sfondo.js';
+import { L, A } from '../motore/schermo.js';
+const Z = 3, s = creaSfondo();
+const TEMPI = {
+  sereno:   { da: 'sereno', a: 'sereno', f: 0, grandi: 0.15, scure: 0, pioggia: 0, buio: 0 },
+  nuvoloso: { da: 'nuvoloso', a: 'nuvoloso', f: 0, grandi: 1, scure: 0.15, pioggia: 0, buio: 0.06 },
+  pioggia:  { da: 'pioggia', a: 'pioggia', f: 0, grandi: 0.7, scure: 1, pioggia: 1, buio: 0.3 },
+};
+const camx = Number(new URLSearchParams(location.search).get('x') || 300);
+for (const [nome, meteo] of Object.entries(TEMPI)) {
+  const c = document.createElement('canvas'); c.width = L; c.height = A;
+  const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+  disegnaSfondo(x, s, { x: camx, y: 0, rif: 0 }, meteo, 40);
+  const big = document.createElement('canvas'); big.width = L * Z; big.height = A * Z;
+  const b = big.getContext('2d'); b.imageSmoothingEnabled = false; b.drawImage(c, 0, 0, L * Z, A * Z);
+  const t = document.createElement('div'); t.textContent = nome;
+  document.getElementById('out').append(t, big);
+}
+window.pronto = true;
+</script>
+</body></html>

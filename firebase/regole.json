@@ -223,6 +223,58 @@
             ".validate": "newData.isNumber() && $v.length <= 40"
           }
         },
+        "tesori": {
+          "$t": {
+            ".validate": "!data.exists() && newData.isNumber() && $t.length <= 40"
+          }
+        },
+        "$altro": {
+          ".validate": false
+        }
+      }
+    },
+    "ritorno": {
+      "$id": {
+        ".read": "auth != null && root.child('account/' + $id + '/dispositivi/' + auth.uid).exists()",
+        ".write": "auth != null && root.child('account/' + $id + '/dispositivi/' + auth.uid).exists()",
+        "intro": {
+          ".validate": "newData.isNumber()"
+        },
+        "livelli": {
+          "$l": {
+            ".validate": "$l.matches(/^[a-z]+$/) && $l.length <= 20 && newData.hasChildren(['quando'])",
+            "vitaMax": {
+              ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 20"
+            },
+            "quando": {
+              ".validate": "newData.isNumber()"
+            },
+            "trovati": {
+              "arepa": {
+                ".validate": "newData.isBoolean()"
+              },
+              "flash": {
+                ".validate": "newData.isBoolean()"
+              },
+              "schede": {
+                "$s": {
+                  ".validate": "newData.isBoolean() && $s.length <= 20"
+                }
+              },
+              "$altro": {
+                ".validate": false
+              }
+            },
+            "poteri": {
+              "$p": {
+                ".validate": "newData.isBoolean() && $p.length <= 20"
+              }
+            },
+            "$altro": {
+              ".validate": false
+            }
+          }
+        },
         "$altro": {
           ".validate": false
         }

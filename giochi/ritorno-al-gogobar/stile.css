@@ -1,0 +1,22 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: #0b0910; overflow: hidden; }
+body { display: grid; place-items: center; font: 13px/1.4 ui-monospace, 'DM Mono', monospace; color: #e9e2d0; }
+#gioco { display: block; image-rendering: pixelated; image-rendering: crisp-edges; background: #000; }
+.indietro { position: fixed; top: 10px; right: 12px; color: #c9c0a9; text-decoration: none; font-size: 12px; opacity: .7; }
+.indietro:hover { opacity: 1; color: #e4b33c; }
+/* la lingua: italiano / español (motore/lingua.js) */
+.lingue { position: fixed; top: 8px; right: 92px; display: flex; gap: 2px; opacity: .7; }
+.lingue:hover, .lingue:focus-within { opacity: 1; }
+.lingue button { font: inherit; font-size: 11px; color: #c9c0a9; background: transparent; border: 1px solid transparent; border-radius: 3px; padding: 1px 5px; cursor: pointer; }
+.lingue button[aria-pressed="true"] { color: #e4b33c; border-color: #e4b33c55; }
+.lingue button:hover { color: #e4b33c; }
+/* i comandi touch (motore/tocco.js): pulsanti a pixel sopra il gioco, agli angoli in basso; i tocchi li legge la finestra */
+html, body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+body.tocco, body.tocco #gioco { touch-action: manipulation; touch-action: none; overscroll-behavior: none; }
+#comandi { position: fixed; inset: 0; pointer-events: none; display: none; z-index: 5; }
+#comandi.acceso { display: block; }
+#comandi .comando { position: absolute; image-rendering: pixelated; image-rendering: crisp-edges; }
+#comandi.pausa .comando:not(.tasto-pausa) { display: none !important; }
+/* in verticale (col touch): il gioco in alto, i comandi sotto; i link della pagina sopra al gioco */
+body.tocco.verticale { place-items: start center; }
+body.tocco.verticale #gioco { margin-top: calc(env(safe-area-inset-top) + 44px); }
