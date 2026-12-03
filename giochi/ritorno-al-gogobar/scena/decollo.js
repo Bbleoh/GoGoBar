@@ -21,6 +21,7 @@
    opz.attendi: si ferma sulla prima immagine finché non si preme un tasto (da sola, ?scena=decollo: per avere l'audio)
 ════════════════════════════════════════════════════════════════ */
 import { L, A } from '../motore/schermo.js';
+import { COMANDI } from '../motore/comandi.js';
 import { scrivi } from '../arte/scena.js';
 import { tr } from '../motore/lingua.js';
 import { creaSuoniDecollo } from './suono-decollo.js';
@@ -275,7 +276,10 @@ export async function creaDecollo(opz = {}) {
     if (e.target && e.target.closest && e.target.closest('.lingue')) return;     // il selettore della pagina
     avvia(e.code === 'Escape');
   };
-  addEventListener('keydown', tasto); addEventListener('pointerdown', tasto); addEventListener('touchend', tasto);
+  // un tocco manda pointerdown e poi touchend: conta solo il primo (se no un tocco solo fa partire e salta insieme); il
+  // touchend serve a sbloccare l'audio (sull'iPhone il pointerdown del dito non vale come gesto)
+  const sblocca = () => { if (!it.finita) suoni.avvia(); };
+  addEventListener('keydown', tasto); addEventListener('pointerdown', tasto); addEventListener('touchend', sblocca);
   let padPrima = true;                                                 // (il pad già premuto quando la scena parte non conta)
   const leggiPad = () => {
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
@@ -638,7 +642,7 @@ export async function creaDecollo(opz = {}) {
   function chiudi(saltata) {
     if (it.finita) return;
     it.finita = true; it.fineOra = performance.now();
-    removeEventListener('keydown', tasto); removeEventListener('pointerdown', tasto); removeEventListener('touchend', tasto);
+    removeEventListener('keydown', tasto); removeEventListener('pointerdown', tasto); removeEventListener('touchend', sblocca);
     if (saltata) suoni.chiudi(0.8); else suoni.sottofondo();
   }
 
@@ -679,10 +683,10 @@ export async function creaDecollo(opz = {}) {
       scritta(ctx, s, Math.round(L / 2 - s.length * 2), A - 11, (t - 2) * 30, '#e8e0f0');
     }
     // aspettando il primo tasto (da sola)
-    if (it.scena < 0 && it.tempo > 1 && Math.floor(it.tempo * 1.6) % 2 === 0) { const p = tr('PREMI UN TASTO', 'PULSA UNA TECLA'); scritta(ctx, p, Math.round(L / 2 - p.length * 2), A - 11, 99, '#ffe8c8'); }
+    if (it.scena < 0 && it.tempo > 1 && Math.floor(it.tempo * 1.6) % 2 === 0) { const p = (COMANDI === 'tocco' ? tr('TOCCA LO SCHERMO', 'TOCA LA PANTALLA') : tr('PREMI UN TASTO', 'PULSA UNA TECLA')); scritta(ctx, p, Math.round(L / 2 - p.length * 2), A - 11, 99, '#ffe8c8'); }
     // la scritta per saltare
-    if (it.salta > 0 && !it.uscita) { ctx.globalAlpha = Math.min(1, it.salta * 2); const sp = tr('PREMI DI NUOVO PER SALTARE  -  ESC', 'PULSA OTRA VEZ PARA SALTAR  -  ESC'); scritta(ctx, sp, Math.round(L / 2 - sp.length * 2), A - 11, 99, '#ffffff'); ctx.globalAlpha = 1; }
-    else if (it.scena >= 0 && !it.uscita && it.tempo < 8 && !(sc.nome === 'gate' && t > 2)) { const e = tr('ESC: SALTA', 'ESC: OMITIR'); scritta(ctx, e, L - e.length * 4 - 4, A - 11, 99, '#7a7090'); }
+    if (it.salta > 0 && !it.uscita) { ctx.globalAlpha = Math.min(1, it.salta * 2); const sp = (COMANDI === 'tocco' ? tr('TOCCA DI NUOVO PER SALTARE', 'TOCA OTRA VEZ PARA SALTAR') : tr('PREMI DI NUOVO PER SALTARE  -  ESC', 'PULSA OTRA VEZ PARA SALTAR  -  ESC')); scritta(ctx, sp, Math.round(L / 2 - sp.length * 2), A - 11, 99, '#ffffff'); ctx.globalAlpha = 1; }
+    else if (it.scena >= 0 && !it.uscita && it.tempo < 8 && !(sc.nome === 'gate' && t > 2)) { const e = COMANDI === 'tocco' ? tr('2 TOCCHI: SALTA', '2 TOQUES: OMITIR') : tr('ESC: SALTA', 'ESC: OMITIR'); scritta(ctx, e, L - e.length * 4 - 4, A - 11, 99, '#7a7090'); }
   }
 
   return {

@@ -11,7 +11,10 @@ export function creaSchermo(tela) {
     const dpr = window.devicePixelRatio || 1;
     const k = Math.floor(Math.min(innerWidth * dpr / L, innerHeight * dpr / A));
     // su schermi più piccoli di 640×360 si rimpicciolisce (non intero, pazienza)
-    const scala = k >= 1 ? k / dpr : Math.min(innerWidth / L, innerHeight / A);
+    let scala = k >= 1 ? k / dpr : Math.min(innerWidth / L, innerHeight / A);
+    // col touch in verticale il gioco prende tutta la larghezza (i comandi stanno sotto): i pixel interi lascerebbero
+    // un bordo largo su un telefono (320 px su 390); a quella densità i pixel un po' diseguali non si vedono
+    if (document.body && document.body.classList.contains('tocco') && innerHeight > innerWidth) scala = Math.min(innerWidth / L, innerHeight * 0.6 / A);
     tela.style.width = Math.round(L * scala) + 'px';
     tela.style.height = Math.round(A * scala) + 'px';
   }

@@ -25,7 +25,10 @@ Graffiti sui muri delle strade (Guayabal, Centro de la Moda, Roma); le stazioni 
 
 Checkpoint: **canne** in punti precisi della mappa (come le panchine di Hollow Knight).
 Morte: si riparte dall'ultima canna. Progressi salvati sull'account GoGoBar; classifica a tempo del viaggio intero.
-Comandi: tastiera e pad; touch più avanti.
+Comandi: tastiera, pad e touch (motore/tocco.js, dal 3 dicembre 2026): sul telefono la croce a sinistra e A B X Y a destra
+con le lettere del pad (A salto, B capriola/dash, X arepa, Y flash; X e Y compaiono quando l'oggetto è trovato), la pausa in
+alto; grandi in proporzione al lato corto dello schermo. Le scritte e i cartelli del tutorial seguono i comandi in uso
+(motore/comandi.js): [SPAZIO] SALTA diventa [A] SALTA. In verticale il gioco sta in alto e i comandi sotto.
 
 ## Schermo e scala
 

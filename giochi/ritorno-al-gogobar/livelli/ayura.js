@@ -249,9 +249,9 @@ export const LIVELLO = {
   // fuori: le istruzioni sono graffiti, sotto il punto dove servono
   graffiti: [
     { x: px(160 + 20) + 3, y: px(33), testo: 'SALTA', colori: ['#ffd23f', '#ff7a2a', '#2b1d3a'], scala: 2 },
-    { x: px(260 + 2), y: px(42) + 3, testo: D('GIU IN ARIA', 'ABAJO EN EL AIRE'), colori: ['#43e8d8', '#2f7bff', '#ffd23f'], scala: 2 },   // (il tutorial: il tuffo è ↓ in aria; nelle due lingue; SALTA, Q AREPA, E FLASH valgono per tutte e due)
-    { x: px(260 + 24), y: px(42) + 3, testo: 'Q AREPA', colori: ['#ffd23f', '#e8a23c', '#ff4fa3'], scala: 2 },
-    { x: px(340 + 24), y: px(42) + 3, testo: 'E FLASH', colori: ['#ffffff', '#c9d6ff', '#ff3d6e'], scala: 2 },
+    { x: px(260 + 2), y: px(42) + 3, testo: D('GIU IN ARIA', 'ABAJO EN EL AIRE'), colori: ['#43e8d8', '#2f7bff', '#ffd23f'], scala: 2 },   // (il tutorial: il tuffo è ↓ in aria; nelle due lingue; SALTA, Q AREPA, E FLASH valgono per tutte e due; col pad e col touch X AREPA, Y FLASH)
+    { x: px(260 + 24), y: px(42) + 3, testo: D('Q AREPA', 'Q AREPA', 'X AREPA'), colori: ['#ffd23f', '#e8a23c', '#ff4fa3'], scala: 2 },
+    { x: px(340 + 24), y: px(42) + 3, testo: D('E FLASH', 'E FLASH', 'Y FLASH'), colori: ['#ffffff', '#c9d6ff', '#ff3d6e'], scala: 2 },
     { x: px(380 + 22), y: px(42) + 3, testo: 'MEDALLO', colori: ['#b6ff4a', '#2bb673', '#ff4fa3'], scala: 2 },
   ],
   // gli uccelli (tile del mondo): dalla stanza 3 in poi, tanti e cattivi. Le stanze 1-2 restano tranquille (si impara).

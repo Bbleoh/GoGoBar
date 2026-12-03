@@ -315,11 +315,13 @@ function larghezzaPezzo(p) {
   return [...p.testo].reduce((s, ch) => s + larghezzaGlifo(ch), 0);
 }
 /* un cartello: le righe possono essere coppie italiano/spagnolo (D, motore/lingua.js: quelli del Metro del prologo sono
-   il tutorial); il pannello è largo quanto la più lunga delle due, così cambiando lingua si ridipinge uguale al suo posto */
+   il tutorial, anche coi tasti del pad e del touch); il pannello è largo quanto la più lunga delle varianti, così cambiando
+   lingua (o comandi) si ridipinge uguale al suo posto */
 function cartello(ctx, c, m = null, soloPannello = false) {
   const righe = c.righe.map((r) => pezziRiga(tx(r)));
   const larga = (rr) => Math.max(...rr.map((r) => r.reduce((s, p) => s + larghezzaPezzo(p), 0)));
-  const w = Math.max(larga(righe), ...['it', 'es'].map((l) => larga(c.righe.map((r) => pezziRiga(tx(r, l)))))) + 7, h = righe.length * 10 + 4;
+  const varianti = ['it', 'es'].flatMap((l) => [false, true].map((pad) => larga(c.righe.map((r) => pezziRiga(tx(r, l, pad))))));   // (le lingue, i tasti di tastiera e pad)
+  const w = Math.max(larga(righe), ...varianti) + 7, h = righe.length * 10 + 4;
   const x0 = Math.round(c.x - w / 2), y0 = c.y, tt = TINTE[c.tinta || 'metro'];
   // appeso a qualcosa: se sopra (entro 6 tile) c'è un soffitto, i fili salgono fin lì; se no sta su un palo fino a terra
   let su = y0 - 1; while (su > y0 - 48 && su > 0 && !(m && pieno(m, x0 + 3, su))) su--;

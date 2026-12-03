@@ -14,6 +14,7 @@
    Il salto, premuto due volte, la salta.  creaIntro() → { aggiorna(dt), disegna(ctx), finita, vai(scena, t) }
 ════════════════════════════════════════════════════════════════ */
 import { L, A } from '../motore/schermo.js';
+import { COMANDI } from '../motore/comandi.js';
 import { treno, interno, banchina, catenaria, pantografo, sedili, P, INTERNO, FILO } from '../arte/metro.js';
 import { scrivi } from '../arte/scena.js';
 import { LINGUA, tr, tx, cambiaLingua } from '../motore/lingua.js';
@@ -173,9 +174,20 @@ export async function creaIntro() {
     if (e.code && /^(F\d+|Tab|Alt|Control|Meta|Shift|Caps)/.test(e.code)) return;
     if (it.scena < 0 && /^(ArrowLeft|ArrowRight|KeyA|KeyD)$/.test(e.code || '')) { scegli(/Left|KeyA/.test(e.code) ? -1 : 1); return; }
     if (e.target && e.target.closest && e.target.closest('.lingue')) return;     // il selettore della pagina
+    if (it.scena < 0 && e.clientX !== undefined && it.tempo > 1.2) {           // un tocco (o un clic) su ITALIANO / ESPAÑOL sceglie quella
+      const q = puntoTela(e);
+      if (q && q.y > A - 30 && q.y < A - 6 && q.x > L / 2 - 56 && q.x < L / 2 + 56) { scegli(q.x < L / 2 + 5 ? -1 : 1); return; }
+    }
     avvia(e.code === 'Escape');
   };
-  addEventListener('keydown', tasto); addEventListener('pointerdown', tasto); addEventListener('touchend', tasto);
+  const puntoTela = (e) => {
+    const t = document.getElementById('gioco'); if (!t) return null;
+    const r = t.getBoundingClientRect(); return { x: (e.clientX - r.left) * L / r.width, y: (e.clientY - r.top) * A / r.height };
+  };
+  // un tocco manda pointerdown e poi touchend: conta solo il primo (se no un tocco solo fa partire e salta insieme); il
+  // touchend serve a sbloccare l'audio (sull'iPhone il pointerdown del dito non vale come gesto)
+  const sblocca = () => { if (!it.finita) suoni.avvia(); };
+  addEventListener('keydown', tasto); addEventListener('pointerdown', tasto); addEventListener('touchend', sblocca);
   // il pad: A (il salto) o Start, letti a ogni tick
   let padPrima = false, latoPrima = 0;
   const leggiPad = () => {
@@ -442,7 +454,7 @@ export async function creaIntro() {
   }
   function chiudi() {
     if (it.finita) return;
-    it.finita = true; removeEventListener('keydown', tasto); removeEventListener('pointerdown', tasto); removeEventListener('touchend', tasto);
+    it.finita = true; removeEventListener('keydown', tasto); removeEventListener('pointerdown', tasto); removeEventListener('touchend', sblocca);
     suoni.chiudi(0.8);
   }
 
@@ -468,7 +480,7 @@ export async function creaIntro() {
       ctx.globalAlpha = vis;
       ctx.drawImage(titolo, Math.round(L / 2 - titolo.width / 2), 24);
       const sotto = tx(sottotitolo); ctx.drawImage(sotto, Math.round(L / 2 - sotto.width / 2), 48);
-      if (it.scena < 0 && it.tempo > 1.6 && Math.floor(it.tempo * 1.6) % 2 === 0) { const p = tr('PREMI UN TASTO', 'PULSA UNA TECLA'); scritta(ctx, p, Math.round(L / 2 - p.length * 2), A - 30, 99, '#ffe8c8'); }
+      if (it.scena < 0 && it.tempo > 1.6 && Math.floor(it.tempo * 1.6) % 2 === 0) { const p = (COMANDI === 'tocco' ? tr('TOCCA LO SCHERMO', 'TOCA LA PANTALLA') : tr('PREMI UN TASTO', 'PULSA UNA TECLA')); scritta(ctx, p, Math.round(L / 2 - p.length * 2), A - 30, 99, '#ffe8c8'); }
       if (it.scena < 0 && it.tempo > 1.2) {                         // la lingua: < ITALIANO  ESPAÑOL >, quella scelta accesa
         const x0 = Math.round(L / 2 - 39), y = A - 19, acc = '#ffe8c8', spento = '#7a6a8a', k = it.lingueT > 0 ? 1 : 0;
         scritta(ctx, '<', x0 - 8 - k, y, 99, LINGUA === 'it' ? spento : acc); scritta(ctx, '>', x0 + 80 + k, y, 99, LINGUA === 'es' ? spento : acc);
@@ -484,8 +496,8 @@ export async function creaIntro() {
       ctx.globalAlpha = 1;
     }
     // la scritta per saltare: chiara, al centro della banda nera in basso
-    if (it.salta > 0 && !it.uscita) { ctx.globalAlpha = Math.min(1, it.salta * 2); const sp = tr('PREMI DI NUOVO PER SALTARE  -  ESC', 'PULSA OTRA VEZ PARA SALTAR  -  ESC'); scritta(ctx, sp, Math.round(L / 2 - sp.length * 2), A - 11, 99, '#ffffff'); ctx.globalAlpha = 1; }
-    else if (it.scena >= 0 && !it.uscita && it.tempo < 9) { const e = tr('ESC: SALTA', 'ESC: OMITIR'); scritta(ctx, e, L - e.length * 4 - 4, A - 11, 99, '#7a7090'); }
+    if (it.salta > 0 && !it.uscita) { ctx.globalAlpha = Math.min(1, it.salta * 2); const sp = (COMANDI === 'tocco' ? tr('TOCCA DI NUOVO PER SALTARE', 'TOCA OTRA VEZ PARA SALTAR') : tr('PREMI DI NUOVO PER SALTARE  -  ESC', 'PULSA OTRA VEZ PARA SALTAR  -  ESC')); scritta(ctx, sp, Math.round(L / 2 - sp.length * 2), A - 11, 99, '#ffffff'); ctx.globalAlpha = 1; }
+    else if (it.scena >= 0 && !it.uscita && it.tempo < 9) { const e = COMANDI === 'tocco' ? tr('2 TOCCHI: SALTA', '2 TOQUES: OMITIR') : tr('ESC: SALTA', 'ESC: OMITIR'); scritta(ctx, e, L - e.length * 4 - 4, A - 11, 99, '#7a7090'); }
   }
 
   return {

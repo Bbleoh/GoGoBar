@@ -5,9 +5,12 @@
      tr(it, es)        la stringa nella lingua di adesso (per quel che si scrive subito: avvisi, HUD)
      D(it, es)         la coppia, da risolvere quando si disegna (battute dei personaggi, pensieri): così cambiando
                        lingua cambia anche quel che è già sullo schermo
+     D(it, es, padIt, padEs)  con i nomi dei tasti: la seconda coppia vale col pad e col touch (i cartelli del tutorial:
+                       [SPAZIO] SALTA → [A] SALTA; motore/comandi.js)
      tx(v)             risolve una coppia (o lascia com'è una stringa)
      cambiaLingua(l)   la cambia (la salva e avvisa chi ascolta: il selettore della pagina, il titolo)
 ════════════════════════════════════════════════════════════════ */
+import { PULSANTI } from './comandi.js';
 const CHIAVE = 'ritorno-lingua';
 
 export let LINGUA = (() => {
@@ -17,8 +20,9 @@ export let LINGUA = (() => {
 
 const ascolta = new Set();
 export const tr = (it, es) => (LINGUA === 'es' ? es : it);
-export const D = (it, es) => ({ it, es });
-export const tx = (v, l = LINGUA) => (v && typeof v === 'object' && 'it' in v ? v[l] : v);   // (l: una lingua precisa)
+export const D = (it, es, padIt, padEs = padIt) => (padIt === undefined ? { it, es } : { it, es, pad: { it: padIt, es: padEs } });
+// (l: una lingua precisa; pad: le scritte coi tasti del pad e del touch)
+export const tx = (v, l = LINGUA, pad = PULSANTI()) => (v && typeof v === 'object' && 'it' in v ? (pad && v.pad ? v.pad[l] : v[l]) : v);
 export function cambiaLingua(l) {
   if (l !== 'it' && l !== 'es') return;
   LINGUA = l;

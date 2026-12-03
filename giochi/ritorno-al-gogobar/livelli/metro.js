@@ -121,10 +121,10 @@ export const LIVELLO = {
   arrivi: { ayura: { x: px(80 + 33) + 4, y: px(18), dir: -1 } },                         // le porte del treno si aprono dopo un attimo
   cartelli: [
     { x: 40, y: px(23 + 13) + 2, righe: [D('[←][→] CAMMINA', '[←][→] CAMINAR')] },        // appesi al soffitto della carrozza (il tutorial: nelle due lingue)
-    { x: 168, y: px(23 + 13) + 2, righe: [D('[SPAZIO] SALTA', '[ESPACIO] SALTAR')] },
+    { x: 168, y: px(23 + 13) + 2, righe: [D('[SPAZIO] SALTA', '[ESPACIO] SALTAR', '[A] SALTA', '[A] SALTAR')] },
     { x: 230, y: px(23 + 13) + 2, righe: [D('[↑] ESCI', '[↑] SALIR')] },                 // accanto alla porta che si apre
     { x: px(40 + 22), y: px(23 + 9), righe: [D('USCITA →', 'SALIDA →')] },
-    { x: px(40 + 10), y: px(23 + 9), righe: [D('[SHIFT] ROTOLA', '[SHIFT] RODAR')] },          // la capriola: per schivare (gli uccelli, fuori)
+    { x: px(40 + 10), y: px(23 + 9), righe: [D('[SHIFT] ROTOLA', '[SHIFT] RODAR', '[B] ROTOLA', '[B] RODAR')] },          // la capriola: per schivare (gli uccelli, fuori)
     { x: px(80 + 30), y: px(12), righe: [D('USCITA →', 'SALIDA →')] },
   ],
   // niente piante davanti: siamo dentro il Metro (le piante davanti ci sono fuori, dal livello 1)

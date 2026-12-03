@@ -36,8 +36,8 @@ export function creaAudio() {
         .then((b) => { buffer[nome] = b; }).catch(() => {});
     }
   }
-  // il browser lascia partire l'audio solo dopo un gesto
-  ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => addEventListener(ev, avvia, { passive: true }));
+  // il browser lascia partire l'audio solo dopo un gesto (col dito, sull'iPhone, vale solo quando si alza: touchend)
+  ['pointerdown', 'keydown', 'touchstart', 'touchend'].forEach((ev) => addEventListener(ev, avvia, { passive: true }));
   addEventListener('gamepadconnected', avvia);
 
   function suona(effetto, vol = 1, tono = 1) {

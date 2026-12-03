@@ -13,6 +13,7 @@ import { componi, stanzaDi } from './motore/stanze.js';
 import { creaCamera } from './motore/camera.js';
 import { creaAudio } from './motore/audio.js';
 import { pausaAudio } from './motore/pausa.js';
+import { creaTocco } from './motore/tocco.js';
 import { creaVito, aggiornaVito, areaTuffo, rimbalza, ferisci, scegliAnimazione, PARAMETRI, TICK } from './entita/vito.js';
 import { creaLoquito, aggiornaLoquito, corpoLoquito, testaLoquito, innocuo, stordisci } from './entita/loquito.js';
 import { LOQUITO } from './sprite/loquito.js';
@@ -35,6 +36,7 @@ import { SPRITE_PERSONAGGI, SPRITE_PERRO, FRAME_PAULI, FRAME_EMPANADAS } from '.
 import { passeggero, SEDUTO } from './sprite/passeggeri.js';
 import { creaPersonaggio, aggiornaPersonaggio, riceviArepa, daiGiacca, daiAlpargatas, BATTUTE } from './entita/personaggi.js';
 import { tr, D, tx, LINGUA, cambiaLingua, quandoCambia } from './motore/lingua.js';
+import { quandoCambianoComandi } from './motore/comandi.js';
 import { creaMusica } from './motore/musica.js';
 import { creaAmbiente } from './motore/ambiente.js';
 import { creaStrada } from './entita/strada.js';
@@ -54,7 +56,7 @@ const SCENA = new URLSearchParams(location.search).get('scena');
 const { LIVELLO } = await import(LIVELLI[nomeLivello] || LIVELLI.metro);
 
 const tela = document.getElementById('gioco');
-const { ctx } = creaSchermo(tela);
+const { ctx, adatta } = creaSchermo(tela);
 // il selettore della lingua nella pagina (ITA / ESP): cambia subito, anche quel che è già sullo schermo
 {
   const bottoni = [...document.querySelectorAll('.lingue button')];
@@ -95,6 +97,8 @@ for (let a = -40; a <= 40; a += 4) { MANICHINO[a] = inTela(frameManichino(a)); M
 const OGGETTO = { arepa: spriteOggetto('arepa'), telefono: spriteOggetto('telefono'), bunuelo: spriteOggetto('bunuelo'), mazamorra: spriteOggetto('mazamorra'), chocolo: spriteOggetto('chocolo') };
 const LINGOTTO = { pieno: spriteOggetto('gogoldbar'), fantasma: spriteOggetto('fantasma') };
 const ICONA = { giacca: spriteOggetto('giacca'), tinto: spriteOggetto('tinto'), alpargatas: spriteOggetto('alpargatas') };   // nell'HUD: il dash-ombra, il caffè che fa correre, il doppio salto
+// i comandi touch (telefono, tablet): la croce e i pulsanti A B X Y sullo schermo, con gli oggetti dell'HUD (motore/tocco.js)
+const tocco = creaTocco({ input, tela, adatta, icone: { arepa: OGGETTO.arepa, flash: OGGETTO.telefono, giacca: ICONA.giacca } });
 
 /* ── livello ── */
 const LEGENDA = { V: 'vito', M: 'manichino', a: 'arepa', f: 'telefono', b: 'bunuelo', z: 'mazamorra', c: 'musicanti', g: 'gogoldbar', F: 'arrivo', L: 'loquito',
@@ -123,21 +127,30 @@ const gCorsa = { get vito() { return vito; }, ferisci, ev, tempo: 0, investi(q) 
 } };
 const fondoLivello = disegnato.tela, finti = disegnato.finti;
 // cambiando lingua: i cartelli del tutorial (il Metro del prologo) si ridipingono al loro posto; i graffiti del tutorial (il
-// livello 1) passano per il muro dipinto, e allora si ridipinge la tela del livello (una volta, al cambio)
+// livello 1) passano per il muro dipinto, e allora si ridipinge la tela del livello (una volta, al cambio). Lo stesso
+// passando dalla tastiera al pad o al touch: [SPAZIO] SALTA diventa [A] SALTA, Q AREPA diventa X AREPA
 const graffitiBilingui = (LIVELLO.graffiti || []).some((g) => g.testo && typeof g.testo === 'object');
-quandoCambia(() => {
+function ridipingiScritte() {
   if (!graffitiBilingui) { disegnato.ridipingiCartelli(); return; }
   const nuovo = disegnaLivello(mondo, { graffiti: LIVELLO.graffiti || [], cartelli: LIVELLO.cartelli || [], fondali, spine: LIVELLO.spine });
   const c = fondoLivello.getContext('2d'); c.clearRect(0, 0, fondoLivello.width, fondoLivello.height); c.drawImage(nuovo.tela, 0, 0);
-});
+  sottoStrade();                                             // (e di nuovo l'asfalto, dietro: se no l'Autopista sparisce)
+}
+quandoCambia(ridipingiScritte);
+quandoCambianoComandi((c, scritte) => { if (scritte) ridipingiScritte(); });
 // le strade col traffico (l'Autopista sotto la passerella): l'asfalto dietro a tutto il resto del livello
 const STRADE = (LIVELLO.strade || []).map((s) => { const k = STANZE.findIndex((r) => r.nome === s.stanza); return { ...s, k, x0: STANZE[k].x0, x1: STANZE[k].x1 }; });
-if (STRADE.length) {                                         // la strada su una tela a parte, poi dietro al livello
-  const t = document.createElement('canvas'); t.width = fondoLivello.width; t.height = fondoLivello.height;
-  for (const s of STRADE) disegnaStrada(t.getContext('2d'), s, mondo, T);
+let telaStrade = null;
+function sottoStrade() {                                     // la strada su una tela a parte, poi dietro al livello
+  if (!STRADE.length) return;
+  if (!telaStrade) {
+    telaStrade = document.createElement('canvas'); telaStrade.width = fondoLivello.width; telaStrade.height = fondoLivello.height;
+    for (const s of STRADE) disegnaStrada(telaStrade.getContext('2d'), s, mondo, T);
+  }
   const c2 = fondoLivello.getContext('2d');
-  c2.globalCompositeOperation = 'destination-over'; c2.drawImage(t, 0, 0); c2.globalCompositeOperation = 'source-over';
+  c2.globalCompositeOperation = 'destination-over'; c2.drawImage(telaStrade, 0, 0); c2.globalCompositeOperation = 'source-over';
 }
+sottoStrade();
 const traffico = creaTraffico(STRADE);
 let investito = null;          // Vito caduto sull'asfalto: arriva un veicolo e lo fa volare via
 // i fiumi (il río Medellín sotto la passerella): cadendoci, la corrente porta Vito un attimo, su e giù, poi si riprende
@@ -491,7 +504,7 @@ function aggiorna(dt) {
     if (passaggio) { cam.x = passaggio.a.x; cam.y = passaggio.a.y; passaggio = null; }   // la camera finisce il suo passaggio
     finito.t += dt; aggiornaParticelle(dt); pioggia.aggiorna(dt, meteo, cam, mondo);
     if (moto) moto.muto();                                     // (la sirena e il motore tacciono)
-    if (finito.t > 1.2 && input.appena('salto')) {
+    if (finito.t > 1.2 && (input.appena('salto') || input.appena('tocco'))) {
       if (LIVELLO.prossimo && !SCENA) cambiaLivello(LIVELLO.prossimo);      // avanti, al livello dopo, con quel che ci si porta dietro
       else {                                                      // si ricomincia il livello da capo: niente di quel che ci si era portati dietro
         try { sessionStorage.removeItem(PARTITA); } catch (e) {}
@@ -510,7 +523,7 @@ function aggiorna(dt) {
   }
   if (scheda) {                                               // la scheda di un oggetto nuovo: il mondo aspetta
     scheda.t += dt; aggiornaSegni(dt); scegliAnimazione(vito, dt);
-    if (scheda.t > 0.5 && (input.appena('salto') || input.appena('su'))) { input.consuma('salto'); scheda = null; }
+    if (scheda.t > 0.5 && (input.appena('salto') || input.appena('su') || input.appena('tocco'))) { input.consuma('salto'); scheda = null; }
     return;
   }
   if (colloquio) {                                            // si parla: il mondo aspetta (la camera finisce di raggiungere Vito)
@@ -843,7 +856,7 @@ function aggiornaColloquio(dt) {
   if (c.chi.fa > 0) c.chi.fa -= dt;
   if (regalo) aggiornaRegalo(dt);
   vito.invuln = Math.max(vito.invuln, 0.6); scegliAnimazione(vito, dt);   // fermo, e respira (non resta a metà passo)
-  if (c.t > 0.45 && (input.appena('salto') || input.appena('su'))) {
+  if (c.t > 0.45 && (input.appena('salto') || input.appena('su') || input.appena('tocco'))) {
     input.consuma('salto'); c.k++; c.t = 0;
     if (c.k >= c.righe.length) { colloquio = null; if (c.fine) c.fine(); return; }
     rigaColloquio();
@@ -1446,8 +1459,8 @@ function disegnaFine() {
   testoGrande(`${tr('TEMPO', 'TIEMPO')} ${min}:${String(sec).padStart(2, '0')}`, L / 2, 82, '#f4efe2');
   if (f.totale) testoGrande(`GOGOLDBAR ${f.lingotti}/${f.totale}`, L / 2, 96, '#f4efe2');
   if (f.totaleCanne) testoGrande(`${tr('MUSICANTI', 'MUSICOS')} ${f.canne}/${f.totaleCanne}`, L / 2, 110, '#f4efe2');
-  if (f.t > 1.2 && Math.floor(f.t * 2) % 2 === 0) testoGrande(LIVELLO.prossimo ? (input.padUsato ? tr('A PER CONTINUARE', 'A PARA SEGUIR') : tr('SPAZIO PER CONTINUARE', 'ESPACIO PARA SEGUIR'))
-    : (input.padUsato ? tr('A PER RICOMINCIARE', 'A PARA EMPEZAR DE NUEVO') : tr('SPAZIO PER RICOMINCIARE', 'ESPACIO PARA EMPEZAR DE NUEVO')), L / 2, 124, '#b9b2cc', 1);
+  if (f.t > 1.2 && Math.floor(f.t * 2) % 2 === 0) testoGrande(LIVELLO.prossimo ? (input.toccoUsato ? tr('TOCCA PER CONTINUARE', 'TOCA PARA SEGUIR') : input.padUsato ? tr('A PER CONTINUARE', 'A PARA SEGUIR') : tr('SPAZIO PER CONTINUARE', 'ESPACIO PARA SEGUIR'))
+    : (input.toccoUsato ? tr('TOCCA PER RICOMINCIARE', 'TOCA PARA EMPEZAR DE NUEVO') : input.padUsato ? tr('A PER RICOMINCIARE', 'A PARA EMPEZAR DE NUEVO') : tr('SPAZIO PER RICOMINCIARE', 'ESPACIO PARA EMPEZAR DE NUEVO')), L / 2, 124, '#b9b2cc', 1);
   ctx.globalAlpha = 1;
 }
 
@@ -1513,7 +1526,7 @@ function disegnaPausa() {
     if (su && Math.floor(p.t * 3) % 2 === 0) { testoGrande('>', L / 2 - t.length * 4 - 8, y, '#ffe066', 2); testoGrande('<', L / 2 + t.length * 4 + 7, y, '#ffe066', 2); }
     return { x0: x0 + 6, x1: x0 + W - 6, y0: y - 3, y1: y + 13 };
   });
-  const aiuto = input.padUsato ? tr('START: CONTINUA', 'START: SEGUIR') : tr('ESC: CONTINUA', 'ESC: SEGUIR');
+  const aiuto = input.toccoUsato ? tr('TOCCA UNA VOCE', 'TOCA UNA OPCION') : input.padUsato ? tr('START: CONTINUA', 'START: SEGUIR') : tr('ESC: CONTINUA', 'ESC: SEGUIR');
   scrivi(ctx, aiuto, Math.round(L / 2 - aiuto.length * 2), y0 + H - 9, '#8a82a2');
   ctx.globalAlpha = 1;
 }
@@ -1524,10 +1537,23 @@ function disegnaPausa() {
   tela.addEventListener('pointerdown', (e) => { const i = sopra(e); if (i >= 0) { e.preventDefault(); scegliPausa(i); } });
 }
 
+/* i comandi touch: spenti durante le scene (un tocco le fa partire e le salta), in pausa resta il tasto della pausa;
+   X e Y quando l'oggetto c'è, e si scuriscono mentre si ricarica, come nell'HUD */
+function aggiornaTocco() {
+  const scena = (intro && !intro.finita) || (decollo && !decollo.saltata && !(decollo.scena && decollo.scena.finita));
+  const inSella = moto && moto.inSella;
+  tocco.aggiorna({
+    visibile: !scena, pausa: !!pausa, arepa: !!vito.trovati.arepa, flash: !!vito.trovati.flash, giacca: !!vito.poteri.dash,
+    attesa: { arepa: Math.max(0, vito.attesa.arepa) / PARAMETRI.attesaArepa, flash: Math.max(0, vito.attesa.flash) / PARAMETRI.attesaFlash,
+              dash: inSella ? Math.max(0, moto.stato.b.dashAttesa) / moto.stato.P.dashAttesa : 0 },
+  });
+}
+
 /* ── ciclo ── */
 let ultimo = performance.now(), resto = 0;
 function ciclo(ora) {
   resto = Math.max(0, resto + Math.min(0.25, (ora - ultimo) / 1000)); ultimo = ora;   // (mai sotto zero: dopo il caricamento lungo il primo fotogramma può arrivare "prima")
+  aggiornaTocco();
   if (decollo && !decollo.saltata) {                          // la scena del decollo; finita, il riepilogo sopra la sua ultima immagine
     const s = decollo.scena;
     if (!s) { ctx.fillStyle = 'rgba(5,3,10,0.15)'; ctx.fillRect(0, 0, L, A); resto = 0; }   // si carica: il gioco fermo si spegne nel nero
@@ -1567,7 +1593,7 @@ addEventListener('keydown', (e) => { if (e.code === 'F3') { DEBUG.attivo = !DEBU
 
 
 // per i test automatici e per tarare dalla console
-window.__ritorno = { strada2, corsa, corse, intro, vito, input, mondo, manichini, cam, PARAMETRI, DEBUG, meteo, arepas, raccogli, canne: musicanti, musicanti, musica, radio, ambiente, lingotti, loquitos, uccelli, STANZE, traffico, porte, moto,
+window.__ritorno = { strada2, corsa, corse, intro, vito, input, tocco, mondo, manichini, cam, PARAMETRI, DEBUG, meteo, arepas, raccogli, canne: musicanti, musicanti, musica, radio, ambiente, lingotti, loquitos, uccelli, STANZE, traffico, porte, moto,
   get investito() { return investito; }, get alba() { return albaVista; }, forzaAlba(k) { alba = albaVista = k; }, get nelFiume() { return nelFiume; }, get regalo() { return regalo; }, get colloquio() { return colloquio; }, get scheda() { return scheda; }, get lingua() { return LINGUA; }, cambiaLingua, get battuta() { return battuta; }, get seduto() { return seduto; }, venditore, usciteLivello, personaggi,
   get tempo() { return tempo; }, get resto() { return resto; }, get ultimo() { return ultimo; }, get pausa() { return pausa; },
   get stanza() { return stanza; }, get finito() { return finito; }, get passaggio() { return passaggio; }, finti, LIVELLO, fondoLivello,
