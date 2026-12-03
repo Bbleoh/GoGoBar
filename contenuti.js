@@ -188,22 +188,35 @@ const CONTENUTI = {
   chiSiamo: {
     // 10 posti per i membri. foto: immagine quadrata in risorse/img/membri/ (es. 'risorse/img/membri/leo.webp').
     // Se foto è vuota si vede il posto "foto in arrivo"; se nome è vuoto, "Membro N".
+    // nome può essere una lista (es. ['Leo', 'Banana']): a ogni visita se ne pesca uno a caso.
     membri: [
-      { nome: '', foto: '' },
-      { nome: '', foto: '' },
-      { nome: '', foto: '' },
-      { nome: '', foto: '' },
-      { nome: '', foto: '' },
-      { nome: '', foto: '' },
-      { nome: '', foto: '' },
-      { nome: '', foto: '' },
-      { nome: '', foto: '' },
-      { nome: '', foto: '' },
+      { nome: 'Cele',                                 foto: 'risorse/img/membri/cele.webp' },
+      { nome: ['Crivo', 'Crivantibus di Crivotopia'], foto: 'risorse/img/membri/crivo.webp' },
+      { nome: ['Flavio', 'Er Cianghetta'],            foto: 'risorse/img/membri/flavio.webp' },
+      { nome: 'Gian',                                 foto: 'risorse/img/membri/gian.webp' },
+      { nome: ['Gianni', 'Fischio'],                  foto: 'risorse/img/membri/gianni.webp' },
+      { nome: ['Leo', 'Banana'],                      foto: 'risorse/img/membri/leo.webp' },
+      { nome: 'Marco',                                foto: 'risorse/img/membri/marco.webp' },
+      { nome: 'Marf',                                 foto: 'risorse/img/membri/marf.webp' },
+      { nome: 'Tromba',                               foto: 'risorse/img/membri/tromba.webp' },
+      { nome: 'Vito',                                 foto: 'risorse/img/membri/vito.webp' },
     ],
     // planisfero: dove siamo stati. livello 1 = visitato, 2 = ci abitiamo adesso (0 = mai stati, non serve scriverlo).
     // lat/lon in gradi decimali (si trovano su Google Maps: tasto destro sul punto).
     luoghi: [
       { nome: 'Roma', lat: 41.9028, lon: 12.4964, livello: 2 },
+      // paesi e stati americani: il punto sta più o meno al centro
+      { nome: 'Arizona',    lat: 34.05,  lon: -111.09, livello: 1 },
+      { nome: 'California', lat: 36.78,  lon: -119.42, livello: 1 },
+      { nome: 'Cina',       lat: 35.86,  lon: 104.19,  livello: 1 },
+      { nome: 'Colombia',   lat: 4.57,   lon: -74.30,  livello: 1 },
+      { nome: 'Ecuador',    lat: -1.83,  lon: -78.18,  livello: 1 },
+      { nome: 'Germania',   lat: 51.17,  lon: 10.45,   livello: 1 },
+      { nome: 'Grecia',     lat: 39.07,  lon: 21.82,   livello: 1 },
+      { nome: 'Islanda',    lat: 64.96,  lon: -19.02,  livello: 1 },
+      { nome: 'Nevada',     lat: 38.80,  lon: -116.42, livello: 1 },
+      { nome: 'Svizzera',   lat: 46.82,  lon: 8.23,    livello: 1 },
+      { nome: 'Turchia',    lat: 38.96,  lon: 35.24,   livello: 1 },
     ],
   },
 
