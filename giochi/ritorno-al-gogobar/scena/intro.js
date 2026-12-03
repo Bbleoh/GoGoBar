@@ -16,6 +16,8 @@
 import { L, A } from '../motore/schermo.js';
 import { COMANDI } from '../motore/comandi.js';
 import { creaMenu } from './menu.js';
+// ?copertina: il titolo senza le scritte (né la lingua, né il menu): l'immagine della card del gioco sul sito (copertina.jpg)
+const COPERTINA = /[?&]copertina\b/.test(location.search);
 import { treno, interno, banchina, catenaria, pantografo, sedili, P, INTERNO, FILO } from '../arte/metro.js';
 import { scrivi } from '../arte/scena.js';
 import { LINGUA, tr, tx, cambiaLingua } from '../motore/lingua.js';
@@ -536,9 +538,10 @@ export async function creaIntro() {
       ctx.globalAlpha = vis;
       ctx.drawImage(titolo, Math.round(L / 2 - titolo.width / 2), 24);
       const sotto = tx(sottotitolo); ctx.drawImage(sotto, Math.round(L / 2 - sotto.width / 2), 48);
-      if (it.scena < 0 && menu.attivo && it.tempo > 1.2) menu.disegna(ctx, vis);
+      if (COPERTINA) {}                                              // (?copertina: solo il titolo, per la copertina del sito)
+      else if (it.scena < 0 && menu.attivo && it.tempo > 1.2) menu.disegna(ctx, vis);
       else if (it.scena < 0 && it.tempo > 1.6 && Math.floor(it.tempo * 1.6) % 2 === 0) { const p = (COMANDI === 'tocco' ? tr('TOCCA LO SCHERMO', 'TOCA LA PANTALLA') : tr('PREMI UN TASTO', 'PULSA UNA TECLA')); scritta(ctx, p, Math.round(L / 2 - p.length * 2), A - 30, 99, '#ffe8c8'); }
-      if (it.scena < 0 && it.tempo > 1.2) {                         // la lingua: < ITALIANO  ESPAÑOL >, quella scelta accesa
+      if (it.scena < 0 && it.tempo > 1.2 && !COPERTINA) {           // la lingua: < ITALIANO  ESPAÑOL >, quella scelta accesa
         const x0 = Math.round(L / 2 - 39), y = A - 19, acc = '#ffe8c8', spento = '#7a6a8a', k = it.lingueT > 0 ? 1 : 0;
         scritta(ctx, '<', x0 - 8 - k, y, 99, LINGUA === 'it' ? spento : acc); scritta(ctx, '>', x0 + 80 + k, y, 99, LINGUA === 'es' ? spento : acc);
         scritta(ctx, 'ITALIANO', x0, y, 99, LINGUA === 'it' ? acc : spento); scritta(ctx, 'ESPAÑOL', x0 + 48, y, 99, LINGUA === 'es' ? acc : spento);

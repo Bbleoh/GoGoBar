@@ -28,6 +28,14 @@ const CONTENUTI = {
 
   giochi: [
     {
+      titolo: 'Ritorno al GoGoBar',
+      descrizione: 'Vito torna a casa: da Medellín al GoGoBar, tra gallinazos, loquitos e la Migración alle calcagna.',
+      tag: ['Viaggio', 'Medellín', 'Gallinazos'],
+      link: 'giochi/ritorno-al-gogobar/',
+      immagine: 'giochi/ritorno-al-gogobar/copertina.jpg?v=1',
+      inEvidenza: true,
+    },
+    {
       titolo: 'La Bisca der Tromba',
       descrizione: 'Godi popolo',
       link: 'giochi/bisca-del-tromba/',

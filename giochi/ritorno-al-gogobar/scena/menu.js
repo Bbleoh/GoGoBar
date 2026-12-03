@@ -25,10 +25,11 @@ const Y_VOCI = [116, 131];                                         // le voci de
 const PAN = { w: 224, h: 124 };                                    // il pannello dei livelli
 
 export function creaMenu() {
-  const fatti = giocati();
-  const m = { attivo: menuLivelli(), voce: 0, lista: null, scelto: null, t: 0 };
+  // (letti sempre di nuovo, non una volta sola: con l'account i progressi arrivano dal database un attimo dopo il titolo,
+  // e il menu deve comparire allora, senza ricaricare; motore/partite.js li tiene in memoria finché non cambiano)
+  const m = { voce: 0, lista: null, scelto: null, t: 0 };
   // le righe dell'elenco: i livelli (giocati o no) e INDIETRO
-  const righe = () => [...ELENCO.map((l) => ({ l, ok: !!fatti[l.id] })), { indietro: true, ok: true }];
+  const righe = () => { const fatti = giocati(); return [...ELENCO.map((l) => ({ l, ok: !!fatti[l.id] })), { indietro: true, ok: true }]; };
   const prossima = (da, verso) => {
     const r = righe(); let i = da;
     for (let n = 0; n < r.length; n++) { i = (i + verso + r.length) % r.length; if (r[i].ok) return i; }
@@ -56,7 +57,7 @@ export function creaMenu() {
   }
 
   return {
-    get attivo() { return m.attivo; },
+    get attivo() { return menuLivelli(); },
     get aperto() { return !!m.lista; },
     get scelto() { return m.scelto; },
     su() { if (m.scelto) return; if (m.lista) m.lista.voce = prossima(m.lista.voce, -1); else m.voce = (m.voce + VOCI.length - 1) % VOCI.length; },

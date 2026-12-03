@@ -655,10 +655,14 @@ function aggiorna(dt) {
   aggiornaDoni(dt);
   // GoGoldBar nascoste: 1000 l'una, una volta sola per account; poi resta il fantasma
   for (const g of lingotti) {
-    if (g.fantasma || g.nascosto || !sovrapposti(corpo, { x0: g.x - 5, x1: g.x + 5, y0: g.y - 9, y1: g.y })) continue;
+    const sopra = sovrapposti(corpo, { x0: g.x - 5, x1: g.x + 5, y0: g.y - 9, y1: g.y });
+    if (g.allontanati && !sopra) g.allontanati = false;            // (non salvata: si riprova solo dopo essersene allontanati)
+    if (g.fantasma || g.nascosto || g.allontanati || !sopra) continue;
     g.fantasma = true; ev('lingotto', g);
+    // errore vero (offline, o le regole del database non ancora aggiornate): la si può riprendere, ma solo tornandoci sopra
+    // (restando lì si riproverebbe a ogni giro di rete; quella regalata dall'abuela smette di seguire Vito e resta dov'è)
     if (conAccount() && GGB.tesoro) GGB.tesoro(g.id, VALORE_LINGOTTO).then((nuovo) => avvisa(nuovo ? `+${VALORE_LINGOTTO} GOGOLDBAR` : tr('GIA TROVATA', 'YA ENCONTRADA')),
-      () => { g.fantasma = false; avvisa(tr('NON SALVATA: RIPROVA', 'NO GUARDADA: OTRA VEZ')); });     // errore vero (offline...): la si può riprendere
+      () => { g.fantasma = false; g.allontanati = true; g.volo = null; avvisa(tr('NON SALVATA: RIPROVA', 'NO GUARDADA: OTRA VEZ')); });
     else { segnaOspite(g.id); avvisa(`+${VALORE_LINGOTTO} GOGOLDBAR`, 2); avvisa(tr('ACCEDI A GOGOBAR PER INCASSARLE', 'ENTRA EN GOGOBAR PARA COBRARLAS'), 4); }
   }
   // davanti a una porta aperta: ↑ e si esce dalla porta
@@ -848,7 +852,7 @@ function aggiornaDoni(dt) {
       continue;
     }
     if (!g.chiesto && Math.abs(vito.x - p.x) < 16 && Math.abs(vito.y - p.y) < 10) g.chiesto = true;
-    if (g.chiesto && !p.voce && !scheda && !colloquio && Math.abs(vito.x - p.x) < 90 && Math.abs(vito.y - p.y) < 40) {   // (Vito ancora lì)
+    if (g.nascosto && g.chiesto && !p.voce && !scheda && !colloquio && Math.abs(vito.x - p.x) < 90 && Math.abs(vito.y - p.y) < 40) {   // (Vito ancora lì; e una volta sola: data, resta data anche se non si salva)
       p.voce = { testo: BATTUTE[p.tipo].oro, t: 3.2 }; p.zittoT = 5; p.fa = 1.2;
       g.nascosto = false; g.volo = { t: 0, x: g.x, y: g.y };
       audio.suona('raccogli', 0.45, 1.25); scintille(g.x, g.y - 4, 10, 0, ['#fff1a0', '#e8b830', '#ffffff']);
@@ -1312,7 +1316,6 @@ function disegna() {
   if (meteo.buio > 0) { ctx.fillStyle = `rgba(14,20,38,${meteo.buio * 0.45 * (1 - meteo.lampo * 0.6)})`; ctx.fillRect(0, 0, L, A); }   // il temporale scurisce anche il primo piano (il lampo lo schiarisce)
   pioggia.disegnaDavanti(ctx, v);
   if (meteo.lampo > 0) { ctx.fillStyle = `rgba(225,232,255,${meteo.lampo * 0.16})`; ctx.fillRect(0, 0, L, A); }   // un filo di lampo anche sul primo piano
-  for (const mc of meccanismi) if (mc.disegnaLuce) mc.disegnaLuce(ctx, v, tempo);   // sopra il buio della pioggia: la luce dei meccanismi (il fulmine sulla torre del livello 2: il lampo e la saetta)
   if (flashSchermo > 0) { ctx.fillStyle = `rgba(255,255,255,${Math.min(1, flashSchermo / 0.16) * 0.35})`; ctx.fillRect(0, 0, L, A); }   // il lampo del flash
   // all'alba tutto è più caldo e rosato (il bianco del Metro, il cemento, Vito), poi d'oro, poi il giorno
   if (albaVista > 0.01) {
