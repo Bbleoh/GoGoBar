@@ -215,6 +215,7 @@ const CONTENUTI = {
       { nome: 'Grecia',     lat: 39.07,  lon: 21.82,   livello: 1 },
       { nome: 'Islanda',    lat: 64.96,  lon: -19.02,  livello: 1 },
       { nome: 'Nevada',     lat: 38.80,  lon: -116.42, livello: 1 },
+      { nome: 'Svizzera',   lat: 46.82,  lon: 8.23,    livello: 1 },
       { nome: 'Turchia',    lat: 38.96,  lon: 35.24,   livello: 1 },
     ],
   },
