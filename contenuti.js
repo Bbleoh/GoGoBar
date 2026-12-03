@@ -188,17 +188,18 @@ const CONTENUTI = {
   chiSiamo: {
     // 10 posti per i membri. foto: immagine quadrata in risorse/img/membri/ (es. 'risorse/img/membri/leo.webp').
     // Se foto è vuota si vede il posto "foto in arrivo"; se nome è vuoto, "Membro N".
+    // nome può essere una lista (es. ['Leo', 'Banana']): a ogni visita se ne pesca uno a caso.
     membri: [
-      { nome: '', foto: '' },
-      { nome: '', foto: '' },
-      { nome: '', foto: '' },
-      { nome: '', foto: '' },
-      { nome: '', foto: '' },
-      { nome: '', foto: '' },
-      { nome: '', foto: '' },
-      { nome: '', foto: '' },
-      { nome: '', foto: '' },
-      { nome: '', foto: '' },
+      { nome: 'Cele',                                 foto: 'risorse/img/membri/cele.webp' },
+      { nome: ['Crivo', 'Crivantibus di Crivotopia'], foto: 'risorse/img/membri/crivo.webp' },
+      { nome: ['Flavio', 'Er Cianghetta'],            foto: 'risorse/img/membri/flavio.webp' },
+      { nome: 'Gian',                                 foto: 'risorse/img/membri/gian.webp' },
+      { nome: ['Gianni', 'Fischio'],                  foto: 'risorse/img/membri/gianni.webp' },
+      { nome: ['Leo', 'Banana'],                      foto: 'risorse/img/membri/leo.webp' },
+      { nome: 'Marco',                                foto: 'risorse/img/membri/marco.webp' },
+      { nome: 'Marf',                                 foto: 'risorse/img/membri/marf.webp' },
+      { nome: 'Tromba',                               foto: 'risorse/img/membri/tromba.webp' },
+      { nome: 'Vito',                                 foto: 'risorse/img/membri/vito.webp' },
     ],
     // planisfero: dove siamo stati. livello 1 = visitato, 2 = ci abitiamo adesso (0 = mai stati, non serve scriverlo).
     // lat/lon in gradi decimali (si trovano su Google Maps: tasto destro sul punto).

@@ -155,7 +155,7 @@
   <div class="fcm"><img src="../risorse/img/fucine-creative-micidiali.svg" alt="" width="92" height="90"><span>Creato da <strong>Fucine Creative Micidiali</strong></span></div>
 </footer>
 
-<script src="../contenuti.js?v=29"></script>
+<script src="../contenuti.js?v=30"></script>
 <script src="../risorse/js/database.js?v=1"></script>
 <script src="../risorse/js/account.js?v=6"></script>
 <script src="../risorse/js/gogoldbar.js?v=9"></script>
@@ -174,17 +174,20 @@
   const banda = document.getElementById('banda');
   const membri = (DATI.membri || []).slice(0, 10);
   while (membri.length < 10) membri.push({});
+  // nome può essere una lista (es. ['Leo', 'Banana']): a ogni visita se ne pesca uno a caso
+  const pesca = n => Array.isArray(n) ? n[Math.floor(Math.random() * n.length)] : n;
   membri.forEach(function (m, i) {
+    const nome = pesca(m.nome) || 'Membro ' + (i + 1);
     const li = el('li', 'membro' + (m.foto ? '' : ' vuoto'));
     const foto = el('div', 'foto');
     if (m.foto) {
-      const img = el('img', 'vera'); img.src = percorso(m.foto); img.alt = m.nome || 'Membro ' + (i + 1); img.loading = 'lazy';
+      const img = el('img', 'vera'); img.src = percorso(m.foto); img.alt = nome; img.loading = 'lazy';
       foto.append(img);
     } else {
       const img = el('img'); img.src = '../risorse/img/maneki-neko.webp'; img.alt = '';
       foto.append(img, el('span', null, 'Foto in arrivo'));
     }
-    li.append(foto, el('p', 'nome', m.nome || 'Membro ' + (i + 1)));
+    li.append(foto, el('p', 'nome', nome));
     banda.append(li);
   });
   const conFoto = membri.filter(m => m.foto).length;
