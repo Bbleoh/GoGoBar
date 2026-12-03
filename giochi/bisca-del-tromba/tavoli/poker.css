@@ -1,0 +1,8 @@
+/* ════════════════════════════════════════════════════════════════
+   POKER — il tavolo è tavoli/poker.html in un iframe (vedi poker.js)
+════════════════════════════════════════════════════════════════ */
+body[data-gioco="poker"] #poker{display:flex;}
+#poker{padding:0;overflow:hidden;}
+#poker .pk-frame{color-scheme:dark;flex:1;width:100%;max-width:520px;min-height:0;border:0;background:transparent;display:block;}
+/* lobby a due righe da 7 + 6 tavoli: carte un filo più strette */
+@media (min-width:641px){ body[data-run="1"] .tavolo{width:clamp(140px,12.3vw,200px);} }

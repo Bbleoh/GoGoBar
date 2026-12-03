@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="tavoli/mine.css?v=1">
 <link rel="stylesheet" href="tavoli/originali.css?v=2">
 <link rel="stylesheet" href="tavoli/tromba-time.css?v=1">
+<link rel="stylesheet" href="tavoli/poker.css?v=1">
 <link rel="stylesheet" href="stile.css?v=2">
   <link rel="icon" href="../../favicon.ico" sizes="48x48">
   <link rel="icon" type="image/png" sizes="32x32" href="../../risorse/img/icone/favicon-32.png">
@@ -129,6 +130,11 @@
         <div class="tavolo-img ru"><div class="mini-ruota"></div></div>
         <div class="tavolo-testo"><b>Roulette</b><small>Europea, un solo zero. Il numero pieno paga 36 volte la puntata.</small></div>
         <kbd>R</kbd>
+      </button>
+      <button class="tavolo" onclick="vaiA('poker')">
+        <div class="tavolo-img og-img"><div class="mini-hilo mini-poker"><span class="mh-c">A<i>♠</i></span><span class="mh-c rosso">A<i>♥</i></span></div></div>
+        <div class="tavolo-testo"><b>Poker</b><small>Texas Hold'em contro tre avversari: mano per mano o in torneo coi blind che salgono.</small></div>
+        <kbd>E</kbd>
       </button>
       <button class="tavolo" onclick="vaiA('slot')">
         <div class="tavolo-img sl"><img src="assets/slot/neko.webp" alt=""><img src="assets/slot/ggb.webp" alt=""><img src="assets/slot/canna.webp" alt=""></div>
@@ -313,6 +319,7 @@
   <section id="talpe" class="og-sez" aria-label="Moles"></section>
   <section id="keno" class="og-sez" aria-label="Keno"></section>
   <section id="ttime" class="og-sez" aria-label="Tromba Time"></section>
+  <section id="poker" class="og-sez" aria-label="Poker Texas Hold'em"></section>
 
   <!-- ══ MINE (logica in mine.js) ══ -->
   <section id="mine" aria-label="Mine">
@@ -478,7 +485,7 @@
 <script src="../../risorse/js/account.js?v=6"></script>
 <script src="../../risorse/js/gogoldbar.js?v=10"></script>
 <script src="classifica.js?v=10"></script>
-<script src="bisca.js?v=1"></script>
+<script src="bisca.js?v=2"></script>
 <script src="../../risorse/js/radio.js?v=17"></script>
 <script src="tavoli/roulette.js?v=8"></script>
 <script src="tavoli/slot.js?v=6"></script>
@@ -492,5 +499,6 @@
 <script src="tavoli/talpe.js?v=1"></script>
 <script src="tavoli/keno.js?v=1"></script>
 <script src="tavoli/tromba-time.js?v=1"></script>
+<script src="tavoli/poker.js?v=1"></script>
 </body>
 </html>
