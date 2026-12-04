@@ -11,24 +11,26 @@
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Fredoka:wght@700&family=Archivo:wght@400;500;700&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
   <style>
     /*
-     * VIDEO: il cinemino del bar. Ai lati i sipari e in fondo le poltroncine, in bassorilievo nello sfondo
-     * (video/sipario.webp e video/poltrona.webp, si rifanno con risorse/strumenti/sipari.py).
-     * Intorno al player una luce presa dal video che stai guardando (come la modalità cinema di YouTube).
-     * Sotto, sullo scaffale, un cofanetto per playlist col titolo sul costone: cliccandolo si avvicina,
-     * si apre e mostra i suoi video in fila. "Riponi" lo rimette a posto.
+     * VIDEO: il cinemino del bar. Ai lati i sipari e in fondo due file di poltroncine, in bassorilievo nel muro
+     * come i mattoni di Musica (video/sipario.webp e video/poltrona.webp, si rifanno con risorse/strumenti/sipari.py:
+     * il muro intorno ha lo stesso colore di --muro, così non si vedono bordi).
+     * Intorno al player una luce presa dal video: YouTube non lascia leggere i fotogrammi del player,
+     * quindi uso le sue miniature automatiche (a 1/4, 1/2 e 3/4 del video) e cambio luce mentre va avanti.
+     * Sotto, sullo scaffale, un cofanetto per playlist col titolo sul costone: cliccandolo esce dallo scaffale,
+     * viene verso di te girandosi di 90° (dal costone alla copertina) e si apre coi video in fila.
      */
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
-      --bg: #0a0806; --surface: #18150f; --line: #3a3226;
+      --bg: #0a0806; --muro: #140c0a; --surface: #18150f; --line: #3a3226;
       --ivory: #f0ead6; --cream: #cfc4a8; --muted: #877d66;
       --gold: #e4b33c; --ocra: #c8922a; --ocra-2: #e2b04a; --red: #d2452f; --inchiostro: #1a1408;
       --mono: 'Courier Prime', 'Courier New', monospace; --display: 'Anton', 'Archivo', Impact, sans-serif; --sans: 'Archivo', system-ui, sans-serif;
       --pad: clamp(1rem, 4vw, 4rem);
       --top-h: 70px;
-      --poltrone: clamp(84px, 13svh, 130px);   /* altezza della fila di poltroncine in fondo */
+      --poltrone: clamp(110px, 17svh, 170px);   /* altezza delle due file di poltroncine in fondo */
     }
     html { font-synthesis: none; }
-    body { background: var(--bg); color: var(--ivory); font-family: var(--sans); min-height: 100svh; display: flex; flex-direction: column; overflow-x: clip; }
+    body { background: var(--muro); color: var(--ivory); font-family: var(--sans); min-height: 100svh; display: flex; flex-direction: column; overflow-x: clip; }
     button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
 
     /* barra in alto */
@@ -39,15 +41,17 @@
     .top-dx { display: flex; align-items: center; gap: .7rem; }
 
     /* ── IL TEATRO ── */
-    .teatro { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; isolation: isolate;
-      background: radial-gradient(ellipse 60% 45% at 50% 30%, #1d150b, transparent 75%), var(--bg); }
-    .sipario { position: absolute; top: 0; bottom: 0; z-index: 0; width: clamp(56px, 15vw, 270px); pointer-events: none; opacity: .9;
+    .teatro { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; isolation: isolate; background: var(--muro); }
+    /* la luce in sala: sopra al muro (sipari e poltroncine compresi), sotto allo schermo */
+    .teatro::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+      background: radial-gradient(ellipse 55% 50% at 50% 32%, rgba(255,200,140,.07), transparent 70%), radial-gradient(ellipse 120% 90% at 50% 40%, transparent 55%, rgba(0,0,0,.55)); }
+    .sipario { position: absolute; top: 0; bottom: 0; z-index: 0; width: clamp(56px, 15vw, 270px); pointer-events: none;
       background: url(sipario.webp) left top / 100% 100% no-repeat; }
     .sipario.sx { left: 0; }
     .sipario.dx { right: 0; transform: scaleX(-1); }
 
-    .sala { position: relative; z-index: 2; width: min(100% - 2 * clamp(48px, 13vw, 250px), 1000px, calc((100svh - var(--top-h) - var(--poltrone) - 330px) * 16 / 9)); min-width: min(100% - 2rem, 420px);
-      padding-top: clamp(1rem, 3svh, 2rem); display: flex; flex-direction: column; }
+    .sala { position: relative; z-index: 2; width: min(100% - 2 * clamp(48px, 13vw, 250px), 1000px, calc((100svh - var(--top-h) - var(--poltrone) - 350px) * 16 / 9)); min-width: min(100% - 2rem, 420px);
+      padding-top: clamp(1rem, 3svh, 2rem); display: flex; flex-direction: column; margin-block: auto; }   /* al centro tra la barra e le poltroncine */
     /* lo schermo con la luce intorno: la miniatura del video, sfocata e ingrandita dietro al player */
     .schermo { position: relative; }
     .luce { position: absolute; inset: -9% -7%; z-index: -1; pointer-events: none; }
@@ -79,25 +83,30 @@
     .costone.via { visibility: hidden; }
 
     /* ── LE POLTRONCINE: sempre sul fondo della pagina ── */
-    .poltrone { position: relative; z-index: 3; width: 100%; height: var(--poltrone); margin-top: auto; pointer-events: none;
+    .poltrone { position: relative; z-index: 0; width: 100%; height: var(--poltrone); flex: none; pointer-events: none;
       background: url(poltrona.webp) center bottom / auto 100% repeat-x; }
-    .poltrone::before { content: ''; position: absolute; left: 0; right: 0; bottom: 34%; height: 80%; z-index: -1; opacity: .55; filter: brightness(.6);
-      background: url(poltrona.webp) calc(50% + 60px) bottom / auto 100% repeat-x; }
 
     /* ── IL COFANETTO APERTO ── */
     .palco { position: fixed; left: 0; right: 0; top: var(--top-h); bottom: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2rem;
-      padding: 1rem var(--pad); background: rgba(8,6,4,0); transition: background .45s; pointer-events: none; }
+      padding: 1rem var(--pad); background: rgba(8,6,4,0); transition: background .45s; pointer-events: none; perspective: 1600px; }
     .palco[hidden] { display: none; }
     .palco.su { background: rgba(8,6,4,.86); pointer-events: auto; }
-    .cof { position: relative; width: min(940px, 100%); perspective: 1400px; transition: transform .5s cubic-bezier(.22,.8,.25,1), opacity .4s; transform-origin: 50% 50%; }
-    .cof.lontano { transform: rotateY(85deg) scale(.45); opacity: 0; }
+    /* il cofanetto è una scatola vera: coperchio davanti, costone sul fianco sinistro, vassoio dentro.
+       --d (profondità) la calcola lo script, perché il costone combaci con quello sullo scaffale */
+    .cof { position: relative; width: min(940px, 100%); transform-style: preserve-3d; transform-origin: 50% 50%; --d: 80px; }
+    .cof.vola { transition: transform .75s cubic-bezier(.35,.1,.25,1); }
+    .cof.esce { transition: transform .26s cubic-bezier(.3,.7,.4,1); }
+    .cof-costa { position: absolute; left: 0; top: 0; bottom: 0; width: var(--d); transform-origin: 0 50%; transform: translateZ(calc(var(--d) / -2)) rotateY(-90deg);
+      backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden; background: #050403; }
+    .cof-costa .costone { position: absolute; left: 0; top: 0; transform-origin: 0 0; box-shadow: none; }
+    .vassoio { transform: translateZ(calc(var(--d) / -2 + 2px)); }
     .vassoio { position: relative; background: #0b0907; border: 3px solid var(--ocra); box-shadow: inset 0 0 0 5px #0b0907, inset 0 0 0 6px rgba(200,146,42,.4), inset 0 18px 30px rgba(0,0,0,.8), 0 30px 70px rgba(0,0,0,.8); padding: 1.2rem; }
     .coperchio { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .4rem;
       background: linear-gradient(160deg, #17130d, #070605); border: 3px solid var(--ocra); box-shadow: inset 0 0 0 6px #0b0907, inset 0 0 0 7px rgba(200,146,42,.45);
-      transform-origin: 50% 0; transition: transform .7s cubic-bezier(.4,.1,.3,1), opacity .2s .5s; backface-visibility: hidden; color: var(--ocra-2); }
+      transform-origin: 50% 0; transform: translateZ(calc(var(--d) / 2)); transition: transform .7s cubic-bezier(.4,.1,.3,1), opacity .25s .5s; backface-visibility: hidden; color: var(--ocra-2); }
     .coperchio b { font-family: var(--display); font-weight: 400; font-size: clamp(2rem, 6vw, 4rem); line-height: 1; text-transform: uppercase; letter-spacing: .04em; }
     .coperchio small { font-family: var(--mono); font-weight: 700; font-size: .85rem; }
-    .cof.aperto .coperchio { transform: rotateX(-102deg); opacity: 0; }
+    .cof.aperto .coperchio { transform: translateZ(calc(var(--d) / 2)) rotateX(-102deg); opacity: 0; }
     .cof-fila { display: flex; gap: 1rem; justify-content: safe center; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: .4rem; scrollbar-width: thin; scrollbar-color: var(--ocra) transparent; }
     .vid { flex: 0 0 min(200px, 62vw); scroll-snap-align: start; text-align: left; background: #14110c; border: 1px solid rgba(200,146,42,.35); color: var(--ivory);
       opacity: 0; transform: translateY(24px); transition: opacity .35s, transform .35s, border-color .2s; }
@@ -111,20 +120,22 @@
     .vid.attivo em::after { content: '  ▶ in riproduzione'; color: var(--cream); }
     .palco-tasti { opacity: 0; transition: opacity .3s; }
     .palco.su .palco-tasti { opacity: 1; transition-delay: .6s; }
-    /* il costone che vola via dallo scaffale */
-    .volante { position: fixed; z-index: 31; margin: 0; pointer-events: none; transition: transform .5s cubic-bezier(.3,.6,.3,1), opacity .2s; }
 
     .empty { font-family: var(--mono); font-weight: 700; color: var(--muted); padding: 3rem var(--pad); position: relative; z-index: 2; }
 
     @media (max-width: 700px) {
-      :root { --poltrone: 70px; }
+      /* sul telefono la pagina non scorre: tutto sta in uno schermo */
+      html, body { height: 100%; }
+      body { min-height: 0; overflow: hidden; }
+      :root { --poltrone: clamp(78px, 11svh, 100px); }
       .sala { width: calc(100% - 2rem); min-width: 0; }
-      .sipario { width: 44px; opacity: .7; }
+      .sipario { width: 44px; }
       .fila { justify-content: flex-start; }
-      .costone { width: 40px; height: 140px; }
-      .now { gap: .6rem; }
+      .costone { width: 40px; height: clamp(110px, 17svh, 140px); }
+      .now { flex-direction: column; align-items: center; text-align: center; gap: .7rem; margin-top: .8rem; }
+      .controls { justify-content: center; }
     }
-    @media (prefers-reduced-motion: reduce) { .cof, .coperchio, .vid, .volante, .luce i { transition: none; } }
+    @media (prefers-reduced-motion: reduce) { .cof, .coperchio, .vid, .luce i { transition: none !important; } }
   </style>
   <link rel="stylesheet" href="../risorse/css/tasti.css?v=1">
   <link rel="icon" href="../favicon.ico" sizes="48x48">
@@ -170,8 +181,9 @@
 
 <!-- il cofanetto preso dallo scaffale: si avvicina, si apre e mostra i video in fila -->
 <div class="palco" id="palco" hidden role="dialog" aria-modal="true" aria-label="Cofanetto aperto">
-  <div class="cof lontano" id="cof">
+  <div class="cof" id="cof">
     <div class="vassoio"><div class="cof-fila" id="cof-fila"></div></div>
+    <div class="cof-costa" id="cof-costa"></div>
     <div class="coperchio" id="coperchio"><b></b><small></small></div>
   </div>
   <div class="palco-tasti"><button type="button" class="tasto" id="riponi">Riponi</button></div>
@@ -201,7 +213,21 @@
     $('stage').outerHTML = '<p class="empty">Ancora nessun video. Preparate i popcorn.</p>';
     return;
   }
-  const miniatura = id => 'https://i.ytimg.com/vi/' + encodeURIComponent(id) + '/hqdefault.jpg';
+  const miniatura = (id, q) => 'https://i.ytimg.com/vi/' + encodeURIComponent(id) + '/' + (q || 'hqdefault') + '.jpg';
+  // la luce intorno allo schermo: dissolvenza tra due strati
+  let luceAccesa = 0, luceOra = '';
+  function luce(src) {
+    if (src === luceOra) return;
+    luceOra = src;
+    const strati = $('luce').children, img = new Image();
+    img.onload = function () {
+      if (luceOra !== src) return;
+      luceAccesa = 1 - luceAccesa;
+      strati[luceAccesa].style.backgroundImage = 'url("' + src + '")';
+      strati[luceAccesa].classList.add('on'); strati[1 - luceAccesa].classList.remove('on');
+    };
+    img.src = src;
+  }
   function el(tag, cls, testo) { const e = document.createElement(tag); if (cls) e.className = cls; if (testo != null) e.textContent = testo; return e; }
 
   // posizione di ogni video dentro la sua playlist (es. 2 di 4)
@@ -223,7 +249,7 @@
   });
   const costoni = () => [...document.querySelectorAll('.costone')];
 
-  let corrente = -1, luceAccesa = 0;
+  let corrente = -1;
   function mostra(i, autoplay) {
     i = (i + video.length) % video.length;
     if (i === corrente) return;
@@ -242,26 +268,19 @@
     document.title = v.titolo + ' · GoGoBar';
     costoni().forEach(c => c.classList.toggle('attivo', c.dataset.playlist === (v.playlist || 'Video')));
     document.querySelectorAll('.vid').forEach(c => c.classList.toggle('attivo', +c.dataset.i === i));
-    // la luce intorno allo schermo: dissolvenza tra due strati
-    const strati = $('luce').children, img = new Image();
-    img.onload = function () {
-      luceAccesa = 1 - luceAccesa;
-      strati[luceAccesa].style.backgroundImage = 'url("' + img.src + '")';
-      strati[luceAccesa].classList.add('on'); strati[1 - luceAccesa].classList.remove('on');
-    };
-    img.src = miniatura(v.youtube);
+    luce(miniatura(v.youtube));
   }
 
   // API IFrame di YouTube (se non si carica, il player funziona lo stesso):
   //  - quando un video parte, la radio (filodiffusione) si mette in pausa, e se riparte la radio si ferma il video;
   //  - GoGoldBar: un video conta come visto se ne hai guardato davvero almeno l'80%
-  let apiYT = null, timerVisto = null, ytPlayer = null;
+  let apiYT = null, timerVisto = null, timerLuce = null, ytPlayer = null;
   const R = window.GoGoBarRadio;
   if (R) R.ascolta(function (tipo) {
     if (tipo !== 'stato' || R.audio.paused || !ytPlayer || !ytPlayer.getPlayerState) return;
     try { if (ytPlayer.getPlayerState() === YT.PlayerState.PLAYING) ytPlayer.pauseVideo(); } catch (e) {}
   });
-  if (window.GoGoFilo) GoGoFilo.alUscita(() => clearInterval(timerVisto));
+  if (window.GoGoFilo) GoGoFilo.alUscita(() => { clearInterval(timerVisto); clearInterval(timerLuce); });
   function caricaApiYT() {
     if (apiYT) return apiYT;
     apiYT = new Promise(function (ok) {
@@ -274,7 +293,7 @@
     return apiYT;
   }
   function segui(iframe, id) {
-    clearInterval(timerVisto);
+    clearInterval(timerVisto); clearInterval(timerLuce);
     ytPlayer = null;
     const G = window.GoGoldBar;
     let visto = 0, ultimo = null, fatto = !G || !!G.stato().video[id];
@@ -283,7 +302,16 @@
       const p = ytPlayer = new YT.Player(iframe, {
         events: {
           onStateChange: function (e) {
-            clearInterval(timerVisto);
+            clearInterval(timerVisto); clearInterval(timerLuce);
+            // la luce segue il video: YouTube ha tre fotogrammi automatici (a 1/4, 1/2 e 3/4), prendo il più vicino
+            if (e.data === YT.PlayerState.PLAYING) {
+              const segui = function () {
+                if (!iframe.isConnected) return clearInterval(timerLuce);
+                const dur = p.getDuration(), t = p.getCurrentTime();
+                if (dur > 0) luce(miniatura(id, 'hq' + (t / dur < .375 ? 1 : t / dur < .625 ? 2 : 3)));
+              };
+              segui(); timerLuce = setInterval(segui, 2000);
+            }
             if (e.data === YT.PlayerState.PLAYING && window.GoGoBarRadio) GoGoBarRadio.pausa();   // parte il video: zitta la radio
             if (e.data !== YT.PlayerState.PLAYING || fatto) return;
             ultimo = p.getCurrentTime();
@@ -308,15 +336,28 @@
   $('prev').onclick = () => vai(corrente - 1);
   $('next').onclick = () => vai(corrente + 1);
 
-  // ── il cofanetto: il costone vola verso il centro girandosi, il cofanetto si gira verso di te e si apre ──
+  // ── il cofanetto: esce dallo scaffale, viene verso di te girandosi di 90° (dal costone alla copertina), poi si apre ──
+  // Il cofanetto grande parte trasformato in modo che il suo fianco (il costone) combaci con quello sullo scaffale.
   const palco = $('palco'), cof = $('cof');
-  let aperto = null, volante = null, timer = [];
+  let aperto = null, timer = [];
   const dopo = (ms, fn) => timer.push(setTimeout(fn, ms));
   function pulisci() { timer.forEach(clearTimeout); timer = []; }
+  // le due pose sullo scaffale: "giu" = al suo posto, "su" = appena sfilato e un po' più vicino
+  function pose(costone) {
+    cof.className = 'cof'; cof.style.transform = 'none';
+    const r = costone.getBoundingClientRect(), c = cof.getBoundingClientRect();
+    const s = r.height / c.height, d = r.width / s;   // profondità: così il fianco, rimpicciolito, è largo come il costone
+    cof.style.setProperty('--d', d + 'px');
+    const costa = $('cof-costa').firstElementChild;
+    if (costa) costa.style.transform = 'scale(' + (1 / s) + ')';
+    // rotateY(90°) porta il fianco sinistro davanti, a c.width/2 verso di te: translateZ lo riporta nel piano dello schermo
+    const dx = (r.left + r.width / 2) - (c.left + c.width / 2), dy = (r.top + r.height / 2) - (c.top + c.height / 2);
+    const posa = (alza, piu) => `translate(${dx}px, ${dy - alza}px) scale(${s * piu}) translateZ(${-c.width / 2}px) rotateY(90deg)`;
+    return { giu: posa(0, 1), su: posa(Math.min(40, r.height * .25), 1.08) };
+  }
   function apri(nome, costone) {
     if (aperto) return;
     pulisci();
-    aperto = { nome, costone };
     // dentro: i video della playlist in fila
     const fila = $('cof-fila'); fila.replaceChildren();
     diPlaylist(nome).forEach(function (i, k) {
@@ -331,35 +372,31 @@
     const cop = $('coperchio');
     cop.querySelector('b').textContent = nome;
     cop.querySelector('small').textContent = diPlaylist(nome).length + ' video';
-    // il costone che vola: una copia, sopra a quello vero
-    const r = costone.getBoundingClientRect();
-    volante = costone.cloneNode(true);
-    volante.classList.add('volante'); volante.classList.remove('attivo');
-    Object.assign(volante.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
-    document.body.append(volante);
-    costone.classList.add('via');
+    // sul fianco del cofanetto grande, lo stesso costone dello scaffale
+    const copia = costone.cloneNode(true); copia.classList.remove('attivo', 'via'); copia.removeAttribute('aria-label'); copia.tabIndex = -1;
+    $('cof-costa').replaceChildren(copia);
     palco.hidden = false;
-    cof.classList.remove('aperto'); cof.classList.add('lontano');
-    void palco.offsetWidth;
+    const p = pose(costone);
+    aperto = { nome, costone, p };
+    cof.style.transform = p.giu;
+    costone.classList.add('via');
+    void cof.offsetWidth;
     palco.classList.add('su');
-    const c = cof.getBoundingClientRect();
-    const dx = (c.left + c.width / 2) - (r.left + r.width / 2), dy = (c.top + c.height / 2) - (r.top + r.height / 2);
-    volante.style.transform = `translate(${dx}px, ${dy}px) scale(1.6) rotateY(-90deg)`;
-    dopo(380, () => { cof.classList.remove('lontano'); volante.style.opacity = '0'; });
-    dopo(850, () => cof.classList.add('aperto'));
-    dopo(1000, () => { const a = fila.querySelector('.vid.attivo') || fila.firstElementChild; if (a) a.focus({ preventScroll: true }); });
+    cof.classList.add('esce'); cof.style.transform = p.su;                                 // 1. esce dallo scaffale
+    dopo(280, () => { cof.className = 'cof vola'; cof.style.transform = 'none'; });       // 2. viene verso di te girandosi
+    dopo(1080, () => cof.classList.add('aperto'));                                         // 3. si apre
+    dopo(1250, () => { const a = fila.querySelector('.vid.attivo') || fila.firstElementChild; if (a) a.focus({ preventScroll: true }); });
   }
   function riponi(poi) {
     if (!aperto) return;
     pulisci();
-    const { costone } = aperto;
+    const { costone, p } = aperto;
     cof.classList.remove('aperto');
-    dopo(450, () => { cof.classList.add('lontano'); if (volante) volante.style.opacity = '1'; });
-    dopo(650, () => { palco.classList.remove('su'); if (volante) volante.style.transform = ''; });
-    dopo(1150, () => {
+    dopo(550, () => { cof.className = 'cof vola'; cof.style.transform = p.su; palco.classList.remove('su'); });
+    dopo(1320, () => { cof.className = 'cof esce'; cof.style.transform = p.giu; });
+    dopo(1600, () => {
       costone.classList.remove('via');
-      if (volante) volante.remove(); volante = null;
-      palco.hidden = true; aperto = null;
+      palco.hidden = true; cof.className = 'cof'; cof.style.transform = ''; aperto = null;
       if (poi) poi(); else costone.focus({ preventScroll: true });
     });
   }
@@ -374,7 +411,7 @@
   const misura = () => document.documentElement.style.setProperty('--top-h', $('top').offsetHeight + 'px');
   const oss = 'ResizeObserver' in window ? new ResizeObserver(misura) : null;
   if (oss) oss.observe($('top'));
-  if (window.GoGoFilo) GoGoFilo.alUscita(() => { if (oss) oss.disconnect(); pulisci(); if (volante) volante.remove(); });
+  if (window.GoGoFilo) GoGoFilo.alUscita(() => { if (oss) oss.disconnect(); pulisci(); });
   misura();
 
   // apertura da un link con #codice
