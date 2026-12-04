@@ -1220,7 +1220,9 @@ function creaTestaPapi(m) {
   // la testa fine è in metri, come il modello originale: le serve la bind inversa originale dell'osso Head
   // (quella di papi.glb è compressa da gltfpack). Un filo più grande, così copre la testa leggera che ci sta sotto
   tela.matrix.makeScale(1.015, 1.015, 1.015).multiply(new THREE.Matrix4().fromArray(TESTA_BIND));
-  const mat = ps1(new THREE.MeshLambertMaterial({ map: papi.mat[0].map || mesh.material.map, color: papi.tinta }));
+  // la sua texture, non quella del corpo: gltfpack dà a ogni file il suo KHR_texture_transform per le UV
+  // quantizzate, e con quello del corpo la faccia si riempiva di toppe grigie (Leo, 4/12)
+  const mat = ps1(new THREE.MeshLambertMaterial({ map: mesh.material.map || papi.mat[0].map, color: papi.tinta }));
   mat.fog = false; mat.onBeforeCompile = sh => shaderPapi(sh, 1);
   // il viso va spezzato fitto, se no la spirale lo piega a triangoloni: attorno agli occhi ogni triangolo diventa 16
   mesh.material = mat; mesh.frustumCulled = false; papi.mat.push(mat);
