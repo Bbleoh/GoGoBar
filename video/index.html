@@ -8,98 +8,125 @@
   <title>Video · GoGoBar</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Fredoka:wght@700&family=Archivo:wght@400;500;700&family=Courier+Prime:wght@400;700&family=Permanent+Marker&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Fredoka:wght@700&family=Archivo:wght@400;500;700&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
   <style>
+    /*
+     * VIDEO: il cinemino del bar. Ai lati i sipari e in fondo le poltroncine, in bassorilievo nello sfondo
+     * (video/sipario.webp e video/poltrona.webp, si rifanno con risorse/strumenti/sipari.py).
+     * Intorno al player una luce presa dal video che stai guardando (come la modalità cinema di YouTube).
+     * Sotto, sullo scaffale, un cofanetto per playlist col titolo sul costone: cliccandolo si avvicina,
+     * si apre e mostra i suoi video in fila. "Riponi" lo rimette a posto.
+     */
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
-      --bg: #0f0d0a; --surface: #18150f; --line: #3a3226;
+      --bg: #0a0806; --surface: #18150f; --line: #3a3226;
       --ivory: #f0ead6; --cream: #cfc4a8; --muted: #877d66;
-      --accent1: #e4b33c; --accent2: #c45c3a; --accent3: #4a8fa8; --inchiostro: #1a1408;
-      --mono: 'Courier Prime', 'Courier New', monospace; --serif: 'Anton', 'Archivo', Impact, sans-serif; --sans: 'Archivo', system-ui, sans-serif;
+      --gold: #e4b33c; --ocra: #c8922a; --ocra-2: #e2b04a; --red: #d2452f; --inchiostro: #1a1408;
+      --mono: 'Courier Prime', 'Courier New', monospace; --display: 'Anton', 'Archivo', Impact, sans-serif; --sans: 'Archivo', system-ui, sans-serif;
+      --pad: clamp(1rem, 4vw, 4rem);
+      --top-h: 70px;
+      --poltrone: clamp(84px, 13svh, 130px);   /* altezza della fila di poltroncine in fondo */
     }
     html { font-synthesis: none; }
-    body {
-      background: var(--bg); color: var(--ivory); font-family: var(--sans); min-height: 100vh;
-    }
+    body { background: var(--bg); color: var(--ivory); font-family: var(--sans); min-height: 100svh; display: flex; flex-direction: column; overflow-x: clip; }
+    button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
 
     /* barra in alto */
-    .top {
-      display: flex; align-items: center; justify-content: space-between; gap: 1rem;
-      padding: 1.2rem 4rem; border-bottom: 1px solid var(--line);
-    }
-    .top a { color: var(--cream); text-decoration: none; font-family: var(--mono); font-weight: 700; font-size: 0.9rem; letter-spacing: .06em; text-transform: uppercase; }
-    .top a:hover { color: var(--accent1); }
-    .top a.logo { font-family: 'Fredoka', 'Archivo', sans-serif; font-size: 1.4rem; letter-spacing: 0; text-transform: none; color: var(--ivory); font-weight: 700; }
-    .top a.logo { display: inline-flex; align-items: center; gap: .4rem; }
+    .top { position: relative; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .8rem var(--pad); border-bottom: 1px solid var(--line); background: var(--bg); }
+    .top a.logo { display: inline-flex; align-items: center; gap: .4rem; font-family: 'Fredoka', 'Archivo', sans-serif; font-size: 1.4rem; color: var(--ivory); font-weight: 700; text-decoration: none; }
     .top a.logo img { width: 1.15em; height: 1.15em; display: block; }
-    .top-dx { display: flex; align-items: center; gap: .6rem; }
-    /* radio (filodiffusione): quando parte un video la musica si ferma da sola */
-    .radio-top { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; padding: 0; border-radius: 0; border: 0; background: none; color: var(--cream); cursor: pointer; transition: color .2s, box-shadow .2s; }
-    /* la radio si vede: tassello giallo; quando suona diventa rossa, come la luce ON AIR */
-    .radio-top { background: var(--accent1); color: var(--inchiostro); box-shadow: 3px 3px 0 #d2452f; transition: transform .15s, box-shadow .15s, background .2s, color .2s; }
-    .radio-top:hover { background: #f6d77a; color: var(--inchiostro); transform: translate(-1px, -1px); box-shadow: 4px 4px 0 #d2452f; }
-    .radio-top.radio-on { background: #d2452f; color: #f2ead6; box-shadow: 3px 3px 0 var(--accent1); }
-    .radio-top svg { width: 1.35rem; height: 1.35rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: square; stroke-linejoin: miter; }
-    .logo em { color: var(--accent1); font-style: normal; }
+    .logo em { color: var(--gold); font-style: normal; }
+    .top-dx { display: flex; align-items: center; gap: .7rem; }
 
-    /* player */
-    .stage { padding: 2.5rem 4rem 2rem; border-bottom: 1px solid var(--line); scroll-margin-top: 0; }
-    .player {
-      position: relative; width: 100%; max-width: 1100px; margin: 0 auto;
-      aspect-ratio: 16 / 9; background: #000; border: 1px solid var(--line);
-      border-radius: 0; overflow: hidden; box-shadow: 8px 8px 0 #000;
-    }
+    /* ── IL TEATRO ── */
+    .teatro { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; isolation: isolate;
+      background: radial-gradient(ellipse 60% 45% at 50% 30%, #1d150b, transparent 75%), var(--bg); }
+    .sipario { position: absolute; top: 0; bottom: 0; z-index: 0; width: clamp(56px, 15vw, 270px); pointer-events: none; opacity: .9;
+      background: url(sipario.webp) left top / 100% 100% no-repeat; }
+    .sipario.sx { left: 0; }
+    .sipario.dx { right: 0; transform: scaleX(-1); }
+
+    .sala { position: relative; z-index: 2; width: min(100% - 2 * clamp(48px, 13vw, 250px), 1000px, calc((100svh - var(--top-h) - var(--poltrone) - 330px) * 16 / 9)); min-width: min(100% - 2rem, 420px);
+      padding-top: clamp(1rem, 3svh, 2rem); display: flex; flex-direction: column; }
+    /* lo schermo con la luce intorno: la miniatura del video, sfocata e ingrandita dietro al player */
+    .schermo { position: relative; }
+    .luce { position: absolute; inset: -9% -7%; z-index: -1; pointer-events: none; }
+    .luce i { position: absolute; inset: 0; background: center / cover no-repeat; filter: blur(48px) saturate(1.7) brightness(1.1); opacity: 0; transition: opacity 1.2s; border-radius: 40px; }
+    .luce i.on { opacity: .62; }
+    .player { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000; overflow: hidden; box-shadow: 0 0 0 1px rgba(255,255,255,.06), 0 30px 60px rgba(0,0,0,.6); }
     .player iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
-    .now {
-      max-width: 1100px; margin: 1.4rem auto 0;
-      display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
-    }
-    .now-label { display: inline-block; font-family: var(--mono); font-weight: 700; font-size: 0.85rem; letter-spacing: .06em; text-transform: uppercase; color: var(--inchiostro); background: var(--accent1); padding: .1rem .4rem; transform: rotate(-1.5deg); margin-bottom: .5rem; }
-    .now h1 { font-family: var(--serif); font-size: clamp(1.9rem, 4.5vw, 3rem); font-weight: 400; line-height: 1.05; letter-spacing: .01em; text-transform: uppercase; }
-    .controls { display: flex; gap: .5rem; }
-    .controls button {
-      font-family: var(--mono); font-weight: 700; font-size: 0.9rem; letter-spacing: .05em; text-transform: uppercase;
-      background: none; color: var(--ivory); border: 2px solid var(--line); padding: .55rem 1.1rem; border-radius: 0; cursor: pointer;
-      transition: border-color .2s, color .2s, transform .15s, box-shadow .15s;
-    }
-    .controls button:hover { border-color: var(--accent1); color: var(--accent1); transform: translate(-2px, -2px); box-shadow: 4px 4px 0 var(--accent2); }
+    .now { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-top: 1rem; }
+    .now-label { display: inline-block; font-family: var(--mono); font-weight: 700; font-size: .78rem; letter-spacing: .06em; text-transform: uppercase; color: var(--inchiostro); background: var(--gold); padding: .1rem .4rem; transform: rotate(-1.5deg); margin-bottom: .35rem; }
+    .now h1 { font-family: var(--display); font-size: clamp(1.6rem, 3.4vw, 2.5rem); font-weight: 400; line-height: 1.05; text-transform: uppercase; }
+    .controls { display: flex; gap: .7rem; }
 
-    /* elenco */
-    .list { padding: 3rem 4rem 4rem; }
-    .serie + .serie { margin-top: 2.5rem; }
-    .section-label {
-      font-family: var(--serif); font-weight: 400; font-size: 1.9rem; letter-spacing: .02em; text-transform: uppercase; color: #f6d77a;
-      margin-bottom: 1rem; display: flex; align-items: center; gap: 1rem;
-    }
-    .section-label::after { content: ''; flex: 1; height: 3px; background: var(--ivory); opacity: .85; }
-    .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
-    .item {
-      background: var(--surface); color: inherit; text-decoration: none; display: block;
-      position: relative; transition: background .25s, transform .2s, border-color .2s, box-shadow .2s;
-      border: 1px solid var(--line); border-radius: 0; overflow: hidden;
-    }
-    .item:hover { background: #221d15; border-color: var(--accent1); transform: rotate(-.6deg) translateY(-2px); box-shadow: 6px 6px 0 rgba(0,0,0,.55); }
-    .item img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; filter: saturate(.85) brightness(.8); transition: filter .3s; border-bottom: 1px solid var(--line); }
-    .item:hover img { filter: none; }
-    .item .meta { padding: 1rem 1.2rem 1.3rem; }
-    .item .num { font-family: var(--mono); font-weight: 700; font-size: 0.87rem; color: var(--accent1); letter-spacing: .05em; }
-    .item h3 { font-family: var(--serif); font-size: 1.4rem; font-weight: 400; letter-spacing: .01em; line-height: 1.1; margin-top: .35rem; }
-    .item.attivo { border-color: var(--accent1); box-shadow: 0 0 0 1px var(--accent1), 6px 6px 0 rgba(0,0,0,.55); }
-    .item.attivo .num::after { content: '  ▶ in riproduzione'; color: var(--cream); }
+    /* ── LO SCAFFALE DEI COFANETTI ── */
+    .scaffale { position: relative; margin-top: clamp(1rem, 3svh, 1.8rem); }
+    .fila { display: flex; justify-content: center; align-items: flex-end; gap: 6px; padding: 14px 8px 0; overflow-x: auto; scrollbar-width: none; }
+    .fila::-webkit-scrollbar { display: none; }
+    .mensola { height: 14px; background: linear-gradient(#4a3922, #22190f); box-shadow: 0 12px 20px rgba(0,0,0,.7); border-top: 1px solid #6a5233; }
+    /* costone: tutti uguali, neri bordati d'ocra con le scritte ocra */
+    .costone { position: relative; flex: none; width: 46px; height: clamp(150px, 20svh, 190px); display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 12px 0 10px;
+      background: linear-gradient(90deg, #050403, #14110c 30%, #0c0a07 70%, #050403); border: 2px solid var(--ocra); color: var(--ocra-2);
+      box-shadow: inset 0 0 0 3px #0c0a07, inset 0 0 0 4px rgba(200,146,42,.45), 0 6px 10px rgba(0,0,0,.6);
+      transition: transform .25s, box-shadow .25s; transform-origin: 50% 100%; }
+    .costone:hover, .costone:focus-visible { transform: translateY(-10px); outline: none; box-shadow: inset 0 0 0 3px #0c0a07, inset 0 0 0 4px rgba(200,146,42,.6), 0 0 18px rgba(226,176,74,.25), 0 6px 10px rgba(0,0,0,.6); }
+    .costone .tit { writing-mode: vertical-rl; font-family: var(--display); font-weight: 400; font-size: 1.05rem; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-height: 74%; }
+    .costone .n { font-family: var(--mono); font-weight: 700; font-size: .68rem; }
+    .costone .gatto { width: 18px; height: 18px; border: 1.5px solid var(--ocra); border-radius: 50%; display: grid; place-items: center; font-size: .6rem; }
+    .costone.attivo { border-color: var(--ocra-2); color: #f6d77a; }
+    .costone.attivo .gatto { background: var(--ocra); color: #0c0a07; }
+    .costone.via { visibility: hidden; }
 
-    .empty { font-family: var(--mono); font-weight: 700; color: var(--muted); padding: 3rem 4rem; }
+    /* ── LE POLTRONCINE: sempre sul fondo della pagina ── */
+    .poltrone { position: relative; z-index: 3; width: 100%; height: var(--poltrone); margin-top: auto; pointer-events: none;
+      background: url(poltrona.webp) center bottom / auto 100% repeat-x; }
+    .poltrone::before { content: ''; position: absolute; left: 0; right: 0; bottom: 34%; height: 80%; z-index: -1; opacity: .55; filter: brightness(.6);
+      background: url(poltrona.webp) calc(50% + 60px) bottom / auto 100% repeat-x; }
 
-    @media (max-width: 1000px) { .grid { grid-template-columns: repeat(3, 1fr); } }
-    @media (max-width: 900px) {
-      .top, .stage, .list { padding-left: 1rem; padding-right: 1rem; }
-      .stage { padding-top: 1rem; }
-      .grid { grid-template-columns: 1fr 1fr; }
+    /* ── IL COFANETTO APERTO ── */
+    .palco { position: fixed; left: 0; right: 0; top: var(--top-h); bottom: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2rem;
+      padding: 1rem var(--pad); background: rgba(8,6,4,0); transition: background .45s; pointer-events: none; }
+    .palco[hidden] { display: none; }
+    .palco.su { background: rgba(8,6,4,.86); pointer-events: auto; }
+    .cof { position: relative; width: min(940px, 100%); perspective: 1400px; transition: transform .5s cubic-bezier(.22,.8,.25,1), opacity .4s; transform-origin: 50% 50%; }
+    .cof.lontano { transform: rotateY(85deg) scale(.45); opacity: 0; }
+    .vassoio { position: relative; background: #0b0907; border: 3px solid var(--ocra); box-shadow: inset 0 0 0 5px #0b0907, inset 0 0 0 6px rgba(200,146,42,.4), inset 0 18px 30px rgba(0,0,0,.8), 0 30px 70px rgba(0,0,0,.8); padding: 1.2rem; }
+    .coperchio { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .4rem;
+      background: linear-gradient(160deg, #17130d, #070605); border: 3px solid var(--ocra); box-shadow: inset 0 0 0 6px #0b0907, inset 0 0 0 7px rgba(200,146,42,.45);
+      transform-origin: 50% 0; transition: transform .7s cubic-bezier(.4,.1,.3,1), opacity .2s .5s; backface-visibility: hidden; color: var(--ocra-2); }
+    .coperchio b { font-family: var(--display); font-weight: 400; font-size: clamp(2rem, 6vw, 4rem); line-height: 1; text-transform: uppercase; letter-spacing: .04em; }
+    .coperchio small { font-family: var(--mono); font-weight: 700; font-size: .85rem; }
+    .cof.aperto .coperchio { transform: rotateX(-102deg); opacity: 0; }
+    .cof-fila { display: flex; gap: 1rem; justify-content: safe center; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: .4rem; scrollbar-width: thin; scrollbar-color: var(--ocra) transparent; }
+    .vid { flex: 0 0 min(200px, 62vw); scroll-snap-align: start; text-align: left; background: #14110c; border: 1px solid rgba(200,146,42,.35); color: var(--ivory);
+      opacity: 0; transform: translateY(24px); transition: opacity .35s, transform .35s, border-color .2s; }
+    .cof.aperto .vid { opacity: 1; transform: none; }
+    .vid:hover, .vid:focus-visible { border-color: var(--ocra-2); outline: none; }
+    .vid img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+    .vid span { display: block; padding: .6rem .7rem .75rem; }
+    .vid em { display: block; font-style: normal; font-family: var(--mono); font-weight: 700; font-size: .75rem; color: var(--ocra-2); }
+    .vid b { display: block; font-family: var(--display); font-weight: 400; font-size: 1.15rem; line-height: 1.1; text-transform: uppercase; margin-top: .2rem; }
+    .vid.attivo { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+    .vid.attivo em::after { content: '  ▶ in riproduzione'; color: var(--cream); }
+    .palco-tasti { opacity: 0; transition: opacity .3s; }
+    .palco.su .palco-tasti { opacity: 1; transition-delay: .6s; }
+    /* il costone che vola via dallo scaffale */
+    .volante { position: fixed; z-index: 31; margin: 0; pointer-events: none; transition: transform .5s cubic-bezier(.3,.6,.3,1), opacity .2s; }
+
+    .empty { font-family: var(--mono); font-weight: 700; color: var(--muted); padding: 3rem var(--pad); position: relative; z-index: 2; }
+
+    @media (max-width: 700px) {
+      :root { --poltrone: 70px; }
+      .sala { width: calc(100% - 2rem); min-width: 0; }
+      .sipario { width: 44px; opacity: .7; }
+      .fila { justify-content: flex-start; }
+      .costone { width: 40px; height: 140px; }
+      .now { gap: .6rem; }
     }
-    @media (max-width: 480px) {
-      .item h3 { font-size: 1.23rem; }
-      .item .meta { padding: .7rem .8rem .9rem; }
-    }
+    @media (prefers-reduced-motion: reduce) { .cof, .coperchio, .vid, .volante, .luce i { transition: none; } }
   </style>
+  <link rel="stylesheet" href="../risorse/css/tasti.css?v=1">
   <link rel="icon" href="../favicon.ico" sizes="48x48">
   <link rel="icon" type="image/png" sizes="32x32" href="../risorse/img/icone/favicon-32.png">
   <link rel="icon" type="image/png" sizes="16x16" href="../risorse/img/icone/favicon-16.png">
@@ -107,31 +134,48 @@
 </head>
 <body>
 
-<div class="top">
+<div class="top" id="top">
   <a href="../" class="logo"><img src="../risorse/img/icone/icona-96.png" alt="" width="40" height="40">Go<em>Go</em>Bar</a>
   <div class="top-dx">
-    <a href="../">← Home</a>
-    <button type="button" class="radio-top" data-gogobar-radio aria-label="Radio GoGoBar" title="Radio"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="12" rx="2.5"/><path d="M7 8l10-4"/><circle cx="15.5" cy="14" r="2.6"/><path d="M6.5 12.5h4M6.5 15.5h4"/></svg></button>
+    <a class="tasto" href="../">← Home</a>
+    <button type="button" class="tasto q" data-gogobar-radio aria-label="Radio GoGoBar" title="Radio"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="12" rx="2.5"/><path d="M7 8l10-4"/><circle cx="15.5" cy="14" r="2.6"/><path d="M6.5 12.5h4M6.5 15.5h4"/></svg></button>
   </div>
 </div>
 
-<section class="stage" id="stage">
-  <div class="player" id="player"></div>
-  <div class="now">
-    <div>
-      <p class="now-label" id="now-label">Video</p>
-      <h1 id="now-title"></h1>
+<main class="teatro" id="teatro">
+  <div class="sipario sx" aria-hidden="true"></div>
+  <div class="sipario dx" aria-hidden="true"></div>
+  <div class="sala" id="stage">
+    <div class="schermo">
+      <div class="luce" id="luce" aria-hidden="true"><i></i><i></i></div>
+      <div class="player" id="player"></div>
     </div>
-    <div class="controls">
-      <button type="button" id="prev">← Prec</button>
-      <button type="button" id="next">Succ →</button>
+    <div class="now">
+      <div>
+        <p class="now-label" id="now-label">Video</p>
+        <h1 id="now-title"></h1>
+      </div>
+      <div class="controls">
+        <button type="button" class="tasto" id="prev">← Prec</button>
+        <button type="button" class="tasto" id="next">Succ →</button>
+      </div>
+    </div>
+    <div class="scaffale" id="scaffale" aria-label="Playlist: clicca un cofanetto per aprirlo">
+      <div class="fila" id="fila"></div>
+      <div class="mensola"></div>
     </div>
   </div>
-</section>
+  <div class="poltrone" aria-hidden="true"></div>
+</main>
 
-<section class="list">
-  <div id="grid"></div>
-</section>
+<!-- il cofanetto preso dallo scaffale: si avvicina, si apre e mostra i video in fila -->
+<div class="palco" id="palco" hidden role="dialog" aria-modal="true" aria-label="Cofanetto aperto">
+  <div class="cof lontano" id="cof">
+    <div class="vassoio"><div class="cof-fila" id="cof-fila"></div></div>
+    <div class="coperchio" id="coperchio"><b></b><small></small></div>
+  </div>
+  <div class="palco-tasti"><button type="button" class="tasto" id="riponi">Riponi</button></div>
+</div>
 
 <script src="../contenuti.js?v=36"></script>
 <script src="../risorse/js/database.js?v=1"></script>
@@ -151,54 +195,35 @@
     : ((typeof CONTENUTI !== 'undefined' && CONTENUTI.video) || []).flatMap(p =>
         p.video ? p.video.map(v => Object.assign({ playlist: p.playlist }, v)) : [p]);
   const video = TUTTI.filter(v => v.youtube && !v.inArrivo);
-  const grid = document.getElementById('grid');
+  const $ = id => document.getElementById(id);
 
   if (!video.length) {
-    document.getElementById('stage').hidden = true;
-    grid.outerHTML = '<p class="empty">Ancora nessun video. Preparate i popcorn.</p>';
+    $('stage').outerHTML = '<p class="empty">Ancora nessun video. Preparate i popcorn.</p>';
     return;
   }
+  const miniatura = id => 'https://i.ytimg.com/vi/' + encodeURIComponent(id) + '/hqdefault.jpg';
+  function el(tag, cls, testo) { const e = document.createElement(tag); if (cls) e.className = cls; if (testo != null) e.textContent = testo; return e; }
 
   // posizione di ogni video dentro la sua playlist (es. 2 di 4)
   const pos = video.map(v => {
     const stessa = video.filter(x => x.playlist === v.playlist);
     return { n: stessa.indexOf(v) + 1, tot: stessa.length };
   });
+  const playlist = [...new Set(video.map(v => v.playlist || 'Video'))];
+  const diPlaylist = nome => video.map((v, i) => i).filter(i => (video[i].playlist || 'Video') === nome);
 
-  // copertine, raggruppate per playlist
-  let griglia = null, ultima = null;
-  video.forEach(function (v, i) {
-    if (v.playlist !== ultima) {
-      ultima = v.playlist;
-      const label = document.createElement('p');
-      label.className = 'section-label';
-      label.textContent = v.playlist || 'Video';
-      griglia = document.createElement('div');
-      griglia.className = 'grid';
-      const serie = document.createElement('div');
-      serie.className = 'serie';
-      serie.dataset.playlist = v.playlist || '';
-      serie.append(label, griglia);
-      grid.append(serie);
-    }
-    const a = document.createElement('a');
-    a.className = 'item';
-    a.href = '#' + v.youtube;
-    a.dataset.id = v.youtube;
-    const img = document.createElement('img');
-    img.src = 'https://i.ytimg.com/vi/' + v.youtube + '/hqdefault.jpg';
-    img.alt = ''; img.loading = 'lazy';
-    const meta = document.createElement('div'); meta.className = 'meta';
-    const num = document.createElement('p'); num.className = 'num'; num.textContent = String(pos[i].n).padStart(2, '0');
-    const h = document.createElement('h3'); h.textContent = v.titolo;
-    meta.append(num, h);
-    a.append(img, meta);
-    griglia.append(a);
+  // ── lo scaffale: un cofanetto per playlist, col titolo sul costone ──
+  playlist.forEach(function (nome) {
+    const b = el('button', 'costone'); b.type = 'button'; b.dataset.playlist = nome;
+    const n = diPlaylist(nome).length;
+    b.setAttribute('aria-label', 'Apri il cofanetto ' + nome + ' (' + n + ' video)');
+    b.append(el('span', 'gatto', '▶'), el('span', 'tit', nome), el('span', 'n', n + ' vid'));
+    b.addEventListener('click', () => apri(nome, b));
+    $('fila').append(b);
   });
+  const costoni = () => [...document.querySelectorAll('.costone')];
 
-  const ordine = new Map([...grid.querySelectorAll('.serie')].map((el, i) => [el, i]));
-  let corrente = -1;
-
+  let corrente = -1, luceAccesa = 0;
   function mostra(i, autoplay) {
     i = (i + video.length) % video.length;
     if (i === corrente) return;
@@ -210,16 +235,21 @@
     iframe.title = v.titolo;
     iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
     iframe.allowFullscreen = true;
-    document.getElementById('player').replaceChildren(iframe);
+    $('player').replaceChildren(iframe);
     segui(iframe, v.youtube);
-    document.getElementById('now-title').textContent = v.titolo;
-    document.getElementById('now-label').textContent = (v.playlist ? v.playlist + ' · ' : '') + pos[i].n + ' di ' + pos[i].tot;
+    $('now-title').textContent = v.titolo;
+    $('now-label').textContent = (v.playlist ? v.playlist + ' · ' : '') + pos[i].n + ' di ' + pos[i].tot;
     document.title = v.titolo + ' · GoGoBar';
-    grid.querySelectorAll('.item').forEach(el => el.classList.toggle('attivo', el.dataset.id === v.youtube));
-    // sotto al player, prima la serie del video che stai guardando, poi le altre nell'ordine solito
-    const serie = [...grid.querySelectorAll('.serie')];
-    serie.sort((a, b) => (b.dataset.playlist === (v.playlist || '')) - (a.dataset.playlist === (v.playlist || '')) || ordine.get(a) - ordine.get(b));
-    serie.forEach(el => grid.append(el));
+    costoni().forEach(c => c.classList.toggle('attivo', c.dataset.playlist === (v.playlist || 'Video')));
+    document.querySelectorAll('.vid').forEach(c => c.classList.toggle('attivo', +c.dataset.i === i));
+    // la luce intorno allo schermo: dissolvenza tra due strati
+    const strati = $('luce').children, img = new Image();
+    img.onload = function () {
+      luceAccesa = 1 - luceAccesa;
+      strati[luceAccesa].style.backgroundImage = 'url("' + img.src + '")';
+      strati[luceAccesa].classList.add('on'); strati[1 - luceAccesa].classList.remove('on');
+    };
+    img.src = miniatura(v.youtube);
   }
 
   // API IFrame di YouTube (se non si carica, il player funziona lo stesso):
@@ -275,17 +305,77 @@
     history.replaceState(history.state, '', '#' + video[i].youtube);
     mostra(i, true);
   }
+  $('prev').onclick = () => vai(corrente - 1);
+  $('next').onclick = () => vai(corrente + 1);
 
-  // click su una copertina: cambia video e torna su al player
-  grid.addEventListener('click', function (e) {
-    const a = e.target.closest('.item');
-    if (!a) return;
-    e.preventDefault();
-    vai(video.findIndex(v => v.youtube === a.dataset.id));
-    document.getElementById('stage').scrollIntoView({ behavior: 'smooth' });
+  // ── il cofanetto: il costone vola verso il centro girandosi, il cofanetto si gira verso di te e si apre ──
+  const palco = $('palco'), cof = $('cof');
+  let aperto = null, volante = null, timer = [];
+  const dopo = (ms, fn) => timer.push(setTimeout(fn, ms));
+  function pulisci() { timer.forEach(clearTimeout); timer = []; }
+  function apri(nome, costone) {
+    if (aperto) return;
+    pulisci();
+    aperto = { nome, costone };
+    // dentro: i video della playlist in fila
+    const fila = $('cof-fila'); fila.replaceChildren();
+    diPlaylist(nome).forEach(function (i, k) {
+      const v = video[i], b = el('button', 'vid'); b.type = 'button'; b.dataset.i = i;
+      b.style.transitionDelay = (0.1 + k * 0.07) + 's';
+      const img = new Image(); img.src = miniatura(v.youtube); img.alt = ''; img.loading = 'lazy';
+      const t = el('span'); t.append(el('em', null, String(pos[i].n).padStart(2, '0')), el('b', null, v.titolo));
+      b.append(img, t);
+      b.classList.toggle('attivo', i === corrente);
+      fila.append(b);
+    });
+    const cop = $('coperchio');
+    cop.querySelector('b').textContent = nome;
+    cop.querySelector('small').textContent = diPlaylist(nome).length + ' video';
+    // il costone che vola: una copia, sopra a quello vero
+    const r = costone.getBoundingClientRect();
+    volante = costone.cloneNode(true);
+    volante.classList.add('volante'); volante.classList.remove('attivo');
+    Object.assign(volante.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+    document.body.append(volante);
+    costone.classList.add('via');
+    palco.hidden = false;
+    cof.classList.remove('aperto'); cof.classList.add('lontano');
+    void palco.offsetWidth;
+    palco.classList.add('su');
+    const c = cof.getBoundingClientRect();
+    const dx = (c.left + c.width / 2) - (r.left + r.width / 2), dy = (c.top + c.height / 2) - (r.top + r.height / 2);
+    volante.style.transform = `translate(${dx}px, ${dy}px) scale(1.6) rotateY(-90deg)`;
+    dopo(380, () => { cof.classList.remove('lontano'); volante.style.opacity = '0'; });
+    dopo(850, () => cof.classList.add('aperto'));
+    dopo(1000, () => { const a = fila.querySelector('.vid.attivo') || fila.firstElementChild; if (a) a.focus({ preventScroll: true }); });
+  }
+  function riponi(poi) {
+    if (!aperto) return;
+    pulisci();
+    const { costone } = aperto;
+    cof.classList.remove('aperto');
+    dopo(450, () => { cof.classList.add('lontano'); if (volante) volante.style.opacity = '1'; });
+    dopo(650, () => { palco.classList.remove('su'); if (volante) volante.style.transform = ''; });
+    dopo(1150, () => {
+      costone.classList.remove('via');
+      if (volante) volante.remove(); volante = null;
+      palco.hidden = true; aperto = null;
+      if (poi) poi(); else costone.focus({ preventScroll: true });
+    });
+  }
+  $('riponi').onclick = () => riponi();
+  palco.addEventListener('click', function (e) {
+    const b = e.target.closest('.vid');
+    if (b) { const i = +b.dataset.i; vai(i); riponi(() => $('stage').scrollIntoView({ behavior: 'smooth', block: 'start' })); return; }
+    if (e.target === palco) riponi();
   });
-  document.getElementById('prev').onclick = () => vai(corrente - 1);
-  document.getElementById('next').onclick = () => vai(corrente + 1);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && aperto) riponi(); });
+
+  const misura = () => document.documentElement.style.setProperty('--top-h', $('top').offsetHeight + 'px');
+  const oss = 'ResizeObserver' in window ? new ResizeObserver(misura) : null;
+  if (oss) oss.observe($('top'));
+  if (window.GoGoFilo) GoGoFilo.alUscita(() => { if (oss) oss.disconnect(); pulisci(); if (volante) volante.remove(); });
+  misura();
 
   // apertura da un link con #codice
   const id = location.hash.slice(1);
