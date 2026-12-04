@@ -249,7 +249,7 @@ const pronto = Promise.all([
   fetch('mappa/osm.json').then(r => r.json()),
   promessa(gltf, 'modelli/guerrino.glb?v=2'),
   promessa(gltf, 'modelli/roncola.glb').catch(() => null),
-  promessa(gltf, 'modelli/papi.glb?v=2'),
+  promessa(gltf, 'modelli/papi.glb?v=3'),
   ...TEX_PS1.map(n => promessa(caricaTex, 'texture/ps1/' + n + '.png')),
   ...SUONI.map(s => promessa(caricaAudio, 'sfx/' + s + '.mp3').then(b => { buf[s] = b; }, () => {})),
 ]).then(([bin, bosco, colori, osm, modello, roncola, modelloPapi, ...resto]) => {
@@ -259,7 +259,7 @@ const pronto = Promise.all([
   promessa(gltf, 'modelli/mano-telefono.glb').then(creaManoTelefono, e => console.warn('mano col telefono non caricata', e));
   promessa(gltf, 'modelli/papi-testa.glb').then(creaTestaPapi, e => console.warn('testa di Papi non caricata', e));
   // i figli di Papi arrivano dopo, mentre giochi già
-  Promise.all([promessa(gltf, 'modelli/caro.glb?v=2'), promessa(gltf, 'modelli/bimba.glb?v=2')])
+  Promise.all([promessa(gltf, 'modelli/caro.glb?v=3'), promessa(gltf, 'modelli/bimba.glb?v=3')])
     .then(([c, b]) => { creaFiglio(caro, c); creaFiglio(bimba, b); })
     .catch(e => console.warn('figli di Papi non caricati', e));
   return statue;   // le statuette servono già per chi riparte da un salvataggio
