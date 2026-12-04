@@ -16,7 +16,10 @@ contenuti.js            ← l'unico file da toccare per aggiungere giochi, brani
 CNAME, favicon.ico, .nojekyll   roba di GitHub Pages: non spostare
 
 giochi/index.html       la sala giochi: un cabinato per gioco, si scorrono di lato
-musica/  video/  profilo/  chi-siamo/     le altre pagine del sito (un index.html ciascuna)
+musica/index.html       il muro di mattoni coi vinili appesi; clic = il disco si avvicina, gira e si sceglie la traccia
+video/index.html        il teatro: sipari, poltroncine, luce intorno al player, cofanetti delle playlist
+musica/mattoni.webp  video/sipario.webp  video/poltrona.webp   texture in bassorilievo (rigenerabili)
+profilo/  chi-siamo/    le altre pagine del sito (un index.html ciascuna)
 musica/brani/           tutti gli mp3 (anche le colonne sonore dei giochi, che li prendono da qui)
 musica/copertine/       copertine degli album
 
@@ -30,6 +33,7 @@ giochi/<gioco>/         un gioco per cartella, sempre con:
 risorse/                tutto quello che è in comune tra le pagine
     js/                   script condivisi (vedi sotto)
     css/tasti.css         il tasto giallo col bordo rosso (come la radio): .tasto, .tasto.q, .tasto.grande
+    strumenti/            script python (numpy) che rigenerano le texture: mattoni.py, sipari.py
     img/                  logo, maneki neko, icone del sito, planisfero
     audio/                suoni del sito (miao)
 
