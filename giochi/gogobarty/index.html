@@ -45,6 +45,9 @@
     #box .parola{font:700 clamp(28px,9vw,46px)/1.1 Fredoka,sans-serif;color:var(--oro-chiaro);word-break:break-word;hyphens:auto;}
     #box .parola.mini{font-size:clamp(20px,6vw,28px);}
     #box input{width:100%;max-width:300px;font:600 24px Fredoka,sans-serif;text-align:center;padding:12px;border-radius:14px;border:2px solid var(--bordo);background:#0e0c0a;color:var(--testo);outline:none;}
+    .cambia{margin-top:4px;font:600 16px Fredoka,sans-serif;color:var(--oro-chiaro);background:none;border:2px dashed var(--bordo);border-radius:14px;padding:10px 14px;cursor:pointer;display:flex;flex-direction:column;gap:2px;align-items:center;}
+    .cambia small{font-size:13px;color:var(--muto);font-weight:500;}
+    .cambia:active{background:rgba(228,179,60,.1);}
     #box input[type=number]{-moz-appearance:textfield;appearance:textfield;}
     #box input::-webkit-outer-spin-button,#box input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
     #box input:focus{border-color:var(--oro);}
@@ -311,12 +314,22 @@
     schermo(`<p class="piccolo">Passa il ${APPARECCHIO} a</p><p class="parola">${esc(g.nome)}</p><p class="piccolo">${descriviRegola(S.t.regola)} Non far vedere lo schermo!</p>${classificaHtml(S.turno)}`,
       'Dammi una parola', mostraParola);
   }
+  const MAX_CAMBI = 2;                         // parole cambiabili a turno, 1 punto l'una
   function mostraParola() {
     SFX.parola();
     S.t.parola = pescaParola();
+    S.t.cambi = S.t.cambi || 0;
     titolo.classList.add('nascosto');
-    schermo(`<p class="piccolo">La tua parola</p><p class="parola">${esc(S.t.parola)}</p><p class="piccolo">${descriviRegola(S.t.regola)}</p>`,
+    const resta = MAX_CAMBI - S.t.cambi, g = S.giocatori[S.turno];
+    schermo(`<p class="piccolo">La tua parola</p><p class="parola">${esc(S.t.parola)}</p><p class="piccolo">${descriviRegola(S.t.regola)}</p>` +
+      (resta > 0 ? `<button type="button" id="cambia" class="cambia">Non la conosco: cambiala (−1 punto)<small>${resta === 1 ? 'ultimo cambio' : 'ancora ' + resta + ' cambi'} · hai ${g.punti} punt${Math.abs(g.punti) === 1 ? 'o' : 'i'}</small></button>` : ''),
       'Tira i dadi', tiraDadi);
+    const c = document.getElementById('cambia');
+    if (c) c.addEventListener('click', () => {
+      if (S.t.tirato || S.t.cambi >= MAX_CAMBI) return;
+      S.t.cambi++; g.punti -= 1; SFX.zero();
+      mostraParola();                          // nuova parola, e i 20 secondi ripartono
+    });
     avviaTimer(T_PAROLA, tiraDadi);
   }
   function tiraDadi() {
