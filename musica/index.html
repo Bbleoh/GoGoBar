@@ -12,7 +12,7 @@
   <style>
     /*
      * MUSICA: un muro di mattoni (musica/mattoni.webp, bassorilievo che si ripete) con gli album appesi ai chiodi.
-     * Passandoci sopra si girano; cliccandoli il disco si stacca, vola al centro davanti agli altri e lì
+     * Appesi stanno fermi sul fronte; cliccandoli il disco si stacca, vola al centro davanti agli altri e lì
      * funziona come sempre: ondeggia, on hover si gira sul retro e si scelgono i brani dai titoli stampati.
      * "Posa" lo rimette al suo chiodo. In basso il giradischi (è la radio del sito, risorse/js/radio.js).
      * La texture dei mattoni si rifà con risorse/strumenti/mattoni.py.
@@ -42,7 +42,8 @@
     .logo em { color: var(--gold); font-style: normal; }
 
     /* ── IL MURO ── */
-    .muro { position: relative; z-index: 1; min-height: calc(100svh - var(--top-h) - var(--deck-h)); display: flex; flex-direction: column; justify-content: center;
+    .muro { position: relative; z-index: 1; min-height: calc(100svh - var(--top-h));   /* il padding sotto copre il giradischi: i dischi stanno al centro dello spazio libero */
+      display: flex; flex-direction: column; justify-content: center;
       padding: 1.6rem var(--pad) calc(var(--deck-h) + 1.6rem); margin-bottom: calc(-1 * var(--deck-h)); }
     .muro h1 { position: absolute; left: var(--pad); top: 1rem; font-family: var(--display); font-weight: 400; font-size: clamp(2rem, 4vw, 3.2rem); line-height: 1; text-transform: uppercase; text-shadow: 0 3px 12px rgba(0,0,0,.8); }
     .muro h1 small { display: block; margin-top: .35rem; font-family: var(--mono); font-weight: 700; font-size: .78rem; letter-spacing: .05em; color: var(--gold); text-transform: none; }
@@ -56,7 +57,6 @@
     .filo circle { fill: #9b8d70; stroke: #3b3224; stroke-width: 1; }
     .busta { position: relative; aspect-ratio: 1; perspective: 900px; }
     .busta .giro { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .7s cubic-bezier(.3,.7,.3,1); }
-    .appeso:hover .giro, .appeso:focus-visible .giro { transform: rotateY(180deg); }
     .busta .faccia { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden; background: #111; box-shadow: 0 18px 30px rgba(0,0,0,.75), 0 2px 4px rgba(0,0,0,.6); }
     .busta .faccia.dietro { transform: rotateY(180deg); }
     .busta .faccia > img, .busta .faccia > .gg-cover { width: 100%; height: 100%; object-fit: cover; display: block; border: 0; }
@@ -134,7 +134,7 @@
     @keyframes eq { 0%,100% { height: 25%; } 50% { height: 100%; } }
 
     /* ── IL GIRADISCHI (in basso, sempre visibile) ── */
-    .deck { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.3fr) auto; align-items: center; gap: clamp(.8rem, 2vw, 1.8rem);
+    .deck { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 34rem) minmax(0, 1fr); align-items: center;   /* comandi al centro della barra */ gap: clamp(.8rem, 2vw, 1.8rem);
       padding: .8rem var(--pad) calc(.8rem + env(safe-area-inset-bottom, 0px)); background: rgba(15,13,10,.94); border-top: 1px solid var(--line); box-shadow: 0 -12px 30px rgba(0,0,0,.5); }
     .disc { position: relative; width: 4.6rem; aspect-ratio: 1; border-radius: 50%;
       background: radial-gradient(circle at 50% 50%, transparent 0 31%, rgba(255,255,255,.04) 31.5% 32%, transparent 32.5%), repeating-radial-gradient(circle at 50% 50%, #111 0 1.5px, #191917 1.5px 3px);
@@ -146,7 +146,9 @@
     .disc .label::after { content: ''; position: absolute; width: 10%; aspect-ratio: 1; border-radius: 50%; background: var(--bg); }
     .playing .disc { animation-play-state: running; }
     @keyframes gira { to { transform: rotate(360deg); } }
+    .brano { display: flex; align-items: center; gap: clamp(.8rem, 1.6vw, 1.4rem); min-width: 0; }
     .info { min-width: 0; }
+    .vol { justify-self: end; }
     .kicker { display: inline-block; font-family: var(--mono); font-weight: 700; font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--inchiostro); background: var(--gold); padding: .05rem .35rem; transform: rotate(-1.5deg); }
     .info h2 { font-family: var(--display); font-weight: 400; font-size: clamp(1.3rem, 2.2vw, 1.9rem); line-height: 1.05; text-transform: uppercase; margin-top: .3rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .artisti { color: var(--cream); font-size: .88rem; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -171,13 +173,12 @@
     .empty { position: relative; z-index: 1; font-family: var(--mono); font-weight: 700; color: var(--muted); padding: 3rem var(--pad); }
 
     @media (max-width: 900px) {
-      .deck { grid-template-columns: auto minmax(0, 1fr); row-gap: .6rem; }
-      .comandi { grid-column: 1 / -1; }
+      .deck { grid-template-columns: minmax(0, 1fr); row-gap: .6rem; }
       .vol { display: none; }
       .disc { width: 3.4rem; }
     }
     @media (max-width: 700px) {
-      :root { --busta: min(52vw, 210px); }
+      :root { --busta: min(60vw, 230px); }
       /* sul telefono gli album stanno in fila e si scorrono di lato */
       .parete { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
         margin: 0 calc(-1 * var(--pad)); padding: 3.6rem calc(50% - var(--busta) / 2) 1rem; gap: 1.4rem; }
@@ -217,12 +218,14 @@
 
 <!-- il giradischi: è la radio del sito, qui si vede in grande -->
 <section class="deck" id="player" aria-label="Giradischi">
+  <div class="brano">
   <div class="disc" aria-hidden="true"><div class="label" id="etichetta"><img id="etichetta-img" src="../risorse/img/maneki-neko.webp" alt=""></div></div>
   <div class="info">
     <p class="kicker" id="kicker">Musica</p>
     <h2 id="titolo">—</h2>
     <p class="artisti" id="artisti"></p>
     <p class="prod" id="prod"></p>
+  </div>
   </div>
   <div class="comandi">
     <div class="controls">
@@ -323,14 +326,7 @@
     const targa = el('div', 'targa', nome || 'Brani'); targa.append(el('small', null, n === 1 ? '1 brano' : n + ' brani'));
     a.append(d, targa);
     a.addEventListener('click', function (e) {
-      // su telefono il primo tocco gira l'album (come l'hover), il secondo lo prende
-      if (touch && !a.classList.contains('girato')) {
-        document.querySelectorAll('.appeso.girato').forEach(x => x.classList.remove('girato'));
-        a.classList.add('girato'); giro.style.transform = 'rotateY(180deg)';
-        setTimeout(() => apri(nome), 450);
-        return;
-      }
-      apri(nome);
+      apri(nome);   // appesi non si girano: si girano solo davanti, sul palco
     });
     $('parete').append(a);
   });
