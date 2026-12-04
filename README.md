@@ -10,8 +10,9 @@ smette di funzionare.
 ## Com'è fatto il repo
 
 ```
-index.html              home: il gatto (GoGoldBar), Come funziona, classifiche; scorrendo sale la lastra
-                        con "In evidenza" e le tre porte Giochi, Musica, Video
+index.html              home: il gatto (GoGoldBar), la striscia gialla e sotto tre loghi grandi Giochi, Musica, Video;
+                        Come funziona sta davanti ai loghi finché non lo chiudi; le classifiche sono lo scontrino
+                        appeso sotto la barra in alto (si tira giù col clic)
 contenuti.js            ← l'unico file da toccare per aggiungere giochi, brani, album e video
 CNAME, favicon.ico, .nojekyll   roba di GitHub Pages: non spostare
 
