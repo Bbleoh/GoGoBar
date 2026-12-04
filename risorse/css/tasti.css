@@ -1,0 +1,29 @@
+/*
+ * TASTI GOGOBAR: il quadrato giallo col bordo rosso, come la radio.
+ * Si usa in tutte le pagine del sito:
+ *   <link rel="stylesheet" href="(../)risorse/css/tasti.css?v=1">
+ *   <a class="tasto" href="...">← Home</a>          tasto con la scritta
+ *   <button class="tasto q" type="button">▶</button> tasto quadrato con un simbolo
+ *   <a class="tasto grande" href="#porte">Entra</a>  tasto grosso (scritta in Anton)
+ * Varianti: .tasto.rosso (acceso; la radio lo diventa da sola con .radio-on mentre suona), .tasto[disabled] spento.
+ */
+.tasto {
+  display: inline-flex; align-items: center; justify-content: center; gap: .45rem;
+  min-height: 2.75rem; padding: .55rem 1.1rem;
+  background: #e4b33c; color: #1a1408; border: 0; border-radius: 0; cursor: pointer; text-decoration: none;
+  font-family: 'Courier Prime', 'Courier New', monospace; font-weight: 700; font-size: .9rem; line-height: 1.1;
+  letter-spacing: .05em; text-transform: uppercase; white-space: nowrap;
+  box-shadow: 3px 3px 0 #d2452f;
+  transition: transform .15s, box-shadow .15s, background .2s, color .2s;
+  -webkit-tap-highlight-color: transparent;
+}
+.tasto:hover, .tasto:focus-visible { background: #f6d77a; color: #1a1408; transform: translate(-1px, -1px); box-shadow: 4px 4px 0 #d2452f; outline: none; }
+.tasto:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #d2452f; }
+.tasto.q { width: 2.75rem; padding: 0; font-size: 1.05rem; }
+.tasto svg { width: 1.3rem; height: 1.3rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: square; stroke-linejoin: miter; }
+.tasto.grande { font-family: 'Anton', 'Archivo', Impact, sans-serif; font-weight: 400; font-size: 1.4rem; letter-spacing: .06em; padding: .65rem 2rem; min-height: 3.2rem; box-shadow: 4px 4px 0 #d2452f; }
+.tasto.grande:hover { box-shadow: 5px 5px 0 #d2452f; }
+.tasto.rosso, .tasto.radio-on { background: #d2452f; color: #f2ead6; box-shadow: 3px 3px 0 #e4b33c; }
+.tasto.rosso:hover, .tasto.radio-on:hover { background: #e0553d; color: #f2ead6; box-shadow: 4px 4px 0 #e4b33c; }
+.tasto[disabled], .tasto[aria-disabled="true"] { opacity: .4; cursor: default; transform: none; box-shadow: 3px 3px 0 #d2452f; }
+@media (prefers-reduced-motion: reduce) { .tasto { transition: none; } }

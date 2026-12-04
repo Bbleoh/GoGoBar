@@ -1528,7 +1528,7 @@ let pausa = null;
 const VOCI_PAUSA = [
   { nome: () => tr('CONTINUA', 'SEGUIR'), fa: () => chiudiPausa() },
   { nome: () => tr('TORNA AL TITOLO', 'VOLVER AL TITULO'), fa: () => { try { sessionStorage.removeItem(PARTITA); } catch (e) {} location.search = ''; } },
-  { nome: () => tr('ESCI DAL GIOCO', 'SALIR DEL JUEGO'), fa: () => { location.href = '../../#giochi'; } },
+  { nome: () => tr('ESCI DAL GIOCO', 'SALIR DEL JUEGO'), fa: () => { location.href = '../'; } },
 ];
 function apriPausa() {
   const foto = document.createElement('canvas'); foto.width = L; foto.height = A; foto.getContext('2d').drawImage(tela, 0, 0);
