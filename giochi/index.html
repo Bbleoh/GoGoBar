@@ -98,6 +98,11 @@
 
     .vuoto { margin: auto; font-family: var(--mono); font-weight: 700; color: var(--muted); }
 
+    /* sul computer i cabinati sono più grandi: meno spazio sopra, un filo meno pavimento */
+    @media (min-width: 701px) {
+      :root { --terra: max(180px, 21svh); --cab-w: min(360px, 58vw, calc((100svh - 88px - var(--terra)) / 2)); }
+      .fila { padding-top: 1rem; }
+    }
     @media (max-width: 700px) {
       :root { --cab-w: min(250px, 56vw, calc((100svh - 142px - var(--terra)) / 2)); }
       .info { gap: .6rem; }
@@ -128,6 +133,9 @@
 <!-- il disegno del cabinato, usato da tutti (viewBox 240 x 480) -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
+    <!-- glifo GoGoldBar (lo stesso di risorse/js/gogoldbar.js) -->
+    <path id="ggb-glifo" fill-rule="evenodd" d="M 453 237 L 453 428 L 452 429 L 432 425 L 380 426 L 355 431 L 323 442 L 297 456 L 273 474 L 257 490 L 245 505 L 235 520 L 225 539 L 217 559 L 211 580 L 205 618 L 205 662 L 206 663 L 208 688 L 214 715 L 224 742 L 235 763 L 250 784 L 264 799 L 285 816 L 303 827 L 322 836 L 346 844 L 369 849 L 394 851 L 395 852 L 426 852 L 427 851 L 436 851 L 457 848 L 474 844 L 497 836 L 520 825 L 534 816 L 553 829 L 578 841 L 606 849 L 625 852 L 658 853 L 659 852 L 680 851 L 708 845 L 736 835 L 752 827 L 776 811 L 787 802 L 806 782 L 818 766 L 827 751 L 837 730 L 845 707 L 850 686 L 853 665 L 854 622 L 853 621 L 852 599 L 845 564 L 834 534 L 824 515 L 804 488 L 780 466 L 767 457 L 747 446 L 718 435 L 699 430 L 681 427 L 657 426 L 656 425 L 636 425 L 635 426 L 614 427 L 607 429 L 602 428 L 602 237 Z M 621 519 L 641 518 L 642 519 L 654 519 L 666 521 L 688 528 L 703 537 L 717 550 L 728 566 L 735 582 L 740 601 L 742 614 L 742 625 L 743 626 L 743 654 L 742 655 L 741 670 L 737 687 L 730 705 L 719 723 L 705 738 L 691 748 L 683 752 L 664 758 L 626 759 L 611 756 L 602 752 L 602 673 L 603 672 L 663 672 L 663 584 L 603 584 L 602 583 L 602 527 L 607 523 Z M 403 518 L 428 518 L 450 522 L 453 524 L 453 604 L 452 605 L 396 605 L 395 606 L 395 693 L 452 693 L 453 694 L 453 752 L 449 755 L 432 759 L 411 759 L 383 754 L 361 744 L 354 739 L 343 729 L 332 714 L 327 704 L 321 687 L 317 667 L 316 632 L 315 631 L 316 630 L 317 610 L 324 583 L 333 564 L 342 551 L 355 538 L 368 529 L 384 522 Z"/>
+    <linearGradient id="cab-ggb" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#c99a35"/><stop offset=".55" stop-color="#8a6420"/><stop offset="1" stop-color="#5a3f12"/></linearGradient>
     <linearGradient id="cab-fianco" x1="0" x2="1"><stop offset="0" stop-color="#0d0a06"/><stop offset=".5" stop-color="#1c160e"/><stop offset="1" stop-color="#0d0a06"/></linearGradient>
     <linearGradient id="cab-fronte" x1="0" x2="1"><stop offset="0" stop-color="#1f1910"/><stop offset=".5" stop-color="#2e261a"/><stop offset="1" stop-color="#1f1910"/></linearGradient>
     <linearGradient id="cab-insegna" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f9e39a"/><stop offset=".55" stop-color="#e4b33c"/><stop offset="1" stop-color="#b8861f"/></linearGradient>
@@ -167,12 +175,12 @@
       <ellipse cx="151" cy="260" rx="8.5" ry="4.5" fill="#0b0805"/><ellipse cx="151" cy="258" rx="7.5" ry="4" fill="url(#cab-pomello)"/>
       <ellipse cx="173" cy="260" rx="8.5" ry="4.5" fill="#0b0805"/><ellipse cx="173" cy="258" rx="7.5" ry="4" fill="url(#cab-bottone)"/>
     </g>
-    <!-- sportello delle monete -->
-    <rect x="84" y="318" width="72" height="88" fill="#15110b" stroke="#3d3221" stroke-width="2"/>
-    <rect x="96" y="334" width="16" height="22" fill="#0b0805" stroke="#5a4a30" stroke-width="1.5"/>
-    <rect x="128" y="334" width="16" height="22" fill="#0b0805" stroke="#5a4a30" stroke-width="1.5"/>
-    <rect x="102" y="339" width="4" height="12" fill="#d2452f"/><rect x="134" y="339" width="4" height="12" fill="#d2452f"/>
-    <text x="120" y="388" fill="#877d66" font-family="Courier Prime, monospace" font-size="11" font-weight="700" text-anchor="middle">1 GGB</text>
+    <!-- il glifo delle GoGoldBar in rilievo sulla facciata: ombra sotto, luce sopra, poi il pieno -->
+    <g transform="translate(14 259) scale(.2)">
+      <use href="#ggb-glifo" x="10" y="12" fill="#070503"/>
+      <use href="#ggb-glifo" x="-6" y="-7" fill="#6a5636"/>
+      <use href="#ggb-glifo" fill="url(#cab-ggb)"/>
+    </g>
     <!-- zoccolo -->
     <rect x="10" y="446" width="220" height="22" fill="#0b0805"/>
     <path d="M10 446 H230" stroke="#e4b33c" stroke-width="1" opacity=".35"/>
@@ -209,6 +217,11 @@
 <script>
 (function () {
   const giochi = ((typeof CONTENUTI !== 'undefined' && CONTENUTI.giochi) || []).filter(g => g.link && !g.inArrivo);
+  // GoGoBarty subito dopo la Bisca der Tromba (in contenuti.js sta in fondo)
+  (function () {
+    const i = giochi.findIndex(g => /gogobarty/.test(g.link)), b = giochi.findIndex(g => /bisca-del-tromba/.test(g.link));
+    if (i > -1 && b > -1 && i !== b + 1) giochi.splice(b + (i > b ? 1 : 0), 0, giochi.splice(i, 1)[0]);
+  })();
   const fila = document.getElementById('fila');
   const titolo = document.getElementById('info-titolo'), desc = document.getElementById('info-desc'), gioca = document.getElementById('gioca');
   document.getElementById('quanti').textContent = giochi.length === 1 ? '1 gioco' : giochi.length + ' giochi';
