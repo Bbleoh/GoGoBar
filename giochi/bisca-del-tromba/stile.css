@@ -37,6 +37,7 @@
     background:#e4b33c;border:0;color:#1a1408;box-shadow:3px 3px 0 #d2452f;
     font-family:'Courier Prime','Courier New',monospace;font-weight:700;font-size:1.15rem;letter-spacing:.02em;cursor:pointer;
     transition:transform .15s,box-shadow .15s,background .2s,opacity .15s;}
+  a.top-btn{text-decoration:none;}
   .top-btn:hover:not(:disabled){background:#f6d77a;transform:translate(-1px,-1px);box-shadow:4px 4px 0 #d2452f;}
   .top-btn:disabled{opacity:.45;cursor:not-allowed;}
   .top-btn.radio-on{background:#d2452f;color:#f2ead6;box-shadow:3px 3px 0 #e4b33c;}

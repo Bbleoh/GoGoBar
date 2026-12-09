@@ -2,346 +2,262 @@
 <html lang="it" data-filodiffusione>
 <head>
   <meta charset="UTF-8" />
-  <!-- filodiffusione: tra le pagine con data-filodiffusione la musica non si ferma (vedi risorse/js/filodiffusione.js) -->
   <script src="../risorse/js/filodiffusione.js?v=2"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Giochi · GoGoBar</title>
-  <meta name="description" content="La sala giochi del GoGoBar: i giochi del Collettivo M.I.A.O.">
+  <meta name="theme-color" content="#0a0806">
+  <meta name="description" content="I giochi del Collettivo M.I.A.O.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Fredoka:wght@700&family=Archivo:wght@400;500;700&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Fredoka:wght@700&family=Archivo:wght@400;500;700&family=Courier+Prime:wght@400;700&family=Press+Start+2P&family=Permanent+Marker&display=swap" rel="stylesheet">
   <style>
     /*
-     * SALA GIOCHI: un cabinato per gioco, in fila sul pavimento del bar.
-     * Si scorrono di lato (dito, rotellina, frecce o tasti ‹ ›): quello al centro è grande e acceso,
-     * il precedente e il successivo stanno ai lati, un po' più piccoli e più bui.
-     * I giochi vengono da contenuti.js (sezione giochi): la copertina va sullo schermo del cabinato.
-     * Il disegno del cabinato è il <symbol id="cabinato"> qui sotto; schermo e insegna sono sopra,
-     * in HTML, nelle posizioni in % segnate in .cab-schermo e .cab-insegna (se cambi il disegno, ritoccale).
+     * SALA GIOCHI, stile arcade anni '80 (schermata di selezione: la pagina è un monitor a tubo, in alto l'anteprima del gioco scelto (si "mette a fuoco" a pixel), sotto la griglia per sceglierlo).
+     * I giochi vengono da contenuti.js (sezione giochi). Corri Marf! ha il lucchetto (GoGoldBar); il link giochi/#slug apre su quel gioco.
      */
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
-      --bg: #0f0d0a; --surface: #18150f; --line: #3a3226;
+      --bg: #0a0806; --surface: #18150f; --line: #3a3226;
       --ivory: #f4efe2; --cream: #cfc4a8; --muted: #877d66;
-      --gold: #e4b33c; --gold-2: #f6d77a; --red: #d2452f; --inchiostro: #1a1408;
-      --display: 'Anton', 'Archivo', Impact, sans-serif; --mono: 'Courier Prime', 'Courier New', monospace; --sans: 'Archivo', system-ui, sans-serif;
-      /* --terra: quanto pavimento si vede sotto i cabinati (ci stanno sopra titolo, descrizione e Gioca).
-         --cab-w: larghezza del cabinato al centro, calcolata perché entri sempre in altezza nello schermo
-         (142px = barra in alto + spazio sopra i cabinati) */
-      --terra: max(195px, 24svh);
-      --cab-w: min(270px, 58vw, calc((100svh - 142px - var(--terra)) / 2));
+      --gold: #e4b33c; --gold-2: #f6d77a; --red: #d2452f; --carta: #f2ead6; --inchiostro: #1a1408;
+      --pixel: 'Press Start 2P', 'Courier Prime', monospace; --display: 'Anton', 'Archivo', Impact, sans-serif;
+      --mono: 'Courier Prime', 'Courier New', monospace; --sans: 'Archivo', system-ui, sans-serif;
+      --pad: clamp(1rem, 4vw, 4rem);
     }
-    html { font-synthesis: none; height: 100%; }
-    body { background: var(--bg); color: var(--ivory); font-family: var(--sans); height: 100%; min-height: 480px; overflow: clip; display: flex; flex-direction: column; }
+    html { font-synthesis: none; overflow-x: clip; }
+    body { background: var(--bg); color: var(--ivory); font-family: var(--sans); min-height: 100svh; overflow-x: clip; }
+    button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+    ::selection { background: var(--gold); color: var(--inchiostro); }
+    @keyframes lampeggia { 50% { opacity: 0; } }
 
-    /* barra in alto */
-    .top { position: relative; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .8rem clamp(1rem, 4vw, 4rem); border-bottom: 1px solid var(--line); background: var(--bg); }
-    .top a.logo { display: inline-flex; align-items: center; gap: .4rem; font-family: 'Fredoka', 'Archivo', sans-serif; font-size: 1.4rem; font-weight: 700; color: var(--ivory); text-decoration: none; }
+    /* barra comune */
+    .top { position: relative; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .9rem var(--pad); }
+    .top a.logo { display: inline-flex; align-items: center; gap: .45rem; font-family: 'Fredoka', 'Archivo', sans-serif; font-size: 1.5rem; line-height: 1; font-weight: 700; color: var(--ivory); text-decoration: none; }
     .top a.logo img { width: 1.15em; height: 1.15em; display: block; }
     .logo em { color: var(--gold); font-style: normal; }
     .top-dx { display: flex; align-items: center; gap: .7rem; }
 
-    /* la sala: tutto lo schermo che resta */
-    .sala { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden;
-      background: radial-gradient(ellipse 70% 55% at 50% 38%, #2a1f10 0, transparent 70%), var(--bg); }
-    .sala h1 { position: absolute; left: clamp(1rem, 4vw, 4rem); top: 1rem; z-index: 4; font-family: var(--display); font-weight: 400; font-size: clamp(2rem, 4vw, 3.2rem); line-height: 1; text-transform: uppercase; }
-    .sala h1 small { display: block; font-family: var(--mono); font-weight: 700; font-size: .78rem; letter-spacing: .06em; color: var(--gold); margin-top: .35rem; text-transform: none; }
+    /* il monitor: righe orizzontali, bagliore e bordi scuri, sopra a tutto (non si clicca) */
+    .sala-arcade { background: #050403; }
+    body.sala-arcade::after { content: ''; position: fixed; inset: 0; z-index: 40; pointer-events: none;
+      background: repeating-linear-gradient(rgba(0,0,0,.28) 0 1px, transparent 1px 3px), radial-gradient(ellipse 80% 75% at 50% 50%, transparent 55%, rgba(0,0,0,.7)); }
+    .sala-arcade .top { font-family: var(--pixel); }
+    /* riga dei punteggi in alto, come nei cabinati */
+    .punti { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; padding: .4rem var(--pad) 0; font-family: var(--pixel); font-size: clamp(.5rem, 1.1vw, .75rem); line-height: 1.8; text-transform: uppercase; }
+    .punti > div:nth-child(2) { text-align: center; }
+    .punti > div:last-child { text-align: right; }
+    .punti b { display: block; font-weight: 400; color: var(--red); }
+    .punti span { color: var(--ivory); }
+    .punti .moneta { color: var(--gold-2); animation: lampeggia 1s steps(1) infinite; }
 
-    /* pavimento a scacchi del bar, in prospettiva: i cabinati ci poggiano sopra (linea --terra) */
-    .pavimento { position: absolute; left: -30%; right: -30%; bottom: 0; height: var(--terra); z-index: 0; overflow: hidden;
-      background: linear-gradient(#0000, var(--bg) 96%), repeating-conic-gradient(#221b11 0 25%, #14100a 0 50%) 50% 0 / 90px 90px;
-      transform-origin: 50% 0; transform: perspective(500px) rotateX(48deg); }
-    .pavimento::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: #3a2e1c; }
-    .muro-basso { position: absolute; left: 0; right: 0; bottom: var(--terra); height: 14%; z-index: 0; background: linear-gradient(#0000, #1a140c); border-bottom: 2px solid #3a2e1c; }
+    .schermata { max-width: 1240px; margin: 0 auto; padding: clamp(1rem, 3vh, 2rem) var(--pad) 5rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(1.4rem, 4vh, 2.6rem); }
+    .seleziona { font-family: var(--pixel); font-size: clamp(1.1rem, 3.4vw, 2.4rem); line-height: 1.3; text-align: center; color: var(--gold); text-shadow: 3px 3px 0 var(--red), 6px 6px 0 rgba(0,0,0,.6); letter-spacing: .04em; }
 
-    /* la fila dei cabinati */
-    .fila { position: relative; z-index: 2; flex: 1; display: flex; align-items: flex-end; gap: calc(var(--cab-w) * .1);
-      padding: 4.5rem calc(50% - var(--cab-w) / 2) calc(var(--terra) - 8px);
-      overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; outline: none; }
-    .fila::-webkit-scrollbar { display: none; }
-    .cab { position: relative; flex: 0 0 var(--cab-w); aspect-ratio: 1 / 2; scroll-snap-align: center; transform-origin: 50% 100%;
-      border: 0; background: none; padding: 0; color: inherit; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent;
-      transition: filter .15s; will-change: transform; }
-    .cab svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-    /* ombra sul pavimento e luce dello schermo che cade davanti */
-    .cab::before { content: ''; position: absolute; left: -8%; right: -8%; bottom: -3%; height: 7%; border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,.85), transparent); z-index: -1; }
-    .cab::after { content: ''; position: absolute; left: -30%; right: -30%; bottom: -12%; height: 16%; border-radius: 50%; z-index: -1;
-      background: radial-gradient(closest-side, rgba(246,215,122,.22), transparent); opacity: var(--luce, 0); transition: opacity .2s; }
-    .cab-schermo { position: absolute; left: 14.6%; width: 70.8%; top: 22%; height: 23.4%; overflow: hidden; background: #000; border-radius: 3px; }
-    .cab-schermo img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    /* righe e riflesso del vetro */
-    .cab-schermo::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(#0000 0 2px, rgba(0,0,0,.22) 2px 3px), linear-gradient(160deg, rgba(255,255,255,.14), transparent 40%); }
-    .cab-insegna { position: absolute; left: 11%; width: 78%; top: 4.6%; height: 9.2%; display: grid; place-items: center; padding: 0 4%;
-      font-family: var(--display); font-weight: 400; font-size: calc(var(--cab-w) * .085); line-height: 1; text-transform: uppercase; text-align: center; color: var(--inchiostro);
-      text-shadow: 0 1px 0 rgba(255,255,255,.35); overflow: hidden; }
-    .cab .lucchetto { position: absolute; left: 16%; top: 23.5%; z-index: 2; background: #f2ead6; color: var(--inchiostro); font-family: var(--display); font-size: calc(var(--cab-w) * .07);
-      padding: .1em .4em; transform: rotate(-4deg); box-shadow: 2px 2px 0 rgba(0,0,0,.6); white-space: nowrap; }
-    .cab .lucchetto { display: inline-flex; align-items: center; gap: .25em; }
-    .cab .lucchetto .ggb-ico { position: static; width: .8em; height: .76em; flex: none; }
-    .cab.spento .cab-schermo img { filter: grayscale(.8) brightness(.6); }
-    .cab:focus-visible { outline: 3px solid var(--gold); outline-offset: 6px; }
+    /* anteprima: copertina a pixel + scheda */
+    .anteprima { min-width: 0; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: clamp(1.2rem, 4vw, 3rem); align-items: center; }
+    .monitor { position: relative; aspect-ratio: 16 / 10; background: #000; border: 4px solid var(--gold); box-shadow: 8px 8px 0 var(--red), 0 0 60px rgba(228,179,60,.18); overflow: hidden; }
+    .monitor canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+    .monitor .lucchetto { position: absolute; left: 1rem; top: 1rem; font-family: var(--pixel); font-size: .7rem; background: var(--carta); color: var(--inchiostro); padding: .45rem .6rem; box-shadow: 3px 3px 0 var(--red); display: inline-flex; align-items: center; gap: .4rem; }
+    .monitor .lucchetto .ggb-ico { position: static; width: 1em; height: .95em; }
+    .scheda { display: flex; flex-direction: column; gap: 1rem; align-items: flex-start; min-width: 0; }
+    .scheda .num { font-family: var(--pixel); font-size: .7rem; color: var(--muted); }
+    .scheda .num b { color: var(--gold); font-weight: 400; }
+    .scheda h1 { font-family: var(--pixel); font-weight: 400; font-size: clamp(1.1rem, 2.4vw, 1.8rem); line-height: 1.35; color: var(--ivory); text-shadow: 3px 3px 0 var(--red); overflow-wrap: anywhere; }
+    .scheda p { font-family: var(--mono); font-size: 1.05rem; line-height: 1.5; color: var(--cream); max-width: 42ch; min-height: 3em; }
+    .scheda .tags { display: flex; flex-wrap: wrap; gap: .4rem; }
+    .scheda .tag { font-family: var(--pixel); font-size: .55rem; color: var(--inchiostro); background: var(--gold); padding: .35rem .45rem; }
+    .scheda .tag:nth-child(2) { background: var(--red); color: var(--carta); }
+    .scheda .tag:nth-child(3) { background: var(--carta); }
+    .start { font-family: var(--pixel); font-size: clamp(.8rem, 1.4vw, 1rem); color: var(--inchiostro); background: var(--gold); padding: 1rem 1.3rem; box-shadow: 5px 5px 0 var(--red); margin-top: .4rem; transition: transform .1s, box-shadow .1s; }
+    .start:hover { background: var(--gold-2); }
+    .start:active { transform: translate(5px, 5px); box-shadow: 0 0 0 var(--red); }
+    .start span { animation: lampeggia 1s steps(1) infinite; }
+    .start:focus-visible { outline: 3px solid var(--carta); outline-offset: 4px; }
 
-    /* sotto: titolo del gioco al centro, descrizione, Gioca e le frecce */
-    .info { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 1rem;
-      width: min(760px, calc(100% - 2rem)); margin: 0 auto; padding: 0 0 clamp(1rem, 3svh, 1.8rem); }
-    .info-testo { text-align: center; min-width: 0; }
-    .info h2 { font-family: var(--display); font-weight: 400; font-size: clamp(1.6rem, 3.2vw, 2.4rem); line-height: 1.05; text-transform: uppercase; }
-    .info p { font-size: .95rem; line-height: 1.45; color: var(--cream); margin: .3rem auto .8rem; max-width: 52ch; min-height: 2.9em; }
-    .info .gioca { min-width: 10rem; }
-    .info .num { font-family: var(--mono); font-weight: 700; font-size: .8rem; color: var(--muted); margin-left: .6rem; }
+    /* la griglia: una casella per gioco, il riquadro 1P si sposta su quella scelta */
+    .griglia { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: clamp(.6rem, 1.5vw, 1rem); list-style: none; }
+    .casella { position: relative; display: block; width: 100%; text-align: left; background: #120f0b; border: 3px solid var(--line); padding: 6px; transition: border-color .15s, transform .15s; }
+    .casella img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; image-rendering: pixelated; filter: grayscale(.85) brightness(.55) contrast(1.1); transition: filter .2s; }
+    .casella span { display: block; padding: .55rem .15rem .2rem; font-family: var(--pixel); font-size: .55rem; line-height: 1.5; color: var(--muted); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .casella .chiave { position: absolute; right: 10px; top: 10px; font-size: .9rem; }
+    .casella:hover { border-color: var(--muted); }
+    .casella.su { border-color: var(--gold); transform: translateY(-4px); box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--red); }
+    .casella.su img { filter: none; }
+    .casella.su span { color: var(--gold-2); }
+    .casella.su::before { content: '1P'; position: absolute; left: -3px; top: -1.5rem; font-family: var(--pixel); font-size: .6rem; color: var(--carta); background: var(--red); padding: .3rem .4rem; animation: lampeggia .8s steps(1) infinite; }
+    .casella:focus-visible { outline: 3px solid var(--carta); outline-offset: 3px; }
+    .aiuto { font-family: var(--pixel); font-size: .55rem; color: var(--muted); text-align: center; line-height: 2; }
+    .aiuto kbd { font: inherit; color: var(--ivory); border: 1px solid var(--line); padding: .1rem .35rem; }
+    @media (hover: none) { .aiuto { display: none; } }
 
-    /* nuvole del maneki neko in basso ai lati, davanti al pavimento */
-    .nuvola { position: absolute; bottom: -4%; z-index: 3; width: clamp(150px, 24vw, 380px); pointer-events: none; filter: drop-shadow(0 10px 14px rgba(0,0,0,.45)); animation: galleggia 6s ease-in-out infinite; }
-    .nuvola.sx { left: -6%; }
-    .nuvola.dx { right: -6%; animation-delay: -3s; transform: scaleX(-1); }
-    @keyframes galleggia { 50% { translate: 0 -10px; } }
-
-    .vuoto { margin: auto; font-family: var(--mono); font-weight: 700; color: var(--muted); }
-
-    /* sul computer i cabinati sono più grandi: meno spazio sopra, un filo meno pavimento */
-    @media (min-width: 701px) {
-      :root { --terra: max(180px, 21svh); --cab-w: min(360px, 58vw, calc((100svh - 88px - var(--terra)) / 2)); }
-      .fila { padding-top: 1rem; }
+    @media (max-width: 760px) {
+      .anteprima { grid-template-columns: 1fr; }
+      .scheda { align-items: center; text-align: center; }
+      .scheda .tags { justify-content: center; }
+      .griglia { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .casella span { font-size: .45rem; }
+      .punti { font-size: .45rem; }
     }
-    @media (max-width: 700px) {
-      :root { --cab-w: min(250px, 56vw, calc((100svh - 142px - var(--terra)) / 2)); }
-      .info { gap: .6rem; }
-      .info p { font-size: .86rem; min-height: 0; margin-bottom: .6rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-      .info .gioca { min-width: 0; }
-      .sala h1 { top: .7rem; }
-      .nuvola { width: 34vw; bottom: -2%; }
-      .nuvola.sx { left: -14%; } .nuvola.dx { right: -14%; }
-    }
-    @media (prefers-reduced-motion: reduce) { .nuvola { animation: none; } }
+    @media (prefers-reduced-motion: reduce) { .punti .moneta, .start span, .casella.su::before { animation: none; } }
   </style>
   <link rel="stylesheet" href="../risorse/css/tasti.css?v=1">
   <link rel="icon" href="../favicon.ico" sizes="48x48">
-  <link rel="icon" type="image/png" sizes="32x32" href="../risorse/img/icone/favicon-32.png">
-  <link rel="icon" type="image/png" sizes="16x16" href="../risorse/img/icone/favicon-16.png">
-  <link rel="apple-touch-icon" href="../risorse/img/icone/apple-touch-icon.png">
 </head>
-<body>
+<body class="sala-arcade">
 
-<div class="top">
+<div class="top" id="top">
   <a href="../" class="logo"><img src="../risorse/img/icone/icona-96.png" alt="" width="40" height="40">Go<em>Go</em>Bar</a>
   <div class="top-dx">
     <a class="tasto" href="../">← Home</a>
     <button type="button" class="tasto q" data-gogobar-radio aria-label="Radio GoGoBar" title="Radio"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="12" rx="2.5"/><path d="M7 8l10-4"/><circle cx="15.5" cy="14" r="2.6"/><path d="M6.5 12.5h4M6.5 15.5h4"/></svg></button>
   </div>
 </div>
-
-<!-- il disegno del cabinato, usato da tutti (viewBox 240 x 480) -->
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <defs>
-    <!-- glifo GoGoldBar (lo stesso di risorse/js/gogoldbar.js) -->
-    <path id="ggb-glifo" fill-rule="evenodd" d="M 453 237 L 453 428 L 452 429 L 432 425 L 380 426 L 355 431 L 323 442 L 297 456 L 273 474 L 257 490 L 245 505 L 235 520 L 225 539 L 217 559 L 211 580 L 205 618 L 205 662 L 206 663 L 208 688 L 214 715 L 224 742 L 235 763 L 250 784 L 264 799 L 285 816 L 303 827 L 322 836 L 346 844 L 369 849 L 394 851 L 395 852 L 426 852 L 427 851 L 436 851 L 457 848 L 474 844 L 497 836 L 520 825 L 534 816 L 553 829 L 578 841 L 606 849 L 625 852 L 658 853 L 659 852 L 680 851 L 708 845 L 736 835 L 752 827 L 776 811 L 787 802 L 806 782 L 818 766 L 827 751 L 837 730 L 845 707 L 850 686 L 853 665 L 854 622 L 853 621 L 852 599 L 845 564 L 834 534 L 824 515 L 804 488 L 780 466 L 767 457 L 747 446 L 718 435 L 699 430 L 681 427 L 657 426 L 656 425 L 636 425 L 635 426 L 614 427 L 607 429 L 602 428 L 602 237 Z M 621 519 L 641 518 L 642 519 L 654 519 L 666 521 L 688 528 L 703 537 L 717 550 L 728 566 L 735 582 L 740 601 L 742 614 L 742 625 L 743 626 L 743 654 L 742 655 L 741 670 L 737 687 L 730 705 L 719 723 L 705 738 L 691 748 L 683 752 L 664 758 L 626 759 L 611 756 L 602 752 L 602 673 L 603 672 L 663 672 L 663 584 L 603 584 L 602 583 L 602 527 L 607 523 Z M 403 518 L 428 518 L 450 522 L 453 524 L 453 604 L 452 605 L 396 605 L 395 606 L 395 693 L 452 693 L 453 694 L 453 752 L 449 755 L 432 759 L 411 759 L 383 754 L 361 744 L 354 739 L 343 729 L 332 714 L 327 704 L 321 687 L 317 667 L 316 632 L 315 631 L 316 630 L 317 610 L 324 583 L 333 564 L 342 551 L 355 538 L 368 529 L 384 522 Z"/>
-    <linearGradient id="cab-ggb" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#c99a35"/><stop offset=".55" stop-color="#8a6420"/><stop offset="1" stop-color="#5a3f12"/></linearGradient>
-    <linearGradient id="cab-fianco" x1="0" x2="1"><stop offset="0" stop-color="#0d0a06"/><stop offset=".5" stop-color="#1c160e"/><stop offset="1" stop-color="#0d0a06"/></linearGradient>
-    <linearGradient id="cab-fronte" x1="0" x2="1"><stop offset="0" stop-color="#1f1910"/><stop offset=".5" stop-color="#2e261a"/><stop offset="1" stop-color="#1f1910"/></linearGradient>
-    <linearGradient id="cab-insegna" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f9e39a"/><stop offset=".55" stop-color="#e4b33c"/><stop offset="1" stop-color="#b8861f"/></linearGradient>
-    <linearGradient id="cab-pannello" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a3c26"/><stop offset="1" stop-color="#2f261a"/></linearGradient>
-    <linearGradient id="cab-cornice" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050403"/><stop offset="1" stop-color="#15110b"/></linearGradient>
-    <radialGradient id="cab-pomello" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#ff8a73"/><stop offset=".5" stop-color="#d2452f"/><stop offset="1" stop-color="#7d2116"/></radialGradient>
-    <radialGradient id="cab-bottone" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#fff0b8"/><stop offset=".55" stop-color="#e4b33c"/><stop offset="1" stop-color="#8a6416"/></radialGradient>
-  </defs>
-  <symbol id="cabinato" viewBox="0 0 240 480">
-    <!-- fianchi: il profilo del mobile -->
-    <path d="M14 6 H226 V236 L238 252 V474 H2 V252 L14 236 Z" fill="url(#cab-fianco)"/>
-    <!-- facciata -->
-    <path d="M22 12 H218 V236 L230 252 V468 H10 V252 L22 236 Z" fill="url(#cab-fronte)"/>
-    <!-- bordo dorato (T-molding) -->
-    <path d="M14 6 H226 V236 L238 252 V474 H2 V252 L14 236 Z" fill="none" stroke="#e4b33c" stroke-width="2.4" stroke-linejoin="round"/>
-    <!-- insegna luminosa (il titolo lo scrive l'HTML) -->
-    <rect x="24" y="18" width="192" height="50" fill="url(#cab-insegna)"/>
-    <rect x="24" y="18" width="192" height="50" fill="none" stroke="#1a1408" stroke-width="3"/>
-    <rect x="24" y="64" width="192" height="4" fill="#000" opacity=".35"/>
-    <!-- cornice dello schermo, un po' incassata -->
-    <path d="M24 74 H216 L208 86 V226 H32 V86 Z" fill="#0b0805"/>
-    <rect x="30" y="98" width="180" height="120" rx="8" fill="url(#cab-cornice)"/>
-    <rect x="33" y="103" width="174" height="118" rx="5" fill="#000"/>
-    <!-- pannello comandi inclinato -->
-    <path d="M22 236 H218 L232 266 H8 Z" fill="url(#cab-pannello)"/>
-    <path d="M8 266 H232 V282 H8 Z" fill="#1a140c"/>
-    <path d="M8 266 H232" stroke="#e4b33c" stroke-width="1.2" opacity=".6"/>
-    <!-- joystick -->
-    <ellipse cx="66" cy="254" rx="14" ry="5" fill="#0b0805"/>
-    <rect x="63.5" y="236" width="5" height="18" rx="2" fill="#141414"/>
-    <circle cx="66" cy="236" r="9" fill="url(#cab-pomello)"/>
-    <!-- bottoni -->
-    <g>
-      <ellipse cx="140" cy="250" rx="8.5" ry="4.5" fill="#0b0805"/><ellipse cx="140" cy="248" rx="7.5" ry="4" fill="url(#cab-bottone)"/>
-      <ellipse cx="162" cy="246" rx="8.5" ry="4.5" fill="#0b0805"/><ellipse cx="162" cy="244" rx="7.5" ry="4" fill="url(#cab-pomello)"/>
-      <ellipse cx="184" cy="250" rx="8.5" ry="4.5" fill="#0b0805"/><ellipse cx="184" cy="248" rx="7.5" ry="4" fill="url(#cab-bottone)"/>
-      <ellipse cx="151" cy="260" rx="8.5" ry="4.5" fill="#0b0805"/><ellipse cx="151" cy="258" rx="7.5" ry="4" fill="url(#cab-pomello)"/>
-      <ellipse cx="173" cy="260" rx="8.5" ry="4.5" fill="#0b0805"/><ellipse cx="173" cy="258" rx="7.5" ry="4" fill="url(#cab-bottone)"/>
-    </g>
-    <!-- il glifo delle GoGoldBar in rilievo sulla facciata: ombra sotto, luce sopra, poi il pieno -->
-    <g transform="translate(14 259) scale(.2)">
-      <use href="#ggb-glifo" x="10" y="12" fill="#070503"/>
-      <use href="#ggb-glifo" x="-6" y="-7" fill="#6a5636"/>
-      <use href="#ggb-glifo" fill="url(#cab-ggb)"/>
-    </g>
-    <!-- zoccolo -->
-    <rect x="10" y="446" width="220" height="22" fill="#0b0805"/>
-    <path d="M10 446 H230" stroke="#e4b33c" stroke-width="1" opacity=".35"/>
-    <!-- luce che cola dall'alto sui fianchi -->
-    <path d="M22 12 H218 V120 H22 Z" fill="#f6d77a" opacity=".05"/>
-  </symbol>
-</svg>
-
-<main class="sala" id="sala">
-  <h1>Giochi <small id="quanti"></small></h1>
-  <div class="muro-basso" aria-hidden="true"></div>
-  <div class="pavimento" aria-hidden="true"></div>
-  <div class="fila" id="fila" tabindex="0" aria-label="Cabinati: scorri di lato per sceglierne uno"></div>
-  <img class="nuvola sx" src="../risorse/img/nuvola.svg" alt="" aria-hidden="true">
-  <img class="nuvola dx" src="../risorse/img/nuvola.svg" alt="" aria-hidden="true">
-  <div class="info" id="info">
-    <button type="button" class="tasto q" data-verso="-1" aria-label="Gioco precedente">‹</button>
-    <div class="info-testo">
-      <h2 id="info-titolo"></h2>
-      <p id="info-desc"></p>
-      <a class="tasto grande gioca" id="gioca" href="#">▶ Gioca</a>
+<div class="punti" aria-hidden="true">
+  <div><b>1UP</b><span id="punti-1">000000</span></div>
+  <div><b>HI-SCORE</b><span>GOGOBAR</span></div>
+  <div><b>CREDIT</b><span class="moneta">INSERT COIN</span></div>
+</div>
+<main class="schermata">
+  <h2 class="seleziona" aria-hidden="true">SELECT GAME</h2>
+  <section class="anteprima" aria-live="polite">
+    <div class="monitor" id="monitor"><canvas id="schermo" width="320" height="200" aria-hidden="true"></canvas></div>
+    <div class="scheda">
+      <p class="num" id="num"></p>
+      <h1 id="titolo"></h1>
+      <p id="desc"></p>
+      <div class="tags" id="tags"></div>
+      <button type="button" class="start" id="start"><span>▶ PRESS START</span></button>
     </div>
-    <button type="button" class="tasto q" data-verso="1" aria-label="Gioco successivo">›</button>
-  </div>
+  </section>
+  <ul class="griglia" id="griglia" aria-label="Giochi"></ul>
+  <p class="aiuto" aria-hidden="true"><kbd>←</kbd> <kbd>→</kbd> scegli · <kbd>INVIO</kbd> gioca</p>
 </main>
 
 <script src="../contenuti.js?v=36"></script>
 <script src="../risorse/js/radio.js?v=17"></script>
-<!-- account e GoGoldBar: servono per il lucchetto di Corri Marf! -->
 <script src="../risorse/js/database.js?v=1"></script>
 <script src="../risorse/js/account.js?v=6"></script>
 <script src="../risorse/js/account-ui.js?v=8"></script>
 <script src="../risorse/js/gogoldbar.js?v=10"></script>
 <script>
 (function () {
+  // ── i giochi: GoGoBarty dopo la Bisca, Corri Marf! col lucchetto ──
   const giochi = ((typeof CONTENUTI !== 'undefined' && CONTENUTI.giochi) || []).filter(g => g.link && !g.inArrivo);
-  // GoGoBarty subito dopo la Bisca der Tromba (in contenuti.js sta in fondo)
-  (function () {
+  (function () {   // GoGoBarty subito dopo la Bisca der Tromba
     const i = giochi.findIndex(g => /gogobarty/.test(g.link)), b = giochi.findIndex(g => /bisca-del-tromba/.test(g.link));
     if (i > -1 && b > -1 && i !== b + 1) giochi.splice(b + (i > b ? 1 : 0), 0, giochi.splice(i, 1)[0]);
   })();
-  const fila = document.getElementById('fila');
-  const titolo = document.getElementById('info-titolo'), desc = document.getElementById('info-desc'), gioca = document.getElementById('gioca');
-  document.getElementById('quanti').textContent = giochi.length === 1 ? '1 gioco' : giochi.length + ' giochi';
-  if (!giochi.length) { fila.replaceWith(Object.assign(document.createElement('p'), { className: 'vuoto', textContent: 'Nessun gioco ancora... ma arriveranno.' })); return; }
-
+  const $ = id => document.getElementById(id);
   // i link in contenuti.js partono dalla home ('giochi/corri-marf/'): da qui tolgo 'giochi/'
   const qui = l => l.replace(/^giochi\//, '');
-  const slug = g => qui(g.link).replace(/\/.*$/, '');
+  const slug = g => g.link.replace(/^giochi\//, '').replace(/\/.*$/, '');
+  const corto = g => g.titolo.replace(/:.*$/, '');
+  const foto = g => g.immagine ? '../' + g.immagine : '';
   const G = window.GoGoldBar;
-  // per ora l'unico gioco col lucchetto è Corri Marf! (sblocco 'corrimarf' in gogoldbar.js)
   const sblocco = g => (/corri-marf/.test(g.link) && G && G.SBLOCCHI && G.SBLOCCHI.corrimarf) ? 'corrimarf' : null;
   const chiuso = g => { const s = sblocco(g); return !!s && !G.sbloccato(s); };
-
-  giochi.forEach(function (g, i) {
-    const b = document.createElement('button');
-    b.type = 'button'; b.className = 'cab'; b.dataset.i = i;
-    b.setAttribute('aria-label', g.titolo);
-    b.innerHTML = '<svg aria-hidden="true"><use href="#cabinato"/></svg><span class="cab-insegna"></span><span class="cab-schermo"></span>';
-    b.querySelector('.cab-insegna').textContent = g.titolo.replace(/:.*$/, '');   // "Resident Crevil: morte sul greppo" → "Resident Crevil"
-    if (g.immagine) {
-      const img = new Image(); img.alt = ''; img.src = '../' + g.immagine; img.decoding = 'async';
-      b.querySelector('.cab-schermo').append(img);
-    }
-    fila.append(b);
-  });
-  const cab = [...fila.children];
-
-  // ── chi sta al centro: grande e acceso; gli altri più piccoli e più bui ──
-  let attuale = -1, giro = 0;
-  function disegna() {
-    giro = 0;
-    const r = fila.getBoundingClientRect(), centro = r.left + r.width / 2;
-    let vicino = 0, minimo = Infinity;
-    cab.forEach(function (c, i) {
-      const cr = c.getBoundingClientRect();
-      const w = c.offsetWidth || 1;
-      const d = ((cr.left + cr.right) / 2 - centro) / (w * 1.1);   // 0 al centro, ±1 il vicino
-      const a = Math.min(Math.abs(d), 2);
-      c.style.transform = 'scale(' + (1 - Math.min(a, 1.5) * .2).toFixed(3) + ')';
-      c.style.filter = 'brightness(' + (1 - Math.min(a, 1.3) * .48).toFixed(3) + ')';
-      c.style.setProperty('--luce', Math.max(0, 1 - a * 1.5).toFixed(2));
-      c.style.zIndex = String(10 - Math.round(a * 3));
-      if (Math.abs(d) < minimo) { minimo = Math.abs(d); vicino = i; }
-    });
-    if (vicino !== attuale) scegli(vicino);
-  }
-  function scegli(i) {
-    attuale = i;
-    const g = giochi[i];
-    titolo.textContent = g.titolo;
-    desc.textContent = g.descrizione || '';
-    gioca.href = qui(g.link);
-    gioca.innerHTML = chiuso(g) ? '🔒 Sblocca' : '▶ Gioca';
-    cab.forEach((c, k) => c.setAttribute('aria-current', k === i ? 'true' : 'false'));
-    history.replaceState(history.state, '', '#' + slug(g));
-  }
-  function vai(i, liscio) {
-    i = Math.max(0, Math.min(cab.length - 1, i));
-    const c = cab[i];
-    fila.scrollTo({ left: c.offsetLeft + c.offsetWidth / 2 - fila.clientWidth / 2, behavior: liscio === false ? 'auto' : 'smooth' });
-  }
-  fila.addEventListener('scroll', () => { if (!giro) giro = requestAnimationFrame(disegna); }, { passive: true });
-  addEventListener('resize', () => { vai(attuale, false); disegna(); });
-
-  // la rotellina su e giù fa scorrere la fila di lato (la pagina non scorre: è tutta qui)
-  let accumulo = 0, fermo = 0;
-  document.getElementById('sala').addEventListener('wheel', function (e) {
-    if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;   // trackpad di lato: ci pensa lo scroll normale
-    e.preventDefault();
-    accumulo += e.deltaY;
-    if (Math.abs(accumulo) > 60 && Date.now() > fermo) {
-      vai(attuale + Math.sign(accumulo));
-      accumulo = 0; fermo = Date.now() + 280;
-    }
-  }, { passive: false });
-  document.querySelectorAll('[data-verso]').forEach(b => b.addEventListener('click', () => vai(attuale + Number(b.dataset.verso))));
-  addEventListener('keydown', function (e) {
-    if (e.target.closest && e.target.closest('input, textarea, dialog')) return;
-    if (e.key === 'ArrowRight') { vai(attuale + 1); e.preventDefault(); }
-    else if (e.key === 'ArrowLeft') { vai(attuale - 1); e.preventDefault(); }
-    else if (e.key === 'Enter' && document.activeElement === fila) apri(attuale);
-  });
-
-  // clic: sul cabinato al centro si gioca, su uno di lato lo porto al centro
+  const prezzo = g => G.formatta(G.SBLOCCHI[sblocco(g)].prezzo) + ' ' + G.icona;
+  function el(tag, cls, testo) { const e = document.createElement(tag); if (cls) e.className = cls; if (testo != null) e.textContent = testo; return e; }
   function apri(i) {
-    const g = giochi[i];
-    const s = sblocco(g);
+    const g = giochi[i], s = sblocco(g);
     if (s && !G.sbloccato(s)) { G.chiediSblocco(s).then(ok => { if (ok) location.href = qui(g.link); }); return; }
     location.href = qui(g.link);
   }
-  fila.addEventListener('click', function (e) {
-    const c = e.target.closest('.cab');
-    if (!c) return;
-    const i = Number(c.dataset.i);
-    if (i === attuale) apri(i); else vai(i);
+  function suLucchetti(fn) { if (G) { G.suCambio(fn); if (G.pronto) G.pronto.then(fn); } fn(); }
+  const segna = i => history.replaceState(history.state, '', '#' + slug(giochi[i]));
+  const daHash = Math.max(0, giochi.findIndex(g => '#' + slug(g) === location.hash));
+  const ridotto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!giochi.length) return;
+  const griglia = $('griglia'), cnv = $('schermo'), ctx = cnv.getContext('2d');
+  const caselle = giochi.map(function (g, i) {
+    const li = el('li'), b = el('button', 'casella'); b.type = 'button'; b.dataset.i = i;
+    b.setAttribute('aria-label', g.titolo);
+    const im = new Image(); im.alt = ''; im.src = foto(g); im.decoding = 'async';
+    b.append(im, el('span', null, corto(g)));
+    li.append(b); griglia.append(li);
+    return b;
   });
-  gioca.addEventListener('click', function (e) { e.preventDefault(); apri(attuale); });
 
-  // lucchetto sullo schermo di Corri Marf! finché non lo sblocchi
-  function lucchetti() {
-    if (!G) return;
-    cab.forEach(function (c, i) {
-      const g = giochi[i], chiusa = chiuso(g);
-      c.classList.toggle('spento', chiusa);
-      let l = c.querySelector('.lucchetto');
-      if (chiusa && !l) {
-        l = document.createElement('span'); l.className = 'lucchetto';
-        l.innerHTML = '🔒 ' + G.formatta(G.SBLOCCHI[sblocco(g)].prezzo) + ' ' + G.icona;
-        c.append(l);
-      }
-      if (!chiusa && l) l.remove();
+  // la copertina si "mette a fuoco": prima a pixel grossi, poi sempre più fini (come le vecchie schede caricate a pezzi)
+  const immagini = {};
+  function carica(src) { return immagini[src] || (immagini[src] = new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; })); }
+  let giro = 0;
+  function aFuoco(src) {
+    const mio = ++giro;
+    carica(src).then(function (im) {
+      if (mio !== giro) return;
+      ctx.imageSmoothingEnabled = false;
+      if (!im) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, cnv.width, cnv.height); return; }
+      const passi = ridotto ? [0] : [10, 20, 40, 80, 160, 0];
+      const tmp = document.createElement('canvas'), t = tmp.getContext('2d');
+      // ritaglio "cover" dell'immagine nel 16:10 del monitor
+      const r = cnv.width / cnv.height, ri = im.width / im.height;
+      const sw = ri > r ? im.height * r : im.width, sh = ri > r ? im.height : im.width / r;
+      const sx = (im.width - sw) / 2, sy = (im.height - sh) / 2;
+      let k = 0;
+      (function passo() {
+        if (mio !== giro) return;
+        const w = passi[k];
+        if (!w) { cnv.width = 640; cnv.height = 400; ctx.imageSmoothingEnabled = true; ctx.drawImage(im, sx, sy, sw, sh, 0, 0, 640, 400); return; }
+        if (cnv.width !== 320) { cnv.width = 320; cnv.height = 200; }
+        ctx.imageSmoothingEnabled = false;
+        tmp.width = w; tmp.height = Math.round(w / r);
+        t.drawImage(im, sx, sy, sw, sh, 0, 0, tmp.width, tmp.height);
+        ctx.drawImage(tmp, 0, 0, tmp.width, tmp.height, 0, 0, cnv.width, cnv.height);
+        k++; setTimeout(passo, 70);
+      })();
     });
-    if (attuale >= 0) gioca.innerHTML = chiuso(giochi[attuale]) ? '🔒 Sblocca' : '▶ Gioca';
   }
-  if (G) { G.suCambio(lucchetti); if (G.pronto) G.pronto.then(lucchetti); }
-  lucchetti();
 
-  // si parte dal gioco nel link (giochi/#corri-marf), se no dal primo
-  const daHash = giochi.findIndex(g => '#' + slug(g) === location.hash);
-  requestAnimationFrame(function () { vai(daHash >= 0 ? daHash : 0, false); disegna(); });
+  let scelto = -1;
+  function scegli(i, fuoco) {
+    i = (i + giochi.length) % giochi.length;
+    if (i === scelto) return;
+    scelto = i;
+    const g = giochi[i];
+    caselle.forEach((c, k) => { c.classList.toggle('su', k === i); c.setAttribute('aria-pressed', k === i ? 'true' : 'false'); });
+    if (fuoco) caselle[i].focus({ preventScroll: true });
+    $('num').innerHTML = 'STAGE <b>' + String(i + 1).padStart(2, '0') + '</b> / ' + String(giochi.length).padStart(2, '0');
+    $('titolo').textContent = g.titolo;
+    $('desc').textContent = g.descrizione || '';
+    $('tags').replaceChildren(...(g.tag || []).map(t => el('span', 'tag', t)));
+    $('punti-1').textContent = String((i + 1) * 12500).padStart(6, '0');
+    aFuoco(foto(g));
+    lucchetto();
+    segna(i);
+  }
+  function lucchetto() {
+    if (scelto < 0) return;
+    const g = giochi[scelto], c = G && chiuso(g);
+    $('start').firstElementChild.textContent = c ? '🔒 SBLOCCA' : '▶ PRESS START';
+    let l = $('monitor').querySelector('.lucchetto');
+    if (c && !l) { l = el('span', 'lucchetto'); $('monitor').append(l); }
+    if (c) l.innerHTML = '🔒 ' + prezzo(g); else if (l) l.remove();
+    caselle.forEach((b, k) => { const ch = G && chiuso(giochi[k]); let s = b.querySelector('.chiave'); if (ch && !s) b.append(el('span', 'chiave', '🔒')); if (!ch && s) s.remove(); });
+  }
+
+  // mouse: passandoci sopra scegli, clic gioca; dito: il primo tocco sceglie, il secondo gioca
+  const fine = matchMedia('(hover: hover)').matches;
+  griglia.addEventListener('pointerover', e => { const c = e.target.closest('.casella'); if (c && fine) scegli(+c.dataset.i); });
+  griglia.addEventListener('click', function (e) {
+    const c = e.target.closest('.casella'); if (!c) return;
+    const i = +c.dataset.i;
+    if (i === scelto && (fine || e.detail === 0 || c.dataset.toccato)) apri(i);
+    else { scegli(i); c.dataset.toccato = '1'; caselle.forEach(b => { if (b !== c) delete b.dataset.toccato; }); }
+  });
+  griglia.addEventListener('focusin', e => { const c = e.target.closest('.casella'); if (c) scegli(+c.dataset.i); });
+  $('start').onclick = () => apri(scelto);
+  addEventListener('keydown', function (e) {
+    if (e.target.closest && e.target.closest('input, textarea, dialog')) return;
+    const col = getComputedStyle(griglia).gridTemplateColumns.split(' ').length;
+    const d = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: col, ArrowUp: -col }[e.key];
+    if (d) { e.preventDefault(); scegli(Math.max(0, Math.min(giochi.length - 1, scelto + d)), true); }
+    else if ((e.key === 'Enter' || e.key === ' ') && !e.target.closest('button, a')) { e.preventDefault(); apri(scelto); }
+  });
+
+  suLucchetti(lucchetto);
+  scegli(daHash);
+
 })();
 </script>
 </body>

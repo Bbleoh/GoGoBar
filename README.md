@@ -16,10 +16,11 @@ index.html              home: il gatto (GoGoldBar), la striscia gialla e sotto t
 contenuti.js            ← l'unico file da toccare per aggiungere giochi, brani, album e video
 CNAME, favicon.ico, .nojekyll   roba di GitHub Pages: non spostare
 
-giochi/index.html       la sala giochi: un cabinato per gioco, si scorrono di lato
-musica/index.html       il muro di mattoni coi vinili appesi; clic = il disco si avvicina, gira e si sceglie la traccia
-video/index.html        il teatro: sipari, poltroncine, luce intorno al player, cofanetti delle playlist
-musica/mattoni.webp  video/sipario.webp  video/poltrona.webp   texture in bassorilievo (rigenerabili)
+giochi/index.html       la sala giochi in stile arcade anni '80: schermata SELECT GAME, anteprima e griglia dei giochi
+musica/index.html       la discografia: un disco per schermata, si scorre di lato; il disco si gira e sul retro si sceglie
+                        il brano; in basso il lettore fisso con la forma d'onda
+video/index.html        in alto la locandina del film (biglietto, alloro), sotto l'elenco dei video con i filtri per playlist;
+                        "Guarda" apre la proiezione a tutto schermo, preceduta dal conto alla rovescia della pellicola
 profilo/  chi-siamo/    le altre pagine del sito (un index.html ciascuna)
 musica/brani/           tutti gli mp3 (anche le colonne sonore dei giochi, che li prendono da qui)
 musica/copertine/       copertine degli album
@@ -34,7 +35,6 @@ giochi/<gioco>/         un gioco per cartella, sempre con:
 risorse/                tutto quello che è in comune tra le pagine
     js/                   script condivisi (vedi sotto)
     css/tasti.css         il tasto giallo col bordo rosso (come la radio): .tasto, .tasto.q, .tasto.grande
-    strumenti/            script python (numpy) che rigenerano le texture: mattoni.py, sipari.py
     img/                  logo, maneki neko, icone del sito, planisfero
     audio/                suoni del sito (miao)
 
