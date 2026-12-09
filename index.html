@@ -7,13 +7,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>GoGoBar · Collettivo M.I.A.O.</title>
   <meta name="description" content="Video, musica e giochi del Collettivo M.I.A.O.">
+  <meta name="theme-color" content="#0f0d0a">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Fredoka:wght@700&family=Archivo:wght@400;500;700&family=Courier+Prime:wght@400;700&family=Permanent+Marker&display=swap" rel="stylesheet">
   <style>
+    /* ════════════════════════════════════════════════════════════════
+       GOGOBAR · REDESIGN 2026 (prova)
+       Stessa locandina (carta, timbri, scontrini, niente angoli tondi, giallo e rosso),
+       con trovate moderne: barra a isola, pavimento a scacchi in prospettiva, insegna al neon,
+       strisce che accelerano scorrendo, luce che segue il mouse sulle tre icone,
+       manifesto che si accende scorrendo.
+    ════════════════════════════════════════════════════════════════ */
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-    /* stile da locandina del bar: carta, timbri, scontrini, niente angoli tondi */
     :root {
       --bg:      #0f0d0a;
       --surface: #18150f;
@@ -33,406 +40,385 @@
       --sans:    'Archivo', system-ui, sans-serif;
       --mano:    'Permanent Marker', 'Archivo', cursive;
       --logo:    'Fredoka', 'Archivo', sans-serif;
-      --radius:  0;
       --pad:     clamp(1rem, 4vw, 4rem);
+      --molla:   cubic-bezier(.34, 1.56, .64, 1);
+      --morbido: cubic-bezier(.22, .8, .25, 1);
     }
 
     html { scroll-behavior: smooth; overflow-x: clip; font-synthesis: none; }
     body {
-      background: var(--bg);
-      color: var(--ivory);
-      font-family: var(--sans);
-      min-height: 100vh;
-      overflow-x: clip;   /* clip, non hidden: con hidden il body diventa un contenitore che scorre e lo sticky del fondo non funziona */
+      background: var(--bg); color: var(--ivory); font-family: var(--sans);
+      min-height: 100vh; overflow-x: clip;
     }
+    /* grana della carta, ferma dietro a tutto */
+    body::before {
+      content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .07; mix-blend-mode: overlay;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+    ::selection { background: var(--gold); color: var(--inchiostro); }
     a { color: inherit; }
     img { max-width: 100%; }
+    :focus-visible { outline: 2px solid var(--gold-2); outline-offset: 3px; }
 
-    /* ── NAV ── */
+    /* ── NAV: un'isola che galleggia sopra la pagina ── */
     .nav {
-      position: sticky; top: 0; z-index: 20;
-      /* tre colonne: logo | sezioni (sempre al centro) | saldo e account.
-         Le colonne laterali sono uguali, così il saldo che cresce non sposta le icone */
+      position: sticky; top: .7rem; z-index: 20;
+      margin: .7rem var(--pad) 0;
       display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 1rem;
-      padding: .9rem var(--pad);
-      background: var(--bg);
-      border-bottom: 1px solid var(--line);
+      padding: .5rem .55rem .5rem 1rem;
+      background: rgba(15, 13, 10, .66);
+      -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5);
+      border: 1px solid var(--line);
+      box-shadow: 0 14px 40px rgba(0,0,0,.35);
+      transition: border-color .3s, box-shadow .3s var(--morbido), background .3s;
     }
+    .nav.su { border-color: var(--gold); background: rgba(15, 13, 10, .82); box-shadow: 5px 5px 0 var(--red), 0 18px 40px rgba(0,0,0,.45); }
     .brand {
-      font-family: var(--logo); font-weight: 700; font-size: 2rem; line-height: 1;
+      display: inline-flex; align-items: center; gap: .45rem; justify-self: start;
+      font-family: var(--logo); font-weight: 700; font-size: 1.75rem; line-height: 1;
       text-decoration: none; letter-spacing: -.01em;
     }
     .brand span { color: var(--gold); }
-    .nav-links { display: flex; gap: .3rem; }
-    .nav-links a {
-      font-family: var(--mono); font-size: 0.82rem; letter-spacing: .12em; text-transform: uppercase;
-      text-decoration: none; color: var(--cream);
-      padding: .5rem .85rem; border-radius: 0;
-      transition: color .2s, box-shadow .2s;
+    .brand img { width: 1.15em; height: 1.15em; display: block; flex: none; transition: transform .4s var(--molla); }
+    .brand:hover img { transform: rotate(-12deg) scale(1.12); }
+    .nav-links { display: flex; align-items: center; gap: .2rem; }
+    .nav-destra { justify-self: end; gap: .5rem; }
+    .nav-links a { font-family: var(--mono); font-size: .82rem; letter-spacing: .12em; text-transform: uppercase; text-decoration: none; color: var(--cream); }
+    .nav-icona {
+      position: relative; display: grid; place-items: center; width: 2.6rem; height: 2.6rem; padding: 0;
+      color: var(--cream); background: none; border: 0; cursor: pointer; transition: color .2s;
     }
-    .nav-links a:hover { color: var(--gold-2); box-shadow: inset 0 -3px 0 var(--gold); }
-    .nav-links { align-items: center; }
-    .nav .brand { justify-self: start; }
-    .nav-destra { justify-self: end; }
-    .nav-links a.nav-icona { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; padding: 0; }
-    .nav-links button.nav-icona { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; padding: 0; border-radius: 0; color: var(--cream); background: none; border: 0; cursor: pointer; transition: color .2s, box-shadow .2s; }
-    .nav-links button.nav-icona:hover { color: var(--gold-2); box-shadow: inset 0 -3px 0 var(--gold); }
-    /* la radio si vede: tassello giallo; quando suona diventa rossa, come la luce ON AIR */
-    .nav-links button.nav-radio { background: var(--gold); color: var(--inchiostro); box-shadow: 3px 3px 0 var(--red);
-      transition: transform .15s, box-shadow .15s, background .2s, color .2s; }
-    .nav-links button.nav-radio:hover { background: var(--gold-2); color: var(--inchiostro); transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--red); }
-    .nav-links button.nav-radio.radio-on { background: var(--red); color: var(--carta); box-shadow: 3px 3px 0 var(--gold); }
-    .nav-links button.nav-radio.radio-on:hover { background: #e0553d; color: var(--carta); box-shadow: 4px 4px 0 var(--gold); }
-    @media (min-width: 561px) { .nav-links button.nav-radio { margin-left: .4rem; } }
-    .nav-icona svg { width: 1.45rem; height: 1.45rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: square; stroke-linejoin: miter; }
-    .brand { display: inline-flex; align-items: center; gap: .45rem; }
-    .brand img { width: 1.15em; height: 1.15em; display: block; flex: none; }
+    /* etichetta che compare sotto l'icona */
+    .nav-icona::after {
+      content: attr(aria-label); position: absolute; top: calc(100% + .45rem); left: 50%; translate: -50% -4px;
+      font-family: var(--mono); font-weight: 700; font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap;
+      background: var(--carta); color: var(--inchiostro); padding: .15rem .45rem; box-shadow: 2px 2px 0 var(--red);
+      opacity: 0; pointer-events: none; transition: opacity .15s, translate .2s var(--molla);
+    }
+    .nav-icona:hover::after, .nav-icona:focus-visible::after { opacity: 1; translate: -50% 0; }
+    .nav-icona:hover { color: var(--gold-2); }
+    .nav-icona svg { width: 1.4rem; height: 1.4rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: square; stroke-linejoin: miter; transition: transform .25s var(--molla); }
+    .nav-icona:hover svg { transform: translateY(-2px) scale(1.08); }
+    /* la radio: tassello giallo, rosso quando suona (ON AIR) */
+    .nav-radio { background: var(--gold); color: var(--inchiostro); box-shadow: 3px 3px 0 var(--red); transition: transform .15s, box-shadow .15s, background .2s, color .2s; }
+    .nav-radio:hover { background: var(--gold-2); color: var(--inchiostro); transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--red); }
+    .nav-radio.radio-on { background: var(--red); color: var(--carta); box-shadow: 3px 3px 0 var(--gold); }
+    .nav-radio.radio-on:hover { background: #e0553d; color: var(--carta); box-shadow: 4px 4px 0 var(--gold); }
+    @media (min-width: 561px) { .nav-radio { margin-left: .5rem; } }
     .nav-account {
       font-family: var(--mono); font-weight: 700; font-size: .76rem; letter-spacing: .02em;
-      color: var(--inchiostro); background: var(--gold); cursor: pointer;
-      border: 0; border-radius: 0; padding: .45rem .8rem;
+      color: var(--inchiostro); background: var(--gold); cursor: pointer; border: 0; padding: .5rem .85rem;
       max-width: 11rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: none;
-      box-shadow: 3px 3px 0 var(--red);
-      transition: transform .15s, box-shadow .15s;
+      box-shadow: 3px 3px 0 var(--red); transition: transform .15s, box-shadow .15s;
     }
     .nav-account:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--red); }
+    .nav-ggb { display: inline-flex !important; align-items: center; gap: .3rem; font-family: var(--display) !important; font-weight: 400; font-size: 1.05rem !important; letter-spacing: .02em;
+      color: var(--gold-2) !important; padding: .4rem .6rem !important; white-space: nowrap; text-decoration: none; }
+    .nav-ggb[hidden] { display: none !important; }
+    .nav-ggb .ggb-ico { width: .85em; height: .8em; }
 
     /* ── HERO ── */
     .hero {
-      position: relative;
-      display: grid; grid-template-columns: 1.25fr 1fr; align-items: center; gap: 2rem;
-      padding: clamp(2.5rem, 6vw, 5rem) var(--pad) clamp(2rem, 5vw, 4rem);
-      overflow: hidden;
-      isolation: isolate;
+      position: relative; isolation: isolate; overflow: clip;
+      display: grid; grid-template-columns: 1.2fr 1fr; align-items: center; gap: 2rem;
+      min-height: min(calc(100svh - 4.5rem), 900px);
+      padding: clamp(2.5rem, 6vw, 5rem) var(--pad) clamp(4rem, 8vw, 6rem);
+      margin-top: -4.4rem; padding-top: calc(clamp(2.5rem, 6vw, 5rem) + 4.4rem);   /* la nav galleggia sopra */
     }
-    /* pavimento a scacchi del bar, che sfuma verso il basso */
-    .hero::before {
-      content: ''; position: absolute; inset: 0; z-index: -1;
-      background: repeating-conic-gradient(#1b1710 0 25%, transparent 0 50%) 0 0 / 56px 56px;
-      -webkit-mask-image: linear-gradient(to bottom, #000 20%, transparent 100%);
-              mask-image: linear-gradient(to bottom, #000 20%, transparent 100%);
+    /* il pavimento a scacchi del bar, in prospettiva, che viene verso di te */
+    .pavimento { position: absolute; left: -40%; right: -40%; bottom: 0; height: 62%; z-index: -2; perspective: 420px; perspective-origin: 50% 0%;
+      -webkit-mask-image: linear-gradient(to top, #000 10%, transparent 92%); mask-image: linear-gradient(to top, #000 10%, transparent 92%); pointer-events: none; }
+    .pavimento::before {
+      content: ''; position: absolute; left: 0; right: 0; top: 0; height: 260%;
+      background: repeating-conic-gradient(#251f15 0 25%, #120f0b 0 50%) 0 0 / 90px 90px;
+      transform-origin: 50% 0; transform: rotateX(72deg);
+      animation: avanza 3.2s linear infinite;
     }
-    .hero-logo { display: block; width: min(100%, 620px); height: auto; margin-left: -1.5%; }
+    @keyframes avanza { to { background-position: 0 90px; } }
+    /* luce calda dietro al gatto */
+    .hero::after { content: ''; position: absolute; z-index: -1; right: 5%; top: 18%; width: 46vw; aspect-ratio: 1; max-width: 640px;
+      background: radial-gradient(closest-side, rgba(228,179,60,.22), rgba(210,69,47,.08) 55%, transparent); filter: blur(10px); pointer-events: none; }
+
+    /* insegna al neon */
+    .insegna { display: inline-flex; align-items: center; gap: .6rem; margin-bottom: 1.4rem;
+      font-family: var(--mono); font-weight: 700; font-size: 1.15rem; letter-spacing: .32em; text-transform: uppercase; color: #ffb4a6;
+      padding: .45rem 1rem; border: 2px solid #ff6a50;
+      box-shadow: 0 0 8px rgba(255,106,80,.7), inset 0 0 8px rgba(255,106,80,.5); text-shadow: 0 0 8px #ff6a50;
+      animation: neon 6s steps(1) infinite; }
+    .insegna i { width: .55rem; height: .55rem; background: #ff6a50; box-shadow: 0 0 10px #ff6a50; }
+    @keyframes neon { 0%, 100% { opacity: 1; } 71% { opacity: .35; } 72% { opacity: 1; } 74% { opacity: .5; } 75% { opacity: 1; } }
+
+    .hero-logo { display: block; width: min(100%, 620px); height: auto; margin-left: -1.5%; filter: drop-shadow(0 18px 30px rgba(0,0,0,.5)); }
     .hero-text {
-      margin-top: 1.2rem;
-      font-family: var(--mano); font-weight: 400;
+      margin-top: 1rem; font-family: var(--mano); font-weight: 400;
       font-size: clamp(1.5rem, 3vw, 2.3rem); line-height: 1.15; color: var(--cream);
       transform: rotate(-2deg); transform-origin: left center;
     }
     .hero-text b { color: var(--gold); font-weight: 400; }
-    .cta { display: flex; flex-wrap: wrap; gap: .7rem; margin-top: 1.8rem; }
-    .btn {
-      display: inline-flex; align-items: center; gap: .5rem;
-      font-family: var(--display); font-weight: 400; font-size: 1.23rem; letter-spacing: .04em; text-transform: uppercase;
-      text-decoration: none; padding: .75rem 1.4rem; border-radius: 0;
-      border: 2px solid var(--gold); transition: transform .15s, box-shadow .15s, background .2s, color .2s;
-    }
-    .btn:hover { transform: translate(-2px, -2px); box-shadow: 4px 4px 0 var(--red); }
-    .btn-primary { background: var(--gold); color: var(--inchiostro); }
-    .btn-primary:hover { background: var(--gold-2); border-color: var(--gold-2); }
-    .btn-ghost { color: var(--gold-2); }
-    .btn-ghost:hover { background: var(--bg); }
+    .hero-text .riga { display: inline-block; clip-path: inset(0 100% 0 0); animation: scrivi 1.1s .5s steps(22) forwards; }
+    @keyframes scrivi { to { clip-path: inset(0 0 0 0); } }
+    .cta { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin-top: 2rem; }
+    .hero .cta .tasto.grande { min-width: 11rem; }
 
-    /* mascotte */
-    .mascot { position: relative; justify-self: center; width: min(100%, 400px); aspect-ratio: 1; margin-bottom: 4.5rem; }
+
+    /* mascotte: si inclina verso il mouse */
+    .mascot { position: relative; justify-self: center; width: min(100%, 420px); aspect-ratio: 1; margin-bottom: 4.5rem; scroll-margin-top: 6rem;
+      transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .5s var(--morbido); }
+    .mascot:has(.ggb-banco:empty) { margin-bottom: 1rem; }   /* senza saldo da mostrare, niente spazio vuoto sotto il gatto */
     .mascot .sun {
-      position: absolute; inset: 6%;
-      border-radius: 50%;
-      background: conic-gradient(from 0deg, var(--gold) 0 8.33%, #d79f2a 0 16.66%, var(--gold) 0 25%, #d79f2a 0 33.33%,
-                  var(--gold) 0 41.66%, #d79f2a 0 50%, var(--gold) 0 58.33%, #d79f2a 0 66.66%,
-                  var(--gold) 0 75%, #d79f2a 0 83.33%, var(--gold) 0 91.66%, #d79f2a 0 100%);
-      animation: spin 40s linear infinite;
-      border: 6px solid #0d0d0c;
-      box-shadow: 0 0 0 3px var(--gold);
+      position: absolute; inset: 6%; border-radius: 50%;
+      background: repeating-conic-gradient(from 0deg, var(--gold) 0 15deg, #d79f2a 0 30deg);
+      animation: spin 40s linear infinite; border: 6px solid #0d0d0c; box-shadow: 0 0 0 3px var(--gold), 0 0 80px rgba(228,179,60,.25);
     }
-    .mascot .float {
-      position: absolute; inset: 0;
-      animation: bob 3.2s ease-in-out infinite;
-    }
-    .mascot .neko {
-      position: absolute; left: 50%; bottom: 23%;
-      width: 58%; height: auto; transform: translateX(-50%);
-      filter: drop-shadow(0 6px 10px rgba(0,0,0,.35));
-    }
-    .mascot .cloud {
-      position: absolute; left: 50%; bottom: -4%;
-      width: 104%; height: auto; transform: translateX(-50%);
-      filter: drop-shadow(0 10px 14px rgba(0,0,0,.45));
-    }
-    /* clicker: il maneki neko dà GoGoldBar */
-    .mascot { scroll-margin-top: 5rem; }
-    .mascot .neko { cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; user-select: none; -webkit-user-drag: none; transition: transform .08s; }
+    .mascot .float { position: absolute; inset: 0; animation: bob 3.2s ease-in-out infinite; }
+    .mascot .neko { position: absolute; left: 50%; bottom: 23%; width: 58%; height: auto; transform: translateX(-50%);
+      filter: drop-shadow(0 6px 10px rgba(0,0,0,.35)); cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; user-select: none; -webkit-user-drag: none; }
     .mascot .neko.tocco { animation: tocco .22s ease-out; }
+    .mascot .cloud { position: absolute; left: 50%; bottom: -4%; width: 104%; height: auto; transform: translateX(-50%); filter: drop-shadow(0 10px 14px rgba(0,0,0,.45)); pointer-events: none; }
     @keyframes tocco { 0% { transform: translateX(-50%) scale(1); } 35% { transform: translateX(-50%) scale(.9, .86) translateY(6%); } 100% { transform: translateX(-50%) scale(1); } }
+    @keyframes bob { 0%,100% { transform: translateY(0) rotate(-1deg); } 50% { transform: translateY(-12px) rotate(1deg); } }
+    @keyframes spin { to { transform: rotate(360deg); } }
     .ggb-piu { position: absolute; z-index: 3; pointer-events: none; font-family: var(--mano); font-weight: 400; font-size: 1.9rem; color: #fff3c4;
       text-shadow: 2px 2px 0 var(--inchiostro), -1px -1px 0 var(--inchiostro), 1px -1px 0 var(--inchiostro), -1px 1px 0 var(--inchiostro); animation: piu 1s ease-out forwards; white-space: nowrap; }
     @keyframes piu { from { transform: translate(-50%, 0) scale(.7) rotate(-6deg); opacity: 1; } to { transform: translate(-50%, -90px) scale(1.15) rotate(4deg); opacity: 0; } }
-    .ggb-banco { position: absolute; left: 50%; bottom: -3.2rem; transform: translateX(-50%); z-index: 2; text-align: center; white-space: nowrap; }
-    .ggb-banco b { display: inline-flex; align-items: center; gap: .35rem; font-family: var(--display); font-size: 2.35rem; font-weight: 400; color: var(--gold-2); line-height: 1; }
-    .ggb-banco b .ggb-ico { width: .8em; height: .76em; }
-    .ggb-banco small { display: block; margin-top: .25rem; font-family: var(--mono); font-size: 0.83rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-    .ggb-banco button { background: none; border: 0; color: var(--gold-2); font: inherit; text-decoration: underline; cursor: pointer; padding: 0; }
-    /* fumetto da giornalino: riquadro col beccuccio verso il gatto */
-    .ggb-fumetto { position: absolute; left: 50%; top: 2%; transform: translateX(-50%) rotate(-1.5deg); z-index: 4; width: max-content; max-width: 90%;
-      background: var(--carta); color: var(--inchiostro); border: 2px solid var(--inchiostro); border-radius: 0; padding: .55rem .8rem; font-size: 0.95rem; line-height: 1.3; text-align: center;
-      box-shadow: 4px 4px 0 var(--inchiostro); }
-    .ggb-fumetto::after { content: ''; position: absolute; left: 50%; bottom: -12px; width: 18px; height: 12px; margin-left: -9px;
-      background: var(--inchiostro); clip-path: polygon(0 0, 100% 0, 30% 100%); }
-    .ggb-fumetto button { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; text-decoration: underline; color: inherit; cursor: pointer; }
-    /* saldo nel menu */
-    .nav-ggb { display: inline-flex !important; align-items: center; gap: .3rem; font-family: var(--display) !important; font-weight: 400; font-size: 1.05rem !important; letter-spacing: .02em;
-      color: var(--gold-2) !important; padding: .4rem .7rem !important; white-space: nowrap; }
-    .nav-ggb[hidden] { display: none !important; }
-    .nav-ggb .ggb-ico { width: .85em; height: .8em; }
     .ggb-miao { font-size: 2.24rem; animation-duration: 1.4s; }
-    /* +1 raro nel banner */
+    .ggb-banco { position: absolute; left: 50%; bottom: -3.4rem; transform: translateX(-50%); z-index: 2; text-align: center; white-space: nowrap; }
+    .ggb-banco b { display: inline-flex; align-items: center; gap: .35rem; font-family: var(--display); font-size: 2.35rem; font-weight: 400; color: var(--gold-2); line-height: 1; text-shadow: 3px 3px 0 var(--red); }
+    .ggb-banco b .ggb-ico { width: .8em; height: .76em; }
+    .ggb-banco small { display: block; margin-top: .25rem; font-family: var(--mono); font-size: .83rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+    .ggb-banco button { background: none; border: 0; color: var(--gold-2); font: inherit; text-decoration: underline; cursor: pointer; padding: 0; }
+    .ggb-fumetto { position: absolute; left: 50%; top: 2%; transform: translateX(-50%) rotate(-1.5deg); z-index: 4; width: max-content; max-width: 90%;
+      background: var(--carta); color: var(--inchiostro); border: 2px solid var(--inchiostro); padding: .55rem .8rem; font-size: .95rem; line-height: 1.3; text-align: center;
+      box-shadow: 4px 4px 0 var(--inchiostro); animation: entraFumetto .35s var(--molla); }
+    .ggb-fumetto::after { content: ''; position: absolute; left: 50%; bottom: -12px; width: 18px; height: 12px; margin-left: -9px; background: var(--inchiostro); clip-path: polygon(0 0, 100% 0, 30% 100%); }
+    .ggb-fumetto button { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; text-decoration: underline; color: inherit; cursor: pointer; }
+    @keyframes entraFumetto { from { transform: translateX(-50%) rotate(-1.5deg) scale(.6); opacity: 0; } }
+
+    /* ── STRISCE: la gialla (da JavaScript, col +1 raro) incrocia la rossa ── */
+    .ticker-band { display: grid; overflow: hidden; padding: 2.2rem 0; margin-top: -2.5rem; position: relative; z-index: 2; }
+    .ticker-band > * { grid-area: 1 / 1; }
+    .ticker-wrap { background: var(--gold); color: var(--inchiostro); overflow: hidden; padding: .75rem 0; margin: 0 -1rem; transform: rotate(-2deg) skewX(var(--skew, 0deg)); z-index: 2; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+    .ticker { display: flex; width: max-content; will-change: transform; }
+    .ticker span { font-family: var(--display); font-weight: 400; font-size: 1.4rem; text-transform: uppercase; letter-spacing: .05em; padding: 0 1.2rem; white-space: nowrap; }
+    .ticker span.dot { padding: 0; }
     .ticker span.ggb-raro { padding: 0 .6rem; }
-    .ticker span.ggb-raro button { pointer-events: auto; cursor: pointer; font: inherit; color: #fff3c4; background: var(--inchiostro); border: 2px solid #fff3c4; border-radius: 0;
-      padding: .05rem .7rem; animation: brilla 1s ease-in-out infinite alternate; }
+    .ticker span.ggb-raro button { pointer-events: auto; cursor: pointer; font: inherit; color: #fff3c4; background: var(--inchiostro); border: 2px solid #fff3c4; padding: .05rem .7rem; animation: brilla 1s ease-in-out infinite alternate; }
     .ticker span.ggb-raro button:disabled { animation: none; cursor: default; opacity: .35; }
     @keyframes brilla { to { box-shadow: 0 0 14px #fff3c4; } }
-    /* lucchetti: cartellino del prezzo */
-    .lucchetto { position: absolute; top: .7rem; left: .7rem; z-index: 2; display: inline-flex; align-items: center; gap: .3rem; background: var(--carta);
-      color: var(--inchiostro); border: 0; border-radius: 0; padding: .3rem .65rem; font-family: var(--display); font-weight: 400; font-size: 1.12rem; letter-spacing: .03em;
-      transform: rotate(-3deg); box-shadow: 2px 2px 0 rgba(0,0,0,.6); }
-    .bloccato .card-media img, .bloccato .album-cover .faccia { filter: grayscale(.85) brightness(.55); }
-    .album-card .album-cover .lucchetto { z-index: 5; }
-    @keyframes bob { 0%,100% { transform: translateY(0) rotate(-1deg); } 50% { transform: translateY(-12px) rotate(1deg); } }
-    @keyframes spin { to { transform: rotate(360deg); } }
-    @media (prefers-reduced-motion: reduce) { .mascot .float, .mascot .sun { animation: none !important; } }
+    .ticker-rosso { background: var(--red); color: var(--carta); transform: rotate(1.6deg); z-index: 1; padding: .5rem 0; align-self: center; }
+    .ticker-rosso .scorre { display: flex; width: max-content; animation: scorre 38s linear infinite reverse; }
+    .ticker-rosso span { font-family: var(--mono); font-weight: 700; font-size: .95rem; letter-spacing: .2em; text-transform: uppercase; padding: 0 1.4rem; white-space: nowrap; }
+    @keyframes scorre { to { transform: translateX(-50%); } }
 
-    /* ── TICKER ── */
-    .ticker-band { overflow: hidden; padding: .8rem 0; }
-    .ticker-wrap { background: var(--gold); color: #1a1408; overflow: hidden; padding: .7rem 0; transform: rotate(-1deg); margin: 0 -1rem; }
-    /* scorre da JavaScript (vedi "ticker" nello script in fondo): i banner nuovi si aggiungono mentre passa */
-    .ticker { display: flex; width: max-content; will-change: transform; }
-    .ticker span {
-      font-family: var(--display); font-weight: 400; font-size: 1.34rem; text-transform: uppercase;
-      letter-spacing: .05em; padding: 0 1.2rem; white-space: nowrap;
+    /* ── HOME: le tre icone (Giochi, Musica, Video), da sole e grandi: niente riquadri, niente nomi ── */
+    .zona { display: grid; padding: clamp(2.5rem, 6vw, 5rem) var(--pad) clamp(3rem, 6vw, 5rem); scroll-margin-top: 5.5rem; }
+    .zona > * { grid-area: 1 / 1; min-width: 0; }
+    .porte { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: center; justify-items: center; gap: clamp(1rem, 4vw, 4rem);
+      width: 100%; max-width: 1300px; margin: 0 auto; transition: filter .35s; }
+    .zona.con-come .porte { filter: blur(6px) brightness(.4); pointer-events: none; }
+    .porta {
+      --mx: 50%; --my: 50%;
+      position: relative; isolation: isolate; display: grid; place-items: center;
+      padding: clamp(.5rem, 2vw, 1.5rem); color: var(--gold); text-decoration: none; -webkit-tap-highlight-color: transparent;
+      transform: perspective(900px) rotateX(var(--tx, 0deg)) rotateY(var(--ty, 0deg)) translateY(var(--sy, 0px));
+      transition: transform .45s var(--morbido);
     }
-    .ticker span.dot { padding: 0; }
+    /* alone caldo dietro l'icona, che segue il mouse */
+    .porta::before { content: ''; position: absolute; inset: -12%; z-index: -1; pointer-events: none; opacity: 0; transform: scale(.7);
+      background: radial-gradient(closest-side at var(--mx) var(--my), rgba(246,215,122,.22), rgba(210,69,47,.08) 55%, transparent);
+      transition: opacity .35s, transform .5s var(--morbido); }
+    .porta:hover::before, .porta:focus-visible::before { opacity: 1; transform: none; }
+    .porta:hover, .porta:focus-visible { --sy: -8px; outline: none; }
+    .porta:focus-visible svg { outline: 2px dashed var(--gold-2); outline-offset: 14px; }
+    .porta.premuta { transition-duration: .1s; --sy: 2px; }
+    .porta svg { width: clamp(110px, 21vw, 300px); height: auto; overflow: visible; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round;
+      filter: drop-shadow(6px 6px 0 var(--red)); transition: transform .45s var(--molla), filter .3s, color .2s; }
+    .porta svg .p { fill: currentColor; stroke: none; }
+    .porta:hover svg, .porta:focus-visible svg { color: var(--gold-2); transform: rotate(-5deg) scale(1.08); filter: drop-shadow(12px 12px 0 var(--red)); }
+    .porta.premuta svg { transform: scale(.94); filter: drop-shadow(3px 3px 0 var(--red)); }
+    /* il nome resta per chi usa lo screen reader, ma non si vede */
+    .porta span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-    /* ── SEZIONI ── */
-    section.block { padding: clamp(2.5rem, 5vw, 4rem) var(--pad) 0; scroll-margin-top: 4rem; }
-    .block-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: 1.4rem; border-bottom: 3px solid var(--ivory); padding-bottom: .4rem; }
-    .block-head h2 { font-family: var(--display); font-weight: 400; font-size: clamp(2rem, 4vw, 3rem); line-height: 1; letter-spacing: .01em; text-transform: uppercase; }
-    .block-head h2 small { font-family: var(--mono); font-weight: 700; font-size: 0.95rem; color: var(--gold); margin-left: .5rem; letter-spacing: .04em; vertical-align: super; white-space: nowrap; }
-    .block-head a { font-family: var(--mono); font-weight: 700; font-size: 0.9rem; letter-spacing: .06em; text-transform: uppercase; color: var(--gold); text-decoration: none; white-space: nowrap; }
-    .block-head a:hover { color: var(--gold-2); text-decoration: underline; text-underline-offset: 3px; }
-
-    /* card generica: un volantino attaccato al muro */
-    .card {
-      position: relative; display: flex; flex-direction: column;
-      background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
-      overflow: hidden; text-decoration: none; color: inherit;
-      transition: transform .2s, border-color .2s, background .2s, box-shadow .2s;
-    }
-    a.card:hover { transform: rotate(-.6deg) translateY(-2px); border-color: var(--gold); background: var(--raised); box-shadow: 6px 6px 0 rgba(0,0,0,.55); }
-    .card-media { position: relative; aspect-ratio: 16 / 9; background: #000; overflow: hidden; border-bottom: 1px solid var(--line); }
-    .card-media img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .4s; }
-    a.card:hover .card-media img { transform: scale(1.04); }
-    .card-body { padding: 1.1rem 1.2rem 1.3rem; display: flex; flex-direction: column; gap: .45rem; flex: 1; }
-    /* etichetta da etichettatrice */
-    .card-kicker { align-self: flex-start; font-family: var(--mono); font-weight: 700; font-size: 0.82rem; letter-spacing: .06em; text-transform: uppercase;
-      color: var(--inchiostro); background: var(--gold); padding: .1rem .4rem; transform: rotate(-1.5deg); }
-    .card h3 { font-family: var(--display); font-weight: 400; font-size: 1.57rem; line-height: 1.1; letter-spacing: .01em; }
-    .card p { font-size: 1.01rem; line-height: 1.55; color: var(--cream); }
-    .tags { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: auto; padding-top: .5rem; }
-    .tag { font-family: var(--mono); font-weight: 700; font-size: 0.82rem; letter-spacing: .04em; text-transform: uppercase; color: var(--cream); background: none; border: 1px solid var(--line); padding: .2rem .45rem; border-radius: 0; }
-    .card.soon { opacity: .6; }
-    /* "In arrivo": timbro rosso */
-    .card.soon .tag:first-child { color: #fff; background: #a62c1b; border: 2px solid #a62c1b; transform: rotate(-4deg); }
-    .play {
-      position: absolute; top: .8rem; right: .8rem; width: 2.4rem; height: 2.4rem; border-radius: 0;
-      background: var(--gold); color: var(--inchiostro); display: grid; place-items: center; font-size: 1.01rem;
-      opacity: 0; transform: scale(.8); transition: opacity .2s, transform .2s;
-      box-shadow: 3px 3px 0 var(--inchiostro);
-    }
-    a.card:hover .play { opacity: 1; transform: none; }
-    a.album-card:hover .album-info .play { background: var(--gold-2); }
-
-    /* classifica: lo scontrino del bar (carta, Courier, bordo strappato in fondo) */
-    .board { padding: 1.2rem 1.3rem 2rem; gap: .8rem; }
-    .card.board { background: var(--carta); color: var(--inchiostro); border: 0; font-family: var(--mono);
-      -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 16px 100%;
-              mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 16px 100%; }
-    .board::before { content: 'GoGoBar · scontrino non fiscale'; display: block; text-align: center; font-family: var(--mono); font-weight: 700; font-size: 0.82rem;
-      letter-spacing: .08em; text-transform: uppercase; padding-bottom: .6rem; border-bottom: 1px dashed rgba(26,20,8,.45); }
-    .board .card-kicker { align-self: auto; background: none; color: var(--inchiostro); padding: 0; transform: none; font-size: 0.87rem; }
-    .board .card-kicker::before, .board .card-kicker::after { content: '** '; }
-    .board .card-kicker::after { content: ' **'; }
-    .board h3 { display: flex; align-items: center; gap: .5rem; color: var(--inchiostro); font-size: clamp(1.65rem, 2.2vw, 2.1rem); line-height: 1.05; }
-    .board ol { list-style: none; display: flex; flex-direction: column; gap: 0; counter-reset: pos; }
-    .board li {
-      counter-increment: pos; display: flex; align-items: center; gap: .7rem;
-      background: none; border-radius: 0; border-bottom: 1px dashed rgba(26,20,8,.35); padding: .45rem .2rem; font-size: 1.06rem;
-    }
-    .board li::before { content: counter(pos) '.'; font-family: var(--mono); font-weight: 700; color: #6d624a; width: 1.4rem; text-align: left; }
-    .board li:nth-child(1)::before { color: #8a5c00; }
-    .board li:nth-child(2)::before { color: #6f6f6f; }
-    .board li:nth-child(3)::before { color: #9a5a25; }
-    .board li .nome { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .board li .punti { font-family: var(--mono); font-weight: 700; color: var(--inchiostro); }
-    .board .vuoto { font-size: 1.01rem; color: var(--inchiostro); line-height: 1.5; }
-    .board .btn { align-self: flex-start; font-size: 1.12rem; padding: .5rem 1.1rem; margin-top: auto; }
-    .board .btn-ghost { color: var(--inchiostro); border-color: var(--inchiostro); }
-    .board .btn-ghost:hover { background: var(--inchiostro); color: var(--carta); box-shadow: 4px 4px 0 var(--gold); }
-    .board { min-width: 0; }
-    .board-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
-    .board-frecce { display: flex; gap: .3rem; }
-    .board-frecce button, .board-pallini button { border: 0; cursor: pointer; font: inherit; }
-    .board-frecce button {
-      width: 1.9rem; height: 1.9rem; border-radius: 0; background: none; color: var(--inchiostro); border: 1.5px solid var(--inchiostro);
-      font-size: 1.34rem; line-height: 1; display: grid; place-items: center; transition: background .2s, color .2s;
-    }
-    .board-frecce button:hover { background: var(--inchiostro); color: var(--carta); }
-    .board-pista {
-      display: grid; grid-auto-flow: column; grid-auto-columns: 100%; flex: 1;
-      overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain;
-    }
-    .board-pista::-webkit-scrollbar { display: none; }
-    .board-scheda { scroll-snap-align: start; display: flex; flex-direction: column; gap: .8rem; min-width: 0; padding-right: 2px; }
-    .board-gioco { font-family: var(--mono); font-size: 0.83rem; letter-spacing: .06em; text-transform: uppercase; color: #6d624a; }
-    .board-scheda h3 { margin-top: -.5rem; }
-    .board-pallini { display: flex; justify-content: center; gap: .4rem; }
-    .board-pallini button { width: .5rem; height: .5rem; border-radius: 0; background: rgba(26,20,8,.25); padding: 0; transition: background .2s, width .2s; }
-    .board-pallini button.on { background: var(--inchiostro); width: 1.3rem; border-radius: 0; }
-
-    /* ── COME FUNZIONA: sei passi numerati per chi entra la prima volta ── */
-    /* tre passi per riga; sul tablet due, sul telefono uno
-       (se cambi il numero dei passi, ritocca qui: con sei le righe tornano pari) */
-    .passi { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; counter-reset: passo; }
-    @media (max-width: 960px) { .passi { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    @media (max-width: 600px) { .passi { grid-template-columns: 1fr; } }
-    .block-head button.block-toggle { align-self: center; flex: none; font-family: var(--mono); font-weight: 700; font-size: 1rem; letter-spacing: .06em; text-transform: uppercase;
-      color: var(--gold-2); background: none; border: 2px solid var(--gold); padding: .4rem .85rem; cursor: pointer; white-space: nowrap;
-      transition: transform .15s, box-shadow .15s, background .2s, color .2s; }
-    @media (max-width: 360px) { .block-head button.block-toggle { font-size: .9rem; padding: .35rem .6rem; } }
-    @media (max-width: 340px) { #come-funziona .block-head h2 small { display: none; } }   /* telefoni piccolissimi: "Chiudi" resta dentro il bordo */
-    .block-head button.block-toggle:hover, .block-head button.block-toggle:focus-visible { background: var(--gold); color: var(--inchiostro); transform: translate(-2px, -2px); box-shadow: 4px 4px 0 var(--red); outline: none; }
-    .passo { counter-increment: passo; position: relative; display: flex; flex-direction: column; gap: .55rem;
-      background: var(--surface); border: 1px solid var(--line); padding: 1.1rem 1.3rem 1.3rem; }
-    .passo::before { content: counter(passo, decimal-leading-zero); font-family: var(--display); font-size: 3.4rem; line-height: .9;
-      color: transparent; -webkit-text-stroke: 1.5px var(--gold); }
-    .passo h3 { font-family: var(--display); font-weight: 400; font-size: 1.57rem; line-height: 1.1; letter-spacing: .01em; text-transform: uppercase; }
-    .passo p { font-size: 1.01rem; line-height: 1.55; color: var(--cream); }
+    /* Come funziona, davanti alle icone */
+    .zona > .come { z-index: 2; align-self: center; justify-self: center; width: 100%; max-width: 1400px;
+      background: rgba(24, 21, 15, .9); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+      box-shadow: 8px 8px 0 var(--red), 0 30px 70px rgba(0,0,0,.6); padding: 1.1rem 1.2rem 1.2rem; border: 1px solid var(--gold); animation: entraCome .5s var(--molla); }
+    @keyframes entraCome { from { transform: translateY(24px) scale(.97); opacity: 0; } }
+    .come-testa { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: .9rem; }
+    .come-testa h2 { font-family: var(--display); font-weight: 400; font-size: clamp(1.6rem, 2.6vw, 2.2rem); line-height: 1; letter-spacing: .01em; text-transform: uppercase; }
+    .come-testa h2 small { font-family: var(--mono); font-weight: 700; font-size: .8rem; color: var(--gold); margin-left: .45rem; letter-spacing: .04em; vertical-align: middle; white-space: nowrap; }
+    .come-tasti { display: flex; gap: .6rem; flex: none; }
+    .come-tasti .tasto.q { width: 2.5rem; min-height: 2.5rem; }
+    .passi { list-style: none; display: grid; gap: .6rem; counter-reset: passo;
+      grid-auto-flow: column; grid-auto-columns: calc((100% - 1.2rem) / 3);
+      overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+    .passi::-webkit-scrollbar { display: none; }
+    .passo { counter-increment: passo; position: relative; display: flex; flex-direction: column; gap: .4rem; scroll-snap-align: start;
+      background: var(--bg); border: 1px solid var(--line); padding: .75rem .85rem .9rem; }
+    .passo::before { content: counter(passo, decimal-leading-zero); font-family: var(--display); font-size: 2.1rem; line-height: .9; color: transparent; -webkit-text-stroke: 1.5px var(--gold); }
+    .passo h3 { font-family: var(--display); font-weight: 400; font-size: 1.2rem; line-height: 1.1; letter-spacing: .01em; text-transform: uppercase; }
+    .passo p { font-size: .88rem; line-height: 1.45; color: var(--cream); }
     .passo p b { color: var(--ivory); font-weight: 700; }
-    .passo .nota { font-family: var(--mono); font-size: .88rem; line-height: 1.45; color: var(--muted); border-top: 1px dashed var(--line); padding-top: .55rem; }
-    .passo .azione { margin-top: auto; align-self: flex-start; padding: .4rem 0 0; font-family: var(--mono); font-weight: 700; font-size: .9rem; letter-spacing: .04em;
+    .passo .nota { font-family: var(--mono); font-size: .76rem; line-height: 1.45; color: var(--muted); border-top: 1px dashed var(--line); padding-top: .4rem; }
+    .passo .azione { margin-top: auto; align-self: flex-start; padding: .4rem 0 0; font-family: var(--mono); font-weight: 700; font-size: .8rem; letter-spacing: .04em;
       text-transform: uppercase; color: var(--gold); text-decoration: none; background: none; border: 0; cursor: pointer; }
     .passo .azione:hover { color: var(--gold-2); text-decoration: underline; text-underline-offset: 3px; }
     .passo .azione[hidden] { display: none; }
 
-    /* ════════════════════════════════════════════════════════════════
-       HOME
-       Sotto la striscia gialla: tre loghi grandi (Giochi, Musica, Video), in fila sul computer e in colonna sul telefono.
-       Alla prima apertura Come funziona sta davanti ai loghi (stessa cella della griglia) finché non lo chiudi.
-       Lo scontrino delle classifiche pende dalla barra in alto: si vede solo lo strappo,
-       al passaggio esce un po', al clic esce tutto.
-    ════════════════════════════════════════════════════════════════ */
-    .hero .cta .tasto.grande { min-width: 11rem; }
-    .zona { display: grid; padding: clamp(1rem, 2.5vw, 2rem) var(--pad) clamp(2rem, 4vw, 3rem); scroll-margin-top: var(--nav-h, 66px); }
-    .zona > * { grid-area: 1 / 1; min-width: 0; }
-    .porte { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(.8rem, 2vw, 1.6rem); width: 100%; max-width: 1400px; margin: 0 auto; transition: filter .35s; }
-    .zona.con-come .porte { filter: blur(5px) brightness(.4); pointer-events: none; }
-    .porta { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.1rem; min-height: clamp(220px, 34svh, 340px); padding: 1.5rem 1rem;
-      background: var(--surface); border: 1px solid var(--line); text-decoration: none; color: var(--ivory);
-      transition: transform .2s, border-color .2s, background .2s; }
-    .porta svg { width: clamp(96px, 12vw, 160px); height: auto; overflow: visible; color: var(--gold); fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round;
-      filter: drop-shadow(5px 5px 0 var(--red)); transition: transform .2s, filter .2s, color .2s; }
-    .porta svg .p { fill: currentColor; stroke: none; }
-    .porta span { font-family: var(--display); font-size: clamp(1.8rem, 2.8vw, 2.6rem); line-height: 1; text-transform: uppercase; letter-spacing: .03em; }
-    .porta:hover, .porta:focus-visible { transform: translateY(-4px); border-color: var(--gold); background: var(--raised); outline: none; }
-    .porta:hover svg, .porta:focus-visible svg { color: var(--gold-2); transform: translate(-2px, -2px); filter: drop-shadow(7px 7px 0 var(--red)); }
-
-    /* Come funziona, davanti ai loghi */
-    .zona > .come { z-index: 2; align-self: center; justify-self: center; width: 100%; max-width: 1400px;
-      background: rgba(24, 21, 15, .94); box-shadow: 0 24px 60px rgba(0,0,0,.6); padding: 1rem 1.1rem 1.1rem; border: 1px solid var(--line); }
-    .come-testa { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: .9rem; }
-    .come-testa h2 { font-family: var(--display); font-weight: 400; font-size: clamp(1.6rem, 2.6vw, 2.2rem); line-height: 1; letter-spacing: .01em; text-transform: uppercase; }
-    .come-testa h2 small { font-family: var(--mono); font-weight: 700; font-size: .8rem; color: var(--gold); margin-left: .45rem; letter-spacing: .04em; vertical-align: middle; white-space: nowrap; }
-    /* i passi si scorrono di lato: tre alla volta sul computer, due sul tablet, uno sul telefono */
-    .come .passi { gap: .6rem; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: calc((100% - 1.2rem) / 3);
-      overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
-    .come .passi::-webkit-scrollbar { display: none; }
-    .come-tasti { display: flex; gap: .6rem; flex: none; }
-    .come-tasti .tasto.q { width: 2.5rem; min-height: 2.5rem; }
-    .come .passo { scroll-snap-align: start; background: var(--bg); padding: .75rem .85rem .9rem; gap: .4rem; }
-    .come .passo::before { font-size: 2.1rem; }
-    .come .passo h3 { font-size: 1.2rem; }
-    .come .passo p { font-size: .88rem; line-height: 1.45; }
-    .come .passo .nota { font-size: .76rem; padding-top: .4rem; }
-    .come .passo .azione { font-size: .8rem; }
-
-    /* lo scontrino appeso sotto la barra: il pozzo taglia la parte che sta "dentro" la barra */
+    /* ── lo scontrino delle classifiche appeso sotto la barra ── */
     .pozzo { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); width: min(380px, calc(100vw - 2rem)); height: 34rem; overflow: hidden; pointer-events: none; }
-    .scontrino { pointer-events: auto; cursor: pointer; transform: translateY(calc(-100% + 20px)); transition: transform .5s cubic-bezier(.22,.8,.25,1); filter: drop-shadow(0 10px 14px rgba(0,0,0,.6)); }
+    .scontrino { pointer-events: auto; cursor: pointer; transform: translateY(calc(-100% + 18px)); transition: transform .6s var(--molla); filter: drop-shadow(0 10px 14px rgba(0,0,0,.6)); }
     .scontrino:hover { transform: translateY(calc(-100% + 70px)); }
     .scontrino.fuori { transform: none; cursor: auto; }
-    .scontrino .card.board { min-height: 22rem; padding-top: .9rem; }
+    .card { position: relative; display: flex; flex-direction: column; overflow: hidden; text-decoration: none; color: inherit; }
+    .card.board { background: var(--carta); color: var(--inchiostro); border: 0; font-family: var(--mono); min-height: 22rem; padding: .9rem 1.3rem 2rem; gap: .8rem; min-width: 0;
+      /* denti in fondo: un rettangolo pieno + una fila di triangoli alta 8px (così sotto i denti non resta la riga di 1px) */
+      -webkit-mask: linear-gradient(#000 0 0) top / 100% calc(100% - 7px) no-repeat, conic-gradient(from -45deg at 50% 100%, #000 90deg, #0000 0) bottom / 16px 8px repeat-x;
+              mask: linear-gradient(#000 0 0) top / 100% calc(100% - 7px) no-repeat, conic-gradient(from -45deg at 50% 100%, #000 90deg, #0000 0) bottom / 16px 8px repeat-x; }
+    .board::before { content: 'GoGoBar · scontrino non fiscale'; display: block; text-align: center; font-family: var(--mono); font-weight: 700; font-size: .82rem;
+      letter-spacing: .08em; text-transform: uppercase; padding-bottom: .6rem; border-bottom: 1px dashed rgba(26,20,8,.45); }
+    .board .card-kicker { font-family: var(--mono); font-weight: 700; font-size: .87rem; letter-spacing: .06em; text-transform: uppercase; color: var(--inchiostro); }
+    .board .card-kicker::before { content: '** '; }
+    .board .card-kicker::after { content: ' **'; }
+    .board h3 { display: flex; align-items: center; gap: .5rem; font-family: var(--display); font-weight: 400; color: var(--inchiostro); font-size: clamp(1.65rem, 2.2vw, 2.1rem); line-height: 1.05; letter-spacing: .01em; }
+    .board ol { list-style: none; display: flex; flex-direction: column; counter-reset: pos; }
+    .board li { counter-increment: pos; display: flex; align-items: center; gap: .7rem; border-bottom: 1px dashed rgba(26,20,8,.35); padding: .45rem .2rem; font-size: 1.06rem; }
+    .board li::before { content: counter(pos) '.'; font-weight: 700; color: #6d624a; width: 1.4rem; }
+    .board li:nth-child(1)::before { color: #8a5c00; }
+    .board li:nth-child(2)::before { color: #6f6f6f; }
+    .board li:nth-child(3)::before { color: #9a5a25; }
+    .board li .nome { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .board li .punti { font-weight: 700; }
+    .board .vuoto { font-size: 1.01rem; line-height: 1.5; }
+    .board .btn { align-self: flex-start; display: inline-flex; font-family: var(--display); font-weight: 400; font-size: 1.12rem; letter-spacing: .04em; text-transform: uppercase;
+      text-decoration: none; padding: .5rem 1.1rem; margin-top: auto; color: var(--inchiostro); border: 2px solid var(--inchiostro); transition: background .2s, color .2s, box-shadow .15s, transform .15s; }
+    .board .btn:hover { background: var(--inchiostro); color: var(--carta); box-shadow: 4px 4px 0 var(--gold); transform: translate(-2px, -2px); }
+    .board-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+    .board-frecce { display: flex; gap: .3rem; }
+    .board-frecce button, .board-pallini button { border: 0; cursor: pointer; font: inherit; }
+    .board-frecce button { width: 1.9rem; height: 1.9rem; background: none; color: var(--inchiostro); border: 1.5px solid var(--inchiostro); font-size: 1.34rem; line-height: 1; display: grid; place-items: center; transition: background .2s, color .2s; }
+    .board-frecce button:hover { background: var(--inchiostro); color: var(--carta); }
+    .board-pista { display: grid; grid-auto-flow: column; grid-auto-columns: 100%; flex: 1; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+    .board-pista::-webkit-scrollbar { display: none; }
+    .board-scheda { scroll-snap-align: start; display: flex; flex-direction: column; gap: .8rem; min-width: 0; padding-right: 2px; }
+    .board-gioco { font-size: .83rem; letter-spacing: .06em; text-transform: uppercase; color: #6d624a; }
+    .board-scheda h3 { margin-top: -.5rem; }
+    .board-pallini { display: flex; justify-content: center; gap: .4rem; }
+    .board-pallini button { width: .5rem; height: .5rem; background: rgba(26,20,8,.25); padding: 0; transition: background .2s, width .2s; }
+    .board-pallini button.on { background: var(--inchiostro); width: 1.3rem; }
+    /* lucchetti (Corri Marf!, Re-edit 2026) */
+    .lucchetto { position: absolute; top: .7rem; left: .7rem; z-index: 2; display: inline-flex; align-items: center; gap: .3rem; background: var(--carta); color: var(--inchiostro); padding: .3rem .65rem;
+      font-family: var(--display); font-weight: 400; font-size: 1.12rem; letter-spacing: .03em; transform: rotate(-3deg); box-shadow: 2px 2px 0 rgba(0,0,0,.6); }
 
-    /* ── FOOTER ── */
-    footer {
-      background: var(--surface);
-      border-top: 1px solid var(--line);
-      padding: 2rem var(--pad);
-      display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
-      font-family: var(--mono); font-size: 0.87rem; letter-spacing: .04em; color: var(--muted);
+    /* ── MANIFESTO: le parole della striscia, che si accendono scorrendo ── */
+    .manifesto { position: relative; padding: clamp(3rem, 8vw, 7rem) var(--pad) clamp(3rem, 7vw, 6rem); max-width: 1500px; margin: 0 auto; }
+    .manifesto ul { list-style: none; }
+    .manifesto li {
+      font-family: var(--display); font-weight: 400; text-transform: uppercase; line-height: .98; letter-spacing: .005em;
+      font-size: clamp(1.9rem, 9.4vw, 9rem);   /* sul telefono anche "Grida scimmiesche ★" sta in una riga */
+      color: var(--ivory);
+      /* le righe sono più basse delle lettere: lo spazio in più in alto fa arrivare il riempimento anche sugli accenti (Bombolò) */
+      padding-top: .2em; margin-top: -.2em;
     }
+    .manifesto li:nth-child(even) { text-align: right; }
+    .manifesto li::after { content: '\00a0★'; font-size: .35em; vertical-align: middle; color: var(--gold); }
+
+
+    /* ── FOOTER: la firma grande ── */
+    footer { position: relative; overflow: hidden; border-top: 1px solid var(--line); background: var(--surface); padding: 2.5rem var(--pad) 0; }
+    /* banda in basso: tre colonne (scritta · logo · link), una sotto l'altra e centrate sul telefono */
+    .footer-riga { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 1rem 2rem;
+      font-family: var(--mono); font-size: .87rem; line-height: 1.5; letter-spacing: .04em; color: var(--muted); }
+    .footer-riga > :first-child { justify-self: start; text-wrap: balance; }
+    .footer-riga > :last-child { justify-self: end; white-space: nowrap; }
+    .footer-riga .nome { white-space: nowrap; }
+    /* sotto i 900px "Come funziona?" va su una riga sua, senza il puntino davanti */
+    @media (max-width: 900px) { .footer-riga .riapri:not([hidden]) { display: block; margin-top: .2rem; } .footer-riga .riapri .sep { display: none; } }
     footer strong { color: var(--ivory); font-weight: 700; }
     footer a { color: var(--cream); text-decoration: none; }
     footer a:hover { color: var(--gold); }
-    /* creato da: Fucine Creative Micidiali (logo in risorse/img/fucine-creative-micidiali.svg) */
-    footer .fcm { display: inline-flex; align-items: center; gap: .6rem; }
-    footer .fcm img { height: 2.6rem; width: auto; display: block; }
+    footer .fcm { display: block; justify-self: center; opacity: .8; transition: opacity .3s, transform .4s var(--molla); }
+    footer .fcm:hover { opacity: 1; transform: rotate(-6deg) scale(1.06); }
+    footer .fcm img { height: 3rem; width: auto; display: block; }
+    @media (max-width: 640px) {
+      .footer-riga { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: .9rem; }
+      .footer-riga > :first-child, .footer-riga > :last-child { justify-self: center; }
+      footer .fcm { order: -1; }
+    }
+    .firma { display: block; margin: 1.5rem 0 -.18em; font-family: var(--logo); font-weight: 700; font-size: clamp(5rem, 23vw, 22rem); line-height: .8; letter-spacing: -.04em; white-space: nowrap; text-align: center;
+      color: transparent; -webkit-text-stroke: 2px var(--line); user-select: none; transition: -webkit-text-stroke-color .4s; }
+    .firma span { color: transparent; transition: color .5s var(--morbido); }
+    footer:hover .firma { -webkit-text-stroke-color: var(--muted); }
+    footer:hover .firma span { color: var(--gold); }
+
+    /* ── animazioni guidate dallo scroll (solo dove il browser le sa fare) ── */
+    @media (prefers-reduced-motion: no-preference) {
+      @supports (animation-timeline: view()) {
+        .porta { animation: sale linear both; animation-timeline: view(); animation-range: entry 0% entry 60%; }
+        .porta:nth-child(2) { animation-range: entry 10% entry 70%; }
+        .porta:nth-child(3) { animation-range: entry 20% entry 80%; }
+        @keyframes sale { from { opacity: 0; translate: 0 50px; scale: .96; } to { opacity: 1; translate: 0 0; scale: 1; } }
+        .manifesto li {
+          color: transparent; -webkit-text-stroke: 1.5px var(--line);
+          background: linear-gradient(90deg, var(--ivory) 0 50%, transparent 50%) 100% 0 / 200% 100% no-repeat;
+          -webkit-background-clip: text; background-clip: text;
+          animation: accendi linear both; animation-timeline: view(); animation-range: entry 70% cover 48%;
+        }
+        .manifesto li:nth-child(3n+2) { background-image: linear-gradient(90deg, var(--gold) 0 50%, transparent 50%); }
+        .manifesto li:nth-child(3n+3) { background-image: linear-gradient(90deg, var(--red) 0 50%, transparent 50%); }
+        .manifesto li:nth-child(even) { background-image: linear-gradient(270deg, var(--ivory) 0 50%, transparent 50%); background-position: 0 0; animation-name: accendiDx; }
+        .manifesto li:nth-child(6n+2) { background-image: linear-gradient(270deg, var(--gold) 0 50%, transparent 50%); }
+        .manifesto li:nth-child(6n+6) { background-image: linear-gradient(270deg, var(--red) 0 50%, transparent 50%); }
+        @keyframes accendi { to { background-position: 0 0; } }
+        @keyframes accendiDx { to { background-position: 100% 0; } }
+        .hero-copia { animation: sfuma linear both; animation-timeline: scroll(); animation-range: 0 70vh; }
+        @keyframes sfuma { to { opacity: .15; translate: 0 -60px; } }
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .mascot .float, .mascot .sun, .pavimento::before, .insegna, .ticker-rosso .scorre { animation: none !important; }
+      .hero-text .riga { animation: none; clip-path: none; }
+      .porta, .porta svg, .porta::before, .mascot { transition: none !important; }
+    }
 
     /* ── RESPONSIVE ── */
+    @media (max-width: 1100px) {
+      .passi { grid-auto-columns: calc((100% - .6rem) / 2); }
+    }
     @media (max-width: 760px) {
-      .hero { grid-template-columns: 1fr; text-align: left; }
-      .mascot { width: min(70%, 280px); order: -1; justify-self: center; }
-      .hero-logo { margin-left: auto; margin-right: auto; }
-      .hero-text { text-align: center; }
+      .hero { grid-template-columns: 1fr; text-align: center; min-height: 0; }
+      .hero-copia { display: flex; flex-direction: column; align-items: center; }
+      .mascot { width: min(72%, 300px); order: -1; }
+      .hero-logo { margin: 0 auto; }
+      .hero-text { transform-origin: center; }
       .cta { justify-content: center; }
       .hero .cta .tasto.grande { min-width: 0; width: min(100%, 16rem); }
-      .nav-links a { padding: .45rem .55rem; letter-spacing: .06em; }
-    }
-    @media (max-width: 560px) {
-      .brand { font-size: 1.55rem; }
-      .nav-links a { font-size: 0.82rem; }
-      .nav-links { gap: 0; }
-      /* sul telefono il saldo non sta nell'header: logo e account prendono il loro spazio,
-         le icone stanno al centro di quello che resta (con 1fr|auto|1fr Safari le sovrapponeva al logo) */
-      .nav { gap: .5rem; grid-template-columns: auto minmax(0, 1fr) auto; }
-      .nav > .nav-links:not(.nav-destra) { justify-self: center; }
-      .nav-links a.nav-icona, .nav-links button.nav-icona { width: 2.15rem; height: 2.15rem; }
-      .nav-icona svg { width: 1.25rem; height: 1.25rem; }
-      .nav-account { font-size: .9rem; padding: .3rem .5rem; }
-      .nav-account .gga-txt { display: none; }          /* sul telefono resta solo 👤 */
-      .nav-account.gga-dentro { background: var(--gold-2); }
-      .nav-ggb { display: none !important; }            /* sul telefono il saldo sta sotto il gatto */
-    }
-    @media (max-width: 420px) {   /* 5 icone al centro: un po' più piccole, così non toccano logo e account */
-      .nav-links a.nav-icona, .nav-links button.nav-icona { width: 1.85rem; height: 1.85rem; }
-      .nav-icona svg { width: 1.15rem; height: 1.15rem; }
-    }
-    @media (max-width: 370px) {
-      .nav-links a.nav-icona, .nav-links button.nav-icona { width: 1.75rem; height: 1.75rem; }
-      .brand { font-size: 1.3rem; gap: .3rem; }
-      .nav { padding-left: .8rem; padding-right: .8rem; }
-    }
-    @media (max-width: 1200px) { .come .passi { grid-auto-columns: calc((100% - .6rem) / 2); } }
-    @media (max-width: 760px) {
-      .porte { grid-template-columns: 1fr; gap: .7rem; }
-      .porta { flex-direction: row; justify-content: flex-start; gap: 1.5rem; min-height: 0; padding: 1.1rem 1.5rem; }
-      .porta svg { width: 70px; }
-      .porta span { font-size: 2.2rem; }
-      /* sul telefono i passi si scorrono di lato, uno alla volta */
-      .come .passi { grid-auto-columns: 86%; }
+      .porta svg { width: 24vw; filter: drop-shadow(4px 4px 0 var(--red)); }
+      .passi { grid-auto-columns: 86%; }
       .come-testa h2 small { display: none; }
-      .come-testa { gap: .5rem; }
       .come-testa h2 { font-size: 1.5rem; }
       .come-tasti { gap: .45rem; }
       .come-tasti .tasto { padding: .5rem .7rem; }
+      .nav-icona::after { display: none; }
+    }
+    @media (max-width: 560px) {
+      .nav { gap: .5rem; grid-template-columns: auto minmax(0, 1fr) auto; padding: .4rem .45rem .4rem .7rem; margin-left: .6rem; margin-right: .6rem; }
+      .nav > .nav-links:not(.nav-destra) { justify-self: center; gap: 0; }
+      .brand { font-size: 1.4rem; }
+      .nav-icona { width: 2.15rem; height: 2.15rem; }
+      .nav-icona svg { width: 1.25rem; height: 1.25rem; }
+      .nav-account { font-size: .9rem; padding: .3rem .5rem; }
+      .nav-account .gga-txt { display: none; }
+      .nav-account.gga-dentro { background: var(--gold-2); }
+      .nav-ggb { display: none !important; }
+    }
+    @media (max-width: 420px) {
+      .nav-icona { width: 1.85rem; height: 1.85rem; }
+      .nav-icona svg { width: 1.15rem; height: 1.15rem; }
+    }
+    @media (max-width: 370px) {
+      .nav-icona { width: 1.75rem; height: 1.75rem; }
+      .brand { font-size: 1.2rem; gap: .3rem; }
     }
   </style>
   <link rel="stylesheet" href="risorse/css/tasti.css?v=1">
@@ -443,14 +429,14 @@
 </head>
 <body>
 
-<nav class="nav" aria-label="Sezioni">
+<nav class="nav" id="nav" aria-label="Sezioni">
   <a href="#" class="brand"><img src="risorse/img/icone/icona-96.png" alt="" width="40" height="40">Go<span>Go</span>Bar</a>
   <div class="nav-links">
-    <a href="video/" class="nav-icona" aria-label="Video" title="Video"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="7" width="13" height="10" rx="2"/><path d="M15.5 10.5l5-3v9l-5-3z"/></svg></a>
-    <a href="giochi/" class="nav-icona" aria-label="Giochi" title="Giochi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8h10a4.5 4.5 0 0 1 4.3 5.8l-1 3.3a2.3 2.3 0 0 1-3.9.9L14 15.5h-4L7.6 18a2.3 2.3 0 0 1-3.9-.9l-1-3.3A4.5 4.5 0 0 1 7 8z"/><path d="M7.5 10.5v3M6 12h3"/><circle cx="15.5" cy="11.3" r=".6" fill="currentColor" stroke="none"/><circle cx="17.3" cy="13" r=".6" fill="currentColor" stroke="none"/></svg></a>
-    <a href="musica/" class="nav-icona" aria-label="Musica" title="Musica"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17V5l11-2v12"/><circle cx="6.5" cy="17" r="2.5" fill="currentColor"/><circle cx="17.5" cy="15" r="2.5" fill="currentColor"/></svg></a>
-    <a href="chi-siamo/" class="nav-icona" aria-label="Chi siamo" title="Chi siamo"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"/><path d="M3 19.5c.6-3.4 3-5.4 6-5.4s5.4 2 6 5.4"/><circle cx="16.8" cy="9.5" r="2.5"/><path d="M15.6 14.3c2.6-.4 4.8 1.3 5.4 4.4"/></svg></a>
-    <button type="button" class="nav-icona nav-radio" data-gogobar-radio aria-label="Radio GoGoBar" title="Radio"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="12" rx="2.5"/><path d="M7 8l10-4"/><circle cx="15.5" cy="14" r="2.6"/><path d="M6.5 12.5h4M6.5 15.5h4"/></svg></button>
+    <a href="video/" class="nav-icona" aria-label="Video"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="7" width="13" height="10" rx="2"/><path d="M15.5 10.5l5-3v9l-5-3z"/></svg></a>
+    <a href="giochi/" class="nav-icona" aria-label="Giochi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8h10a4.5 4.5 0 0 1 4.3 5.8l-1 3.3a2.3 2.3 0 0 1-3.9.9L14 15.5h-4L7.6 18a2.3 2.3 0 0 1-3.9-.9l-1-3.3A4.5 4.5 0 0 1 7 8z"/><path d="M7.5 10.5v3M6 12h3"/><circle cx="15.5" cy="11.3" r=".6" fill="currentColor" stroke="none"/><circle cx="17.3" cy="13" r=".6" fill="currentColor" stroke="none"/></svg></a>
+    <a href="musica/" class="nav-icona" aria-label="Musica"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17V5l11-2v12"/><circle cx="6.5" cy="17" r="2.5" fill="currentColor"/><circle cx="17.5" cy="15" r="2.5" fill="currentColor"/></svg></a>
+    <a href="chi-siamo/" class="nav-icona" aria-label="Chi siamo"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"/><path d="M3 19.5c.6-3.4 3-5.4 6-5.4s5.4 2 6 5.4"/><circle cx="16.8" cy="9.5" r="2.5"/><path d="M15.6 14.3c2.6-.4 4.8 1.3 5.4 4.4"/></svg></a>
+    <button type="button" class="nav-icona nav-radio" data-gogobar-radio aria-label="Radio GoGoBar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="12" rx="2.5"/><path d="M7 8l10-4"/><circle cx="15.5" cy="14" r="2.6"/><path d="M6.5 12.5h4M6.5 15.5h4"/></svg></button>
   </div>
   <div class="nav-links nav-destra">
     <a href="profilo/" class="nav-ggb" id="nav-ggb" hidden title="Le tue GoGoldBar: apri l'area personale"></a>
@@ -460,17 +446,19 @@
   <div class="pozzo"><div class="scontrino" id="scontrino" title="Le classifiche"></div></div>
 </nav>
 
-<header class="hero">
-  <div>
+<header class="hero" id="hero">
+  <div class="pavimento" aria-hidden="true"></div>
+
+  <div class="hero-copia">
+    <p class="insegna"><i aria-hidden="true"></i>GoGoBar</p>
     <img class="hero-logo" src="risorse/img/logo-miao.webp?v=3" alt="Collettivo M.I.A.O." width="990" height="452">
-    <p class="hero-text"><b>MI</b>nchia <b>A</b>nche <b>O</b>rg!</p>
+    <p class="hero-text"><span class="riga"><b>MI</b>nchia <b>A</b>nche <b>O</b>rg!</span></p>
     <div class="cta">
       <a class="tasto grande" href="#porte">Entra</a>
     </div>
   </div>
 
-  <!-- mascotte: maneki neko sulla nuvoletta -->
-  <!-- clic sul gatto = GoGoldBar (risorse/js/gogoldbar.js) -->
+  <!-- mascotte: maneki neko sulla nuvoletta. Clic sul gatto = GoGoldBar (risorse/js/gogoldbar.js) -->
   <div class="mascot" id="neko">
     <div class="sun" aria-hidden="true"></div>
     <div class="float">
@@ -479,17 +467,23 @@
     </div>
     <div class="ggb-banco" id="ggb-banco" aria-live="polite"></div>
   </div>
+
 </header>
 
 <div class="ticker-band" aria-hidden="true">
-  <div class="ticker-wrap">
+  <div class="ticker-wrap" id="ticker-wrap">
     <div class="ticker" id="ticker"></div>
+  </div>
+  <div class="ticker-wrap ticker-rosso">
+    <div class="scorre">
+      <span>GoGoBar</span><span>★</span><span>Collettivo M.I.A.O.</span><span>★</span><span>Fucine Creative Micidiali</span><span>★</span>
+    </div>
   </div>
 </div>
 
-<!-- I TRE LOGHI. Alla prima apertura ci sta davanti Come funziona (una volta per account).
+<!-- LE TRE ICONE. Alla prima apertura ci sta davanti Come funziona (una volta per account).
      I testi dei passi stanno qui; i prezzi degli sblocchi li aggiorna lo script in fondo (da risorse/js/gogoldbar.js) -->
-<section class="zona" id="porte" aria-label="Sezioni del bar">
+<section class="zona" id="porte" aria-label="Sezioni">
   <div class="porte">
     <a class="porta" href="giochi/">
       <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M20 19h24c7 0 12.6 5.2 13.5 12.2l1.6 11.6c.7 5.2-3 9.2-7.7 9.2-2.6 0-4.9-1.3-6.2-3.5L42 44H22l-3.2 4.5c-1.3 2.2-3.6 3.5-6.2 3.5-4.7 0-8.4-4-7.7-9.2l1.6-11.6C7.4 24.2 13 19 20 19z"/><path d="M19 28v11M13.5 33.5h11"/><circle class="p" cx="44.5" cy="30" r="2.6"/><circle class="p" cx="50.5" cy="36" r="2.6"/><circle class="p" cx="38.5" cy="36" r="2.6"/><circle class="p" cx="44.5" cy="42" r="2.6"/></svg>
@@ -550,10 +544,26 @@
   </section>
 </section>
 
+<section class="manifesto" aria-label="GoGoBar">
+  <ul>
+    <li>Fare casino</li>
+    <li>Schimicare</li>
+    <li>Bombolò</li>
+    <li>Disastri</li>
+    <li>Fuggi fuggi</li>
+    <li>Grida scimmiesche</li>
+    <li>Botte da orbi</li>
+    <li>Rumori forti</li>
+  </ul>
+</section>
+
 <footer>
-  <div><strong>GoGoBar</strong> · Collettivo M.I.A.O.<span id="tutorial-riapri" hidden> · <a href="#come-funziona">Come funziona?</a></span></div>
-  <div class="fcm"><img src="risorse/img/fucine-creative-micidiali.svg" alt="" width="92" height="90"><span>Creato da <strong>Fucine Creative Micidiali</strong></span></div>
-  <a href="chi-siamo/">Chi siamo →</a>
+  <div class="footer-riga">
+    <div><span class="nome"><strong>GoGoBar</strong> · Collettivo M.I.A.O.</span><span id="tutorial-riapri" class="riapri" hidden><span class="sep"> · </span><a class="nome" href="#come-funziona">Come funziona?</a></span></div>
+    <div class="fcm"><img src="risorse/img/fucine-creative-micidiali.svg" alt="Fucine Creative Micidiali" title="Fucine Creative Micidiali" width="92" height="90"></div>
+    <a href="chi-siamo/">Chi siamo →</a>
+  </div>
+  <span class="firma" aria-hidden="true">Go<span>Go</span>Bar</span>
 </footer>
 
 <noscript><p style="padding:2rem;font-family:monospace">Per vedere i contenuti serve JavaScript attivo.</p></noscript>
@@ -585,19 +595,52 @@
 (function () {
   const BISCA = 'giochi/bisca-del-tromba/';
 
+  // ── striscia rossa: la frase ripetuta quanto basta a coprire lo schermo (anche quelli larghissimi), in due metà
+  // uguali che scorrono di -50%. Velocità fissa in px al secondo, così non cambia con la larghezza.
+  (function () {
+    const scorre = document.querySelector('.ticker-rosso .scorre');
+    if (!scorre) return;
+    const frase = [...scorre.children].map(n => n.cloneNode(true));
+    let larga = -1;
+    function riempi() {
+      const w = scorre.parentNode.clientWidth;
+      if (!w || w === larga) return;
+      larga = w;
+      scorre.replaceChildren(...frase.map(n => n.cloneNode(true)));
+      const una = scorre.scrollWidth, volte = Math.max(1, Math.ceil(w / una));
+      const meta = [];
+      for (let i = 0; i < volte; i++) meta.push(...frase.map(n => n.cloneNode(true)));
+      scorre.replaceChildren(...meta, ...meta.map(n => n.cloneNode(true)));
+      scorre.style.animationDuration = (volte * una / 50) + 's';
+    }
+    riempi();
+    if (document.fonts) document.fonts.ready.then(() => { larga = -1; riempi(); });   // col font vero la frase cambia larghezza
+    if ('ResizeObserver' in window) {
+      const oss = new ResizeObserver(riempi); oss.observe(scorre.parentNode);
+      if (window.GoGoFilo) GoGoFilo.alUscita(() => oss.disconnect());
+    }
+  })();
+
   // ── ticker ──
-  // La striscia è fatta di banner da 10 frasi, creati uno dopo l'altro mentre scorre: le frasi uscite
-  // a sinistra si tolgono, i banner nuovi si attaccano a destra. Ogni banner nuovo ha il 2% di
-  // probabilità di portarsi il +1 delle GoGoldBar (trofeo "Occhio lungo"), finché non l'hai preso.
+  // La striscia si costruisce frase per frase mentre scorre: le frasi uscite a sinistra si tolgono, le nuove
+  // si attaccano a destra. Ogni giro (le 8 frasi, dalla prima all'ultima) tira a sorte da capo: col 2% di
+  // probabilità in quel giro passa il +1 delle GoGoldBar (trofeo "Occhio lungo"), finché non l'hai preso.
+  // Novità: quando scorri la pagina la striscia accelera e si piega un po', poi torna calma.
   const frasi = ['Fare casino', 'Schimicare', 'Bombolò', 'Disastri', 'Fuggi fuggi', 'Grida scimmiesche', 'Botte da orbi', 'Rumori forti'];
-  const FRASI_PER_BANNER = 10;
-  const RARO = 0.02;          // probabilità del +1 in ogni banner
+  const RARO = 0.02;          // probabilità del +1 in ogni giro della striscia
   const VELOCITA = 60;        // px al secondo
   const ticker = document.getElementById('ticker');
   const finestra = ticker.parentNode;   // .ticker-wrap: la parte che si vede
   const ridotto = matchMedia('(prefers-reduced-motion: reduce)');
-  let prossima = 0;           // l'ordine delle frasi continua da un banner all'altro
+  let prossima = 0;           // la prossima frase da attaccare
+  let posRaro = -1;           // in questo giro il +1 va prima della frase n° posRaro (-1: niente +1)
   let x = 0, prima = 0, giro = 0, visibile = true;
+  let spinta = 0, ultimoY = window.scrollY;   // accelerazione data dallo scroll
+
+  addEventListener('scroll', function () {
+    const d = window.scrollY - ultimoY; ultimoY = window.scrollY;
+    spinta = Math.max(-900, Math.min(900, spinta + d * 6));
+  }, { passive: true });
 
   // il +1 passa solo a chi ha l'account, col portafogli caricato e senza il trofeo
   function raroPossibile() {
@@ -606,25 +649,23 @@
     const st = G.stato();
     return !!st.account && st.saldo != null && !st.trofei.banner;
   }
-  function banner() {
-    const pezzi = [];   // una frase e la sua stella
-    for (let i = 0; i < FRASI_PER_BANNER; i++) {
-      pezzi.push([el('span', null, frasi[prossima]), el('span', 'dot', '★')]);
-      prossima = (prossima + 1) % frasi.length;
-    }
-    if (raroPossibile() && Math.random() < (window.GOGOBAR_RARO || RARO)) {
+  function frase() {
+    // a inizio giro si tira a sorte; il +1 cade in mezzo al giro, mai prima della prima frase
+    if (prossima === 0) posRaro = raroPossibile() && Math.random() < (window.GOGOBAR_RARO || RARO) ? 1 + Math.floor(Math.random() * (frasi.length - 1)) : -1;
+    if (prossima === posRaro && raroPossibile()) {
       const sp = el('span', 'ggb-raro'), b = el('button', null, '+1');
       b.type = 'button'; b.title = 'Prendilo!';
       sp.append(b, el('span', 'dot', '★'));
-      pezzi.splice(1 + Math.floor(Math.random() * (FRASI_PER_BANNER - 1)), 0, [sp]);   // in mezzo al banner
+      ticker.append(sp);
     }
-    ticker.append(...pezzi.flat());
+    ticker.append(el('span', null, frasi[prossima]), el('span', 'dot', '★'));
+    prossima = (prossima + 1) % frasi.length;
   }
-  // banner nuovi finché la striscia non copre la parte visibile, con un po' di margine a destra
+  // frasi nuove finché la striscia non copre la parte visibile, con un po' di margine a destra
   function riempiTicker() {
     if (!ticker.isConnected || !finestra.clientWidth) return;   // pagina cambiata o striscia nascosta
     let volte = 0;
-    while (ticker.offsetWidth - x < finestra.clientWidth + 300 && volte++ < 20) banner();
+    while (ticker.offsetWidth - x < finestra.clientWidth + 300 && volte++ < 200) frase();
   }
   function passo(t) {
     giro = 0;
@@ -632,7 +673,9 @@
     const dt = prima ? Math.min(t - prima, 100) : 0;       // tornando su una scheda rimasta in pausa non salta avanti
     prima = t;
     if (finestra.clientWidth) {   // con la striscia nascosta (larga 0) non tolgo e non aggiungo niente
-      x += dt / 1000 * VELOCITA;
+      x += dt / 1000 * (VELOCITA + Math.abs(spinta));      // la striscia va sempre avanti, scorrendo accelera
+      spinta *= Math.pow(0.03, dt / 1000);                  // e poi si calma
+      finestra.style.setProperty('--skew', (Math.max(-8, Math.min(8, spinta / 80))).toFixed(2) + 'deg');
       // larghezza vera, coi decimali (offsetWidth arrotonda e la striscia farebbe scattini a ogni frase tolta)
       let p = ticker.firstElementChild, w;
       while (p && (w = parseFloat(getComputedStyle(p).width)) > 0 && x >= w) { x -= w; p.remove(); p = ticker.firstElementChild; }
@@ -647,7 +690,7 @@
   avvia();
   ridotto.onchange = avvia;
   if (window.GoGoFilo) GoGoFilo.alUscita(() => { ridotto.onchange = null; ferma(); });   // niente copie vecchie appese
-  // fuori dallo schermo la striscia si ferma (e non crea banner)
+  // fuori dallo schermo la striscia si ferma (e non crea frasi)
   if ('IntersectionObserver' in window) {
     const oss = new IntersectionObserver(v => {
       if (!ticker.isConnected) { oss.disconnect(); ferma(); return; }
@@ -780,8 +823,7 @@
     if (!window.GoGoAccount || !GoGoAccount.attivo) { banco.replaceChildren(); nav.hidden = true; return; }
     if (!st.account) {
       nav.hidden = true;
-      banco.innerHTML = '<small>Clicca il gatto per fare GoGoldBar</small><small><button type="button">👤 Crea il tuo account</button> per tenerle</small>';
-      banco.querySelector('button').onclick = () => window.GoGoAccountUI && GoGoAccountUI.apri();
+      banco.replaceChildren();   // le istruzioni stanno in Come funziona
       return;
     }
     if (st.saldo == null) return;
@@ -977,6 +1019,53 @@
   if (link) link.addEventListener('click', e => { e.preventDefault(); riapri(); });
   addEventListener('hashchange', () => { if (location.hash === '#come-funziona') riapri(); });
   if (location.hash === '#come-funziona') setTimeout(() => sez.scrollIntoView({ block: 'center' }), 300);
+})();
+</script>
+<script>
+/* ════════════════════════════════════════════════════════════════
+   REDESIGN: barra che si accende quando scorri, luce e inclinazione che seguono il mouse
+   sulle tre icone, gatto che si gira verso il mouse. Tutto rispetta "riduci movimento".
+════════════════════════════════════════════════════════════════ */
+(function () {
+  const ridotto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const mouse = matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+  // ── barra a isola: si accende appena scorri ──
+  const nav = document.getElementById('nav');
+  const suScroll = () => nav.classList.toggle('su', window.scrollY > 24);
+  addEventListener('scroll', suScroll, { passive: true });
+  suScroll();
+
+  // ── luce che segue il mouse e inclinazione 3D delle icone ──
+  const porte = document.querySelector('.porte');
+  porte.addEventListener('pointermove', e => {
+    const p = e.target.closest('.porta'); if (!p) return;
+    const r = p.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+    p.style.setProperty('--mx', (x * 100).toFixed(1) + '%');
+    p.style.setProperty('--my', (y * 100).toFixed(1) + '%');
+    if (mouse && !ridotto) {
+      p.style.setProperty('--ty', ((x - .5) * 7).toFixed(2) + 'deg');
+      p.style.setProperty('--tx', ((.5 - y) * 7).toFixed(2) + 'deg');
+    }
+  });
+  porte.addEventListener('pointerout', e => {
+    const p = e.target.closest('.porta');
+    if (p && !p.contains(e.relatedTarget)) { p.style.setProperty('--tx', '0deg'); p.style.setProperty('--ty', '0deg'); }
+  });
+  porte.addEventListener('pointerdown', e => { const p = e.target.closest('.porta'); if (p) p.classList.add('premuta'); });
+  addEventListener('pointerup', () => porte.querySelectorAll('.premuta').forEach(p => p.classList.remove('premuta')));
+
+  // ── il gatto si gira verso il mouse ──
+  const hero = document.getElementById('hero'), mascot = document.getElementById('neko');
+  if (mouse && !ridotto) {
+    hero.addEventListener('pointermove', e => {
+      const r = mascot.getBoundingClientRect();
+      const x = (e.clientX - (r.left + r.width / 2)) / innerWidth, y = (e.clientY - (r.top + r.height / 2)) / innerHeight;
+      mascot.style.setProperty('--ry', (x * 22).toFixed(2) + 'deg');
+      mascot.style.setProperty('--rx', (-y * 16).toFixed(2) + 'deg');
+    });
+    hero.addEventListener('pointerleave', () => { mascot.style.setProperty('--ry', '0deg'); mascot.style.setProperty('--rx', '0deg'); });
+  }
 })();
 </script>
 </body>

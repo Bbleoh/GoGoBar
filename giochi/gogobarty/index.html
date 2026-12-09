@@ -126,7 +126,7 @@
 </head>
 <body>
   <div id="alto">
-    <a href="../../" id="esci">← GoGoBar</a>
+    <a href="../#gogobarty" id="esci" title="Torna alla selezione dei giochi">← Giochi</a>
     <div id="timer" class="nascosto">0:20</div>
     <button id="ricomincia" type="button" class="nascosto">Ricomincia</button>
   </div>
@@ -203,6 +203,10 @@
         timerEl = document.getElementById('timer'), titolo = document.getElementById('titolo');
   let azione = null;                 // cosa fa il pulsante adesso
   btn.addEventListener('click', () => { audio(); if (azione) azione(); });
+  // "← Giochi" resta sempre in alto; a partita in corso chiede prima, come "Ricomincia"
+  document.getElementById('esci').addEventListener('click', e => {
+    if (!document.getElementById('ricomincia').classList.contains('nascosto') && !confirm('Uscire dalla partita e tornare ai giochi?')) e.preventDefault();
+  });
   document.getElementById('ricomincia').addEventListener('click', () => {
     if (confirm('Ricominciare la partita da capo?')) nuovaPartita();
   });
@@ -231,7 +235,6 @@
   function nuovaPartita() {
     fermaTimer(); timerEl.classList.add('nascosto');
     document.getElementById('ricomincia').classList.add('nascosto');
-    document.getElementById('esci').classList.remove('nascosto');
     titolo.classList.remove('nascosto');
     S = { giocatori: [], obiettivo: 0, n: 0, turno: 0, mazzo: preparaMazzo() };
     chiediNumero('Quanti giocatori siete?', `Da ${MIN_GIOCATORI} a ${MAX_GIOCATORI}`, '', v => {
@@ -276,7 +279,6 @@
   }
   function inizioPartita() {
     document.getElementById('ricomincia').classList.remove('nascosto');
-    document.getElementById('esci').classList.add('nascosto');
     tienimiSveglio();
     chiamaGiocatore();
   }

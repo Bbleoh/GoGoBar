@@ -2,101 +2,42 @@
 <html lang="it" data-filodiffusione>
 <head>
   <meta charset="UTF-8" />
-  <!-- filodiffusione: tra le pagine con data-filodiffusione la musica non si ferma (vedi risorse/js/filodiffusione.js) -->
   <script src="../risorse/js/filodiffusione.js?v=2"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Musica · GoGoBar</title>
+  <meta name="theme-color" content="#0f0d0a">
+  <meta name="description" content="La musica del Collettivo M.I.A.O.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Fredoka:wght@700&family=Archivo:wght@400;500;700&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Fredoka:wght@700&family=Archivo:wght@400;500;700;800&family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Permanent+Marker&display=swap" rel="stylesheet">
   <style>
     /*
-     * MUSICA: un muro di mattoni (musica/mattoni.webp, bassorilievo che si ripete) con gli album appesi ai chiodi.
-     * Appesi stanno fermi sul fronte; cliccandoli il disco si stacca, vola al centro davanti agli altri e lì
-     * funziona come sempre: ondeggia, on hover si gira sul retro e si scelgono i brani dai titoli stampati.
-     * "Posa" lo rimette al suo chiodo. In basso il giradischi (è la radio del sito, risorse/js/radio.js).
-     * La texture dei mattoni si rifà con risorse/strumenti/mattoni.py.
+     * MUSICA, la discografia alla maniera dei siti degli artisti che pubblicano da sé: ogni disco occupa lo schermo intero,
+     * col nome gigante dietro e il colore della sua copertina; si scorre di lato da un'uscita all'altra; in basso il lettore fisso con la forma d'onda.
+     * Il disco ondeggia e, al passaggio del mouse (o al tocco), si gira: sul retro si sceglie il brano.
+     * Brani, album, lucchetti e link musica/#brano sono quelli veri: suona la radio del sito (risorse/js/radio.js).
      */
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
-      --bg: #0f0d0a; --surface: #18150f; --raised: #221d15; --line: #3a3226;
+      --bg: #0f0d0a; --surface: #18150f; --line: #3a3226;
       --ivory: #f4efe2; --cream: #cfc4a8; --muted: #877d66;
       --gold: #e4b33c; --gold-2: #f6d77a; --red: #d2452f; --carta: #f2ead6; --inchiostro: #1a1408;
-      --display: 'Anton', 'Archivo', Impact, sans-serif; --mono: 'Courier Prime', 'Courier New', monospace; --sans: 'Archivo', system-ui, sans-serif;
+      --display: 'Anton', 'Archivo', Impact, sans-serif; --mono: 'Courier Prime', 'Courier New', monospace; --sans: 'Archivo', system-ui, sans-serif; --mano: 'Permanent Marker', cursive;
       --pad: clamp(1rem, 4vw, 4rem);
-      --top-h: 70px; --deck-h: 110px;   /* li aggiorna lo script (barra in alto e giradischi) */
-      --busta: clamp(130px, 15vw, 205px);   /* lato degli album appesi */
+      --morbido: cubic-bezier(.22, .8, .25, 1);
     }
-    html { font-synthesis: none; }
-    body { color: var(--ivory); font-family: var(--sans); min-height: 100vh;
-      background: #120e09 url(mattoni.webp) 0 0 / 576px repeat; }
-    /* luce dall'alto sul muro e buio in basso: il muro sta "dietro" */
-    body::before { content: ''; position: fixed; inset: 0; z-index: 0; pointer-events: none;
-      background: radial-gradient(ellipse 70% 55% at 50% 18%, rgba(246,215,122,.13), transparent 70%), linear-gradient(rgba(15,13,10,.35), rgba(15,13,10,.15) 40%, rgba(15,13,10,.85)); }
+    html { font-synthesis: none; overflow-x: clip; }
+    body { min-height: 100svh; overflow-x: clip; font-family: var(--sans); }
     button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
-
-    /* barra in alto */
-    .top { position: relative; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .8rem var(--pad); border-bottom: 1px solid var(--line); background: rgba(15,13,10,.92); }
-    .top a.logo { display: inline-flex; align-items: center; gap: .4rem; font-family: 'Fredoka', 'Archivo', sans-serif; font-size: 1.4rem; line-height: 1; color: var(--ivory); font-weight: 700; text-decoration: none; }
+    input[type=range] { -webkit-appearance: none; appearance: none; background: none; width: 100%; cursor: pointer; }
+    .top { position: relative; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .9rem var(--pad); }
+    .top a.logo { display: inline-flex; align-items: center; gap: .45rem; font-family: 'Fredoka', 'Archivo', sans-serif; font-size: 1.5rem; line-height: 1; font-weight: 700; color: inherit; text-decoration: none; }
     .top a.logo img { width: 1.15em; height: 1.15em; display: block; }
     .logo em { color: var(--gold); font-style: normal; }
+    .vuoto { padding: 4rem var(--pad); font-family: var(--mono); font-weight: 700; }
+    .ggb-ico { position: static !important; width: .9em; height: .85em; vertical-align: -.1em; }
 
-    /* ── IL MURO ── */
-    .muro { position: relative; z-index: 1; min-height: calc(100svh - var(--top-h));   /* il padding sotto copre il giradischi: i dischi stanno al centro dello spazio libero */
-      display: flex; flex-direction: column; justify-content: center;
-      padding: 1.6rem var(--pad) calc(var(--deck-h) + 1.6rem); margin-bottom: calc(-1 * var(--deck-h)); }
-    .muro h1 { position: absolute; left: var(--pad); top: 1rem; font-family: var(--display); font-weight: 400; font-size: clamp(2rem, 4vw, 3.2rem); line-height: 1; text-transform: uppercase; text-shadow: 0 3px 12px rgba(0,0,0,.8); }
-    .muro h1 small { display: block; margin-top: .35rem; font-family: var(--mono); font-weight: 700; font-size: .78rem; letter-spacing: .05em; color: var(--gold); text-transform: none; }
-    .parete { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 2.6rem clamp(1.6rem, 4vw, 3.6rem); padding-top: 3.4rem; }
-
-    .appeso { position: relative; width: var(--busta); flex: none; text-align: center; display: flex; flex-direction: column; align-items: center; gap: .7rem; -webkit-tap-highlight-color: transparent; }
-    .dondola { position: relative; width: 100%; transform-origin: 50% -34px; animation: dondola 6s ease-in-out infinite; }
-    @keyframes dondola { 0%, 100% { rotate: -1.4deg; } 50% { rotate: 1.4deg; } }
-    .filo { position: absolute; left: 0; width: 100%; height: 36px; top: -36px; overflow: visible; pointer-events: none; }
-    .filo line { stroke: #b9a988; stroke-width: 1.4; opacity: .75; }
-    .filo circle { fill: #9b8d70; stroke: #3b3224; stroke-width: 1; }
-    .busta { position: relative; aspect-ratio: 1; perspective: 900px; }
-    .busta .giro { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .7s cubic-bezier(.3,.7,.3,1); }
-    .busta .faccia { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden; background: #111; box-shadow: 0 18px 30px rgba(0,0,0,.75), 0 2px 4px rgba(0,0,0,.6); }
-    .busta .faccia.dietro { transform: rotateY(180deg); }
-    .busta .faccia > img, .busta .faccia > .gg-cover { width: 100%; height: 100%; object-fit: cover; display: block; border: 0; }
-    .appeso.via .dondola { visibility: hidden; }
-    .appeso:focus-visible { outline: none; }
-    .appeso:focus-visible .busta { outline: 3px solid var(--gold); outline-offset: 5px; }
-    .targa { font-family: var(--display); font-weight: 400; font-size: clamp(1.1rem, 1.6vw, 1.45rem); line-height: 1.05; text-transform: uppercase; text-shadow: 0 2px 8px rgba(0,0,0,.9); }
-    .targa small { display: block; margin-top: .25rem; font-family: var(--mono); font-weight: 700; font-size: .75rem; color: var(--muted); text-transform: none; }
-    .appeso.attivo .targa { color: var(--gold-2); }
-    .appeso.attivo .targa small::before { content: '▶ '; color: var(--gold); }
-    /* album a pagamento (GoGoldBar) */
-    .lucchetto { display: inline-flex; align-items: center; gap: .3rem; font-family: var(--display); font-weight: 400; letter-spacing: .03em; }
-    .appeso .lucchetto { position: absolute; top: .5rem; left: .5rem; z-index: 3; background: var(--carta); color: var(--inchiostro); padding: .2rem .55rem; font-size: 1rem; transform: rotate(-3deg); box-shadow: 2px 2px 0 rgba(0,0,0,.6); }
-    .appeso.chiuso .faccia > * { filter: grayscale(.85) brightness(.55); }
-    .ggb-ico { width: 1em; height: 1em; }
-
-    /* retro "stampato" per gli album senza retro vero: titoli in fila (nel disco grande si cliccano) */
-    .stampato { width: 100%; height: 100%; display: flex; flex-direction: column; padding: 9% 8%; background: radial-gradient(circle at 80% 10%, #2b2416, #14110c 70%); color: var(--cream); text-align: left; }
-    .stampato h3 { font-family: var(--display); font-weight: 400; font-size: 1.3rem; line-height: 1; text-transform: uppercase; color: var(--gold-2); margin-bottom: 6%; container-type: inline-size; }
-    .stampato ol { list-style: none; display: flex; flex-direction: column; gap: 2px; font-family: var(--mono); font-weight: 700; font-size: .62rem; line-height: 1.3; }
-    .stampato li { display: grid; grid-template-columns: 1.6em minmax(0, 1fr) auto; gap: .4em; }
-    .stampato .n { color: var(--muted); }
-    .stampato .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-    /* ── IL DISCO DAVANTI (il palco) ── */
-    .palco { position: fixed; left: 0; right: 0; top: var(--top-h); bottom: var(--deck-h); z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem;
-      padding: 1rem var(--pad); background: rgba(10,8,6,.0); transition: background .45s; pointer-events: none; }
-    .palco[hidden] { display: none; }
-    .palco.su { background: rgba(10,8,6,.82); pointer-events: auto; }
-    .palco-titolo { font-family: var(--display); font-weight: 400; font-size: clamp(1.5rem, 3vw, 2.2rem); line-height: 1; text-transform: uppercase; opacity: 0; transition: opacity .3s .25s; text-align: center; }
-    .palco-tasti { display: flex; gap: .8rem; flex-wrap: wrap; justify-content: center; opacity: 0; transition: opacity .3s .3s; }
-    .palco.su .palco-titolo, .palco.su .palco-tasti { opacity: 1; }
-    .palco.giu .palco-titolo, .palco.giu .palco-tasti { opacity: 0; transition-delay: 0s; }
-    .volo { width: min(560px, 88vw, calc(100svh - var(--top-h) - var(--deck-h) - 190px)); min-width: 220px; transition: transform .65s cubic-bezier(.22,.8,.25,1); transform-origin: 50% 50%; }
-    .volo.fermo { transition: none; }
-    .retro-nota { font-family: var(--mono); font-weight: 700; font-size: .78rem; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); opacity: 0; transition: opacity .3s .35s; }
-    .palco.su .retro-nota { opacity: 1; }
-    .palco.giu .retro-nota { opacity: 0; transition-delay: 0s; }
-
-    /* il disco grande: fronte che ondeggia da solo; on hover (o tap su telefono) si gira sul retro con la tracklist */
+    /* ── il disco che si gira (come nella pagina vera): fronte che ondeggia; on hover (o tap) si gira sul retro coi brani ── */
     .retro-scena { width: 100%; perspective: 1100px; }
     .retro-vinile.ondeggia { animation: ondeggia 8s ease-in-out infinite; }
     @keyframes ondeggia {
@@ -107,7 +48,7 @@
     }
     .retro-vinile { position: relative; aspect-ratio: 1; transform-style: preserve-3d; transition: transform .2s ease-out; }
     .retro-vinile.girando { transition: transform .75s cubic-bezier(.3,.7,.3,1); }
-    .retro-vinile .faccia { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: 0 30px 70px rgba(0,0,0,.75); background: #111; }
+    .retro-vinile .faccia { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: var(--ombra-disco, 0 30px 70px rgba(0,0,0,.75)); background: #111; overflow: hidden; }
     .retro-vinile .faccia > img, .retro-vinile .faccia > .gg-cover { width: 100%; height: 100%; border-radius: 0; border: 0; }
     .retro-vinile .faccia.dietro { transform: rotateY(180deg); }
     .retro-vinile .faccia.dietro::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .3s;
@@ -120,75 +61,104 @@
     .retro-vinile .hot .eq { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); display: none; height: 14px; align-items: flex-end; gap: 2px; }
     .retro-vinile .hot.attivo .eq { display: flex; }
     .retro-vinile .hot .eq i { background: #1a1408; }
-    /* retro stampato nel disco grande: righe vere, cliccabili */
-    .retro-vinile .stampato h3 { font-size: clamp(1.4rem, 4.5vw, 2.4rem); }
-    .retro-vinile .stampato ol { font-size: clamp(.78rem, 1.9vw, 1rem); gap: .2em; }
-    .retro-vinile .stampato li { display: block; }
-    .retro-vinile .stampato .hot { position: relative; display: grid; grid-template-columns: 1.8em minmax(0, 1fr) auto; gap: .5em; align-items: center; width: 100%; text-align: left; padding: .45em .5em; border-bottom: 1px dashed rgba(207,196,168,.2); }
-    .retro-vinile .stampato .hot .eq { position: static; transform: none; justify-self: end; }
-    .retro-vinile .stampato .hot .eq i { background: var(--gold); }
-    .retro-vinile .stampato .hot.attivo .t { color: var(--gold-2); }
+    .stampato { width: 100%; height: 100%; display: flex; flex-direction: column; padding: 9% 8%; background: radial-gradient(circle at 80% 10%, #2b2416, #14110c 70%); color: var(--cream); text-align: left; container-type: inline-size; }
+    .stampato h3 { font-family: var(--display); font-weight: 400; font-size: clamp(1.2rem, 9cqw, 2.4rem); line-height: 1; text-transform: uppercase; color: var(--gold-2); margin-bottom: 6%; }
+    .stampato ol { list-style: none; display: flex; flex-direction: column; gap: .2em; font-family: var(--mono); font-weight: 700; font-size: clamp(.7rem, 3.6cqw, 1rem); line-height: 1.3; }
+    .stampato li { display: block; }
+    .stampato .hot { position: relative; display: grid; grid-template-columns: 1.8em minmax(0, 1fr) auto; gap: .5em; align-items: center; width: 100%; text-align: left; padding: .45em .5em; border-bottom: 1px dashed rgba(207,196,168,.2); }
+    .stampato .n { color: var(--muted); }
+    .stampato .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .stampato .hot .eq { position: static; transform: none; justify-self: end; }
+    .stampato .hot .eq i { background: var(--gold); }
+    .stampato .hot.attivo .t { color: var(--gold-2); }
     .eq i { width: 3px; border-radius: 0; height: 30%; animation: eq .9s ease-in-out infinite; animation-play-state: paused; }
     .eq i:nth-child(2) { animation-delay: -.3s; } .eq i:nth-child(3) { animation-delay: -.6s; }
     .playing .eq i { animation-play-state: running; }
     @keyframes eq { 0%,100% { height: 25%; } 50% { height: 100%; } }
+    .disco-chiuso .faccia > * { filter: grayscale(.85) brightness(.55); }
+    @media (prefers-reduced-motion: reduce) { .retro-vinile.ondeggia, .eq i { animation: none !important; } }
 
-    /* ── IL GIRADISCHI (in basso, sempre visibile) ── */
-    .deck { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 34rem) minmax(0, 1fr); align-items: center;   /* comandi al centro della barra */ gap: clamp(.8rem, 2vw, 1.8rem);
-      padding: .8rem var(--pad) calc(.8rem + env(safe-area-inset-bottom, 0px)); background: rgba(15,13,10,.94); border-top: 1px solid var(--line); box-shadow: 0 -12px 30px rgba(0,0,0,.5); }
-    .disc { position: relative; width: 4.6rem; aspect-ratio: 1; border-radius: 50%;
-      background: radial-gradient(circle at 50% 50%, transparent 0 31%, rgba(255,255,255,.04) 31.5% 32%, transparent 32.5%), repeating-radial-gradient(circle at 50% 50%, #111 0 1.5px, #191917 1.5px 3px);
-      box-shadow: 0 0 0 3px #0d0d0c, 0 0 0 4px var(--gold), 0 8px 18px rgba(0,0,0,.6); animation: gira 3.2s linear infinite; animation-play-state: paused; }
-    .disc::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 30deg, transparent 0 10%, rgba(255,255,255,.07) 15%, transparent 22% 60%, rgba(255,255,255,.05) 65%, transparent 72%); }
-    .disc .label { position: absolute; inset: 30%; border-radius: 50%; background: var(--gold); display: grid; place-items: center; overflow: hidden; }
-    .disc .label img { width: 78%; height: auto; margin-top: 12%; }
-    .disc .label.foto img { width: 100%; height: 100%; margin: 0; object-fit: cover; }
-    .disc .label::after { content: ''; position: absolute; width: 10%; aspect-ratio: 1; border-radius: 50%; background: var(--bg); }
-    .playing .disc { animation-play-state: running; }
-    @keyframes gira { to { transform: rotate(360deg); } }
-    .brano { display: flex; align-items: center; gap: clamp(.8rem, 1.6vw, 1.4rem); min-width: 0; }
-    .info { min-width: 0; }
-    .vol { justify-self: end; }
-    .kicker { display: inline-block; font-family: var(--mono); font-weight: 700; font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--inchiostro); background: var(--gold); padding: .05rem .35rem; transform: rotate(-1.5deg); }
-    .info h2 { font-family: var(--display); font-weight: 400; font-size: clamp(1.3rem, 2.2vw, 1.9rem); line-height: 1.05; text-transform: uppercase; margin-top: .3rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .artisti { color: var(--cream); font-size: .88rem; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .prod { font-family: var(--mono); font-size: .76rem; color: var(--muted); }
-    .comandi { display: flex; flex-direction: column; gap: .55rem; min-width: 0; }
-    .controls { display: flex; align-items: center; justify-content: center; gap: .6rem; }
-    .ctrl.tasto.q { width: 2.6rem; min-height: 2.6rem; }
-    .ctrl svg { width: 1rem; height: 1rem; fill: currentColor; stroke: none; }
-    .ctrl.play.tasto.q { width: 3.3rem; min-height: 3.3rem; }
-    .ctrl.play svg { width: 1.35rem; height: 1.35rem; }
-    .ctrl.on { background: var(--red); color: var(--carta); box-shadow: 3px 3px 0 var(--gold); }
-    .ctrl.play.riprendi { animation: riprendi 1.4s ease-in-out infinite; }
-    @keyframes riprendi { 0%, 100% { outline: 0 solid rgba(228,179,60,.7); } 50% { outline: 8px solid rgba(228,179,60,0); } }
-    .seek { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .7rem; font-family: var(--mono); font-weight: 700; font-size: .8rem; color: var(--cream); }
-    input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 0; background: var(--line); outline-offset: 4px; cursor: pointer;
-      background-image: linear-gradient(var(--gold), var(--gold)); background-size: var(--p, 0%) 100%; background-repeat: no-repeat; }
-    input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 20px; border-radius: 0; background: var(--gold-2); border: 3px solid var(--bg); }
-    input[type=range]::-moz-range-thumb { width: 8px; height: 16px; border-radius: 0; background: var(--gold-2); border: 3px solid var(--bg); }
-    .vol { display: flex; align-items: center; gap: .5rem; color: var(--muted); }
-    .vol input { width: 100px; }
+    /* la forma d'onda del brano (canvas): si clicca per spostarsi */
+    canvas.onda { display: block; width: 100%; height: 100%; cursor: pointer; touch-action: none; }
 
-    .empty { position: relative; z-index: 1; font-family: var(--mono); font-weight: 700; color: var(--muted); padding: 3rem var(--pad); }
+    .m-2 { background: #0f0d0a; color: var(--ivory); }
+    .m-2 .top { position: absolute; left: 0; right: 0; top: 0; }
+    .m-2 .top a.logo { color: var(--ivory); }
+    .sala { position: relative; height: calc(100svh - var(--bar)); --bar: 5.6rem; }
 
-    @media (max-width: 900px) {
-      .deck { grid-template-columns: minmax(0, 1fr); row-gap: .6rem; }
-      .vol { display: none; }
-      .disc { width: 3.4rem; }
+    /* l'indice delle uscite, in alto al centro */
+    .indice { position: absolute; z-index: 15; left: 50%; top: 1.15rem; translate: -50% 0; display: flex; gap: 1.6rem; font-family: var(--mono); font-weight: 700; font-size: .78rem; letter-spacing: .14em; text-transform: uppercase; }
+    .indice button { color: var(--muted); padding: .3rem 0; border-bottom: 2px solid transparent; transition: color .2s, border-color .3s; white-space: nowrap; }
+    .indice button:hover { color: var(--ivory); }
+    .indice button[aria-current] { color: var(--ivory); border-color: var(--gold); }
+    .indice b { color: var(--gold); margin-right: .45rem; }
+
+    .binario { height: 100%; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+    .binario::-webkit-scrollbar { display: none; }
+    .pannello { --c: 60, 42, 24; position: relative; flex: 0 0 100%; scroll-snap-align: start; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: clamp(1.5rem, 4vw, 4rem); padding: 5rem var(--pad) 2.5rem;
+      background: radial-gradient(ellipse 60% 70% at 50% 50%, rgba(var(--c), .55), transparent 75%), linear-gradient(180deg, rgba(var(--c), .12), transparent 40%), #0f0d0a; }
+    /* il nome gigante, vuoto, dietro al disco */
+    .gigante { position: absolute; left: 50%; top: 50%; translate: -50% -52%; z-index: 0; pointer-events: none; white-space: nowrap; font-family: var(--display); font-size: clamp(8rem, 24vw, 26rem); line-height: .8; text-transform: uppercase; letter-spacing: -.01em;
+      color: transparent; -webkit-text-stroke: 1.5px rgba(244, 239, 226, .16); }
+    .num { position: relative; z-index: 1; justify-self: end; align-self: end; font-family: var(--display); font-size: clamp(5rem, 11vw, 10rem); line-height: .8; color: rgba(var(--c), 1); filter: brightness(1.35) saturate(1.2); }
+    .pos-disco { position: relative; z-index: 2; width: min(60vh, 40vw); --ombra-disco: 0 40px 90px rgba(0,0,0,.8); }
+    .didascalia { position: relative; z-index: 1; align-self: end; display: flex; flex-direction: column; align-items: flex-start; gap: .55rem; max-width: 22rem; }
+    .didascalia h2 { font-family: var(--display); font-weight: 400; font-size: clamp(2rem, 3.4vw, 3.2rem); line-height: .92; text-transform: uppercase; }
+    .didascalia p { font-family: var(--mono); font-size: .88rem; color: var(--cream); line-height: 1.45; }
+    .didascalia .tasto { margin-top: .5rem; }
+    @supports (animation-timeline: view()) {
+      .pannello { view-timeline: --pannello inline; }
+      .pos-disco, .gigante, .didascalia, .num { animation: linear both; animation-timeline: --pannello; }
+      .pos-disco { animation-name: entra-disco; }
+      .gigante { animation-name: entra-nome; }
+      .didascalia, .num { animation-name: entra-testo; }
+      @keyframes entra-disco { 0% { opacity: 0; transform: translateX(40vw) rotate(10deg) scale(.8); } 50% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateX(-40vw) rotate(-10deg) scale(.8); } }
+      @keyframes entra-nome { 0% { transform: translateX(30vw); } 100% { transform: translateX(-30vw); } }
+      @keyframes entra-testo { 0%, 20% { opacity: 0; transform: translateY(30px); } 50% { opacity: 1; transform: none; } 80%, 100% { opacity: 0; transform: translateY(-30px); } }
     }
-    @media (max-width: 700px) {
-      :root { --busta: min(60vw, 230px); }
-      /* sul telefono gli album stanno in fila e si scorrono di lato */
-      .parete { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
-        margin: 0 calc(-1 * var(--pad)); padding: 3.6rem calc(50% - var(--busta) / 2) 1rem; gap: 1.4rem; }
-      .parete::-webkit-scrollbar { display: none; }
-      .appeso { scroll-snap-align: center; }
-      .muro h1 { top: .8rem; }
-      .controls { gap: .45rem; }
-      .ctrl.tasto.q { width: 2.4rem; min-height: 2.4rem; }
+    .frecce { position: absolute; z-index: 15; left: var(--pad); bottom: 1.4rem; display: flex; gap: .4rem; }
+    .frecce button { width: 3.2rem; height: 3.2rem; display: grid; place-items: center; font-size: 1.6rem; color: var(--ivory); background: rgba(15,13,10,.45); border: 1px solid rgba(244,239,226,.18); transition: background .2s, opacity .3s; }
+    .frecce button:hover { background: var(--gold); color: var(--inchiostro); }
+    .frecce button:disabled { opacity: .25; pointer-events: none; }
+
+    /* il lettore fisso in basso */
+    .lettore-b { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; height: 5.6rem; display: grid; grid-template-columns: auto minmax(9rem, 16rem) auto minmax(0, 1fr) auto; align-items: center; gap: clamp(.8rem, 2vw, 1.6rem); padding: 0 var(--pad);
+      background: rgba(12,10,8,.92); border-top: 1px solid rgba(244,239,226,.12); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+    .mini-c { width: 3.6rem; aspect-ratio: 1; box-shadow: 0 4px 14px rgba(0,0,0,.5); }
+    .mini-c .gg-cover { width: 100%; height: 100%; display: block; }
+    .ora-b { min-width: 0; }
+    .ora-b .t { font-family: var(--display); font-size: 1.2rem; text-transform: uppercase; line-height: 1.05; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ora-b .a { font-family: var(--mono); font-size: .78rem; color: var(--cream); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: .15rem; }
+    .comandi-b { display: flex; align-items: center; gap: .15rem; }
+    .comandi-b button { width: 2.3rem; height: 2.3rem; display: grid; place-items: center; color: var(--cream); transition: color .2s; }
+    .comandi-b button:hover { color: var(--ivory); }
+    .comandi-b button.on { color: var(--gold); }
+    .comandi-b svg { width: 1.05rem; height: 1.05rem; fill: currentColor; }
+    .comandi-b #play { width: 2.9rem; height: 2.9rem; background: var(--ivory); color: var(--inchiostro); margin: 0 .25rem; }
+    .comandi-b #play:hover { background: var(--gold); }
+    .comandi-b #play svg { width: 1.2rem; height: 1.2rem; }
+    .onda-b { height: 44px; min-width: 0; }
+    .tempo { font-family: var(--mono); font-weight: 700; font-size: .82rem; color: var(--cream); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .pannello.chiuso .pos-disco { filter: none; }
+
+    @media (max-width: 860px) {
+      .sala { --bar: 7.4rem; height: calc(100svh - var(--bar)); }
+      .m-2 .top { position: relative; }
+      .sala { height: calc(100svh - var(--bar) - 4.6rem); min-height: 520px; }
+      .indice { position: relative; left: auto; top: auto; translate: none; justify-content: center; gap: 1rem; font-size: .68rem; padding: 0 .5rem .4rem; }
+      .indice b { display: none; }
+      .pannello { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; justify-items: center; align-content: center; gap: 1.3rem; padding: 1rem var(--pad) 1.5rem; }
+      .num { display: none; }
+      .pos-disco { width: min(76vw, 42svh); }
+      .didascalia { align-self: auto; align-items: center; text-align: center; }
+      .gigante { font-size: 34vw; top: 38%; }
+      .frecce { display: none; }
+      .lettore-b { height: 7.4rem; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: 40px auto; row-gap: .5rem; column-gap: .8rem; align-content: center; }
+      .onda-b { grid-column: 1 / -1; grid-row: 1; height: 40px; }
+      .tempo { display: none; }
+      .comandi-b #loop, .comandi-b #shuffle { display: none; }
+      .mini-c { width: 3rem; }
     }
-    @media (prefers-reduced-motion: reduce) { .dondola, .retro-vinile.ondeggia, .disc { animation: none; } .eq i { animation: none !important; } .volo { transition: none; } }
   </style>
   <link rel="stylesheet" href="../risorse/css/tasti.css?v=1">
   <link rel="icon" href="../favicon.ico" sizes="48x48">
@@ -196,53 +166,30 @@
   <link rel="icon" type="image/png" sizes="16x16" href="../risorse/img/icone/favicon-16.png">
   <link rel="apple-touch-icon" href="../risorse/img/icone/apple-touch-icon.png">
 </head>
-<body data-radio="nascosta">
+<body data-radio="nascosta" class="m-2">
 
 <div class="top" id="top">
   <a href="../" class="logo"><img src="../risorse/img/icone/icona-96.png" alt="" width="40" height="40">Go<em>Go</em>Bar</a>
   <a class="tasto" href="../">← Home</a>
 </div>
-
-<main class="muro" id="muro">
-  <h1>Musica <small id="quanti"></small></h1>
-  <div class="parete" id="parete" aria-label="Album appesi al muro: cliccane uno per prenderlo"></div>
+<main class="sala">
+  <nav class="indice" id="indice" aria-label="Uscite"></nav>
+  <div class="binario" id="binario"></div>
+  <div class="frecce"><button type="button" class="sx" id="sx" aria-label="Uscita precedente">←</button><button type="button" class="dx" id="dx" aria-label="Uscita successiva">→</button></div>
 </main>
-
-<!-- il disco preso dal muro: vola qui al centro; "Posa" lo rimette al chiodo -->
-<div class="palco" id="palco" hidden role="dialog" aria-modal="true" aria-labelledby="palco-titolo">
-  <h2 class="palco-titolo" id="palco-titolo"></h2>
-  <div class="volo" id="volo"></div>
-  <p class="retro-nota" id="retro-nota"></p>
-  <div class="palco-tasti" id="palco-tasti"></div>
+<div class="lettore-b" aria-label="Lettore">
+  <div class="mini-c" id="mini-c"></div>
+  <div class="ora-b"><p class="t" id="titolo"></p><p class="a" id="artisti"></p></div>
+  <div class="comandi-b">
+    <button type="button" id="shuffle" aria-label="Ordine casuale"></button>
+    <button type="button" id="prev" aria-label="Precedente"></button>
+    <button type="button" id="play" aria-label="Play"><svg viewBox="0 0 24 24" id="icona"><path d="M7 4v16l13-8z"/></svg></button>
+    <button type="button" id="next" aria-label="Successivo"></button>
+    <button type="button" id="loop" aria-label="Ripeti il brano"></button>
+  </div>
+  <div class="onda-b"><canvas class="onda" id="onda"></canvas></div>
+  <p class="tempo" id="tempo">0:00 / 0:00</p>
 </div>
-
-<!-- il giradischi: è la radio del sito, qui si vede in grande -->
-<section class="deck" id="player" aria-label="Giradischi">
-  <div class="brano">
-  <div class="disc" aria-hidden="true"><div class="label" id="etichetta"><img id="etichetta-img" src="../risorse/img/maneki-neko.webp" alt=""></div></div>
-  <div class="info">
-    <p class="kicker" id="kicker">Musica</p>
-    <h2 id="titolo">—</h2>
-    <p class="artisti" id="artisti"></p>
-    <p class="prod" id="prod"></p>
-  </div>
-  </div>
-  <div class="comandi">
-    <div class="controls">
-      <button class="tasto q ctrl" id="loop" aria-label="Ripeti il brano" aria-pressed="false" title="Ripeti il brano"><svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2zM17 17H7v-3l-4 4 4 4v-3h12v-6h-2z"/></svg></button>
-      <button class="tasto q ctrl" id="prev" aria-label="Brano precedente"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
-      <button class="tasto q ctrl play" id="play" aria-label="Play"><svg viewBox="0 0 24 24" id="icona"><path d="M7 4v16l13-8z"/></svg></button>
-      <button class="tasto q ctrl" id="next" aria-label="Brano successivo"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5l11 7-11 7z"/></svg></button>
-      <button class="tasto q ctrl" id="shuffle" aria-label="Ordine casuale" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M17 4l4 4-4 4V9h-2.6l-2.5 3 2.5 3H17v-3l4 4-4 4v-3h-3.4L10 14.6 6.4 19H3v-2h2.4l3.3-4L5.4 9H3V7h3.4L10 11.4 13.6 7H17z"/></svg></button>
-    </div>
-    <div class="seek">
-      <span id="ora">0:00</span>
-      <input type="range" id="barra" min="0" max="1000" value="0" aria-label="Posizione nel brano">
-      <span id="tot">0:00</span>
-    </div>
-  </div>
-  <label class="vol"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M4 9v6h4l5 4V5L8 9zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z"/></svg><input type="range" id="volume" min="0" max="100" value="90" aria-label="Volume"></label>
-</section>
 
 <script src="../contenuti.js?v=36"></script>
 <script src="../risorse/js/copertina.js?v=4"></script>
@@ -251,206 +198,96 @@
 <script src="../risorse/js/gogoldbar.js?v=10"></script>
 <script src="../risorse/js/radio.js?v=17"></script>
 <script>
-/*
- * Musica: legge gli album da contenuti.js (sezione musica). Ogni brano ha il suo link: musica/#nome-del-file (senza .mp3).
- */
 (function () {
-  // i brani sono quelli della radio (stesso ordine), che suona per tutta la pagina e oltre
-  const R = window.GoGoBarRadio;
-  const brani = R ? R.brani : [];
+  const R = window.GoGoBarRadio, brani = R ? R.brani : [], audio = R && R.audio;
   const $ = id => document.getElementById(id);
-  const audio = R && R.audio;
-
-  if (!brani.length) {
-    $('player').remove(); $('palco').remove();
-    $('muro').innerHTML = '<p class="empty">Silenzio, per ora. Presto rumori forti.</p>';
-    return;
-  }
-
+  if (!brani.length) { const m = document.querySelector('main'); if (m) m.innerHTML = '<p class="vuoto">Silenzio, per ora. Presto rumori forti.</p>'; return; }
+  const G = window.GoGoldBar;
+  const touch = matchMedia('(hover: none)').matches, ridotto = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const slug = b => b.file.replace(/\.[^.]+$/, '');
   const mmss = s => isFinite(s) ? Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0') : '0:00';
-  const ICONA_PLAY  = '<path d="M7 4v16l13-8z"/>';
-  const ICONA_PAUSA = '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>';
-  const touch = matchMedia('(hover: none)').matches;
-  const G = window.GoGoldBar;
-
-  // posizione di ogni brano dentro il suo album (es. 2 di 8)
-  const pos = brani.map(b => {
-    const stesso = brani.filter(x => x.album === b.album);
-    return { n: stesso.indexOf(b) + 1, tot: stesso.length };
-  });
-  // dati completi degli album (copertina, retro, mappa dei titoli sul retro)
-  const INFO_ALBUM = new Map(((typeof CONTENUTI !== 'undefined' && CONTENUTI.musica) || []).map(a => [a.album, a]));
   const percorso = f => /^(https?:)?\/\//.test(f) ? f : '../' + f;
+  const fileBrano = b => /^(https?:)?\/\//.test(b.file) ? b.file : '../musica/brani/' + b.file;
+  const pos = brani.map(b => { const s = brani.filter(x => x.album === b.album); return { n: s.indexOf(b) + 1, tot: s.length }; });
+  const INFO = new Map(((typeof CONTENUTI !== 'undefined' && CONTENUTI.musica) || []).map(a => [a.album, a]));
   const album = [...new Set(brani.map(b => b.album))];
   const indici = nome => brani.map((b, i) => i).filter(i => brani[i].album === nome);
   const bloccato = nome => !!(G && G.albumBloccato(nome));
-  const conMappa = nome => { const info = INFO_ALBUM.get(nome) || {}; return info.retro && Array.isArray(info.mappa) && info.mappa.length === indici(nome).length; };
+  const prezzo = nome => G.formatta(G.SBLOCCHI[G.sbloccoDi(nome)].prezzo) + ' ' + G.icona;
+  const sblocca = nome => G.chiediSblocco(G.sbloccoDi(nome));
   const copertina = nome => window.GoGoCopertina ? GoGoCopertina({ album: nome || 'Brani', copertina: (brani[indici(nome)[0]] || {}).copertina }, '../') : document.createElement('div');
-  $('quanti').textContent = album.length + (album.length === 1 ? ' album · ' : ' album · ') + brani.length + (brani.length === 1 ? ' brano' : ' brani');
-
+  const fotoAlbum = nome => { const c = (brani[indici(nome)[0]] || {}).copertina; return c ? percorso(c) : ''; };
+  const secondiAlbum = nome => { let s = 0; indici(nome).forEach(i => { const m = /^(\d+):(\d+)$/.exec(brani[i].durata || ''); if (m) s += +m[1] * 60 + +m[2]; }); return s; };
+  const durataAlbum = nome => { const s = secondiAlbum(nome); return s ? Math.round(s / 60) + ' min' : ''; };
+  const produttori = nome => [...new Set(indici(nome).map(i => brani[i].prod).filter(Boolean))];
   function el(tag, cls, testo) { const e = document.createElement(tag); if (cls) e.className = cls; if (testo != null) e.textContent = testo; return e; }
+  function suona(i) {
+    if (bloccato(brani[i].album)) return sblocca(brani[i].album);
+    if (i === R.corrente()) R.playPausa(); else R.carica(i, true);
+  }
+  function ascoltaAlbum(nome) {
+    if (bloccato(nome)) return sblocca(nome);
+    const b = brani[R.corrente()];
+    if (b && b.album === nome) R.playPausa(); else R.carica(indici(nome)[0], true);
+  }
+  const ora = () => brani[R.corrente()];
+  const giro = { brano: [], stato: [], tempo: [], tasti: [], lucchetti: [] };
+  const su = (tipo, fn) => giro[tipo].push(fn);
+  const lancia = tipo => giro[tipo].forEach(f => f());
+  R.ascolta(t => lancia(t === 'brano' || t === 'stato' || t === 'tempo' ? t : 'tasti'));
+  if (G) { G.suCambio(() => lancia('lucchetti')); if (G.pronto) G.pronto.then(() => lancia('lucchetti')); }
 
-  // retro "stampato" (album senza retro vero): titoli in fila; nel disco grande sono bottoni
-  function stampato(nome, cliccabile) {
-    const box = el('div', 'stampato');
-    box.append(el('h3', null, nome || 'Brani'));
+  // ── il disco che si gira: fronte = copertina, retro = retro vero coi titoli cliccabili (mappa) o retro "stampato" ──
+  const conMappa = nome => { const info = INFO.get(nome) || {}; return info.retro && Array.isArray(info.mappa) && info.mappa.length === indici(nome).length; };
+  function stampato(nome) {
+    const box = el('div', 'stampato'); box.append(el('h3', null, nome || 'Brani'));
     const ol = el('ol');
     indici(nome).forEach(function (i) {
-      const b = brani[i];
-      const riga = cliccabile ? el('button', 'hot') : el('li');
-      if (cliccabile) { riga.type = 'button'; riga.dataset.i = i; riga.setAttribute('aria-label', pos[i].n + '. ' + b.titolo); }
+      const b = brani[i], li = el('li'), riga = el('button', 'hot'); riga.type = 'button'; riga.dataset.i = i;
+      riga.setAttribute('aria-label', pos[i].n + '. ' + b.titolo);
       riga.append(el('span', 'n', pos[i].n + '.'), el('span', 't', b.titolo));
-      if (cliccabile) { const eq = el('span', 'eq'); eq.innerHTML = '<i></i><i></i><i></i>'; riga.append(eq); }
-      else riga.append(el('span', 'd', b.durata || ''));
-      if (cliccabile) { const li = el('li'); li.append(riga); ol.append(li); } else ol.append(riga);
+      const eq = el('span', 'eq'); eq.innerHTML = '<i></i><i></i><i></i>'; riga.append(eq);
+      li.append(riga); ol.append(li);
     });
     box.append(ol);
     return box;
   }
-
-  // ── il muro: un album per chiodo ──
-  album.forEach(function (nome, k) {
-    const info = INFO_ALBUM.get(nome) || {};
-    const a = el('button', 'appeso'); a.type = 'button'; a.dataset.album = nome || '';
-    a.setAttribute('aria-label', 'Prendi l\'album ' + (nome || 'Brani'));
-    const d = el('div', 'dondola');
-    d.style.animationDelay = (-k * 1.7) + 's';
-    d.innerHTML = '<svg class="filo" viewBox="0 0 100 36" preserveAspectRatio="none" aria-hidden="true"><line x1="50" y1="3" x2="10" y2="36"/><line x1="50" y1="3" x2="90" y2="36"/><circle cx="50" cy="3" r="3.2"/></svg>';
-    const busta = el('div', 'busta'), giro = el('div', 'giro'), f1 = el('div', 'faccia fronte'), f2 = el('div', 'faccia dietro');
-    f1.append(copertina(nome));
-    if (info.retro) { const img = new Image(); img.src = percorso(info.retro); img.alt = ''; img.loading = 'lazy'; f2.append(img); }
-    else f2.append(stampato(nome, false));
-    giro.append(f1, f2); busta.append(giro); d.append(busta);
-    const n = indici(nome).length;
-    const targa = el('div', 'targa', nome || 'Brani'); targa.append(el('small', null, n === 1 ? '1 brano' : n + ' brani'));
-    a.append(d, targa);
-    a.addEventListener('click', function (e) {
-      apri(nome);   // appesi non si girano: si girano solo davanti, sul palco
-    });
-    $('parete').append(a);
-  });
-  const appesi = () => [...document.querySelectorAll('.appeso')];
-  const appesoDi = nome => appesi().find(x => x.dataset.album === (nome || ''));
-
-  // ── il palco: il disco staccato dal muro ──
-  const palco = $('palco'), volo = $('volo');
-  let aperto = null, ritorno = 0;
-
-  function costruisci(nome) {
-    const info = INFO_ALBUM.get(nome) || {};
-    const retro = el('div', 'retro-vinile ondeggia');
+  function disco(nome) {
+    const info = INFO.get(nome) || {};
+    const retro = el('div', 'retro-vinile' + (ridotto ? '' : ' ondeggia'));
     const fronte = el('div', 'faccia fronte'), dietro = el('div', 'faccia dietro');
     fronte.append(copertina(nome));
     if (conMappa(nome)) {
-      const img = new Image(); img.src = percorso(info.retro); img.alt = 'Retro di ' + nome + ' con la tracklist';
-      dietro.append(img);
+      const img = new Image(); img.src = percorso(info.retro); img.alt = 'Retro di ' + nome + ' con la tracklist'; dietro.append(img);
       indici(nome).forEach(function (i, k) {
         const [x, y, w, h] = info.mappa[k], b = brani[i];
         const hot = el('button', 'hot'); hot.type = 'button'; hot.dataset.i = i;
         hot.style.cssText = `left:${x}%;top:${y}%;width:${w}%;height:${h}%`;
         hot.setAttribute('aria-label', pos[i].n + '. ' + b.titolo + (b.artisti ? ' — ' + b.artisti : '') + (b.durata ? ' (' + b.durata + ')' : ''));
         hot.title = b.titolo + (b.durata ? ' · ' + b.durata : '');
-        const eq = el('span', 'eq'); eq.innerHTML = '<i></i><i></i><i></i>';
-        hot.append(eq);
+        const eq = el('span', 'eq'); eq.innerHTML = '<i></i><i></i><i></i>'; hot.append(eq);
         dietro.append(hot);
       });
-    } else dietro.append(stampato(nome, true));
+    } else dietro.append(stampato(nome));
     retro.append(fronte, dietro);
-    const scena = el('div', 'retro-scena');
+    const scena = el('div', 'retro-scena'); scena.dataset.album = nome || '';
     scena.append(retro);
     inclina(scena, retro);
     return scena;
   }
-
-  function tastiPalco(nome) {
-    const t = $('palco-tasti'); t.replaceChildren();
-    if (bloccato(nome)) {
-      const s = el('button', 'tasto', '🔒 Sblocca'); s.type = 'button';
-      s.onclick = () => G.chiediSblocco(G.sbloccoDi(nome));
-      t.append(s);
-    } else {
-      const su = el('button', 'tasto', '▶ Ascolta l\'album'); su.type = 'button';
-      su.onclick = () => R.carica(indici(nome)[0], true);
-      t.append(su);
-    }
-    const posa = el('button', 'tasto', 'Posa'); posa.type = 'button'; posa.onclick = posaDisco;
-    t.append(posa);
-  }
-
-  // il disco grande parte esattamente sopra quello appeso e vola al centro (e al ritorno fa il contrario)
-  function daQui(piccolo) {
-    const a = piccolo.querySelector('.busta').getBoundingClientRect(), b = volo.getBoundingClientRect();
-    const s = a.width / b.width;
-    return `translate(${(a.left + a.width / 2) - (b.left + b.width / 2)}px, ${(a.top + a.height / 2) - (b.top + b.height / 2)}px) scale(${s})`;
-  }
-  function apri(nome) {
-    if (aperto !== null) return;
-    const piccolo = appesoDi(nome);
-    if (!piccolo) return;
-    clearTimeout(ritorno);
-    aperto = nome;
-    $('palco-titolo').textContent = nome || 'Brani';
-    $('retro-nota').textContent = conMappa(nome) || !touch ? (touch ? 'Tocca il disco per girarlo, tocca un titolo per ascoltarlo' : 'Passa sul disco e clicca un titolo per ascoltarlo') : 'Tocca il disco per girarlo';
-    volo.replaceChildren(costruisci(nome));
-    tastiPalco(nome);
-    segnaAttivo();
-    palco.hidden = false; palco.classList.remove('giu');
-    volo.classList.add('fermo');
-    volo.style.transform = daQui(piccolo);
-    piccolo.classList.add('via');
-    void volo.offsetWidth;
-    volo.classList.remove('fermo');
-    volo.style.transform = '';
-    palco.classList.add('su');
-    setTimeout(() => { const p = palco.querySelector('.palco-tasti .tasto:last-child'); if (p) p.focus({ preventScroll: true }); }, 400);
-  }
-  function posaDisco() {
-    if (aperto === null) return;
-    const piccolo = appesoDi(aperto);
-    palco.classList.add('giu'); palco.classList.remove('su');
-    if (piccolo) volo.style.transform = daQui(piccolo);
-    ritorno = setTimeout(function () {
-      if (piccolo) { piccolo.classList.remove('via', 'girato'); piccolo.querySelector('.giro').style.transform = ''; piccolo.focus({ preventScroll: true }); }
-      palco.hidden = true; volo.replaceChildren(); volo.style.transform = '';
-      aperto = null;
-    }, 660);
-  }
-  palco.addEventListener('click', function (e) {
-    const t = e.target.closest('.hot');
-    if (t) {
-      const i = +t.dataset.i;
-      if (bloccato(brani[i].album)) { G.chiediSblocco(G.sbloccoDi(brani[i].album)); return; }
-      if (i === R.corrente()) R.playPausa(); else R.carica(i, true);
-      return;
-    }
-    if (e.target === palco) posaDisco();   // clic sul buio intorno = posa
-  });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && aperto !== null && !document.querySelector('dialog[open]')) posaDisco(); });
-
-  // il disco grande: on hover si gira sul retro e segue il mouse con un leggero tilt; l'angolo si calcola
-  // sulla "scena" (che non si muove), così i titoli cliccabili non tremano. Su touch: tap = gira.
   function inclina(scena, retro) {
-    const MAX = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 7;
+    const MAX = ridotto ? 0 : 7;
     let timer;
-    // l'ondeggiamento si ferma dov'è (si copia l'angolo attuale) e da lì parte il giro, senza scatti
     function gira(su) {
       scena.classList.toggle('girata', su);
       clearTimeout(timer);
-      if (su) {
-        retro.style.transform = getComputedStyle(retro).transform;
-        retro.classList.remove('ondeggia');
-        void retro.offsetWidth;
-      }
+      if (su) { retro.style.transform = getComputedStyle(retro).transform; retro.classList.remove('ondeggia'); void retro.offsetWidth; }
       retro.classList.add('girando');
       retro.style.transform = su ? 'rotateY(180deg)' : 'rotateY(0deg)';
-      timer = setTimeout(function () {
-        retro.classList.remove('girando');
-        if (!su) { retro.style.transform = ''; retro.classList.add('ondeggia'); }
-      }, 750);
+      timer = setTimeout(function () { retro.classList.remove('girando'); if (!su) { retro.style.transform = ''; if (!ridotto) retro.classList.add('ondeggia'); } }, 750);
     }
+    scena.gira = gira;
     if (touch) {
-      // tap sulla copertina = gira sul retro; sul retro, tap su un titolo = suona, tap altrove = torna al fronte
       scena.addEventListener('click', function (e) {
         const girata = scena.classList.contains('girata');
         if (girata && e.target.closest('.hot')) return;
@@ -458,137 +295,181 @@
       }, true);
       return;
     }
-    scena.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse' && !volo.style.transform) gira(true); });
+    scena.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') gira(true); });
     scena.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') gira(false); });
     scena.addEventListener('pointermove', function (e) {
       if (e.pointerType !== 'mouse' || retro.classList.contains('girando')) return;
-      if (!scena.classList.contains('girata')) { if (!volo.style.transform) gira(true); return; }   // arrivato in volo sotto il mouse
-      const r = scena.getBoundingClientRect();
-      const x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
-      // girato di 180°, l'asse X si inverte: per questo rotateX ha segno +
+      if (!scena.classList.contains('girata')) { gira(true); return; }
+      const r = scena.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
       retro.style.transform = `rotateY(${(180 + x * 2 * MAX).toFixed(2)}deg) rotateX(${(y * 2 * MAX).toFixed(2)}deg)`;
-      retro.style.setProperty('--lx', (x + .5) * 100 + '%');
-      retro.style.setProperty('--ly', (y + .5) * 100 + '%');
+      retro.style.setProperty('--lx', (x + .5) * 100 + '%'); retro.style.setProperty('--ly', (y + .5) * 100 + '%');
     });
+    // da tastiera: entrando col Tab su un titolo il disco si gira
+    scena.addEventListener('focusin', e => { if (e.target.closest('.hot') && !scena.classList.contains('girata')) gira(true); });
+    scena.addEventListener('focusout', e => { if (!scena.contains(e.relatedTarget)) gira(false); });
   }
+  // clic su un titolo del retro (in qualunque disco della pagina)
+  document.addEventListener('click', function (e) { const t = e.target.closest('.retro-vinile .hot'); if (t) suona(+t.dataset.i); });
+  function dischiChiusi() { document.querySelectorAll('.retro-scena').forEach(s => s.classList.toggle('disco-chiuso', bloccato(s.dataset.album))); }
+  su('lucchetti', dischiChiusi);
+  su('brano', function () { const i = R.corrente(); document.querySelectorAll('.hot').forEach(h => h.classList.toggle('attivo', +h.dataset.i === i)); });
 
-  // ── il giradischi è la radio (risorse/js/radio.js): stesso audio e stessa coda in tutto il sito, così con la
-  //    filodiffusione la musica continua quando cambi pagina. Qui sotto c'è solo come si vede e i comandi. ──
-  let trascinando = false;
-  function segnaAttivo() {
-    const i = R.corrente(), b = brani[i];
-    document.querySelectorAll('.hot').forEach(el => el.classList.toggle('attivo', +el.dataset.i === i));
-    appesi().forEach(a => a.classList.toggle('attivo', !!b && a.dataset.album === (b.album || '')));
+  // ── la forma d'onda vera del brano: si scarica il file (di solito è già in cache) e si calcolano i picchi ──
+  const picchi = {};
+  function piccoDi(src, n) {
+    const k = src + '|' + n;
+    if (picchi[k]) return picchi[k];
+    picchi[k] = fetch(src).then(r => r.arrayBuffer()).then(function (buf) {
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+      const ac = new AC();
+      return new Promise((ok, ko) => ac.decodeAudioData(buf, ok, ko)).then(function (dati) {
+        const c = dati.getChannelData(0), passo = Math.floor(c.length / n), out = [];
+        for (let k = 0; k < n; k++) { let m = 0; for (let j = k * passo; j < (k + 1) * passo; j += 16) { const v = Math.abs(c[j]); if (v > m) m = v; } out.push(m); }
+        const max = Math.max(...out) || 1;
+        if (ac.close) ac.close();
+        return out.map(v => v / max);
+      });
+    }).catch(() => null);
+    return picchi[k];
   }
-  function mostraBrano() {
-    const i = R.corrente(), b = brani[i];
-    if (!b) return;
-    $('titolo').textContent = b.titolo;
-    $('artisti').textContent = b.artisti || '';
-    $('prod').textContent = b.prod ? 'prod. ' + b.prod : '';
-    $('kicker').textContent = (b.album ? b.album + ' · ' : '') + pos[i].n + ' di ' + pos[i].tot;
-    $('tot').textContent = b.durata || '0:00';
-    document.title = b.titolo + ' · GoGoBar';
-    segnaAttivo();
-    // al centro del vinile: la copertina dell'album, se c'è, altrimenti il gatto
-    $('etichetta').classList.toggle('foto', !!b.copertina);
-    $('etichetta-img').src = b.copertina ? percorso(b.copertina) : '../risorse/img/maneki-neko.webp';
-    history.replaceState(history.state, '', '#' + slug(b));
-    mostraTempo();
-  }
-  function mostraStato() {
-    const on = !audio.paused;
-    document.body.classList.toggle('playing', on);
-    $('icona').innerHTML = on ? ICONA_PAUSA : ICONA_PLAY;
-    $('play').setAttribute('aria-label', on ? 'Pausa' : 'Play');
-    $('play').classList.toggle('riprendi', R.inAttesa());    // il browser ha bloccato la ripartenza: un tocco e va
-  }
-  function mostraTempo() {
-    if (trascinando) return;
-    if (!audio.duration) { $('ora').textContent = '0:00'; aggiornaBarra(0); return; }
-    $('tot').textContent = mmss(audio.duration);
-    $('ora').textContent = mmss(audio.currentTime);
-    aggiornaBarra(audio.currentTime / audio.duration);
-  }
-  function aggiornaBarra(frazione) {
-    $('barra').value = Math.round(frazione * 1000);
-    $('barra').style.setProperty('--p', (frazione * 100) + '%');
-  }
-  function segnaTasti() {
-    $('loop').classList.toggle('on', R.loop()); $('loop').setAttribute('aria-pressed', R.loop());
-    $('shuffle').classList.toggle('on', R.casuale()); $('shuffle').setAttribute('aria-pressed', R.casuale());
-  }
-  R.ascolta(function (tipo) {
-    if (tipo === 'brano') mostraBrano();
-    else if (tipo === 'stato') mostraStato();
-    else if (tipo === 'tempo') mostraTempo();
-    else segnaTasti();
-  });
-
-  // lucchetti sugli album a pagamento (sul muro e nel palco)
-  function lucchetti() {
-    if (!G) return;
-    appesi().forEach(function (a) {
-      const nome = a.dataset.album, c = G.albumBloccato(nome);
-      a.classList.toggle('chiuso', c);
-      let l = a.querySelector('.lucchetto');
-      if (c && !l) {
-        l = el('span', 'lucchetto');
-        l.innerHTML = '🔒 ' + G.formatta(G.SBLOCCHI[G.sbloccoDi(nome)].prezzo) + ' ' + G.icona;
-        a.querySelector('.busta').append(l);
+  // canvas: disegna le barre (suonato / da suonare) e lascia cliccare o trascinare per spostarsi
+  function onda(canvas, colori) {
+    const ctx = canvas.getContext('2d');
+    let dati = null, perChi = null;
+    function disegna() {
+      const dpr = devicePixelRatio || 1, w = canvas.clientWidth, h = canvas.clientHeight;
+      if (!w || !h) return;
+      if (canvas.width !== Math.round(w * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+      const f = audio.duration ? audio.currentTime / audio.duration : 0;
+      const larga = colori.barra || 3, spazio = colori.spazio || 2, n = Math.floor(w / (larga + spazio));
+      for (let k = 0; k < n; k++) {
+        const v = dati ? dati[Math.floor(k / n * dati.length)] : .12;
+        const alto = Math.max(2, v * h * (colori.alt || .9));
+        ctx.fillStyle = (k + .5) / n <= f ? colori.su : colori.giu;
+        const y = colori.centro ? (h - alto) / 2 : h - alto;
+        ctx.fillRect(k * (larga + spazio), y, larga, alto);
       }
-      if (!c && l) l.remove();
-    });
-    if (aperto !== null) tastiPalco(aperto);
-  }
-  if (G) { G.suCambio(lucchetti); G.pronto.then(lucchetti); }
-  lucchetti();
-
-  // ── comandi ──
-  $('play').onclick = () => R.playPausa();
-  $('next').onclick = () => R.avanti();
-  $('prev').onclick = () => R.indietro();
-  $('loop').onclick = () => R.loop(!R.loop());          // ripete il brano (resta attivo anche se cambi brano)
-  $('shuffle').onclick = () => R.casuale(!R.casuale());
-  $('barra').addEventListener('input', function () {
-    trascinando = true;
-    const f = this.value / 1000;
-    aggiornaBarra(f);
-    if (audio.duration) $('ora').textContent = mmss(f * audio.duration);
-  });
-  $('barra').addEventListener('change', function () {
-    if (audio.duration) audio.currentTime = (this.value / 1000) * audio.duration;
-    trascinando = false;
-  });
-  $('volume').value = Math.round(audio.volume * 100);
-  $('volume').style.setProperty('--p', $('volume').value + '%');
-  $('volume').addEventListener('input', function () {
-    audio.volume = this.value / 100;
-    this.style.setProperty('--p', this.value + '%');
-  });
-  // spazio = play/pausa (se non stai scrivendo in un campo)
-  document.addEventListener('keydown', e => {
-    if (e.code === 'Space' && !/INPUT|TEXTAREA|BUTTON/.test(document.activeElement.tagName)) {
-      e.preventDefault(); R.playPausa();
     }
-  });
-
-  // altezze di barra in alto e giradischi: servono al muro e al palco
-  const misura = () => {
-    document.documentElement.style.setProperty('--top-h', $('top').offsetHeight + 'px');
-    document.documentElement.style.setProperty('--deck-h', $('player').offsetHeight + 'px');
+    function carica() {
+      const b = ora(); if (!b) return;
+      const src = fileBrano(b); if (src === perChi) return disegna();
+      perChi = src; dati = null; disegna();
+      piccoDi(src, 400).then(p => { if (perChi === src) { dati = p; disegna(); } });
+    }
+    function vai(e) { const r = canvas.getBoundingClientRect(); if (audio.duration) audio.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * audio.duration; disegna(); }
+    let giu = false;
+    canvas.addEventListener('pointerdown', e => { giu = true; canvas.setPointerCapture(e.pointerId); vai(e); });
+    canvas.addEventListener('pointermove', e => { if (giu) vai(e); });
+    canvas.addEventListener('pointerup', () => { giu = false; });
+    canvas.setAttribute('role', 'slider'); canvas.setAttribute('aria-label', 'Posizione nel brano'); canvas.tabIndex = 0;
+    canvas.addEventListener('keydown', e => { const d = { ArrowRight: 5, ArrowLeft: -5 }[e.key]; if (d && audio.duration) { e.preventDefault(); audio.currentTime = Math.max(0, Math.min(audio.duration, audio.currentTime + d)); } });
+    su('brano', carica); su('tempo', disegna);
+    if ('ResizeObserver' in window) { const o = new ResizeObserver(disegna); o.observe(canvas); if (window.GoGoFilo) GoGoFilo.alUscita(() => o.disconnect()); }
+  }
+  const tempoTesto = () => mmss(audio.currentTime || 0) + ' / ' + (audio.duration ? mmss(audio.duration) : ((ora() || {}).durata || '0:00'));
+  const PLAY = '<path d="M7 4v16l13-8z"/>', PAUSA = '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>';
+  const ICO = {
+    loop: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h9l-2-2 1.4-1.4L20 8l-4.6 4.4L14 11l2-2H7a2 2 0 0 0-2 2v1H3v-1a4 4 0 0 1 4-4zm10 10H8l2 2-1.4 1.4L4 16l4.6-4.4L10 13l-2 2h9a2 2 0 0 0 2-2v-1h2v1a4 4 0 0 1-4 4z"/></svg>',
+    prev: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg>',
+    next: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg>',
+    shuffle: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h5v5l-1.8-1.8-3.5 3.5-1.4-1.4 3.5-3.5zM4 18.6l12.8-12.8 1.4 1.4L5.4 20zM14.2 15.6l1.4-1.4 2.6 2.6L20 15v5h-5l1.8-1.8zM4 5.4 5.4 4l5 5-1.4 1.4z"/></svg>'
   };
-  const oss = 'ResizeObserver' in window ? new ResizeObserver(misura) : null;
-  if (oss) { oss.observe($('top')); oss.observe($('player')); }
-  if (window.GoGoFilo) GoGoFilo.alUscita(() => { if (oss) oss.disconnect(); clearTimeout(ritorno); });
-  misura();
+  // collega i comandi della pagina (id play, prev, next, loop, shuffle, titolo, artisti, tempo)
+  function comandi() {
+    const p = $('play');
+    if (p) { p.onclick = () => R.playPausa(); su('stato', () => { $('icona').innerHTML = audio.paused ? PLAY : PAUSA; p.setAttribute('aria-label', audio.paused ? 'Play' : 'Pausa'); }); }
+    [['prev', () => R.indietro()], ['next', () => R.avanti()]].forEach(([id, f]) => { const b = $(id); if (b) { if (!b.innerHTML.trim()) b.innerHTML = ICO[id]; b.onclick = f; } });
+    [['loop', v => R.loop(v)], ['shuffle', v => R.casuale(v)]].forEach(([id, f]) => {
+      const b = $(id); if (!b) return;
+      if (!b.innerHTML.trim()) b.innerHTML = ICO[id];
+      b.onclick = () => f(!f());
+      su('tasti', () => { b.classList.toggle('on', !!f()); b.setAttribute('aria-pressed', !!f()); });
+    });
+    if ($('tempo')) { const t = () => { $('tempo').textContent = tempoTesto(); }; su('tempo', t); su('brano', t); }
+    if ($('titolo')) su('brano', () => { const b = ora(); if (!b) return; $('titolo').textContent = b.titolo; if ($('artisti')) $('artisti').textContent = b.artisti || ''; });
+  }
+  // il colore di una copertina (media pesata sulla saturazione), per tingere la pagina
+  const tinte = {};
+  function tintaDi(nome) {
+    if (tinte[nome]) return tinte[nome];
+    return tinte[nome] = new Promise(function (ok) {
+      const src = fotoAlbum(nome); if (!src) return ok(null);
+      const img = new Image();
+      img.onload = function () {
+        try {
+          const c = document.createElement('canvas'); c.width = c.height = 24; const x = c.getContext('2d'); x.drawImage(img, 0, 0, 24, 24);
+          const d = x.getImageData(0, 0, 24, 24).data; let r = 0, g = 0, b = 0, w = 0;
+          for (let k = 0; k < d.length; k += 4) { const mx = Math.max(d[k], d[k + 1], d[k + 2]), mn = Math.min(d[k], d[k + 1], d[k + 2]), s = (mx - mn) / 255, p = .05 + s * s * 4 + (mx > 40 ? .1 : 0); r += d[k] * p; g += d[k + 1] * p; b += d[k + 2] * p; w += p; }
+          ok([r / w, g / w, b / w].map(Math.round));
+        } catch (e) { ok(null); }
+      };
+      img.onerror = () => ok(null);
+      img.src = src;
+    });
+  }
+  document.addEventListener('keydown', e => { if (e.code === 'Space' && !/INPUT|TEXTAREA|BUTTON|A|CANVAS/.test(document.activeElement.tagName)) { e.preventDefault(); R.playPausa(); } });
+  su('brano', function () { const b = ora(); if (!b) return; document.title = b.titolo + ' · GoGoBar'; history.replaceState(history.state, '', '#' + slug(b)); });
+  su('stato', () => document.body.classList.toggle('playing', !audio.paused));
+  const bin = $('binario'), due = n => String(n).padStart(2, '0');
+  let sceltoDaMe = false;
+  const pannelli = album.map(function (nome, j) {
+    const p = el('section', 'pannello'); p.dataset.album = nome || ''; p.setAttribute('aria-label', nome || 'Brani');
+    const pr = produttori(nome);
+    p.append(el('span', 'gigante', nome || 'Brani'), el('span', 'num', due(j + 1)));
+    const pd = el('div', 'pos-disco'); pd.append(disco(nome)); p.append(pd);
+    const d = el('div', 'didascalia');
+    d.append(el('h2', null, nome || 'Brani'), el('p', null, [indici(nome).length + ' brani · ' + durataAlbum(nome), pr.length ? 'prod. ' + pr.join(', ') : ''].filter(Boolean).join('\n')));
+    d.lastChild.style.whiteSpace = 'pre-line';
+    const t = el('button', 'tasto'); t.type = 'button'; t.onclick = () => ascoltaAlbum(nome); d.append(t);
+    p.append(d);
+    tintaDi(nome).then(c => p.style.setProperty('--c', (c || [120, 36, 24]).join(', ')));
+    bin.append(p);
+    return p;
+  });
+  const voci = album.map(function (nome, j) {
+    const b = el('button'); b.type = 'button'; b.innerHTML = '<b>' + due(j + 1) + '</b>'; b.append(nome || 'Brani');
+    b.onclick = () => { sceltoDaMe = true; vai(j); };
+    $('indice').append(b); return b;
+  });
+  const qui = () => Math.round(bin.scrollLeft / bin.clientWidth);
+  function vai(j, subito) { j = Math.max(0, Math.min(album.length - 1, j)); bin.scrollTo({ left: j * bin.clientWidth, behavior: subito || ridotto ? 'auto' : 'smooth' }); }
+  function segna() {
+    const j = qui();
+    voci.forEach((v, k) => v.toggleAttribute('aria-current', k === j));
+    $('sx').disabled = j === 0; $('dx').disabled = j === album.length - 1;
+  }
+  bin.addEventListener('scroll', segna, { passive: true });
+  bin.addEventListener('pointerdown', () => { sceltoDaMe = true; });
+  $('sx').onclick = () => { sceltoDaMe = true; vai(qui() - 1); };
+  $('dx').onclick = () => { sceltoDaMe = true; vai(qui() + 1); };
+  document.addEventListener('keydown', e => {
+    if (/INPUT|TEXTAREA|CANVAS/.test(document.activeElement.tagName)) return;
+    if (e.key === 'ArrowRight') { e.preventDefault(); sceltoDaMe = true; vai(qui() + 1); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); sceltoDaMe = true; vai(qui() - 1); }
+  });
+  addEventListener('resize', () => vai(qui(), true));
+  su('lucchetti', function () {
+    pannelli.forEach(function (p) {
+      const nome = p.dataset.album, c = bloccato(nome);
+      p.classList.toggle('chiuso', c);
+      p.querySelector('.didascalia .tasto').innerHTML = c ? '🔒 Sblocca · ' + prezzo(nome) : '▶ Ascolta';
+    });
+    dischiChiusi();
+  });
+  let ultimoAlbum = null;
+  su('brano', function () {
+    const b = ora(); if (!b) return;
+    if (b.album !== ultimoAlbum) { ultimoAlbum = b.album; $('mini-c').replaceChildren(copertina(b.album)); }
+    if (!sceltoDaMe) vai(album.indexOf(b.album), true);
+  });
+  onda($('onda'), { su: '#f6d77a', giu: 'rgba(244,239,226,.24)', barra: 2, spazio: 2, alt: .95, centro: true });
+  segna();
 
-  // apertura con un link musica/#brano: se sta già suonando qualcosa non lo interrompe; prepara quel brano
-  // (parte col play) e prende dal muro il suo album
+  comandi();
   const iniziale = brani.findIndex(b => slug(b) === location.hash.slice(1));
   if (iniziale >= 0 && !R.occupata()) R.carica(iniziale, false);
-  mostraBrano(); mostraStato(); segnaTasti();
-  if (iniziale >= 0) setTimeout(() => apri(brani[iniziale].album), 350);
+  Object.keys(giro).forEach(lancia);
 })();
 </script>
 </body>

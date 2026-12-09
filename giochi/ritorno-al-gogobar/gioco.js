@@ -66,7 +66,10 @@ const { ctx, adatta } = creaSchermo(tela);
   const bottoni = [...document.querySelectorAll('.lingue button')];
   const segna = (l) => { for (const b of bottoni) b.setAttribute('aria-pressed', String(b.dataset.lingua === l)); };
   for (const b of bottoni) b.addEventListener('click', (e) => { cambiaLingua(b.dataset.lingua); b.blur(); e.stopPropagation(); });
-  quandoCambia(segna); segna(LINGUA);
+  // il link per tornare alla selezione dei giochi
+  const indietro = document.querySelector('.indietro');
+  const scrivi = (l) => { if (indietro) indietro.textContent = l === 'es' ? '← Juegos' : '← Giochi'; };
+  quandoCambia((l) => { segna(l); scrivi(l); }); segna(LINGUA); scrivi(LINGUA);
 }
 
 // la scena iniziale (il Metro nella valle all'alba) prima del prologo; ?nointro la salta (per i test)
