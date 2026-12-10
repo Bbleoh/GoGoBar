@@ -218,20 +218,19 @@ const CONTENUTI = {
     ],
     // planisfero: dove siamo stati. livello 1 = visitato, 2 = ci abitiamo adesso (0 = mai stati, non serve scriverlo).
     // lat/lon in gradi decimali (si trovano su Google Maps: tasto destro sul punto).
+    // chi: chi abita lì, con i nomi scritti come in membri (basta uno dei nomi della lista).
+    // Cliccando il pallino rosso la pagina sale alla banda ed evidenzia queste persone.
     luoghi: [
-      { nome: 'Roma', lat: 41.9028, lon: 12.4964, livello: 2 },
-      // paesi e stati americani: il punto sta più o meno al centro
-      { nome: 'Arizona',    lat: 34.05,  lon: -111.09, livello: 1 },
-      { nome: 'California', lat: 36.78,  lon: -119.42, livello: 1 },
-      { nome: 'Cina',       lat: 35.86,  lon: 104.19,  livello: 1 },
-      { nome: 'Colombia',   lat: 4.57,   lon: -74.30,  livello: 1 },
-      { nome: 'Ecuador',    lat: -1.83,  lon: -78.18,  livello: 1 },
-      { nome: 'Germania',   lat: 51.17,  lon: 10.45,   livello: 1 },
-      { nome: 'Grecia',     lat: 39.07,  lon: 21.82,   livello: 1 },
-      { nome: 'Islanda',    lat: 64.96,  lon: -19.02,  livello: 1 },
-      { nome: 'Nevada',     lat: 38.80,  lon: -116.42, livello: 1 },
-      { nome: 'Svizzera',   lat: 46.82,  lon: 8.23,    livello: 1 },
-      { nome: 'Turchia',    lat: 38.96,  lon: 35.24,   livello: 1 },
+      { nome: 'Roma',   lat: 41.9028, lon: 12.4964, livello: 2, chi: ['Leo', 'Cele', 'Marf', 'Tromba', 'Gian', 'Gianni', 'Flavio'] },
+      { nome: 'Zurigo', lat: 47.3769, lon: 8.5417,  livello: 2, chi: ['Vito'] },
+      { nome: 'Jena',   lat: 50.9271, lon: 11.5892, livello: 2, chi: ['Marco'] },
+      { nome: 'Torino', lat: 45.0703, lon: 7.6869,  livello: 2, chi: ['Crivo'] },
+      // paesi visitati: il punto sta più o meno al centro
+      { nome: 'Cina',     lat: 35.86, lon: 104.19, livello: 1 },
+      { nome: 'Colombia', lat: 4.57,  lon: -74.30, livello: 1 },
+      { nome: 'Germania', lat: 51.17, lon: 10.45,  livello: 1 },
+      { nome: 'Grecia',   lat: 39.07, lon: 21.82,  livello: 1 },
+      { nome: 'Svizzera', lat: 46.82, lon: 8.23,   livello: 1 },
     ],
   },
 

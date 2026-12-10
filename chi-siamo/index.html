@@ -47,6 +47,7 @@
     h1 { font-family: var(--display); font-weight: 400; font-size: clamp(3rem, 9vw, 5.6rem); line-height: 1; letter-spacing: .01em; text-transform: uppercase; margin: .6rem 0 .8rem; }
     .intro p:not(.kicker) { color: var(--cream); max-width: 34rem; line-height: 1.5; font-family: var(--mano); font-size: 1.29rem; transform: rotate(-1deg); transform-origin: left center; }
     h2 { font-family: var(--display); font-weight: 400; font-size: 2.46rem; line-height: 1; letter-spacing: .01em; text-transform: uppercase; margin: 2.8rem 0 1.1rem; display: flex; align-items: baseline; gap: .6rem; border-bottom: 3px solid var(--ivory); padding-bottom: .4rem; }
+    #t-banda { scroll-margin-top: 1.2rem; }
     h2 small { font-family: var(--mono); font-weight: 700; font-size: 0.95rem; color: var(--gold); letter-spacing: .03em; text-transform: none; }
 
     /* ── la banda: 10 posti ── */
@@ -69,27 +70,51 @@
     .membro .nome { font-family: var(--mano); font-weight: 400; font-size: 1.29rem; line-height: 1.1; color: var(--inchiostro); text-align: center; }
     .membro.vuoto .nome { color: #6d624a; }
 
-    /* ── planisfero ── */
-    .mappa { position: relative; background: radial-gradient(ellipse at 50% 40%, #17140e, #0c0a08 75%); border: 2px solid var(--line); border-radius: 0; padding: clamp(.6rem, 2vw, 1.4rem); overflow: hidden; box-shadow: 8px 8px 0 #000; }
-    .mappa svg { display: block; width: 100%; height: auto; }
-    .mappa .paesi path { fill: #24231f; stroke: #34322c; stroke-width: .35; stroke-linejoin: round; }
-    .mappa .calore { mix-blend-mode: screen; }
+    /* ── planisfero: si zooma (rotella, pizzico, tasti + e −) e si trascina ── */
+    .mappa { position: relative; background: radial-gradient(ellipse at 50% 40%, #17140e, #0c0a08 75%); border: 2px solid var(--line); border-radius: 0; overflow: hidden; box-shadow: 8px 8px 0 #000; }
+    .mappa > svg { display: block; width: 100%; height: auto; aspect-ratio: 1000 / 394.4; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+    .mappa > svg.trascino { cursor: grabbing; }
+    .mappa .paesi path { fill: #2a2823; stroke: #4a463c; stroke-width: .6; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+    .mappa .calore { mix-blend-mode: screen; pointer-events: none; }
     .mappa .luogo { cursor: pointer; outline: none; }
-    .mappa .luogo .punto { fill: #fff3c4; }
-    .mappa .luogo.l2 .onda { fill: none; stroke: var(--caldo); stroke-width: 1; transform-box: fill-box; transform-origin: center; animation: onda 2.6s ease-out infinite; }
-    @keyframes onda { from { transform: scale(.3); opacity: .9; } to { transform: scale(1.6); opacity: 0; } }
-    .mappa .luogo text { font-family: var(--display); font-weight: 400; font-size: 14px; letter-spacing: .02em; fill: var(--ivory); paint-order: stroke; stroke: #0b0b0a; stroke-width: 3px; opacity: 0; transition: opacity .2s; pointer-events: none; }
-    .mappa .luogo:hover text, .mappa .luogo:focus text, .mappa .luogo.aperto text { opacity: 1; }
+    .mappa .luogo .punto { fill: #f6d77a; stroke: #0b0b0a; vector-effect: non-scaling-stroke; stroke-width: 1; }
+    .mappa .luogo.l2 .punto { fill: #d2452f; stroke: #f2ead6; stroke-width: 1.5; }
+    .mappa .luogo.l2:hover .punto, .mappa .luogo.l2:focus-visible .punto, .mappa .luogo.scelto .punto { fill: #ff5a3c; stroke: #fff; stroke-width: 2.5; }
+    .mappa .luogo.l2 .onda { fill: none; stroke: #d2452f; stroke-width: 1.5; vector-effect: non-scaling-stroke; transform-box: fill-box; transform-origin: center; animation: onda 2.6s ease-out infinite; pointer-events: none; }
+    @keyframes onda { from { transform: scale(.4); opacity: .9; } to { transform: scale(1.5); opacity: 0; } }
+    .mappa .luogo text { font-family: var(--display); font-weight: 400; letter-spacing: .02em; fill: var(--ivory); paint-order: stroke; stroke: #0b0b0a; stroke-linejoin: miter; opacity: 0; transition: opacity .2s; pointer-events: none; }
+    .mappa .luogo:hover text, .mappa .luogo:focus text, .mappa .luogo.aperto text, .mappa .luogo.scelto text { opacity: 1; }
     .mappa .carica { padding: 3rem; text-align: center; color: var(--muted); font-family: var(--mono); font-weight: 700; font-size: 0.9rem; letter-spacing: .05em; text-transform: uppercase; }
     @media (prefers-reduced-motion: reduce) { .mappa .luogo.l2 .onda { animation: none; } }
+    /* tasti dello zoom: quadrati gialli con l'ombra rossa, come la radio */
+    .zoom { position: absolute; right: .7rem; top: .7rem; display: flex; flex-direction: column; gap: .45rem; z-index: 2; }
+    .zoom button { display: grid; place-items: center; width: 2.3rem; height: 2.3rem; padding: 0; border: 0; border-radius: 0; cursor: pointer;
+      background: var(--gold); color: var(--inchiostro); box-shadow: 3px 3px 0 #d2452f; font-family: var(--mono); font-weight: 700; font-size: 1.3rem; line-height: 1;
+      transition: transform .15s, box-shadow .15s, background .2s; }
+    .zoom button:hover, .zoom button:focus-visible { background: var(--gold-2); transform: translate(-1px, -1px); box-shadow: 4px 4px 0 #d2452f; outline: none; }
+    .zoom button:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #d2452f; }
+    .zoom button:disabled { opacity: .4; cursor: default; transform: none; box-shadow: 3px 3px 0 #d2452f; }
+    .zoom svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: square; }
 
-    .mappa-nota { display: none; margin-top: .6rem; font-family: var(--mono); font-weight: 700; font-size: 0.83rem; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+    .mappa-nota { margin-top: .6rem; font-family: var(--mono); font-weight: 700; font-size: 0.83rem; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
     .legenda { display: flex; flex-wrap: wrap; gap: .5rem 1.4rem; margin-top: 1rem; font-family: var(--mono); font-weight: 700; font-size: 0.9rem; letter-spacing: .03em; color: var(--cream); }
     .legenda span { display: inline-flex; align-items: center; gap: .5rem; }
-    .legenda i { width: 14px; height: 14px; border-radius: 50%; display: inline-block; }
-    .legenda .t0 i { background: #24231f; border: 1px solid #3a3a33; border-radius: 0; }
-    .legenda .t1 i { background: radial-gradient(circle, #fff1b8, var(--tiepido) 55%, rgba(246,177,60,0) 75%); }
-    .legenda .t2 i { background: radial-gradient(circle, #fff6d6, #ffb347 30%, var(--caldo) 55%, rgba(255,60,30,0) 78%); }
+    .legenda i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+    .legenda .t0 i { background: #2a2823; border: 1px solid #4a463c; border-radius: 0; }
+    .legenda .t1 i { width: 9px; height: 9px; background: #f6d77a; border: 1px solid #0b0b0a; box-shadow: 0 0 6px 2px rgba(246,177,60,.35); }
+    .legenda .t2 i { background: #d2452f; border: 1.5px solid #f2ead6; box-shadow: 0 0 6px 2px rgba(255,106,43,.35); }
+
+    /* chi abita nella città cliccata: lo stesso contorno a fumetto della home (bordo d'inchiostro + ombra rossa piena) */
+    .membro.qui { transform: rotate(0) scale(1.06); z-index: 2; outline: 3px solid #d2452f; outline-offset: 0;
+      box-shadow: 0 0 0 6px var(--inchiostro), 9px 9px 0 6px #d2452f; animation: quiEntra .45s cubic-bezier(.34,1.56,.64,1); }
+    .membro.qui .nome { color: #d2452f; }
+    .banda.filtro .membro:not(.qui) { opacity: .45; filter: grayscale(.7); }
+    .membro { transition: transform .2s, opacity .3s, filter .3s; }
+    @keyframes quiEntra { from { transform: rotate(-3deg) scale(.92); } }
+    .citta-scelta { display: none; margin: 0 0 1rem; font-family: var(--mono); font-weight: 700; font-size: .95rem; letter-spacing: .03em; color: var(--ivory); }
+    .citta-scelta.su { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .8rem; }
+    .citta-scelta b { background: #d2452f; color: var(--carta); padding: .1rem .45rem; box-shadow: 3px 3px 0 var(--inchiostro); text-transform: uppercase; }
+    .citta-scelta button { background: none; border: 0; padding: 0; font: inherit; color: var(--gold); text-decoration: underline; cursor: pointer; }
 
     footer { margin-top: 4rem; border-top: 1px solid var(--line); padding: 2rem var(--pad); font-family: var(--mono); font-size: 0.87rem; letter-spacing: .04em; color: var(--muted); }
     footer strong { color: var(--ivory); font-weight: 700; }
@@ -102,11 +127,8 @@
     @media (max-width: 560px) {
       .banda { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
       .top a.indietro { font-size: .66rem; }
-      /* sul telefono il planisfero è più grande e si scorre col dito; parte centrato sui posti più caldi */
-      .mappa { border-radius: 0; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-      .mappa::-webkit-scrollbar { display: none; }
-      .mappa svg { width: 260%; max-width: none; }
-      .mappa-nota { display: block; }
+      /* sul telefono il planisfero è più alto e parte già zoomato sulle città dove abitiamo */
+      .mappa > svg { aspect-ratio: 4 / 3; }
     }
   </style>
 </head>
@@ -128,13 +150,14 @@
 
   <section aria-labelledby="t-banda">
     <h2 id="t-banda">La banda <small data-quanti></small></h2>
+    <p class="citta-scelta" id="citta-scelta" aria-live="polite"></p>
     <ul class="banda" id="banda"></ul>
   </section>
 
   <section aria-labelledby="t-mappa">
     <h2 id="t-mappa">Dove siamo</h2>
     <div class="mappa" id="mappa"><p class="carica">Carico il planisfero...</p></div>
-    <span class="mappa-nota">← Scorri il planisfero col dito →</span>
+    <p class="mappa-nota">Zooma con la rotella o con due dita, trascina per spostarti. Clicca un pallino rosso per vedere chi abita lì.</p>
     <div class="legenda" aria-label="Legenda">
       <span class="t0"><i></i>Mai stati</span>
       <span class="t1"><i></i>Visitato</span>
@@ -148,7 +171,7 @@
   <div class="fcm"><img src="../risorse/img/fucine-creative-micidiali.svg" alt="" width="92" height="90"><span>Creato da <strong>Fucine Creative Micidiali</strong></span></div>
 </footer>
 
-<script src="../contenuti.js?v=36"></script>
+<script src="../contenuti.js?v=37"></script>
 <script src="../risorse/js/database.js?v=1"></script>
 <script src="../risorse/js/account.js?v=6"></script>
 <script src="../risorse/js/gogoldbar.js?v=10"></script>
@@ -187,22 +210,60 @@
       foto.append(img, el('span', null, 'Foto in arrivo'));
     }
     li.append(foto, el('p', 'nome', nome));
+    // tutti i nomi (anche quelli non pescati), per trovarlo quando si clicca la sua città sul planisfero
+    li.dataset.nomi = [].concat(m.nome || []).map(n => String(n).toLowerCase()).join('|');
     banda.append(li);
   });
   const conFoto = membri.filter(m => m.foto).length;
   document.querySelector('[data-quanti]').textContent = conFoto ? conFoto + ' di 10' : '10 posti';
 
   // ── planisfero ──
-  // risorse/img/planisfero.svg: Natural Earth 1:110m (pubblico dominio), proiezione equirettangolare
+  // risorse/img/planisfero.svg: Natural Earth 1:50m semplificata (pubblico dominio, npm world-atlas + d3-geo), proiezione equirettangolare
   // larga 1000, da 84° N a 58° S (senza Antartide): x = (lon + 180) · K, y = (84 − lat) · K
-  const K = 1000 / 360, NORD = 84;
+  const K = 1000 / 360, NORD = 84, LARGO = 1000, ALTO = 394.4;
   const LIVELLI = { 1: 'Visitato', 2: 'Ci abitiamo' };
   const luoghi = (DATI.luoghi || []).filter(l => LIVELLI[l.livello] && isFinite(l.lat) && isFinite(l.lon));
   const NS = 'http://www.w3.org/2000/svg';
   const svgEl = (tag, attr) => { const e = document.createElementNS(NS, tag); for (const k in attr) e.setAttribute(k, attr[k]); return e; };
+  const px = l => (l.lon + 180) * K, py = l => (NORD - l.lat) * K;
+
+  // misure dei segni in pixel sullo schermo: restano uguali a ogni zoom (e l'alone non copre la geografia)
+  const MISURE = { 1: { alone: 7, punto: 2.6 }, 2: { alone: 11, punto: 4.5 } };
+  const TOCCO = 13, ONDA = 11, TESTO = 15;
+
+  // ── la città cliccata: sale alla banda ed evidenzia chi abita lì ──
+  const scritta = document.getElementById('citta-scelta');
+  function mostraChi(l, g) {
+    document.querySelectorAll('.mappa .luogo.scelto').forEach(x => x.classList.remove('scelto'));
+    g.classList.add('scelto');
+    const chi = (l.chi || []).map(n => String(n).toLowerCase());
+    const trovati = [];
+    banda.querySelectorAll('.membro').forEach(function (li) {
+      li.classList.remove('qui');
+      const nomi = (li.dataset.nomi || '').split('|');
+      if (chi.some(n => nomi.includes(n))) trovati.push(li);
+    });
+    void banda.offsetWidth;   // così l'animazione riparte anche cliccando due volte la stessa città
+    trovati.forEach(li => li.classList.add('qui'));
+    banda.classList.toggle('filtro', trovati.length > 0);
+    scritta.replaceChildren();
+    const b = el('b', null, l.nome);
+    const chiudi = el('button', null, 'Togli evidenziazione');
+    chiudi.type = 'button';
+    chiudi.onclick = togliChi;
+    scritta.append(b, el('span', null, trovati.length ? (trovati.length === 1 ? 'Ci abita ' : 'Ci abitano in ') + trovati.length : 'Nessuno della banda segnato qui'), chiudi);
+    scritta.classList.add('su');
+    document.getElementById('t-banda').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  }
+  function togliChi() {
+    banda.querySelectorAll('.membro.qui').forEach(li => li.classList.remove('qui'));
+    banda.classList.remove('filtro');
+    scritta.classList.remove('su');
+    document.querySelectorAll('.mappa .luogo.scelto').forEach(x => x.classList.remove('scelto'));
+  }
 
   const box = document.getElementById('mappa');
-  fetch('../risorse/img/planisfero.svg?v=1').then(r => r.ok ? r.text() : Promise.reject()).then(function (testo) {
+  fetch('../risorse/img/planisfero.svg?v=2').then(r => r.ok ? r.text() : Promise.reject()).then(function (testo) {
     const doc = new DOMParser().parseFromString(testo, 'image/svg+xml');
     const svg = doc.documentElement;
     if (!svg || svg.nodeName !== 'svg') throw new Error('svg');
@@ -212,35 +273,175 @@
     [...svg.querySelectorAll('path')].forEach(p => paesi.append(p));
     svg.append(paesi);
 
-    // il calore: macchie sfumate (gradienti radiali) che si sommano in "screen"
+    // il calore: piccole macchie sfumate attorno al pallino, abbastanza trasparenti da far vedere sotto
     const defs = svgEl('defs', {});
     defs.innerHTML =
-      '<radialGradient id="cal2"><stop offset="0" stop-color="#fff6d6"/><stop offset=".22" stop-color="#ffb347"/><stop offset=".5" stop-color="#ff6a2b" stop-opacity=".85"/><stop offset="1" stop-color="#ff3c1e" stop-opacity="0"/></radialGradient>' +
-      '<radialGradient id="cal1"><stop offset="0" stop-color="#fff1b8"/><stop offset=".35" stop-color="#f6b13c" stop-opacity=".8"/><stop offset="1" stop-color="#f6b13c" stop-opacity="0"/></radialGradient>';
+      '<radialGradient id="cal2"><stop offset="0" stop-color="#ff6a2b" stop-opacity=".55"/><stop offset=".55" stop-color="#ff3c1e" stop-opacity=".18"/><stop offset="1" stop-color="#ff3c1e" stop-opacity="0"/></radialGradient>' +
+      '<radialGradient id="cal1"><stop offset="0" stop-color="#f6b13c" stop-opacity=".45"/><stop offset="1" stop-color="#f6b13c" stop-opacity="0"/></radialGradient>';
     svg.prepend(defs);
     const calore = svgEl('g', { class: 'calore' }), sopra = svgEl('g', {});
+    const segni = [];   // [elemento, attributo, pixel] da riscalare a ogni zoom
     luoghi.slice().sort((a, b) => a.livello - b.livello).forEach(function (l) {
-      const x = ((l.lon + 180) * K).toFixed(1), y = ((NORD - l.lat) * K).toFixed(1);
-      const r = l.livello === 2 ? 30 : 18;
-      calore.append(svgEl('circle', { cx: x, cy: y, r: r, fill: 'url(#cal' + l.livello + ')' }));
-      const g = svgEl('g', { class: 'luogo l' + l.livello, tabindex: '0' });
-      const t = svgEl('title', {}); t.textContent = l.nome + ' · ' + LIVELLI[l.livello];
+      const x = px(l).toFixed(2), y = py(l).toFixed(2), m = MISURE[l.livello];
+      const alone = svgEl('circle', { cx: x, cy: y, fill: 'url(#cal' + l.livello + ')' });
+      calore.append(alone); segni.push([alone, 'r', m.alone]);
+      const g = svgEl('g', { class: 'luogo l' + l.livello, tabindex: '0', role: 'button' });
+      const t = svgEl('title', {});
+      t.textContent = l.nome + ' · ' + LIVELLI[l.livello] + (l.livello === 2 && l.chi && l.chi.length ? ': ' + l.chi.join(', ') : '');
       g.append(t);
-      if (l.livello === 2) g.append(svgEl('circle', { class: 'onda', cx: x, cy: y, r: 12 }));
-      g.append(svgEl('circle', { cx: x, cy: y, r: 9, fill: 'transparent' }));    // area di tocco
-      g.append(svgEl('circle', { class: 'punto', cx: x, cy: y, r: l.livello === 2 ? 2.2 : 1.6 }));
-      const testo = svgEl('text', { x: +x + 8, y: +y - 8 }); testo.textContent = l.nome;
-      g.append(testo);
-      g.addEventListener('click', () => g.classList.toggle('aperto'));
+      if (l.livello === 2) { const o = svgEl('circle', { class: 'onda', cx: x, cy: y }); g.append(o); segni.push([o, 'r', ONDA]); }
+      const tocco = svgEl('circle', { cx: x, cy: y, fill: 'transparent' }); g.append(tocco); segni.push([tocco, 'r', TOCCO]);
+      const punto = svgEl('circle', { class: 'punto', cx: x, cy: y }); g.append(punto); segni.push([punto, 'r', m.punto]);
+      const scritto = svgEl('text', {}); scritto.textContent = l.nome; g.append(scritto);
+      scritto._x = +x; scritto._y = +y; segni.push([scritto, 'testo', 0]);
+      const azione = function () {
+        if (l.livello === 2) mostraChi(l, g);
+        else g.classList.toggle('aperto');
+      };
+      g.addEventListener('click', e => { if (!trascinato) azione(); });
+      g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); azione(); } });
       sopra.append(g);
     });
     svg.append(calore, sopra);
+    svg.removeAttribute('width'); svg.removeAttribute('height');
     box.replaceChildren(document.adoptNode(svg));
-    // se il planisfero è più largo del riquadro (telefono), parte centrato sul posto più caldo
-    const caldo = luoghi.slice().sort((a, b) => b.livello - a.livello)[0];
-    if (caldo && box.scrollWidth > box.clientWidth) {
-      box.scrollLeft = (caldo.lon + 180) / 360 * box.scrollWidth - box.clientWidth / 2;
+
+    // ── zoom e trascinamento: si sposta il viewBox ──
+    const zoomBox = el('div', 'zoom');
+    const tasto = (etichetta, disegno, fn) => {
+      const b = el('button'); b.type = 'button'; b.setAttribute('aria-label', etichetta); b.title = etichetta;
+      b.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true">' + disegno + '</svg>';
+      b.onclick = fn; zoomBox.append(b); return b;
+    };
+    const piu = tasto('Avvicina', '<path d="M4 10h12M10 4v12"/>', () => zoomA(vista.w / 1.8));
+    const meno = tasto('Allontana', '<path d="M4 10h12"/>', () => zoomA(vista.w * 1.8));
+    tasto('Tutto il mondo', '<path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4"/>', () => vai(vistaIniziale(true)));
+    box.append(zoomBox);
+
+    const MIN_W = 40;   // zoom massimo: circa 15 volte
+    let vista = { x: 0, y: 0, w: LARGO };
+    const rapporto = () => (svg.clientHeight || 1) / (svg.clientWidth || 1);
+    const maxW = () => Math.max(LARGO, ALTO / rapporto());
+    function sistema(v) {
+      const w = Math.min(Math.max(v.w, MIN_W), maxW()), h = w * rapporto();
+      const blocca = (c, lato, tot) => lato >= tot ? (tot - lato) / 2 : Math.min(Math.max(c, 0), tot - lato);
+      return { x: blocca(v.x, w, LARGO), y: blocca(v.y, h, ALTO), w: w };
     }
+    function disegna() {
+      vista = sistema(vista);
+      const h = vista.w * rapporto();
+      svg.setAttribute('viewBox', vista.x.toFixed(2) + ' ' + vista.y.toFixed(2) + ' ' + vista.w.toFixed(2) + ' ' + h.toFixed(2));
+      const u = vista.w / (svg.clientWidth || 1);   // unità della mappa per pixel
+      segni.forEach(function ([e, a, n]) {
+        if (a === 'testo') {
+          e.setAttribute('x', (e._x + 8 * u).toFixed(2)); e.setAttribute('y', (e._y - 8 * u).toFixed(2));
+          e.setAttribute('font-size', (TESTO * u).toFixed(3)); e.setAttribute('stroke-width', (3 * u).toFixed(3));
+        } else e.setAttribute(a, (n * u).toFixed(3));
+      });
+      piu.disabled = vista.w <= MIN_W + .01;
+      meno.disabled = vista.w >= maxW() - .01;
+    }
+    // zoom attorno a un punto (in coordinate della mappa); di default il centro della vista
+    function zoomA(w, cx, cy) {
+      const h = vista.w * rapporto();
+      if (cx == null) { cx = vista.x + vista.w / 2; cy = vista.y + h / 2; }
+      const nw = Math.min(Math.max(w, MIN_W), maxW()), f = nw / vista.w;
+      vista = { x: cx - (cx - vista.x) * f, y: cy - (cy - vista.y) * f, w: nw };
+      disegna();
+    }
+    // animazione morbida verso una vista
+    let anim = 0;
+    function vai(dest) {
+      cancelAnimationFrame(anim);
+      const da = Object.assign({}, vista), t0 = performance.now(), dur = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 450;
+      (function passo(t) {
+        const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+        vista = { x: da.x + (dest.x - da.x) * e, y: da.y + (dest.y - da.y) * e, w: da.w + (dest.w - da.w) * e };
+        disegna();
+        if (k < 1) anim = requestAnimationFrame(passo);
+      })(t0);
+    }
+    // vista di partenza: tutto il mondo sul computer; sul telefono già zoomata sulle città dove abitiamo
+    function vistaIniziale(tutto) {
+      const casa = luoghi.filter(l => l.livello === 2);
+      if (tutto || !casa.length || svg.clientWidth > 700) return sistema({ x: 0, y: 0, w: maxW() });
+      const xs = casa.map(px), ys = casa.map(py);
+      const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+      const w = Math.min(maxW(), Math.max(260, (Math.max(...xs) - Math.min(...xs)) * 3));
+      return sistema({ x: cx - w / 2, y: cy - w * rapporto() / 2, w: w });
+    }
+
+    // dal pixel sullo schermo al punto sulla mappa
+    function punto(cx, cy) {
+      const r = svg.getBoundingClientRect(), u = vista.w / r.width;
+      return { x: vista.x + (cx - r.left) * u, y: vista.y + (cy - r.top) * u };
+    }
+    svg.addEventListener('wheel', function (e) {
+      e.preventDefault();
+      cancelAnimationFrame(anim);
+      const p = punto(e.clientX, e.clientY);
+      const passo = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+      zoomA(vista.w * Math.exp(passo * 0.0015), p.x, p.y);
+    }, { passive: false });
+    svg.addEventListener('dblclick', function (e) {
+      if (e.target.closest('.luogo')) return;
+      const p = punto(e.clientX, e.clientY);
+      zoomA(vista.w / 2, p.x, p.y);
+    });
+
+    // trascinare con un dito o col mouse, pizzicare con due dita
+    const dita = new Map();
+    let inizio = null, trascinato = false;
+    function stato() {
+      const v = [...dita.values()];
+      if (v.length === 1) return { cx: v[0].x, cy: v[0].y, d: 0 };
+      return { cx: (v[0].x + v[1].x) / 2, cy: (v[0].y + v[1].y) / 2, d: Math.hypot(v[0].x - v[1].x, v[0].y - v[1].y) };
+    }
+    function riparti() { inizio = dita.size ? Object.assign(stato(), { vista: Object.assign({}, vista) }) : null; }
+    svg.addEventListener('pointerdown', function (e) {
+      if (e.button) return;
+      cancelAnimationFrame(anim);
+      dita.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY });
+      if (dita.size === 1) trascinato = false;
+      riparti();
+    });
+    svg.addEventListener('pointermove', function (e) {
+      const d = dita.get(e.pointerId);
+      if (!d || !inizio) return;
+      d.x = e.clientX; d.y = e.clientY;
+      if (!trascinato && Math.hypot(d.x - d.x0, d.y - d.y0) > 6) {
+        trascinato = true;
+        svg.classList.add('trascino');
+        try { svg.setPointerCapture(e.pointerId); } catch (err) {}
+      }
+      if (!trascinato) return;
+      const s = stato(), r = svg.getBoundingClientRect();
+      const w = inizio.d && s.d ? inizio.vista.w * inizio.d / s.d : inizio.vista.w;
+      // il punto della mappa che stava sotto le dita all'inizio resta sotto le dita
+      const u0 = inizio.vista.w / r.width, u1 = Math.min(Math.max(w, MIN_W), maxW()) / r.width;
+      const mx = inizio.vista.x + (inizio.cx - r.left) * u0, my = inizio.vista.y + (inizio.cy - r.top) * u0;
+      vista = { x: mx - (s.cx - r.left) * u1, y: my - (s.cy - r.top) * u1, w: u1 * r.width };
+      disegna();
+    });
+    const lascia = function (e) {
+      if (!dita.delete(e.pointerId)) return;
+      riparti();
+      if (!dita.size) {
+        svg.classList.remove('trascino');
+        setTimeout(() => { trascinato = false; }, 0);   // dopo il click che segue il rilascio
+      }
+    };
+    svg.addEventListener('pointerup', lascia);
+    svg.addEventListener('pointercancel', lascia);
+
+    vista = vistaIniziale();
+    disegna();
+    let ultimaLarghezza = svg.clientWidth;
+    addEventListener('resize', function () {
+      if (svg.clientWidth === ultimaLarghezza) return;
+      ultimaLarghezza = svg.clientWidth;
+      disegna();
+    });
   }).catch(function () {
     box.innerHTML = '<p class="carica">Il planisfero non si è caricato. Riprova tra poco.</p>';
   });
