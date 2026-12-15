@@ -2,8 +2,7 @@
 html, body { height: 100%; background: #0b0910; overflow: hidden; }
 body { display: grid; place-items: center; font: 13px/1.4 ui-monospace, 'DM Mono', monospace; color: #e9e2d0; }
 #gioco { display: block; image-rendering: pixelated; image-rendering: crisp-edges; background: #000; }
-.indietro { position: fixed; top: 10px; right: 12px; color: #c9c0a9; text-decoration: none; font-size: 12px; opacity: .7; }
-.indietro:hover { opacity: 1; color: #e4b33c; }
+.indietro { position: fixed; top: 10px; right: 12px; z-index: 5; }
 /* la lingua: italiano / español (motore/lingua.js) */
 .lingue { position: fixed; top: 8px; right: 92px; display: flex; gap: 2px; opacity: .7; }
 .lingue:hover, .lingue:focus-within { opacity: 1; }

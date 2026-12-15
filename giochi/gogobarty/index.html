@@ -9,6 +9,7 @@
   <meta property="og:title" content="GoGoBarty · GoGoBar"/>
   <meta property="og:image" content="copertina.jpg"/>
   <link rel="icon" href="../../favicon.ico"/>
+  <link rel="stylesheet" href="../../risorse/css/tasti.css?v=1">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
@@ -29,7 +30,7 @@
       opacity:.16;}
     body{isolation:isolate;}
     #alto{width:100%;max-width:520px;display:flex;align-items:center;justify-content:space-between;min-height:44px;}
-    #alto a,#alto button{color:var(--muto);text-decoration:none;font:600 15px Fredoka,sans-serif;background:none;border:0;padding:8px 4px;cursor:pointer;min-width:70px;text-align:left;}
+    #alto a:not(.tasto),#alto button{color:var(--muto);text-decoration:none;font:600 15px Fredoka,sans-serif;background:none;border:0;padding:8px 4px;cursor:pointer;min-width:70px;text-align:left;}
     #alto button{text-align:right;}
     #timer{font:700 30px Fredoka,sans-serif;color:var(--oro);letter-spacing:1px;font-variant-numeric:tabular-nums;min-width:90px;text-align:center;transition:color .2s,transform .2s;}
     #timer.poco{color:var(--rosso);animation:pulsa 1s infinite;}
@@ -104,7 +105,7 @@
     /* versione PC: tutto più grande */
     @media (min-width:900px) and (min-height:600px) and (pointer:fine){
       #alto,main{max-width:760px;}
-      #alto a,#alto button{font-size:18px;}
+      #alto a:not(.tasto),#alto button{font-size:18px;}
       #timer{font-size:44px;}
       #titolo{font-size:64px;}
       #box{padding:34px 32px;min-height:260px;border-radius:26px;}
@@ -126,7 +127,7 @@
 </head>
 <body>
   <div id="alto">
-    <a href="../#gogobarty" id="esci" title="Torna alla selezione dei giochi">← Giochi</a>
+    <a class="tasto" href="../#gogobarty" id="esci" title="Torna alla selezione dei giochi">← Giochi</a>
     <div id="timer" class="nascosto">0:20</div>
     <button id="ricomincia" type="button" class="nascosto">Ricomincia</button>
   </div>
