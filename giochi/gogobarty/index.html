@@ -11,82 +11,122 @@
   <link rel="icon" href="../../favicon.ico"/>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;500;600;700&family=Fredoka:wght@700&display=swap" rel="stylesheet">
   <style>
-    :root{--oro:#e4b33c;--oro-chiaro:#ffd977;--fondo:#0e0c0a;--carta:#1b1712;--bordo:#3a2f1c;--testo:#f4ead6;--muto:#a99a7c;--rosso:#ff6b6b;--verde:#7ddc8f;}
+    /* GoGoBarty · stile 2026: carte da gioco su tavolo scuro, spigoli vivi, giallo e rosso del sito.
+       Ogni giocatore ha un colore (--tu): a ogni turno la raggiera dietro la carta si tinge del suo. */
+    :root{--fondo:#0f0d0a;--linea:#3a3226;--avorio:#f4efe2;--crema:#cfc4a8;--muto:#877d66;
+      --oro:#e4b33c;--oro-chiaro:#f6d77a;--rosso:#d2452f;--carta:#f2ead6;--inchiostro:#1a1408;--verde:#2f9e57;
+      --tu:var(--oro);--display:Anton,Archivo,Impact,sans-serif;--sans:Archivo,system-ui,sans-serif;
+      --molla:cubic-bezier(.34,1.56,.64,1);--muto-carta:#6f6450;}
     *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
-    html,body{margin:0;height:100%;background:var(--fondo);color:var(--testo);font-family:Fredoka,system-ui,sans-serif;overflow:hidden;}
-    body{display:flex;flex-direction:column;align-items:center;
-      padding:max(12px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));
-      background:radial-gradient(ellipse at 50% 0%,#2a2010 0%,var(--fondo) 60%);user-select:none;-webkit-user-select:none;}
-    /* il maneki neko della home intarsiato nello sfondo */
-    /* stessa composizione della home: il gatto (58% della larghezza) seduto sulla nuvola (104%) */
+    html,body{margin:0;height:100%;background:var(--fondo);color:var(--avorio);font-family:var(--sans);overflow:hidden;}
+    body{display:flex;flex-direction:column;align-items:center;isolation:isolate;
+      padding:max(10px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));
+      user-select:none;-webkit-user-select:none;}
+    /* la raggiera da quiz televisivo, nel colore di chi gioca */
+    body::after{content:"";position:fixed;inset:-50vmax;z-index:-2;pointer-events:none;
+      background:repeating-conic-gradient(from 0deg at 50% 50%,color-mix(in srgb,var(--tu) 16%,transparent) 0 7.5deg,transparent 7.5deg 15deg),
+                 radial-gradient(circle at 50% 50%,color-mix(in srgb,var(--tu) 30%,transparent) 0,transparent 32vmax);
+      -webkit-mask:radial-gradient(circle at 50% 50%,#000 0,#000 18vmax,transparent 60vmax);mask:radial-gradient(circle at 50% 50%,#000 0,#000 18vmax,transparent 60vmax);
+      animation:gira 80s linear infinite;transition:background .4s;}
+    @keyframes gira{to{transform:rotate(360deg);}}
+    /* il maneki neko della home intarsiato nello sfondo (gatto 58% sulla nuvola 104%) */
     body::before{content:"";position:fixed;z-index:-1;pointer-events:none;--w:min(62vh,92vw);
       width:calc(var(--w)*1.08);height:calc(var(--w)*1.03);left:50%;top:56%;transform:translate(-50%,-50%);
       background:url(../../risorse/img/maneki-neko.webp) center bottom calc(var(--w)*.27)/calc(var(--w)*.58) auto no-repeat,
                  url(../../risorse/img/nuvola.svg) center bottom/calc(var(--w)*1.04) auto no-repeat;
-      filter:grayscale(1) sepia(1) brightness(.55) contrast(1.4) drop-shadow(0 -1px 0 rgba(255,220,140,.35)) drop-shadow(0 2px 1px rgba(0,0,0,.9));
-      opacity:.16;}
-    body{isolation:isolate;}
-    #alto{width:100%;max-width:520px;display:flex;align-items:center;justify-content:space-between;min-height:44px;}
-    #alto a,#alto button{color:var(--muto);text-decoration:none;font:600 15px Fredoka,sans-serif;background:none;border:0;padding:8px 4px;cursor:pointer;min-width:70px;text-align:left;}
+      filter:grayscale(1) sepia(1) brightness(.55) contrast(1.4) drop-shadow(0 2px 1px rgba(0,0,0,.9));opacity:.18;}
+
+    #alto{width:100%;max-width:520px;display:flex;align-items:center;justify-content:space-between;min-height:48px;gap:8px;}
+    #alto a,#alto button{color:var(--crema);text-decoration:none;font:600 15px var(--sans);background:none;border:0;padding:8px 2px;cursor:pointer;min-width:84px;text-align:left;}
     #alto button{text-align:right;}
-    #timer{font:700 30px Fredoka,sans-serif;color:var(--oro);letter-spacing:1px;font-variant-numeric:tabular-nums;min-width:90px;text-align:center;transition:color .2s,transform .2s;}
-    #timer.poco{color:var(--rosso);animation:pulsa 1s infinite;}
-    #timer.fermo{color:var(--muto);}
-    @keyframes pulsa{50%{transform:scale(1.12);}}
-    #titolo{font:700 clamp(30px,9vw,44px) Fredoka,sans-serif;color:var(--oro);margin:4px 0 0;text-shadow:0 2px 0 #6b4c10;}
-    main{flex:1;width:100%;max-width:520px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;min-height:0;}
-    #box{position:relative;width:100%;background:rgba(27,23,18,.8);border:2px solid var(--bordo);border-radius:20px;padding:22px 18px;
+    #alto a:hover,#alto button:hover{color:var(--oro-chiaro);}
+    #alto a:focus-visible,#alto button:focus-visible{outline:2px solid var(--carta);outline-offset:2px;}
+    #timer{font:400 30px/1 var(--display);color:var(--inchiostro);background:var(--oro);padding:6px 12px 5px;box-shadow:4px 4px 0 var(--rosso);
+      letter-spacing:1px;font-variant-numeric:tabular-nums;min-width:86px;text-align:center;transform:rotate(-2deg);transition:background .2s;}
+    #timer.poco{background:var(--rosso);color:var(--carta);box-shadow:4px 4px 0 var(--inchiostro);animation:pulsa 1s infinite;}
+    #timer.fermo{background:var(--linea);color:var(--crema);box-shadow:4px 4px 0 #000;}
+    @keyframes pulsa{50%{transform:rotate(-2deg) scale(1.12);}}
+
+    #titolo{font:700 clamp(40px,12vw,58px)/1 Fredoka,var(--sans);color:var(--oro);margin:6px 0 0;letter-spacing:-.5px;
+      text-shadow:3px 3px 0 var(--rosso),6px 6px 0 rgba(0,0,0,.6);transform:rotate(-3deg);}
+    #titolo span{display:inline-block;animation:saltella 2.4s var(--molla) infinite;animation-delay:calc(var(--k)*.07s);}
+    @keyframes saltella{0%,70%,100%{transform:none;}78%{transform:translateY(-8px) rotate(-6deg);}}
+
+    main{flex:1;width:100%;max-width:520px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;min-height:0;}
+    /* la carta */
+    #box{position:relative;width:100%;background:var(--carta);color:var(--inchiostro);border:3px solid var(--inchiostro);padding:24px 18px 20px;
       min-height:180px;max-height:62vh;overflow-y:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;
-      box-shadow:0 10px 30px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.04);}
-    #box p{margin:0;font-size:20px;line-height:1.3;}
-    #box .piccolo{font-size:15px;color:var(--muto);}
-    #box .parola{font:700 clamp(28px,9vw,46px)/1.1 Fredoka,sans-serif;color:var(--oro-chiaro);word-break:break-word;hyphens:auto;}
-    #box .parola.mini{font-size:clamp(20px,6vw,28px);}
-    #box input{width:100%;max-width:300px;font:600 24px Fredoka,sans-serif;text-align:center;padding:12px;border-radius:14px;border:2px solid var(--bordo);background:#0e0c0a;color:var(--testo);outline:none;}
-    .cambia{margin-top:4px;font:600 16px Fredoka,sans-serif;color:var(--oro-chiaro);background:none;border:2px dashed var(--bordo);border-radius:14px;padding:10px 14px;cursor:pointer;display:flex;flex-direction:column;gap:2px;align-items:center;}
-    .cambia small{font-size:13px;color:var(--muto);font-weight:500;}
-    .cambia:active{background:rgba(228,179,60,.1);}
+      box-shadow:8px 8px 0 var(--tu),8px 8px 0 3px var(--inchiostro),0 24px 40px rgba(0,0,0,.55);transform:rotate(-1deg);transition:box-shadow .4s;}
+    /* bordino tratteggiato da carta da gioco */
+    #box::before{content:"";position:absolute;inset:6px;border:1.5px dashed rgba(26,20,8,.22);pointer-events:none;}
+    #box.entra{animation:atterra .45s var(--molla);}
+    @keyframes atterra{0%{transform:translateY(26px) rotate(4deg) scale(.94);opacity:0;}100%{transform:rotate(-1deg);opacity:1;}}
+    #box p{margin:0;font:500 20px/1.3 var(--sans);}
+    #box p b{font-weight:700;}
+    #box .piccolo{font-size:15px;color:var(--muto-carta);}
+    #box .parola{font:400 clamp(40px,13vw,64px)/1 var(--display);color:var(--inchiostro);text-transform:uppercase;letter-spacing:.5px;word-break:break-word;hyphens:auto;
+      padding:0 10px;background:linear-gradient(transparent 55%,color-mix(in srgb,var(--tu) 75%,var(--carta)) 55% 90%,transparent 90%) 0 0/100% 1em repeat-y;}
+    #box .parola.mini{font-size:clamp(24px,7vw,32px);}
+    #box input{width:100%;max-width:300px;font:700 26px var(--sans);text-align:center;padding:12px;border-radius:0;border:3px solid var(--inchiostro);background:#fffaf0;color:var(--inchiostro);outline:none;box-shadow:4px 4px 0 var(--inchiostro);}
+    #box input::placeholder{color:#a99c80;font-weight:500;font-size:20px;}
     #box input[type=number]{-moz-appearance:textfield;appearance:textfield;}
     #box input::-webkit-outer-spin-button,#box input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
-    #box input:focus{border-color:var(--oro);}
-    .errore{color:var(--rosso)!important;font-size:15px!important;min-height:1.2em;}
-    #bottone{width:min(100%,340px);min-height:76px;font:700 26px Fredoka,sans-serif;color:#2b1d03;border:0;border-radius:40px;cursor:pointer;
-      background:linear-gradient(180deg,var(--oro-chiaro),var(--oro) 55%,#b9841f);box-shadow:0 6px 0 #7a5410,0 12px 24px rgba(0,0,0,.5);transition:transform .08s,box-shadow .08s,opacity .2s;}
-    #bottone:active{transform:translateY(5px);box-shadow:0 1px 0 #7a5410,0 4px 10px rgba(0,0,0,.5);}
-    #bottone.stop{color:#fff;background:linear-gradient(180deg,#ff6b5e,#e0262d 55%,#a3121a);box-shadow:0 6px 0 #6d0b10,0 12px 24px rgba(0,0,0,.5);text-shadow:0 2px 0 rgba(0,0,0,.3);letter-spacing:.5px;}
-    #bottone.stop:not(:disabled){animation:stopPulsa 1.4s infinite;}
-    @keyframes stopPulsa{50%{box-shadow:0 6px 0 #6d0b10,0 0 32px rgba(255,60,60,.55);}}
-    #bottone.stop:active{box-shadow:0 1px 0 #6d0b10;}
-    #bottone:disabled{opacity:.4;cursor:default;transform:none;}
+    #box input:focus{box-shadow:4px 4px 0 var(--tu),4px 4px 0 3px var(--inchiostro);}
+    .errore{color:#b3261e!important;font-size:15px!important;font-weight:600!important;min-height:1.2em;}
+    .cambia{margin-top:4px;font:700 16px var(--sans);color:var(--inchiostro);background:transparent;border:2px dashed var(--inchiostro);padding:10px 14px;cursor:pointer;display:flex;flex-direction:column;gap:2px;align-items:center;transition:background .15s;}
+    .cambia small{font-size:13px;color:var(--muto-carta);font-weight:500;}
+    .cambia:hover,.cambia:active{background:rgba(210,69,47,.1);}
+
+    /* il pulsante unico: quadrato giallo con l'ombra rossa, come in tutto il sito */
+    #bottone{width:min(100%,340px);min-height:74px;font:400 28px/1.05 var(--display);text-transform:uppercase;letter-spacing:.5px;color:var(--inchiostro);
+      border:3px solid var(--inchiostro);border-radius:0;cursor:pointer;background:var(--oro);box-shadow:7px 7px 0 var(--rosso);padding:10px 14px;
+      transition:transform .08s,box-shadow .08s,background .15s,opacity .2s;}
+    #bottone:hover:not(:disabled){background:var(--oro-chiaro);}
+    #bottone:active:not(:disabled){transform:translate(7px,7px);box-shadow:0 0 0 var(--rosso);}
+    #bottone:focus-visible{outline:3px solid var(--carta);outline-offset:5px;}
+    #bottone.stop{color:var(--carta);background:var(--rosso);box-shadow:7px 7px 0 var(--inchiostro),7px 7px 0 3px var(--oro);letter-spacing:1px;}
+    #bottone.stop:hover:not(:disabled){background:#e4553d;}
+    #bottone.stop:not(:disabled){animation:scossa 1.6s infinite;}
+    @keyframes scossa{0%,80%,100%{transform:none;}84%{transform:rotate(-2deg);}88%{transform:rotate(2deg);}92%{transform:rotate(-1deg);}}
+    #bottone.stop:active:not(:disabled){transform:translate(7px,7px);box-shadow:0 0 0 transparent;animation:none;}
+    #bottone:disabled{opacity:.35;cursor:default;box-shadow:7px 7px 0 var(--linea);}
+
     /* classifica */
-    .classifica{width:100%;display:flex;flex-direction:column;gap:6px;}
-    .riga{display:grid;grid-template-columns:22px 1fr auto;align-items:center;gap:8px;font-size:17px;text-align:left;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.03);position:relative;overflow:hidden;}
-    .riga .barra{position:absolute;left:0;top:0;bottom:0;background:rgba(228,179,60,.13);z-index:0;}
+    .classifica{width:100%;display:flex;flex-direction:column;gap:6px;margin-top:4px;}
+    .riga{display:grid;grid-template-columns:26px 1fr auto;align-items:center;gap:10px;font:600 17px var(--sans);text-align:left;padding:7px 10px 7px 0;background:rgba(26,20,8,.06);position:relative;overflow:hidden;}
+    .riga .barra{position:absolute;left:0;top:0;bottom:0;background:color-mix(in srgb,var(--c) 45%,transparent);z-index:0;transition:width .6s var(--molla);}
     .riga>*{position:relative;z-index:1;}
-    .riga.io{outline:2px solid var(--oro);}
-    .riga .pos{color:var(--muto);font-size:14px;}
-    .riga b{font-variant-numeric:tabular-nums;}
-    .riga .d{font-size:14px;margin-left:6px;}
-    .su{color:var(--verde);} .giu{color:var(--rosso);}
+    .riga .pos{align-self:stretch;display:grid;place-items:center;margin:-7px 0;font:400 16px var(--display);color:var(--inchiostro);background:var(--c);border-right:2px solid var(--inchiostro);}
+    .riga.io{outline:3px solid var(--inchiostro);outline-offset:-1px;}
+    .riga b{font:400 20px var(--display);font-variant-numeric:tabular-nums;}
+    .riga .d{font:700 14px var(--sans);margin-left:6px;padding:1px 5px;color:#fff;}
+    .su{background:var(--verde);} .giu{background:var(--rosso);}
     /* scelte (chi ha indovinato) */
-    .scelte{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;}
-    .scelte button{font:600 18px Fredoka,sans-serif;padding:14px 8px;border-radius:14px;border:2px solid var(--bordo);background:#0e0c0a;color:var(--testo);cursor:pointer;word-break:break-word;}
-    .scelte button.sel{border-color:var(--oro);background:#3a2b0e;color:var(--oro-chiaro);}
-    .scelte button.nessuno{grid-column:1/-1;color:var(--muto);}
-    /* dadi */
-    #tavolo{position:relative;width:100%;height:170px;border-radius:14px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23f)'/%3E%3C/svg%3E"),repeating-linear-gradient(45deg,rgba(255,255,255,.035) 0 1px,transparent 1px 3px),repeating-linear-gradient(-45deg,rgba(0,0,0,.09) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,#1e5a34,#123a22);background-blend-mode:soft-light,normal,normal,normal;box-shadow:inset 0 0 0 3px #4b3416,inset 0 4px 18px rgba(0,0,0,.6);overflow:hidden;flex-shrink:0;}
-    .dado{position:absolute;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:12px;background:linear-gradient(145deg,#fffdf6,#e5ddcb);
+    .scelte{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;}
+    .scelte button{font:700 18px var(--sans);padding:14px 8px;border-radius:0;border:3px solid var(--inchiostro);background:#fffaf0;color:var(--inchiostro);cursor:pointer;word-break:break-word;
+      box-shadow:4px 4px 0 var(--c,var(--inchiostro));transition:transform .08s,box-shadow .08s,background .15s;}
+    .scelte button:active{transform:translate(4px,4px);box-shadow:0 0 0 transparent;}
+    .scelte button.sel{background:var(--c,var(--oro));transform:translate(2px,2px);box-shadow:2px 2px 0 var(--inchiostro);}
+    .scelte button.nessuno{grid-column:1/-1;color:var(--muto-carta);font-weight:600;border-style:dashed;}
+    .scelte button.nessuno.sel{background:var(--linea);color:var(--carta);}
+    .scelte button:focus-visible{outline:3px solid var(--tu);outline-offset:2px;}
+
+    /* dadi: il tavolo verde col panno resta */
+    #tavolo{position:relative;width:100%;height:170px;border:3px solid var(--inchiostro);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23f)'/%3E%3C/svg%3E"),repeating-linear-gradient(45deg,rgba(255,255,255,.035) 0 1px,transparent 1px 3px),repeating-linear-gradient(-45deg,rgba(0,0,0,.09) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,#1e5a34,#123a22);background-blend-mode:soft-light,normal,normal,normal;box-shadow:inset 0 0 0 3px #4b3416,inset 0 4px 18px rgba(0,0,0,.6);overflow:hidden;flex-shrink:0;}
+    .dado{position:absolute;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:10px;background:linear-gradient(145deg,#fffdf6,#e5ddcb);
       box-shadow:0 4px 0 #b8ad96,0 8px 12px rgba(0,0,0,.45);display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:7px;cursor:default;}
     .dado i{width:11px;height:11px;border-radius:50%;background:#1b1712;align-self:center;justify-self:center;visibility:hidden;}
     .dado i.on{visibility:visible;}
     .dado.rosso i.on{background:#c0262d;}
     .dado.scegli{cursor:pointer;animation:invita 1.2s infinite;}
-    .dado.scelto{box-shadow:0 0 0 4px var(--oro),0 4px 0 #b8ad96,0 8px 18px rgba(228,179,60,.6);animation:none;}
-    .dado.scartato{opacity:.45;animation:none;}
-    @keyframes invita{50%{box-shadow:0 0 0 3px rgba(228,179,60,.7),0 4px 0 #b8ad96,0 8px 12px rgba(0,0,0,.45);}}
-    .etichetta-dado{position:absolute;transform:translate(-50%,0);font:700 14px Fredoka,sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:2px 8px;border-radius:8px;white-space:nowrap;pointer-events:none;}
+    .dado.scelto{box-shadow:0 0 0 4px var(--oro),0 0 0 7px var(--rosso),0 4px 0 #b8ad96,0 10px 22px rgba(0,0,0,.6);animation:none;}
+    .dado.scartato{opacity:.4;animation:none;}
+    @keyframes invita{50%{box-shadow:0 0 0 4px rgba(246,215,122,.85),0 4px 0 #b8ad96,0 8px 12px rgba(0,0,0,.45);}}
+    .etichetta-dado{position:absolute;transform:translate(-50%,0);font:400 15px var(--display);letter-spacing:.5px;color:var(--inchiostro);background:var(--oro);padding:2px 8px;box-shadow:2px 2px 0 var(--rosso);white-space:nowrap;pointer-events:none;}
+    #info b{background:var(--oro);padding:0 4px;}
+
     /* moneta (stessa della Bisca) */
     #moneta-scena{perspective:700px;height:150px;display:flex;align-items:center;justify-content:center;}
     #moneta{position:relative;width:120px;height:120px;transform-style:preserve-3d;}
@@ -97,31 +137,42 @@
     #moneta .faccia img{width:70%;height:70%;object-fit:contain;filter:drop-shadow(0 2px 2px rgba(0,0,0,.4));}
     #moneta .croce{transform:rotateY(180deg);}
     #moneta .croce img{width:58%;height:58%;}
-    .vs{display:flex;gap:14px;justify-content:center;font-size:16px;color:var(--muto);flex-wrap:wrap;}
-    .vs b{color:var(--testo);}
-    .vincitore{font:700 clamp(30px,9vw,44px)/1.1 Fredoka,sans-serif;color:var(--oro-chiaro);}
+    .vs{display:flex;gap:14px;justify-content:center;font-size:16px;color:var(--muto-carta);flex-wrap:wrap;}
+    .vs b{color:var(--inchiostro);}
+    .vincitore{font:400 clamp(40px,12vw,64px)/1 var(--display)!important;text-transform:uppercase;color:var(--inchiostro);
+      padding:4px 12px 6px;background:var(--tu);border:3px solid var(--inchiostro);box-shadow:5px 5px 0 var(--inchiostro);transform:rotate(-2deg);}
+    /* coriandoli della vittoria */
+    .coriandolo{position:fixed;top:-20px;width:10px;height:16px;z-index:5;pointer-events:none;animation:cade linear forwards;}
+    @keyframes cade{to{transform:translate(var(--dx),110vh) rotate(var(--r));}}
     .nascosto{display:none!important;}
+    #alto>.nascosto{display:block!important;visibility:hidden;}
+
     /* versione PC: tutto più grande */
     @media (min-width:900px) and (min-height:600px) and (pointer:fine){
       #alto,main{max-width:760px;}
       #alto a,#alto button{font-size:18px;}
-      #timer{font-size:44px;}
-      #titolo{font-size:64px;}
-      #box{padding:34px 32px;min-height:260px;border-radius:26px;}
+      #timer{font-size:44px;padding:8px 18px 6px;}
+      #titolo{font-size:82px;}
+      #box{padding:36px 34px 30px;min-height:260px;box-shadow:11px 11px 0 var(--tu),11px 11px 0 3px var(--inchiostro),0 30px 50px rgba(0,0,0,.55);}
       #box p{font-size:26px;}
       #box .piccolo{font-size:19px;}
-      #box .parola{font-size:64px;}
-      #box .parola.mini{font-size:36px;}
-      #box input{max-width:420px;font-size:30px;}
-      #bottone{width:460px;min-height:96px;font-size:34px;border-radius:50px;}
-      .riga{font-size:21px;padding:9px 14px;}
+      #box .parola{font-size:92px;}
+      #box .parola.mini{font-size:44px;}
+      #box input{max-width:420px;font-size:32px;}
+      #bottone{width:460px;min-height:96px;font-size:40px;}
+      .riga{font-size:21px;padding:9px 14px 9px 0;grid-template-columns:34px 1fr auto;}
+      .riga b{font-size:24px;}
       .scelte button{font-size:22px;padding:18px 10px;}
       #tavolo{height:240px;}
-      .dado{width:76px;height:76px;margin:-38px 0 0 -38px;border-radius:16px;padding:10px;}
+      .dado{width:76px;height:76px;margin:-38px 0 0 -38px;border-radius:14px;padding:10px;}
       .dado i{width:14px;height:14px;}
-      .vincitore{font-size:60px;}
+      .vincitore{font-size:84px!important;}
     }
-    #alto>.nascosto{display:block!important;visibility:hidden;}
+    @media (prefers-reduced-motion:reduce){
+      body::after,#titolo span,#bottone.stop:not(:disabled),#timer.poco{animation:none!important;}
+      #box.entra{animation:none;}
+      .coriandolo{display:none;}
+    }
   </style>
 </head>
 <body>
@@ -130,7 +181,7 @@
     <div id="timer" class="nascosto">0:20</div>
     <button id="ricomincia" type="button" class="nascosto">Ricomincia</button>
   </div>
-  <h1 id="titolo">GoGoBarty</h1>
+  <h1 id="titolo" aria-label="GoGoBarty"><span style="--k:0" aria-hidden="true">G</span><span style="--k:1" aria-hidden="true">o</span><span style="--k:2" aria-hidden="true">G</span><span style="--k:3" aria-hidden="true">o</span><span style="--k:4" aria-hidden="true">B</span><span style="--k:5" aria-hidden="true">a</span><span style="--k:6" aria-hidden="true">r</span><span style="--k:7" aria-hidden="true">t</span><span style="--k:8" aria-hidden="true">y</span></h1>
   <main>
     <div id="box" aria-live="polite"></div>
     <button id="bottone" type="button">Inizia</button>
@@ -211,10 +262,31 @@
     if (confirm('Ricominciare la partita da capo?')) nuovaPartita();
   });
 
+  /* un colore per giocatore: tinge la raggiera dello sfondo, l'ombra della carta e la classifica */
+  const COLORI = ['#e4b33c', '#ff6f91', '#4fb3d9', '#7ddc8f', '#b18cff', '#ff9a3c', '#3fd0c9', '#e86a4f', '#c7e05a', '#f6a6ff'];
+  const colore = i => COLORI[i % COLORI.length];
+  let tintaFissa = null;                 // chi ha vinto, durante la proclamazione
+  function tinta() {
+    if (tintaFissa !== null) return colore(tintaFissa);
+    if (!S.giocatori) return 'var(--oro)';
+    if (S.n && S.giocatori.length < S.n) return colore(S.giocatori.length);   // sta scrivendo il suo nome
+    return S.giocatori[S.turno] ? colore(S.turno) : 'var(--oro)';
+  }
   function schermo(html, testoBottone, fn, attivo = true) {
     btn.classList.remove('stop');
     box.innerHTML = html; btn.textContent = testoBottone; azione = fn; btn.disabled = !attivo;
     box.scrollTop = 0;
+    document.body.style.setProperty('--tu', tinta());
+    box.classList.remove('entra'); void box.offsetWidth; box.classList.add('entra');
+  }
+  function coriandoli() {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    for (let k = 0; k < 70; k++) {
+      const c = document.createElement('i'); c.className = 'coriandolo';
+      c.style.cssText = `left:${casuale() * 100}vw;background:${COLORI[k % COLORI.length]};--dx:${(casuale() - .5) * 160}px;--r:${(casuale() - .5) * 1440}deg;animation-duration:${2.2 + casuale() * 2.2}s;animation-delay:${casuale() * .8}s`;
+      document.body.appendChild(c);
+      setTimeout(() => c.remove(), 5400);
+    }
   }
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -236,6 +308,7 @@
     fermaTimer(); timerEl.classList.add('nascosto');
     document.getElementById('ricomincia').classList.add('nascosto');
     titolo.classList.remove('nascosto');
+    tintaFissa = null;
     S = { giocatori: [], obiettivo: 0, n: 0, turno: 0, mazzo: preparaMazzo() };
     chiediNumero('Quanti giocatori siete?', `Da ${MIN_GIOCATORI} a ${MAX_GIOCATORI}`, '', v => {
       if (!(v >= MIN_GIOCATORI && v <= MAX_GIOCATORI)) return `Servono da ${MIN_GIOCATORI} a ${MAX_GIOCATORI} giocatori.`;
@@ -304,7 +377,7 @@
     return '<div class="classifica">' + ordinati.map((g, k) => {
       const w = Math.max(0, Math.min(100, g.punti * 100 / S.obiettivo));
       const d = delta && delta[g.i] ? `<span class="d ${delta[g.i] > 0 ? 'su' : 'giu'}">${delta[g.i] > 0 ? '+' : ''}${delta[g.i]}</span>` : '';
-      return `<div class="riga${g.i === evidenzia ? ' io' : ''}"><span class="barra" style="width:${w}%"></span><span class="pos">${k + 1}</span><span>${esc(g.nome)}</span><b>${g.punti}${d}</b></div>`;
+      return `<div class="riga${g.i === evidenzia ? ' io' : ''}" style="--c:${colore(g.i)}"><span class="barra" style="width:${w}%"></span><span class="pos">${k + 1}</span><span>${esc(g.nome)}</span><b>${g.punti}${d}</b></div>`;
     }).join('') + `</div><p class="piccolo">Si vince a ${S.obiettivo} punti</p>`;
   }
 
@@ -393,7 +466,7 @@
     const altri = S.giocatori.map((g, i) => ({ g, i })).filter(x => x.i !== S.turno);
     let scelta = null;
     schermo(`<p>${scaduto === true ? 'Tempo scaduto! ' : ''}Chi ha indovinato <b>${esc(S.t.parola)}</b>?</p>
-      <div class="scelte">${altri.map(x => `<button type="button" data-i="${x.i}">${esc(x.g.nome)}</button>`).join('')}<button type="button" class="nessuno" data-i="-1">Nessuno</button></div>`,
+      <div class="scelte">${altri.map(x => `<button type="button" data-i="${x.i}" style="--c:${colore(x.i)}">${esc(x.g.nome)}</button>`).join('')}<button type="button" class="nessuno" data-i="-1">Nessuno</button></div>`,
       'Conferma', () => { if (scelta !== null) assegnaPunti(scelta); }, false);
     box.querySelectorAll('.scelte button').forEach(b => b.addEventListener('click', () => {
       box.querySelectorAll('.scelte button').forEach(x => x.classList.remove('sel'));
@@ -465,7 +538,8 @@
   }
   function proclama(g) {
     SFX.vittoria(); lasciamiDormire();
-    schermo(`<p class="piccolo">Ha vinto</p><p class="vincitore">🏆 ${esc(g.nome)}</p>${classificaHtml(S.giocatori.indexOf(g))}`,
+    tintaFissa = S.giocatori.indexOf(g); coriandoli();
+    schermo(`<p class="piccolo">Ha vinto</p><p class="vincitore">${esc(g.nome)}</p>${classificaHtml(S.giocatori.indexOf(g))}`,
       'Nuova partita', nuovaPartita);
   }
 
