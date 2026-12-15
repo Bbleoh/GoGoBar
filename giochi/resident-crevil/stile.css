@@ -71,7 +71,7 @@ body.tocco #dialogo p { font-size: 15px; }
 .piccolo { font-family: var(--mono); font-size: 12px; color: var(--muted); }
 .btn { font: 500 15px var(--mono); letter-spacing: .12em; text-transform: uppercase; background: var(--carta); color: #111; border: 0; border-radius: 6px; padding: 12px 22px; cursor: pointer; text-decoration: none; }
 .btn-sec { background: transparent; color: var(--carta); border: 1px solid rgba(233,228,214,.4); }
-.indietro { position: absolute; top: max(14px, env(safe-area-inset-top)); left: 16px; font: 13px var(--mono); color: var(--muted); text-decoration: none; }
+.indietro { position: absolute; top: max(14px, env(safe-area-inset-top)); left: 16px; }
 .comandi p { font-family: var(--mono); font-size: 13px; color: #b9b4a5; margin: 4px 0; }
 .comandi.tel { display: none; }
 body.tocco .comandi.tel { display: block; }
