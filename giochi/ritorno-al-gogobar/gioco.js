@@ -212,15 +212,21 @@ function portaPartita(p) {
   if (vito.poteri.dash && LIVELLO.giacca) cuociVito(true);
 }
 if (DAL_MENU && !DA) { const p = ingressoDi(LIVELLO.id); if (p) portaPartita({ ...p, vita: 0 }); }   // (vita 0: piena)
+/* la speedrun (la classifica del sito, classifica.js): il tempo di gioco dalla partita nuova (il prologo dal titolo) al
+   decollo, sommato livello per livello in PARTITA. Vale solo se non si è mai ricominciato un livello, ricaricato la pagina
+   o scelto un livello dal menu: allora speedrun = null e il riepilogo finale non manda niente */
+let speedrun = null;              // { t: secondi dei livelli già finiti } o null (la partita non conta)
 if (DA) {
   try {
     const p = JSON.parse(sessionStorage.getItem(PARTITA) || 'null');
     if (p) portaPartita(p);
+    if (p && p.corsa && Number.isFinite(p.corsa.t)) speedrun = { t: p.corsa.t };
   } catch (e) {}
   const a = LIVELLO.arrivi && LIVELLO.arrivi[DA];
   if (a) { vito.x = a.x; vito.y = a.y; vito.dir = a.dir || 1; vito.partenza = { x: a.x, y: a.y }; vito.sicuro = { x: a.x, y: a.y }; }
   alba = albaVista = 0;
 }
+else if (LIVELLO.id === 'metro' && !DAL_MENU && !SCENA) speedrun = { t: 0 };      // la partita nuova: il cronometro parte
 if (venditore && vito.vitaMax > (LIVELLO.vita || 3)) venditore.dato = true;      // la mazamorra l'ha già avuta
 // la sera del livello 4: l'ora viene dall'altezza (motore/sera.js); si parte da quella del punto dove si arriva
 if (LIVELLO.sera) fissaSera(oraAllAltezza(LIVELLO.sera.tappe, vito.y));
@@ -231,7 +237,7 @@ const ingresso = !SCENA && !(DA && DA === LIVELLO.prossimo) ? JSON.parse(JSON.st
 let ingressoSegnato = !ingresso;
 function cambiaLivello(id) {
   if (cambio) return;
-  try { sessionStorage.setItem(PARTITA, JSON.stringify({ vita: vito.vita, vitaMax: vito.vitaMax, trovati: vito.trovati, poteri: vito.poteri })); } catch (e) {}
+  try { sessionStorage.setItem(PARTITA, JSON.stringify({ vita: vito.vita, vitaMax: vito.vitaMax, trovati: vito.trovati, poteri: vito.poteri, corsa: speedrun && { t: speedrun.t + tempoGioco } })); } catch (e) {}
   dissolvi(() => { location.search = `?livello=${id}&da=${LIVELLO.id}`; }); cambio.resta = true;
 }
 // le uscite verso un altro livello (la porta della stazione, nel livello 1): davanti, ↑
@@ -692,7 +698,7 @@ function aggiorna(dt) {
     finito = { t: 0, tempo: tempoGioco, lingotti: lingotti.filter((g) => g.fantasma).length, totale: lingotti.length,
                canne: musicanti.filter((c) => c.accesa).length, totaleCanne: musicanti.length, cadute };
     ev('arrivo', a);
-    if (LIVELLO.scenaFinale === 'decollo') avviaDecollo();      // il livello 4: l'aeroporto, l'aereo, Roma; poi il riepilogo
+    if (LIVELLO.scenaFinale === 'decollo') { salvaCorsa(); avviaDecollo(); }      // il livello 4: l'aeroporto, l'aereo, Roma; poi il riepilogo
   }
   // muri finti: diventano trasparenti quando Vito ci entra
   if (finti.tela) for (const z of finti.zone) {
@@ -1496,15 +1502,21 @@ function testoGrande(t, x, y, col, k = 2) {
 }
 function disegnaFine() {
   const f = finito, a = Math.min(1, f.t * 2.5);
-  ctx.globalAlpha = a * 0.85; ctx.fillStyle = '#120d1e'; ctx.fillRect(0, 48, L, 86); ctx.globalAlpha = a;
-  ctx.fillStyle = '#e4b33c'; ctx.fillRect(0, 48, L, 1); ctx.fillRect(0, 133, L, 1);
+  const giu = f.corsa ? 28 : 0;                                  // (con la speedrun il riquadro è più alto)
+  ctx.globalAlpha = a * 0.85; ctx.fillStyle = '#120d1e'; ctx.fillRect(0, 48, L, 86 + giu); ctx.globalAlpha = a;
+  ctx.fillStyle = '#e4b33c'; ctx.fillRect(0, 48, L, 1); ctx.fillRect(0, 133 + giu, L, 1);
   testoGrande((f.arrivo || LIVELLO.arrivo || tr('ARRIVATO', 'LLEGASTE')).toUpperCase(), L / 2, 58, '#ffe066', 3);
   const min = Math.floor(f.tempo / 60), sec = Math.floor(f.tempo % 60);
   testoGrande(`${tr('TEMPO', 'TIEMPO')} ${min}:${String(sec).padStart(2, '0')}`, L / 2, 82, '#f4efe2');
   if (f.totale) testoGrande(`GOGOLDBAR ${f.lingotti}/${f.totale}`, L / 2, 96, '#f4efe2');
   if (f.totaleCanne) testoGrande(`${tr('MUSICANTI', 'MUSICOS')} ${f.canne}/${f.totaleCanne}`, L / 2, 110, '#f4efe2');
+  if (f.corsa) {                                                // la speedrun intera (dal titolo al decollo)
+    const m = Math.floor(f.corsa / 60), s = Math.floor(f.corsa % 60);
+    testoGrande(`SPEEDRUN ${m}:${String(s).padStart(2, '0')}`, L / 2, 124, '#ffe066');
+    if (f.corsaNota) scrivi(ctx, f.corsaNota, Math.round(L / 2 - f.corsaNota.length * 2), 138, '#b9b2cc');
+  }
   if (f.t > 1.2 && Math.floor(f.t * 2) % 2 === 0) testoGrande(LIVELLO.prossimo ? (input.toccoUsato ? tr('TOCCA PER CONTINUARE', 'TOCA PARA SEGUIR') : input.padUsato ? tr('A PER CONTINUARE', 'A PARA SEGUIR') : tr('SPAZIO PER CONTINUARE', 'ESPACIO PARA SEGUIR'))
-    : (input.toccoUsato ? tr('TOCCA PER RICOMINCIARE', 'TOCA PARA EMPEZAR DE NUEVO') : input.padUsato ? tr('A PER RICOMINCIARE', 'A PARA EMPEZAR DE NUEVO') : tr('SPAZIO PER RICOMINCIARE', 'ESPACIO PARA EMPEZAR DE NUEVO')), L / 2, 124, '#b9b2cc', 1);
+    : (input.toccoUsato ? tr('TOCCA PER RICOMINCIARE', 'TOCA PARA EMPEZAR DE NUEVO') : input.padUsato ? tr('A PER RICOMINCIARE', 'A PARA EMPEZAR DE NUEVO') : tr('SPAZIO PER RICOMINCIARE', 'ESPACIO PARA EMPEZAR DE NUEVO')), L / 2, 124 + giu, '#b9b2cc', 1);
   ctx.globalAlpha = 1;
 }
 
@@ -1513,6 +1525,15 @@ function disegnaFine() {
    o ?scena=decollo da sola. Il gioco si ferma e tace, la scena va (si salta come quella iniziale), poi il riepilogo
    sopra la sua ultima immagine; col salto si va al livello dopo (LIVELLO.prossimo) o, finché Roma non c'è, al titolo */
 let decollo = null;
+/* la speedrun finita (arrivati al decollo): il tempo totale nel riepilogo e, con l'account GoGoBar, in classifica */
+function salvaCorsa() {
+  if (!speedrun || !finito || finito.corsa) return;
+  const totale = speedrun.t + tempoGioco; finito.corsa = totale;
+  const A = window.GoGoAccount, st = A && A.attivo && A.stato ? A.stato() : null, C = window.RitornoClassifica;
+  if (!st || !st.account || !C || !C.attiva) { finito.corsaNota = tr('ENTRA COL TUO NOME PER LA CLASSIFICA', 'ENTRA CON TU NOMBRE PARA LA CLASIFICACION'); return; }
+  C.salva(st.account.nome, Math.max(1, Math.round(totale))).then(() => { finito.corsaNota = tr('IN CLASSIFICA!', 'EN LA CLASIFICACION!'); },
+    (e) => { console.warn('speedrun non salvata:', e); finito.corsaNota = tr('CLASSIFICA NON RAGGIUNGIBILE', 'CLASIFICACION NO DISPONIBLE'); });
+}
 function avviaDecollo() {
   if (decollo) return;
   decollo = { scena: null, saltata: false };
