@@ -24,9 +24,27 @@ body[data-gioco="ttime"] #ttime{display:flex;}
 /* ruota */
 .tt-ruota-box{position:relative;width:clamp(220px,calc(100dvh - 370px),var(--bw));max-width:100%;margin:6px auto 2px;aspect-ratio:1;}
 .tt-ruota{width:100%;height:100%;display:block;will-change:transform;border-radius:50%;}
-.tt-lancetta{position:absolute;left:50%;top:-4px;width:0;height:0;margin-left:-13px;border-left:13px solid transparent;border-right:13px solid transparent;border-top:30px solid #fff3c4;
-  filter:drop-shadow(0 3px 3px rgba(0,0,0,.7));transform-origin:50% 0;z-index:3;transition:transform .05s;}
-.tt-lancetta::after{content:"";position:absolute;left:-6px;top:-30px;width:12px;height:12px;border-radius:50%;background:#e0453a;border:2px solid #fff;}
+.tt-ruota{position:relative;z-index:1;}
+/* lancetta = flapper: perno in alto, la spingono i pioli (tromba-time.js, flapper) */
+.tt-lancetta{position:absolute;left:50%;top:-10px;width:30px;height:46px;margin-left:-15px;transform-origin:50% 11px;z-index:4;
+  filter:drop-shadow(0 4px 3px rgba(0,0,0,.75));will-change:transform;}
+.tt-lancetta::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#8a5a0c,#fff3c0 45%,#f5c94a 55%,#7a4a06);
+  clip-path:polygon(50% 100%,8% 30%,14% 12%,32% 2%,68% 2%,86% 12%,92% 30%);}
+.tt-lancetta i{position:absolute;left:50%;top:4px;width:14px;height:14px;margin-left:-7px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#fff 0 12%,#ff6a50 30%,#a3120a 80%);box-shadow:0 0 0 2px #5a3304,0 0 8px rgba(255,80,50,.7);}
+/* alone dietro la ruota: respira mentre gira */
+.tt-alone{position:absolute;inset:-7%;border-radius:50%;z-index:0;pointer-events:none;opacity:.35;
+  background:radial-gradient(circle,rgba(255,214,110,.55) 45%,rgba(255,120,40,.18) 62%,transparent 71%);transition:opacity .4s;}
+.tt-ruota-box.gira .tt-alone{opacity:1;animation:ttAlone .5s ease-in-out infinite alternate;}
+.tt-ruota-box.gira.frena .tt-alone{animation-duration:1.1s;}
+@keyframes ttAlone{to{transform:scale(1.05);filter:hue-rotate(-25deg) brightness(1.3);}}
+.tt-ruota-box.gira .tt-ruota{filter:saturate(1.25) brightness(1.06);}
+/* spicchio vincente: lampeggia sotto la lancetta quando la ruota si ferma */
+.tt-spicchio{position:absolute;left:50%;top:0;width:6.6%;height:50%;margin-left:-3.3%;z-index:2;pointer-events:none;opacity:0;
+  clip-path:polygon(50% 100%,0 0,100% 0);background:linear-gradient(180deg,#fff,var(--sc,#ffe27a) 55%,transparent 92%);mix-blend-mode:screen;}
+.tt-spicchio.on{animation:ttSpicchio 1.6s ease-out;}
+@keyframes ttSpicchio{0%,30%,60%{opacity:.85}15%,45%{opacity:.15}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.tt-ruota-box.gira .tt-alone{animation:none;}}
 .tt-mozzo{position:absolute;left:50%;top:50%;width:34%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;
   background:radial-gradient(circle at 50% 35%,#1c5a35,#06200f 75%);border:3px solid var(--gold);box-shadow:0 0 0 3px rgba(0,0,0,.6),0 0 18px rgba(0,0,0,.8) inset;
   display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;z-index:2;padding:6px;}

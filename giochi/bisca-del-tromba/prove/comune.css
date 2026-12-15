@@ -1,0 +1,5 @@
+/* base comune alle prove: le quote massime dei giochi (servono a B e D) */
+body [onclick*="'blackjack'"]{--q:"×2,5";} body [onclick*="'roulette'"]{--q:"×36";} body [onclick*="'poker'"]{--q:"torneo ×5";}
+body [onclick*="'slot'"]{--q:"×500";} body [onclick*="'plinko'"]{--q:"×1.000";} body [onclick*="'portiere'"]{--q:"×1.000";}
+body [onclick*="'mine'"]{--q:"×1.000";} body [onclick*="'hilo'"]{--q:"×1.000";} body [onclick*="'dado'"]{--q:"×990";}
+body [onclick*="'torre'"]{--q:"×1.000";} body [onclick*="'talpe'"]{--q:"×1.000";} body [onclick*="'keno'"]{--q:"×1.000";} body [onclick*="'ttime'"]{--q:"×20.000";}

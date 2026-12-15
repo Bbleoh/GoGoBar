@@ -20,9 +20,11 @@ function aggiornaTavoliBtn() {
 }
 // una serie di rigori lasciata a metà (pagina ricaricata) tiene occupato il tavolo: dalla lobby si può solo tornare in porta
 function serieSospesa() { return gioco === 'lobby' && phase === 'bet' && typeof ptRound !== 'undefined' && !!ptRound && !ptTirando; }
+// un torneo di poker lasciato a metà: dalla lobby si può solo tornare al tavolo del poker
+function torneoSospeso() { return gioco === 'lobby' && typeof PK !== 'undefined' && PK.seduto && PK.modo === 'torneo'; }
 function vaiA(dove) {
   if (!playerName) return;
-  if (!tavoloLibero() && !(dove === 'portiere' && serieSospesa())) return;
+  if (!tavoloLibero() && !(dove === 'portiere' && serieSospesa()) && !(dove === 'poker' && torneoSospeso())) return;
   if (dove !== 'lobby' && !run) { lobbyMsg('Prima scegli il buy-in.'); return; }
   if (dove !== 'blackjack' && currentBet) { currentBet = 0; msg(''); } // le fiche non giocate tornano nel saldo
   if (gioco === 'roulette' && dove !== 'roulette' && typeof rAnnulla === 'function') rAnnulla();
@@ -160,10 +162,6 @@ function aggiornaLobby() {
   document.body.dataset.run = run ? '1' : '0';
   const w = window.GoGoldBar ? GoGoldBar.saldo() : null;
   document.getElementById('lobby-portafogli').textContent = ggb(w || 0);
-  // il Tromba propone il buy-in a voce, una volta ogni volta che la scelta compare
-  const propone = !run && gioco === 'lobby' && !!playerName;
-  if (propone && !aggiornaLobby.proposto) voce('buyin');
-  aggiornaLobby.proposto = propone;
   if (!run) { disegnaBuyIn(); return; }
   document.getElementById('lobby-tavolo').textContent = 'Tavolo da ' + numero(run.tavolo);
   document.getElementById('lobby-saldo').textContent = ggb(balance);
@@ -230,7 +228,8 @@ function datiAccount() {
   const serie = !run ? null : typeof ptStato === 'function' ? ptStato() : (window.ptRoundSalvato || null);   // rigori a metà
   const mano = run && typeof mnStato === 'function' ? mnStato() : null;   // mano di Mine a metà
   const orig = run ? Object.values(ORIGINALI).map(g => g.stato()).find(Boolean) || null : null;   // mano a metà di Hi-Lo, Torre o Moles
-  const st = Object.assign({}, stats, { runTavolo: run ? run.tavolo : 0, runPartenza: run ? run.partenza : 0, runGiocate: run ? run.giocate : 0, runPortiere: serie, runMine: mano, runOrig: orig });
+  const st = Object.assign({}, stats, { runTavolo: run ? run.tavolo : 0, runPartenza: run ? run.partenza : 0, runGiocate: run ? run.giocate : 0, runPortiere: serie, runMine: mano, runOrig: orig,
+    runPkTorneo: run && typeof PK !== 'undefined' && PK.seduto && PK.modo === 'torneo' ? PK.torneo : null });   // torneo di poker in corso
   return { nome: playerName, saldo: run ? balance : 0, ultimaPuntata: lastBet, stats: st, trofei: trofei,
            aggiornato: new Date().toISOString() };
 }
@@ -308,10 +307,11 @@ function mineIncassoSospeso(r) {   // stessa formula di mnMolt in mine.js
 // mano a metà di Hi-Lo, Torre del Drago o Moles: { g, puntata, molt } (molt = moltiplicatore raggiunto, 1 se non avevi ancora giocato)
 const ORIG_NOMI = { hilo: 'Hi-Lo', torre: 'Torre del Drago', talpe: 'Moles', poker: 'Poker' };   // poker: le fiches che avevi davanti, molt 1
 function origValida(r) { return !!r && typeof r === 'object' && !!ORIG_NOMI[r.g] && r.puntata > 0 && r.puntata <= (r.g === 'poker' ? 1e12 : 100000) && r.molt >= 1 && r.molt <= 1000; }
+function pkTorneoOk(f) { return !!f && typeof f === 'object' && f.v === 1 && Array.isArray(f.players) && f.players.length >= 2 && f.buyIn > 0; }
 function applicaAccount(d) {
   d = d || {};
   const st = d.stats || {};
-  const sospesa = !!(st.runPortiere && typeof st.runPortiere === 'object') || mineValida(st.runMine) || origValida(st.runOrig);   // puntata ancora in gioco
+  const sospesa = !!(st.runPortiere && typeof st.runPortiere === 'object') || mineValida(st.runMine) || origValida(st.runOrig) || pkTorneoOk(st.runPkTorneo);   // puntata ancora in gioco
   run = TAVOLI.includes(st.runTavolo) && (Number(d.saldo) > 0 || sospesa)
     ? { tavolo: st.runTavolo, partenza: TAVOLI.includes(st.runPartenza) ? st.runPartenza : st.runTavolo, giocate: Math.max(0, Math.floor(st.runGiocate) || 0) }
     : null;
@@ -323,7 +323,9 @@ function applicaAccount(d) {
   if (run && origValida(st.runOrig)) { const v = Math.floor(st.runOrig.puntata * st.runOrig.molt); window.origRecuperata = { nome: ORIG_NOMI[st.runOrig.g], v }; balance += v; }
   lastBet = Number.isFinite(d.ultimaPuntata) ? d.ultimaPuntata : 0;
   stats = Object.assign({}, STATS_ZERO, d.stats);
-  delete stats.runTavolo; delete stats.runPartenza; delete stats.runGiocate; delete stats.runPortiere; delete stats.runMine; delete stats.runOrig;
+  delete stats.runTavolo; delete stats.runPartenza; delete stats.runGiocate; delete stats.runPortiere; delete stats.runMine; delete stats.runOrig; delete stats.runPkTorneo;
+  window.pkTorneoSalvato = run && pkTorneoOk(st.runPkTorneo) ? st.runPkTorneo : null;   // torneo di poker da riprendere
+  if (typeof pkRipristina === 'function') pkRipristina(window.pkTorneoSalvato);
   window.ptRoundSalvato = run && st.runPortiere && typeof st.runPortiere === 'object' ? st.runPortiere : null;
   if (typeof ptRipristina === 'function') ptRipristina(window.ptRoundSalvato);
   trofei = Object.assign({}, d.trofei);
@@ -462,7 +464,8 @@ async function confirmName() {
   statoAccount(online ? (remoto ? 'Account online' : 'Account creato online') : 'Offline: salvo solo su questo browser', !online);
   if (run) lobbyMsg('Bentornato, ' + playerName + '! Sei al tavolo da ' + numero(run.tavolo) + ' con ' + ggb(balance) + '.' +
     (window.mineRecuperata ? ' La mano di Mine lasciata a metà è stata incassata: ' + ggb(window.mineRecuperata) + '.' : '') +
-    (window.origRecuperata ? ' La mano di ' + window.origRecuperata.nome + ' lasciata a metà è stata incassata: ' + ggb(window.origRecuperata.v) + '.' : ''));
+    (window.origRecuperata ? ' La mano di ' + window.origRecuperata.nome + ' lasciata a metà è stata incassata: ' + ggb(window.origRecuperata.v) + '.' : '') +
+    (window.pkTorneoSalvato ? ' Hai un torneo di poker in corso: entra al Texas Hold\'em per riprenderlo.' : ''));
   else if ((window.GoGoldBar && GoGoldBar.saldo()) < TAVOLI[0]) lobbyMsg('Ciao ' + playerName + ', per il buy-in minimo servono ' + ggb(TAVOLI[0]) + ': clicca il maneki neko in home e torna.');
   else lobbyMsg('Ciao ' + playerName + '! Scegli il buy-in.');
   controllaSaldo();
@@ -649,7 +652,7 @@ function toggleMute() {
   else AUD.play().catch(() => {}); // riprende da dove si era fermata
 }
 
-// voci del Tromba (registrate da Leo): "buy-in" quando propone il buy-in, "eccoci" quando entri in un gioco
+// voci del Tromba (registrate da Leo): "buy-in" alla bancarotta, "eccoci" quando entri in un gioco
 const VOCI = { buyin: 'assets/voci/buy-in.mp3?v=2', eccoci: 'assets/voci/eccoci.mp3?v=2' };
 const _voci = {};
 function voce(n) {
@@ -1597,7 +1600,7 @@ function bancarotta() {
   sblocca('rovina');
   if (stats.bancarotte >= 5) sblocca('affezionato');
   memScrivi();
-  setTimeout(() => document.getElementById('overlay').classList.add('show'), 1300);
+  setTimeout(() => { document.getElementById('overlay').classList.add('show'); voce('buyin'); }, 1300);   // il Tromba ti ripropone il buy-in quando sei a secco
 }
 function resetTavolo() {
   currentBet=0; deck=newDeck(6);

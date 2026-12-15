@@ -218,6 +218,20 @@ function tone(f, d = .12, type = 'sine', vol = .06, when = 0, slide = 0) {
 }
 const sfx = {
   tick() { tone(1500, .025, 'square', .02); },
+  // "clac" del flapper: colpo di rumore filtrato + tonfo, più forte quando la ruota corre
+  clac(f) {
+    if (typeof sfxOff !== 'undefined' && sfxOff) return;
+    try {
+      const AC = getAC(), t = AC.currentTime;
+      if (!sfx._buf) { const b = AC.createBuffer(1, Math.floor(AC.sampleRate * .03), AC.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3); sfx._buf = b; }
+      const src = AC.createBufferSource(), bp = AC.createBiquadFilter(), g = AC.createGain();
+      src.buffer = sfx._buf; src.playbackRate.value = .9 + Math.random() * .25;
+      bp.type = 'bandpass'; bp.frequency.value = 2600 + Math.random() * 900; bp.Q.value = 2.2;
+      g.gain.value = .09 + .16 * f;
+      src.connect(bp).connect(g).connect(AC.destination); src.start(t);
+      tone(170 + Math.random() * 30, .05, 'sine', .05 * f + .02);
+    } catch (e) {}
+  },
   whoosh() { tone(200, .6, 'sawtooth', .03, 0, 500); },
   win() { [523, 659, 784].forEach((f, i) => tone(f, .2, 'triangle', .07, i * .08)); },
   big() { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, .28, 'triangle', .08, i * .09)); },
@@ -373,7 +387,7 @@ const TT = Object.assign(ogBase('ttime', { titolo: 'Tromba Time', icona: '🎡',
 
   htmlSx() {
     return `<div class="tt-topslot"><span class="tt-ts-lbl">TOP<br>SLOT</span><div class="tt-reel tt-reel-spot"></div><span class="tt-ts-x">×</span><div class="tt-reel tt-reel-m tt-reel-mult"></div></div>
-      <div class="tt-ruota-box"><canvas class="tt-ruota"></canvas><div class="tt-lancetta"></div>
+      <div class="tt-ruota-box"><div class="tt-alone"></div><canvas class="tt-ruota"></canvas><div class="tt-spicchio"></div><div class="tt-lancetta"><i></i></div>
         <div class="tt-mozzo"><b class="tt-mozzo-big">🎡</b><small class="tt-mozzo-small">FATE IL VOSTRO GIOCO</small></div></div>
       <div class="tt-storia" aria-label="Ultimi giri"></div>`;
   },
@@ -488,17 +502,53 @@ const TT = Object.assign(ogBase('ttime', { titolo: 'Tromba Time', icona: '🎡',
     if (run && somma(this.bets) > balance) { this.bets = {}; this.undo = []; this.aggiorna(); }
     return true;
   },
+  /* il giro: carica all'indietro, parte di scatto, rallenta, sfiora il segmento dopo e ricade indietro.
+     La lancetta è un flapper vero: i pioli tra i segmenti la spingono, quando la lasciano scatta
+     indietro con una molla (rimbalzo) e fa "clac" più forte quanto più la ruota corre. */
   async giraRuota(index, ms) {
-    const n = 54, step = 360 / n, start = this.angolo, cv = this.$('.tt-ruota'), lan = this.$('.tt-lancetta');
-    const target = -index * step + (Engine.rand() - .5) * step * .7;
+    const n = 54, step = 360 / n, start = this.angolo, cv = this.$('.tt-ruota'), lan = this.$('.tt-lancetta'), box = this.$('.tt-ruota-box');
+    const off = (Engine.rand() - .5) * step * .7, target = -index * step + off;
     const final = target + 360 * Math.ceil((start + 360 * 6 - target) / 360);
-    let last = -1; sfx.whoosh();
-    await anim(ms, t => {
-      const a = start + (final - start) * ease.out4(t); cv.style.transform = `rotate(${a}deg)`;
-      const seg = Math.floor(((-a / step) % n + n + .5) % n);
-      if (seg !== last) { last = seg; sfx.tick(); lan.style.transform = 'rotate(-14deg)'; setTimeout(() => lan.style.transform = '', 55); }
-    });
+    const over = Math.min(step * .32, (step * .5 - off) * .8);   // quanto la ruota sfora prima di ricadere (mai nel segmento dopo)
+    const carica = ridotto ? 0 : step * .9;
+    const fl = { th: 0, v: 0, uPrima: null, t: performance.now(), clac: 0 };
+    let a = start;
+    const metti = x => { a = x; cv.style.transform = `rotate(${x}deg)`; this.flapper(fl, x, step, lan); };
+    box.classList.add('gira');
+    await anim(320, t => metti(start - carica * ease.inOut(t)));                       // carica
+    sfx.whoosh();
+    const da = start - carica, corsa = final + over - da;
+    await anim(ms - 650, t => metti(da + corsa * (1 - Math.pow(1 - t, 3.6))));        // giro
+    box.classList.add('frena');
+    await anim(560, t => metti(final + over - over * ease.inOut(t)));                  // ricade indietro sul segmento
+    const t0 = performance.now();
+    await new Promise(res => (function assesta() { metti(a); performance.now() - t0 < 500 ? requestAnimationFrame(assesta) : res(); })());
+    box.classList.remove('gira', 'frena');
+    lan.style.transform = '';
     this.angolo = ((final % 360) + 360) % 360; cv.style.transform = `rotate(${this.angolo}deg)`;
+    const vinto = box.querySelector('.tt-spicchio'); vinto.style.setProperty('--sc', SEG[Engine.WHEEL[index]].bg);
+    vinto.classList.remove('on'); void vinto.offsetWidth; vinto.classList.add('on');
+  },
+  flapper(fl, a, step, lan) {
+    const ora = performance.now(), dt = Math.min(.05, Math.max(.001, (ora - fl.t) / 1000)); fl.t = ora;
+    const u = -a / step + .5;                       // il piolo più vicino passa sotto la punta quando u è intero
+    const vel = fl.uPrima == null ? 0 : Math.abs(u - fl.uPrima) / dt;   // pioli al secondo
+    const MAX = 26, CONT = .42;                     // gradi di spinta massima, zona di contatto in frazioni di segmento
+    let spinta = 0;
+    if (fl.uPrima != null) {
+      const giu = u < fl.uPrima, d = giu ? u - Math.floor(u) : Math.ceil(u) - u;   // distanza del piolo che arriva
+      if (d < CONT) spinta = MAX * (1 - d / CONT) * (giu ? 1 : -1);
+      if (Math.floor(u) !== Math.floor(fl.uPrima)) {   // il piolo ha superato la punta: scatto!
+        if (ora - fl.clac > 16) { fl.clac = ora; sfx.clac(Math.min(1, .35 + vel / 40)); }
+        fl.v += (giu ? -1 : 1) * Math.min(900, 200 + vel * 30);
+      }
+    }
+    fl.uPrima = u;
+    // molla smorzata verso lo zero; mentre il piolo spinge la lancetta segue il piolo
+    fl.v += (-520 * fl.th - 15 * fl.v) * dt; fl.th += fl.v * dt;
+    if (spinta > 0 ? fl.th < spinta : spinta < 0 && fl.th > spinta) { fl.th = spinta; fl.v = 0; }
+    fl.th = Math.max(-MAX * 1.2, Math.min(MAX * 1.2, fl.th));
+    lan.style.transform = `rotate(${-fl.th}deg)`;
   },
   async giraTop(top, veloce) {
     const ks = top.match ? REEL_SPOTS.indexOf(top.spot) : Engine.randInt(8);

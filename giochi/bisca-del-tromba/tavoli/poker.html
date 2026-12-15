@@ -1518,7 +1518,7 @@ function statsHTML() {
   const c = n => n > 0 ? 'up' : n < 0 ? 'down' : '';
   let h = `<div class="prow"><span>Mani giocate</span><b>${P.fmt(ST.hands)}</b></div>
     <div class="prow"><span>Mani vinte</span><b>${P.fmt(ST.won)} (${pc(ST.won, ST.hands)})</b></div>
-    <div class="prow"><span>Mani passate</span><b>${pc(ST.folded, ST.hands)}</b></div>
+    <div class="prow"><span>Mani foldate</span><b>${pc(ST.folded, ST.hands)}</b></div>
     <div class="prow"><span>Showdown vinti</span><b>${ST.sdWon}/${ST.showdowns} (${pc(ST.sdWon, ST.showdowns)})</b></div>
     <div class="prow"><span>Piatto più grosso vinto</span><b>${ST.bestWin ? '+' + P.fmt(ST.bestWin) : '–'}</b></div>
     <div class="prow"><span>Perdita più grossa in una mano</span><b>${ST.bestWorst ? '−' + P.fmt(-ST.bestWorst) : '–'}</b></div>
@@ -1570,7 +1570,7 @@ function actionText(i, a, L) {
   const you = G.players[i].human, n = nameOf(i), v = (y, h) => you ? y : h;
   const p = G.players[i];
   switch (a.type) {
-    case 'fold': return `${n} ${v('passi', 'passa')}.`;
+    case 'fold': return `${n} ${v('fai fold', 'fa fold')}.`;
     case 'check': return `${n} ${v('fai check', 'fa check')}.`;
     case 'call': return L.callAmt >= p.stack ? `${n} ${v('vai', 'va')} all-in con ${money(L.callAmt)}.` : `${n} ${v('paghi', 'paga')} ${money(L.callAmt)}.`;
     default: {
@@ -1587,7 +1587,7 @@ function actBubble(p, i) {
   if (p.out) return '<div class="bub al">eliminato</div>';
   if (V.resultShown && netOf(i) > 0) return `<div class="bub win ${once('wb' + G.handNo + '-' + i) ? 'pop' : ''}">+${P.fmt(netOf(i))}</div>`;
   if (V.thinking === i) return '<div class="bub dots"><i></i><i></i><i></i></div>';
-  if (p.folded) return `<div class="bub fd ${once('fb' + G.handNo + '-' + i) ? 'pop' : ''}">passa</div>`;
+  if (p.folded) return `<div class="bub fd ${once('fb' + G.handNo + '-' + i) ? 'pop' : ''}">fold</div>`;
   if (p.allIn) return `<div class="bub al ${once('ab' + G.handNo + '-' + i) ? 'pop' : ''}">all-in</div>`;
   const la = p.lastAction; if (!la) return '';
   const t = { check: 'check', call: 'paga', bet: 'punta', raise: 'rilancia' }[la.type] || '';
@@ -1715,7 +1715,7 @@ function renderMe() {
   })).join('');
   let hn = '';
   if (!p.folded) { try { hn = V.resultShown && G.result.hands[0] ? G.result.hands[0].name : (G.phase === 'preflop' || V.boardShown < 3 ? 'Mano ' + P.handClass(p.hole) : P.describe(P.evaluate(p.hole.concat(shownBoard())))); } catch (e) {} }
-  else hn = 'Hai passato';
+  else hn = 'Hai fatto fold';
   const tags = (G.dealer === 0 ? '<span class="tg d">D</span>' : '') + (G.sbSeat === 0 ? '<span class="tg">SB</span>' : '') + (G.bbSeat === 0 ? '<span class="tg">BB</span>' : '');
   const gain = V.resultShown && netOf(0) > 0 ? `<div class="gain">+${P.fmt(netOf(0))}</div>` : '';
   el.innerHTML = `<div class="hole">${cards}</div>
@@ -1754,7 +1754,7 @@ function renderControls() {
   let rLbl = L && L.isBet ? 'PUNTA' : 'RILANCIA', rSub = '';
   if (L && L.canRaise && V.inc > 0) { rSub = rt >= L.maxRaiseTo ? 'ALL-IN ' + money(L.maxRaiseTo) : 'a ' + money(rt); }
   $('main').innerHTML =
-    `<button class="big fold" data-act="fold" ${L ? '' : 'disabled'}>PASSO</button>
+    `<button class="big fold" data-act="fold" ${L ? '' : 'disabled'}>FOLD</button>
      <button class="big call" data-act="call" ${L ? '' : 'disabled'}>${callLbl}${callSub ? `<small>${callSub}</small>` : ''}</button>
      <button class="big raise" data-act="raise" ${validRaise ? '' : 'disabled'}>${rLbl}${rSub ? `<small>${rSub}</small>` : ''}</button>`;
   let hint = '';
@@ -1929,6 +1929,7 @@ async function humanAct(a) {
   try { G.act(0, a); } catch (e) { toast(e.message); V.busy = false; renderAll(); return; }
   V.inc = 0;
   hook('fiches', G.players[0].stack, G.mode);
+  torneoSalva();
   (a.type === 'fold' ? sfx.fold : sfx.chip)();
   say(text); renderAll();
   await sleep(450);
@@ -1938,15 +1939,17 @@ async function humanAct(a) {
 async function finishHand(my) {
   const R = G.result;
   V.busy = true; V.thinking = -1;
+  if (!G.isOver()) torneoSalva();   // mano chiusa: si riparte dalla prossima
   if (R.type === 'showdown' && !V.reveal) { V.reveal = true; V.eq = null; sfx.flip(); say('Showdown! Si scoprono le carte.'); renderAll(); await sleep(1500); if (my !== session) return; }
   V.eq = null; V.winners = R.winners.slice(); V.resultShown = true;
   const net = netOf(0), won = R.pots.filter(p => !p.returned);
   stHand(R, net);
   hook('mano', net, G.players[0].stack, G.mode);
+  if (!G.isOver()) torneoSalva();
   const potTot = won.reduce((s, p) => s + p.amount, 0);
   const wn = R.winners.map(nameOf);
   let t;
-  if (R.type === 'fold') t = `${wn[0] === 'Tu' ? 'Vinci' : wn[0] + ' vince'} ${money(potTot)}: tutti gli altri hanno passato.`;
+  if (R.type === 'fold') t = `${wn[0] === 'Tu' ? 'Vinci' : wn[0] + ' vince'} ${money(potTot)}: tutti gli altri hanno fatto fold.`;
   else if (R.winners.length === 1) t = `${wn[0] === 'Tu' ? 'Vinci' : wn[0] + ' vince'} ${money(potTot)} con ${R.hands[R.winners[0]].name}.`;
   else t = `Piatto diviso tra ${wn.join(' e ')}: ${R.hands[R.winners[0]].name}.`;
   say(t); (net > 0 ? sfx.win : (net < 0 && !G.players[0].folded ? sfx.lose : sfx.click))();
@@ -1960,6 +1963,7 @@ function startHand() {
   if (!G.startHand()) { gameOver(); return; }
   V.startStack = G.players[0].stack + G.players[0].invested;
   hook('fiches', G.players[0].stack, G.mode);
+  torneoSalva();
   for (let k = 0; k < 8; k++) setTimeout(() => { if (my === session) sfx.deal(); }, k * 100);
   V.lastBets = [0, 0, 0, 0];
   const rb = G.rebuys.length ? G.rebuys.map(i => G.players[i].name).join(' e ') + (G.rebuys.length > 1 ? ' ricomprano' : ' ricompra') + ' il buy-in. ' : '';
@@ -1972,12 +1976,59 @@ function startHand() {
 }
 
 let LAST_BUYIN = 0;
+/* torneo salvato: fotografia tra una mano e l'altra (G._foto) + le fiches che hai già messo
+   nella mano in corso (perse, come se avessi foldato). Uscendo e rientrando si riprende da lì. */
+const TS_KEY = 'gogo_poker_torneo_v1';
+function torneoFoto() {
+  return { v: 1, buyIn: G.buyIn, depth: G.depth, levelHands: G.levelHands, handNo: G.handNo, dealer: G.dealer, level: G.level,
+    bb: G.bb, sb: G.sb, placed: G.placed, lastLevel: V ? V.lastLevel : -1, stats: G.stats,
+    players: G.players.map(p => ({ name: p.name, short: p.short, avatar: p.avatar, color: p.color, style: p.style, stack: p.stack, place: p.place || 0 })) };
+}
+function torneoSalva(fine) {
+  if (!G || G.mode !== 'torneo') return;
+  let f = null;
+  if (!fine && !G._over) {
+    if (G.phase === 'complete' || G.phase === 'idle' || !G._foto) G._foto = torneoFoto();
+    f = Object.assign({}, G._foto, { perso: G.phase === 'complete' || G.phase === 'idle' ? 0 : G.players[0].invested });
+  }
+  if (HOST) hook('torneoSalva', f);
+  else try { if (f) localStorage.setItem(TS_KEY, JSON.stringify(f)); else localStorage.removeItem(TS_KEY); } catch (e) {}
+}
+function torneoSalvato() {
+  let f = null;
+  if (HOST) f = hook('torneoSalvato') || null;
+  else try { f = JSON.parse(localStorage.getItem(TS_KEY) || 'null'); } catch (e) {}
+  return f && f.v === 1 && Array.isArray(f.players) && f.players.length >= 2 && f.buyIn > 0 ? f : null;
+}
+function riprendiTorneo(f) {
+  session++; LAST_BUYIN = f.buyIn; MODE = 'torneo';
+  G = new P.Game({ buyIn: f.buyIn, mode: 'torneo', depth: f.depth, levelHands: f.levelHands, names: f.players.map(p => p.name), styles: f.players.map(p => p.style) });
+  Object.assign(G, { handNo: f.handNo, dealer: f.dealer, level: f.level, bb: f.bb, sb: f.sb, placed: f.placed });
+  if (Array.isArray(f.stats) && f.stats.length === G.n) G.stats = f.stats;
+  f.players.forEach((s, i) => Object.assign(G.players[i], { short: s.short, avatar: s.avatar, color: s.color, stack: s.stack, place: s.place, handStart: s.stack }));
+  G.players[0].stack = Math.max(0, G.players[0].stack - (f.perso || 0));
+  G.phase = 'idle'; G._foto = torneoFoto();
+  V = newView(); V.lastLevel = f.lastLevel;
+  apriTavolo();
+  say(`Si riprende il torneo dalla mano ${f.handNo + 1}.` + (f.perso ? ` Le ${money(f.perso)} che avevi messo nella mano lasciata a metà sono perse.` : ''));
+  torneoSalva();
+  renderAll();
+  const my = session; setTimeout(() => { if (my === session && G) startHand(); }, 1200);
+}
+function apriTavolo() {
+  renderHeader();
+  $('dav').innerHTML = DEALER_PHOTO ? `<img src="${DEALER_PHOTO}" alt="Dealer">` :
+    `<svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><circle cx="20" cy="15" r="7" fill="#e6c9a2"/><path d="M8 38c0-8 5-12 12-12s12 4 12 12z" fill="#1a1a1a"/><path d="M14 27l6 5 6-5-3-3h-6z" fill="#fff"/><path d="M16 29.5l4 2.5-1.6-3.2zM24 29.5l-4 2.5 1.6-3.2z" fill="#c4372b"/><path d="M13 11c1-5 13-5 14 0-3-2-11-2-14 0z" fill="#2a1a10"/></svg>`;
+  showScreen('table');
+  $('result').hidden = true;
+}
 const againBtn = cls => G && Wallet.get() >= G.buyIn ? `<button class="big ${cls || 'raise'}" data-ov="again">GIOCA ANCORA · ${money(G.buyIn)}</button>` : '';
 function gameOver() {
   if (G._over) return; G._over = true;
   const p = G.players[0];
   if (G.mode === 'torneo') {
     const place = G.finalPlace(), prize = prizeOf(place, G.buyIn), net = prize - G.buyIn;
+    torneoSalva(true);
     if (prize > 0) { Wallet.credit(prize); }
     stTourney(place, prize);
     hook('torneo', place, prize); hook('fine');
@@ -2050,11 +2101,8 @@ function openTable(buyIn) {
   G = new P.Game({ buyIn, mode: MODE, depth: DEPTH, levelHands: levelHands(), names: ['Tu'].concat(cast.map(c => c[0])), styles: [null].concat(cast.map(c => P.BOT_STYLES[c[2]])) });
   cast.forEach((c, k) => { const q = G.players[k + 1]; q.short = c[1]; q.avatar = c[3]; q.color = avColor(c[0]); });
   V = newView();
-  renderHeader();
-  $('dav').innerHTML = DEALER_PHOTO ? `<img src="${DEALER_PHOTO}" alt="Dealer">` :
-    `<svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><circle cx="20" cy="15" r="7" fill="#e6c9a2"/><path d="M8 38c0-8 5-12 12-12s12 4 12 12z" fill="#1a1a1a"/><path d="M14 27l6 5 6-5-3-3h-6z" fill="#fff"/><path d="M16 29.5l4 2.5-1.6-3.2zM24 29.5l-4 2.5 1.6-3.2z" fill="#c4372b"/><path d="M13 11c1-5 13-5 14 0-3-2-11-2-14 0z" fill="#2a1a10"/></svg>`;
-  showScreen('table');
-  $('result').hidden = true;
+  apriTavolo();
+  torneoSalva();
   say(MODE === 'torneo' ? `Torneo! Ognuno parte con ${money(buyIn)} (${DEPTH} big blind). I blind salgono ogni ${levelHands()} mani. Vince chi resta.` : `Benvenuto! Ti siedi con ${money(buyIn)} (${DEPTH} big blind). Fiches da ${chipVals().map(short).join(', ')}.`);
   renderAll();
   const my = session; setTimeout(() => { if (my === session && G) startHand(); }, 700);
@@ -2089,7 +2137,7 @@ function rulesHTML() {
    <li>Ogni giocatore riceve <b>2 carte coperte</b>. Al centro escono <b>5 carte comuni</b>: flop (3), turn (1) e river (1). Vale la <b>migliore combinazione di 5 carte</b> tra le 7 disponibili (anche solo le 5 del tavolo). I semi non contano.</li>
    <li>Il <b>bottone (D)</b> gira in senso orario. Chi è subito dopo mette la <b>small blind</b>, il successivo la <b>big blind</b> (qui il big blind è 1/${DEPTH} del buy-in e la small blind la sua metà). Con soli due giocatori il bottone è la small blind e parla per primo prima del flop, dopo il flop parla per primo la big blind.</li>
    <li>Prima del flop parla chi sta dopo la big blind. Dal flop in poi parla il primo a sinistra del bottone ancora in gioco.</li>
-   <li>Azioni: <b>passo</b>, <b>check</b> (se nessuno ha puntato), <b>pareggia</b>, <b>punta / rilancia</b>, <b>all-in</b>. La big blind prima del flop ha l'<b>opzione</b>: se nessuno rilancia può fare check o rilanciare.</li>
+   <li>Azioni: <b>fold</b> (lasci la mano), <b>check</b> (se nessuno ha puntato), <b>pareggia</b>, <b>punta / rilancia</b>, <b>all-in</b>. La big blind prima del flop ha l'<b>opzione</b>: se nessuno rilancia può fare check o rilanciare.</li>
    <li>Il <b>rilancio minimo</b> è pari all'ultimo rilancio fatto (almeno una big blind). Un all-in inferiore al rilancio minimo vale come rilancio "corto": chi aveva già agito può solo pareggiare o passare, a meno che i rilanci corti sommati non raggiungano un rilancio intero.</li>
    <li>Se hai meno fiches di quanto serve per pareggiare, vai <b>all-in</b> e puoi vincere solo la parte di piatto che hai coperto. Il resto forma i <b>side pot</b>, ai quali partecipa solo chi li ha pagati. La parte di puntata che nessuno ha pareggiato ti viene restituita.</li>
    <li>Allo <b>showdown</b> vince la mano migliore. In caso di parità il piatto si divide; la fiche dispari va al primo giocatore a sinistra del bottone. La scala A-2-3-4-5 (la "ruota") è la più bassa e Asso-Re-Donna-Fante-Dieci la più alta; non si "gira l'angolo" (Q-K-A-2-3 non è scala).</li>
@@ -2152,7 +2200,7 @@ document.addEventListener('click', e => {
     else if (a === 'lobby') { closeOverlay(); G = null; session++; showScreen('lobby'); renderLobby(); }
     else if (a === 'cash') { closeOverlay(); cashOut(); }
     else if (a === 'again') { closeOverlay(); G = null; session++; if (Wallet.get() >= LAST_BUYIN) openTable(LAST_BUYIN); else { showScreen('lobby'); renderLobby(); toast(INSUF); } }
-    else if (a === 'forfeit') { closeOverlay(); if (G && G.mode === 'torneo' && !G._over) { G._over = true; stTourney(0, 0); hook('torneo', 4, 0); } hook('fine'); G = null; session++; showScreen('lobby'); renderLobby(); toast('Hai abbandonato il torneo'); }
+    else if (a === 'forfeit') { closeOverlay(); if (G && G.mode === 'torneo' && !G._over) { torneoSalva(true); G._over = true; stTourney(0, 0); hook('torneo', 4, 0); } hook('fine'); G = null; session++; showScreen('lobby'); renderLobby(); toast('Hai abbandonato il torneo'); }
     else if (a === 'leave') { closeOverlay(); Wallet.credit(G.players[0].stack); ST.cashNet += G.players[0].stack - G.buyIn; stSave(); G = null; session++; showScreen('lobby'); renderLobby(); toast('Hai lasciato il tavolo'); }
     return;
   }
@@ -2185,8 +2233,9 @@ $('tabSt').onclick = () => { V.tab = 'st'; renderProbs(); };
 $('btnStatsL').onclick = () => { sfx.click(); showOverlay(`<h2 style="margin-bottom:8px">Statistiche</h2>${statsHTML()}<div class="btns" style="display:grid;margin-top:12px"><button class="big call" data-ov="close">CHIUDI</button></div>`); };
 $('ov').addEventListener('click', e => { if (e.target === $('ov')) closeOverlay(); });
 
-window.GoGoPoker = { open: openTable, wallet: Wallet, aggiorna() { if (!G && !$('lobby').hidden) renderLobby(); } };
-renderLobby();
+function riprendiSalvato() { const f = !G && torneoSalvato(); if (f) { riprendiTorneo(f); return true; } return false; }
+window.GoGoPoker = { open: openTable, wallet: Wallet, aggiorna() { if (riprendiSalvato()) return; if (!G && !$('lobby').hidden) renderLobby(); } };
+if (!riprendiSalvato()) renderLobby();
 })();
 </script>
 </body>

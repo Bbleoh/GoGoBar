@@ -1,0 +1,45 @@
+/* PROVA A — "Sala": lobby da casinò online (stile Stake): griglia di copertine, saldo al centro, pannelli a lastra */
+@import url('https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..900&display=swap');
+body.pv-a{--ui:'Archivo',sans-serif;--text:'Archivo',sans-serif;--slab:rgba(7,28,17,.86);--slab2:#0d3a23;--edge:rgba(243,220,154,.16);}
+body.pv-a #title-bar{font-family:'Archivo';font-stretch:125%;font-weight:900;letter-spacing:.5px;font-size:clamp(1rem,1.8vw,1.45rem);color:#f3dc9a;text-shadow:none;}
+body.pv-a #lobby{justify-content:flex-start;padding:10px clamp(12px,3vw,40px) 20px;overflow:auto;}
+body.pv-a #in-run,body.pv-a #buyin{width:min(1240px,100%);align-items:stretch;}
+body.pv-a #lobby-msg{order:3;font:500 .95rem 'Archivo';color:var(--muted);text-shadow:none;}
+body.pv-a .lobby-title{font:900 clamp(1.6rem,3vw,2.4rem)/1 'Archivo';font-stretch:125%;color:#fff;text-align:left;letter-spacing:-.5px;text-shadow:none;}
+body.pv-a .lobby-saldo{align-self:flex-start;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 16px;background:var(--slab);border:1px solid var(--edge);border-radius:10px;font:600 .8rem 'Archivo';letter-spacing:0;text-transform:none;color:var(--muted);}
+body.pv-a .lobby-saldo b{background:#06170d;border-radius:7px;padding:6px 12px;font:800 1.15rem 'Archivo';color:#fff;margin:0;}
+body.pv-a .lobby-info{text-align:left;font:500 .85rem/1.5 'Archivo';color:var(--muted);}
+body.pv-a #tavoli{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;}
+body.pv-a #tavoli::before{content:"Classici";grid-column:1/-1;font:800 1.05rem 'Archivo';color:#fff;margin-top:6px;}
+body.pv-a .tavoli-a-capo{grid-column:1/-1;height:auto;}
+body.pv-a .tavoli-a-capo::before{content:"Originali del Tromba";font:800 1.05rem 'Archivo';color:#fff;}
+body.pv-a .tavolo,body.pv-a[data-run="1"] .tavolo{width:auto;padding:0;gap:0;border-radius:10px;overflow:hidden;background:var(--slab2) var(--tessuto);border:0;box-shadow:0 8px 20px rgba(0,0,0,.45);align-items:stretch;text-align:left;transition:transform .18s;}
+body.pv-a button.tavolo:hover,body.pv-a button.tavolo:focus-visible{transform:translateY(-4px);box-shadow:0 0 0 2px #f3dc9a,0 14px 26px rgba(0,0,0,.6);}
+body.pv-a .tavolo-img,body.pv-a[data-run="1"] .tavolo-img{height:auto;aspect-ratio:1/1;border-radius:0;background:radial-gradient(circle at 50% 30%,#1d6b40,#0a2c18 75%);border:0;}
+body.pv-a .tavolo-testo{padding:10px 12px 12px;background:rgba(3,14,8,.9);align-items:flex-start;}
+body.pv-a .tavolo b,body.pv-a[data-run="1"] .tavolo b{font:800 1rem 'Archivo';font-stretch:112%;letter-spacing:0;text-transform:none;color:#fff;}
+body.pv-a .tavolo small,body.pv-a[data-run="1"] .tavolo small{font:500 .74rem/1.35 'Archivo';color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+body.pv-a .tavolo kbd{top:8px;right:8px;background:rgba(0,0,0,.55);border:0;border-radius:5px;padding:2px 6px;color:#fff;opacity:.8;font-family:'Archivo';}
+body.pv-a #buyin-tavoli{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;}
+body.pv-a .buyin{border-radius:10px;background:var(--slab2) var(--tessuto);border:1px solid var(--edge);text-align:left;align-items:flex-start;font-family:'Archivo';}
+body.pv-a .buyin b{font:900 2rem 'Archivo';font-stretch:125%;color:#fff;}
+body.pv-a .buyin small,body.pv-a .buyin span{font-family:'Archivo';letter-spacing:0;text-transform:none;}
+/* dock: una barra unica come la schedina dei casinò online */
+body.pv-a #dock{margin:0 auto 10px;width:min(980px,calc(100% - 20px));background:var(--slab);border:1px solid var(--edge);border-radius:14px;backdrop-filter:blur(6px);}
+body.pv-a .hud-pill{border-radius:8px;background:#06170d;border:0;font-family:'Archivo';}
+body.pv-a .hud-pill small{font:600 .72rem 'Archivo';letter-spacing:0;text-transform:none;}
+body.pv-a .bet-tool{border-radius:8px;font:700 .82rem 'Archivo';letter-spacing:0;background:#123d26;border-color:transparent;}
+body.pv-a .btn{border-radius:8px;font:800 .9rem 'Archivo';letter-spacing:.2px;text-transform:none;}
+body.pv-a .btn.primary,body.pv-a #deal-btn{background:#3ddc84;color:#04220f;border:0;box-shadow:0 6px 18px rgba(61,220,132,.35);letter-spacing:.3px;}
+body.pv-a #table{border-radius:18px;}
+body.pv-a .modal-box{border-radius:14px;font-family:'Archivo';}
+body.pv-a #tavoli::before,body.pv-a .tavoli-a-capo::before{text-align:left;display:block;}
+@media (max-width:760px){
+  body.pv-a #tavoli{grid-template-columns:repeat(3,1fr);gap:8px;}
+  body.pv-a .tavolo,body.pv-a[data-run="1"] .tavolo{flex-direction:column;width:auto;}
+  body.pv-a .tavolo-img,body.pv-a[data-run="1"] .tavolo-img{width:auto;height:auto;}
+  body.pv-a .tavolo-testo{padding:6px 8px 8px;}
+  body.pv-a .tavolo b,body.pv-a[data-run="1"] .tavolo b{font-size:.8rem;}
+  body.pv-a .tavolo small{display:none!important;}
+  body.pv-a .lobby-info{font-size:.75rem;}
+}
