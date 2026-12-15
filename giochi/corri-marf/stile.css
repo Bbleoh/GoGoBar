@@ -16,8 +16,12 @@
       width: 100%; display: flex; justify-content: space-between; align-items: center;
       padding: .7rem 16px; border-bottom: 1px solid var(--line);
     }
-    .bar a, .bar button { font-family: var(--mono); font-size: calc(.72rem + var(--piu)); letter-spacing: .16em; text-transform: uppercase; color: var(--cream); text-decoration: none; background: none; border: 0; cursor: pointer; }
-    .bar a:hover, .bar button:hover { color: var(--gold); }
+    .bar a:not(.tasto), .bar button { font-family: var(--mono); font-size: calc(.72rem + var(--piu)); letter-spacing: .16em; text-transform: uppercase; color: var(--cream); text-decoration: none; background: none; border: 0; cursor: pointer; }
+    .bar a:not(.tasto):hover, .bar button:hover { color: var(--gold); }
+    /* "← Giochi" col tasto del sito (risorse/css/tasti.css); qui sotto .tasto è anche la croce dei comandi, quindi si rimette a posto */
+    .bar a.tasto { display: inline-flex; width: auto; height: auto; min-height: 0; padding: .3rem .6rem; border: 0; border-radius: 0; background: #e4b33c; color: #1a1408; clip-path: none; box-shadow: 3px 3px 0 #d2452f;
+      font-size: calc(.72rem + var(--piu)); letter-spacing: .1em; }
+    .bar a.tasto:hover { background: #f6d77a; color: #1a1408; box-shadow: 4px 4px 0 #d2452f; }
     .bar-dx { display: flex; gap: 1.1rem; }
     .bar button.radio-on { color: var(--gold); }
     /* radio come nel resto del sito: tassello giallo, rosso (ON AIR) quando suona */
