@@ -124,6 +124,11 @@ function rCostruisciTavolo() {
     e.preventDefault();
     rTogliDa(c.dataset.bet);
   });
+  // sul telefono: pressione lunga su una casella = togli una fiche
+  let lungo = 0, fatto = false;
+  t.addEventListener('touchstart', e => { const c = e.target.closest('[data-bet]'); if (!c) return; clearTimeout(lungo); lungo = setTimeout(() => { fatto = true; rTogliDa(c.dataset.bet); if (navigator.vibrate) navigator.vibrate(15); }, 450); }, { passive: true });
+  ['touchend', 'touchmove', 'touchcancel'].forEach(ev => t.addEventListener(ev, () => clearTimeout(lungo), { passive: true }));
+  t.addEventListener('click', e => { if (fatto) { fatto = false; e.stopPropagation(); e.preventDefault(); } }, true);
 }
 
 /* ── MODI: pieno, cavallo, quartina (comodi soprattutto su telefono) ──

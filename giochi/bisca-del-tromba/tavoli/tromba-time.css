@@ -179,3 +179,122 @@ body[data-gioco="ttime"] #ttime{display:flex;}
 @media (prefers-reduced-motion:reduce){ .mini-ttime{animation:none;} }
 #ttime .tt-info{font-size:.62rem;}
 #ttime .mn-seg .bet-tool{flex:none;padding:0 10px;}
+/* "−" per togliere una fiche dalla casella */
+.tt-spot .sp-meno{position:absolute;left:-6px;top:-9px;width:22px;height:22px;border-radius:50%;display:none;place-items:center;
+  background:#1a0a0a;border:1.5px solid #ff6b83;color:#ff8296;font:900 16px/1 'Rubik',sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.6);z-index:2;}
+.tt-spot.has:not(:disabled) .sp-meno{display:grid;}
+.tt-spot .sp-meno:hover{background:#ff4f6d;color:#fff;}
+
+/* ═════════════ LO SHOW (dic 2026: Leo vuole una ruota "sensazionale") ═════════════ */
+/* la ruota è la protagonista: più grande, cornice da studio televisivo */
+#ttime{--bw:clamp(260px,min(44vw,calc(100dvh - 340px)),620px);}
+#ttime .mn.og-ttime{width:calc(var(--bw) + 470px);}
+#ttime .tt-ruota-box{width:var(--bw);margin:14px auto 6px;}
+@media (max-width:820px){ #ttime{--bw:clamp(240px,calc(100vw - 56px),460px);} #ttime .tt-ruota-box{width:calc(var(--bw) - 20px);} }
+/* raggi di sole dietro la ruota: girano piano, impazziscono durante il giro */
+.tt-raggi{position:absolute;inset:-22%;border-radius:50%;z-index:0;pointer-events:none;opacity:.55;
+  background:repeating-conic-gradient(from 0deg,rgba(255,212,92,.30) 0 6deg,transparent 6deg 15deg);
+  -webkit-mask:radial-gradient(circle,#000 30%,transparent 70%);mask:radial-gradient(circle,#000 30%,transparent 70%);animation:ttRaggi 40s linear infinite;}
+.tt-show .tt-raggi{animation-duration:3s;opacity:.9;}
+@keyframes ttRaggi{to{transform:rotate(360deg);}}
+/* due fari che spazzano la ruota */
+.tt-fari{position:absolute;inset:-30% -40%;z-index:0;pointer-events:none;opacity:0;transition:opacity .6s;}
+.tt-fari i{position:absolute;bottom:0;width:38%;height:130%;transform-origin:50% 100%;
+  background:linear-gradient(to top,rgba(255,240,190,.38),transparent 85%);clip-path:polygon(44% 100%,56% 100%,100% 0,0 0);filter:blur(4px);}
+.tt-fari i:first-child{left:-4%;animation:ttFaro 2.6s ease-in-out infinite alternate;}
+.tt-fari i:last-child{right:-4%;animation:ttFaro 2.2s ease-in-out infinite alternate-reverse;}
+@keyframes ttFaro{from{transform:rotate(-28deg);}to{transform:rotate(28deg);}}
+.tt-show .tt-fari,.tt-ruota-box.esce .tt-fari{opacity:1;}
+/* corona di lampadine attorno alla ruota */
+.tt-lampadine{position:absolute;inset:-5%;z-index:1;pointer-events:none;}
+.tt-lampadine i{position:absolute;left:50%;top:50%;width:2.1%;aspect-ratio:1;margin:-1.05%;border-radius:50%;
+  transform:rotate(var(--a)) translateY(calc(var(--bw) * -.5 - 1px));background:#fff4c8;box-shadow:0 0 6px 2px rgba(255,212,92,.8);
+  animation:ttLuce 1.2s calc(var(--d) * -.3s) steps(1) infinite;}
+@keyframes ttLuce{0%,49%{opacity:1;}50%,100%{opacity:.25;}}
+.tt-show .tt-lampadine i{animation-duration:.24s;background:#fff;}
+.tt-ruota-box.esce .tt-lampadine i{animation:ttLuceTutte .25s steps(1) 10;}
+@keyframes ttLuceTutte{0%{opacity:1;background:#fff;}50%{opacity:.15;}}
+@media (max-width:820px){ .tt-lampadine i{transform:rotate(var(--a)) translateY(calc((var(--bw) - 20px) * -.5 - 1px));} }
+/* la ruota che si ferma dà un colpo */
+.tt-ruota-box.esce{animation:ttColpo .5s cubic-bezier(.3,1.6,.5,1);}
+@keyframes ttColpo{0%{transform:scale(1);}35%{transform:scale(1.035) rotate(.6deg);}70%{transform:scale(.99) rotate(-.4deg);}100%{transform:none;}}
+/* annuncio gigante sopra la ruota: GIRA! / il numero / il bonus */
+.tt-annuncio{position:absolute;left:50%;top:50%;z-index:6;pointer-events:none;white-space:nowrap;opacity:0;transform:translate(-50%,-50%) scale(.3);
+  font:400 calc(var(--bw) * .17)/1 'Bungee',sans-serif;color:#fff;-webkit-text-stroke:2px #1a0a00;
+  text-shadow:0 4px 0 var(--ac,#ffd45c),0 8px 0 #1a0a00,0 0 30px var(--ac,#ffd45c),0 0 70px var(--ac,#ffd45c);}
+.tt-annuncio.on{animation:ttAnnuncio 2.4s cubic-bezier(.2,1.4,.4,1) forwards;}
+.tt-annuncio.grande{font-size:calc(var(--bw) * .12);}
+@keyframes ttAnnuncio{0%{opacity:0;transform:translate(-50%,-50%) scale(.3) rotate(-8deg);}18%{opacity:1;transform:translate(-50%,-50%) scale(1.12) rotate(2deg);}
+  30%,80%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(0);}100%{opacity:0;transform:translate(-50%,-80%) scale(.9);}}
+.tt-coriandoli{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:80;}
+#ttime .mn{position:relative;overflow:visible;}
+#ttime .mn.tt-show{box-shadow:0 0 0 1px #000 inset,0 0 50px rgba(255,212,92,.45),0 0 120px rgba(255,79,109,.25),0 24px 60px rgba(0,0,0,.8);}
+/* Top Slot come insegna luminosa */
+#ttime .tt-topslot{border-radius:4px;border:2px solid #ffd45c;box-shadow:0 0 16px rgba(255,212,92,.45),inset 0 0 14px rgba(0,0,0,.6);background:linear-gradient(#2a0a18,#0a0306);}
+.tt-ts-lbl{font-family:'Bungee',sans-serif;letter-spacing:.06em;color:#ffd45c;font-size:10px;}
+.tt-reel{border-radius:3px;}
+/* caselle più "da show" */
+.tt-spot{border-radius:4px;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 30%,#000) 0%,rgba(0,0,0,.55) 100%);border-top-width:6px;}
+.tt-spot .sp-name{font-family:'Bungee',sans-serif;font-weight:400;}
+.tt-spot.has{box-shadow:0 0 0 2px #ffd45c,0 0 18px rgba(255,212,92,.55);}
+.tt-mozzo{border-color:#ffd45c;box-shadow:0 0 0 3px rgba(0,0,0,.6),0 0 24px rgba(255,212,92,.35),0 0 18px rgba(0,0,0,.8) inset;}
+.tt-mozzo b{font-family:'Bungee',sans-serif;font-weight:400;}
+@media (prefers-reduced-motion:reduce){ .tt-raggi,.tt-fari i,.tt-lampadine i,.tt-annuncio.on,.tt-ruota-box.esce{animation:none!important;} .tt-annuncio.on{opacity:1;transform:translate(-50%,-50%);} }
+
+/* ═════════════ BONUS come in uno show: raggi, lampadine, titolo che piomba, finale con coriandoli ═════════════ */
+#tt-bonus{--tc:#ffd45c;background:radial-gradient(circle at 50% 45%,color-mix(in srgb,var(--tc) 35%,#000) 0%,#000 75%);overflow:hidden;}
+#tt-bonus.th-cf{--tc:#3a7be0;} #tt-bonus.th-pa{--tc:#e23aa8;} #tt-bonus.th-ch{--tc:#1fb37f;} #tt-bonus.th-ct{--tc:#f08a1c;}
+#tt-bonus .b-raggi{position:absolute;left:50%;top:50%;width:220vmax;height:220vmax;margin:-110vmax 0 0 -110vmax;pointer-events:none;
+  background:repeating-conic-gradient(color-mix(in srgb,var(--tc) 45%,transparent) 0 7deg,transparent 7deg 18deg);animation:ttRaggi 30s linear infinite;opacity:.6;}
+#tt-bonus.finale .b-raggi{animation-duration:4s;opacity:.95;}
+#tt-bonus .bonus-card{max-width:680px;height:min(100%,940px);border-radius:6px;border:3px solid var(--tc);
+  box-shadow:0 0 0 3px #000,0 0 40px var(--tc),0 0 120px color-mix(in srgb,var(--tc) 50%,transparent),inset 0 0 60px rgba(0,0,0,.6);}
+#tt-bonus .b-lampadine{position:absolute;inset:5px;border-radius:3px;pointer-events:none;z-index:4;
+  background:radial-gradient(circle,#fff6d0 0 2.4px,transparent 3.2px) 0 0/22px 22px;
+  -webkit-mask:linear-gradient(#000 0 0) top/100% 11px no-repeat,linear-gradient(#000 0 0) bottom/100% 11px no-repeat,linear-gradient(#000 0 0) left/11px 100% no-repeat,linear-gradient(#000 0 0) right/11px 100% no-repeat;
+  mask:linear-gradient(#000 0 0) top/100% 11px no-repeat,linear-gradient(#000 0 0) bottom/100% 11px no-repeat,linear-gradient(#000 0 0) left/11px 100% no-repeat,linear-gradient(#000 0 0) right/11px 100% no-repeat;
+  filter:drop-shadow(0 0 4px #ffd45c);animation:ttLampBordo .5s steps(2) infinite;}
+@keyframes ttLampBordo{to{background-position:11px 11px;}}
+#tt-bonus .b-head h2{font-family:'Bungee Inline','Bungee',sans-serif;font-weight:400;font-size:clamp(1.6rem,5vw,2.6rem);letter-spacing:.02em;color:#fff;
+  text-shadow:0 3px 0 var(--tc),0 6px 0 #000,0 0 26px var(--tc);}
+#tt-bonus .b-msg{font-family:'Bungee',sans-serif;font-weight:400;letter-spacing:.02em;}
+#tt-bonus .b-msg.big{font-size:clamp(2.6rem,9vw,4.4rem);color:#fff;-webkit-text-stroke:2px #000;text-shadow:0 4px 0 var(--tc),0 8px 0 #000,0 0 40px var(--tc);animation:ttPop .6s cubic-bezier(.2,1.6,.4,1);}
+#tt-bonus .b-foot b{font-family:'Bungee',sans-serif;font-weight:400;font-size:22px;color:#ffd45c;}
+#tt-bonus .b-btn{border-radius:4px;font-family:'Rubik',sans-serif;font-weight:900;}
+/* il titolo del bonus piomba sullo schermo prima di cominciare */
+#tt-bonus .b-intro{position:absolute;inset:0;z-index:20;display:grid;place-items:center;pointer-events:none;animation:ttIntroVia .3s 1.5s forwards;}
+#tt-bonus .b-intro span{font:400 clamp(2.4rem,11vw,7rem)/1 'Bungee',sans-serif;color:#fff;text-align:center;padding:0 10px;-webkit-text-stroke:3px #000;
+  text-shadow:0 6px 0 var(--tc),0 12px 0 #000,0 0 60px var(--tc),0 0 140px var(--tc);animation:ttIntro 1.8s cubic-bezier(.2,1.5,.4,1) both;}
+@keyframes ttIntro{0%{transform:scale(4) rotate(-12deg);opacity:0;}22%{transform:scale(.9) rotate(3deg);opacity:1;}32%,78%{transform:scale(1) rotate(0);opacity:1;}100%{transform:scale(1.4);opacity:0;}}
+@keyframes ttIntroVia{to{visibility:hidden;}}
+#tt-bonus .plate{border-radius:4px;} #tt-bonus .plate b{font-family:'Bungee',sans-serif;font-weight:400;}
+#tt-bonus .pa-canvas,#tt-bonus .ch-grid{border-radius:4px;}
+@media (prefers-reduced-motion:reduce){ #tt-bonus .b-raggi,#tt-bonus .b-lampadine,#tt-bonus .b-intro span{animation:none!important;} #tt-bonus .b-intro{display:none;} }
+
+/* ═════════════ LA GRAZIA (prima del bonus Tromba Time) ═════════════ */
+#tt-grazia{position:fixed;inset:0;z-index:95;overflow:hidden;background:#000;opacity:0;transition:opacity .6s;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;}
+#tt-grazia.buio{opacity:1;}
+#tt-grazia .gz-raggi{position:absolute;left:50%;top:-30%;width:240vmax;height:240vmax;margin-left:-120vmax;margin-top:-120vmax;opacity:0;transition:opacity 1.4s;
+  background:repeating-conic-gradient(from 180deg,rgba(255,236,170,.55) 0 2.5deg,transparent 2.5deg 9deg);
+  -webkit-mask:radial-gradient(circle,#000 8%,transparent 48%);mask:radial-gradient(circle,#000 8%,transparent 48%);animation:ttRaggi 60s linear infinite;}
+#tt-grazia .gz-luce{position:absolute;left:50%;top:-20%;width:70vmax;height:90vmax;margin-left:-35vmax;opacity:0;transition:opacity 1.6s;
+  background:radial-gradient(ellipse at 50% 0,rgba(255,250,225,.95),rgba(255,214,110,.35) 35%,transparent 70%);filter:blur(8px);}
+#tt-grazia.cielo .gz-raggi{opacity:1;} #tt-grazia.cielo .gz-luce{opacity:1;}
+#tt-grazia .gz-santo{position:relative;width:min(34vh,60vw);aspect-ratio:3/4;opacity:0;transform:translateY(40px) scale(.9);transition:opacity 1.2s,transform 1.6s cubic-bezier(.2,.9,.3,1);}
+#tt-grazia .gz-santo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%;filter:drop-shadow(0 0 30px rgba(255,220,130,.9)) sepia(.2) saturate(1.2);}
+#tt-grazia .gz-aureola{position:absolute;left:50%;top:-6%;width:56%;aspect-ratio:3/1;margin-left:-28%;border-radius:50%;border:6px solid #ffe9a0;
+  box-shadow:0 0 18px #ffd45c,0 0 50px #ffd45c,inset 0 0 14px #ffd45c;animation:gzAureola 2.4s ease-in-out infinite alternate;}
+@keyframes gzAureola{to{transform:translateY(-6px);box-shadow:0 0 28px #fff,0 0 80px #ffd45c,inset 0 0 18px #fff;}}
+#tt-grazia.santo .gz-santo{opacity:1;transform:none;}
+#tt-grazia .gz-titolo{position:relative;margin:0;font:400 clamp(2.6rem,10vw,7.5rem)/1 'Bungee',sans-serif;letter-spacing:.02em;opacity:0;transform:scale(2.4);filter:blur(10px);
+  background:linear-gradient(100deg,#8a5a0c 0%,#fff3c0 30%,#f5c94a 45%,#fff 50%,#f5c94a 55%,#b07a14 80%) 0 0/250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;
+  -webkit-text-stroke:1px rgba(80,40,0,.6);transition:opacity .5s,transform .9s cubic-bezier(.2,1.4,.4,1),filter .7s;}
+#tt-grazia.scritta .gz-titolo{opacity:1;transform:none;filter:drop-shadow(0 0 22px rgba(255,214,110,.9)) drop-shadow(0 6px 0 #4a2a00);animation:gzLuccica 1.6s linear infinite;}
+@keyframes gzLuccica{to{background-position:-250% 0;}}
+#tt-grazia .gz-sotto{position:relative;margin:0;font:italic 600 clamp(1rem,2.6vw,1.6rem) 'Playfair Display',serif;color:#fff6d8;opacity:0;letter-spacing:.06em;transition:opacity 1s;text-shadow:0 0 14px #ffd45c;}
+#tt-grazia.grazia .gz-sotto{opacity:1;}
+#tt-grazia::after{content:"";position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;}
+#tt-grazia.lampo::after{animation:gzLampo .4s ease-out forwards;}
+@keyframes gzLampo{0%{opacity:0}30%{opacity:1}100%{opacity:1}}
+#tt-bonus.th-ct .b-intro{display:none;}

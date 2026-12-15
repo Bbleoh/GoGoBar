@@ -1193,6 +1193,24 @@ function addBet(v, i) {
   updateHUD();
 }
 
+// togli una sola fiche dalla puntata del blackjack: clic destro (o pressione lunga) su quella fiche
+function togliBet(i) {
+  if (phase !== 'bet' || !currentBet) return;
+  const v = chips()[i]; if (!v) return;
+  currentBet = Math.max(0, currentBet - v);
+  sfxChip(); updateHUD();
+  if (!currentBet) msg('');
+}
+(function () {
+  const row = document.getElementById('chips-row'); if (!row) return;
+  const idx = e => { const c = e.target.closest('.chip'); return c ? [...row.children].indexOf(c) : -1; };
+  let lungo = 0, fatto = false;
+  row.addEventListener('contextmenu', e => { const i = idx(e); if (i < 0) return; e.preventDefault(); togliBet(i); });
+  row.addEventListener('touchstart', e => { const i = idx(e); if (i < 0) return; clearTimeout(lungo); lungo = setTimeout(() => { fatto = true; togliBet(i); }, 450); }, { passive: true });
+  ['touchend', 'touchmove', 'touchcancel'].forEach(ev => row.addEventListener(ev, () => clearTimeout(lungo), { passive: true }));
+  row.addEventListener('click', e => { if (fatto) { fatto = false; e.stopPropagation(); e.preventDefault(); } }, true);
+})();
+
 function clearBet() {
   if (phase !== 'bet') return;
   currentBet = 0;

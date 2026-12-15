@@ -66,8 +66,10 @@ const CTEngine = (function () {
     return { match: false, spot: null, mult: 1 };
   }
   function coinFlip(T) {
-    const red = samplers.cf(); let blue = samplers.cf();
+    let red = samplers.cf(), blue = samplers.cf();
     while (Math.abs(red - blue) < 3) blue = samplers.cf();
+    // il secondo valore è ripescato vicino al primo: senza questo scambio il rosso usciva più basso del blu 7 volte su 10
+    if (rand() < 0.5) { const x = red; red = blue; blue = x; }
     let side = rand() < 0.5 ? 'red' : 'blue';
     const small = Math.min(red, blue), big = Math.max(red, blue);
     const smallSide = red <= blue ? 'red' : 'blue';
@@ -354,7 +356,7 @@ const TASTO_CASELLA = { '1': '1', '2': '2', '5': '5', '0': '10', c: 'CF', p: 'PA
 
 /* ===== il gioco ===== */
 const TT = Object.assign(ogBase('ttime', { titolo: 'Tromba Time', icona: '🎡', pref: 'tt', auto: true,
-  tasti: 'Tasti: 1 2 5 0 numeri · C P H T bonus · U annulla · X raddoppia · Canc pulisci · Spazio gira · ↑↓ fiche · A auto' }), {
+  tasti: 'Tasti: 1 2 5 0 numeri · C P H T bonus · clic destro o pressione lunga toglie una fiche · U annulla · X raddoppia · Canc pulisci · Spazio gira · ↑↓ fiche · A auto' }), {
   bets: {}, undo: [], storia: [], forza: null, angolo: 0, girando: false, esito: null, totale: 0, pausaAuto: 900,
   // fiche: 1% del buy-in (richiesta di Leo, 03/12/2026) più quelle fisse (10/20/50/100 al tavolo da 100)
   fiches() { return run ? [run.tavolo / 100].concat(puntateFisse()) : []; },
@@ -368,7 +370,18 @@ const TT = Object.assign(ogBase('ttime', { titolo: 'Tromba Time', icona: '🎡',
 
   dopo() {
     this.$('.s-puntata small').textContent = 'Fiche';
-    this.$$('.tt-spot').forEach(b => b.addEventListener('click', () => this.punta(b.dataset.spot)));
+    // tocco = metti una fiche; il "−" sulla casella, il clic destro o una pressione lunga = togli una fiche da lì
+    this.$$('.tt-spot').forEach(b => {
+      let lungo = 0, fatto = false;
+      b.addEventListener('click', e => {
+        if (fatto) { fatto = false; return; }
+        if (e.target.closest('.sp-meno')) { this.togli(b.dataset.spot); return; }
+        this.punta(b.dataset.spot);
+      });
+      b.addEventListener('contextmenu', e => { e.preventDefault(); this.togli(b.dataset.spot); });
+      b.addEventListener('touchstart', () => { clearTimeout(lungo); lungo = setTimeout(() => { fatto = true; this.togli(b.dataset.spot); if (navigator.vibrate) navigator.vibrate(15); }, 450); }, { passive: true });
+      ['touchend', 'touchmove', 'touchcancel'].forEach(ev => b.addEventListener(ev, () => clearTimeout(lungo), { passive: true }));
+    });
     this.reelSpot = makeReel(this.$('.tt-reel-spot'), REEL_SPOTS.map(s => REEL_SPOT_TXT[s]));
     this.reelMult = makeReel(this.$('.tt-reel-mult'), REEL_MULTS.map(m => m ? m + '×' : '—'));
     window.addEventListener('resize', () => { if (gioco === 'ttime' && !this.girando) this.disegnaRuota(); });
@@ -387,8 +400,10 @@ const TT = Object.assign(ogBase('ttime', { titolo: 'Tromba Time', icona: '🎡',
 
   htmlSx() {
     return `<div class="tt-topslot"><span class="tt-ts-lbl">TOP<br>SLOT</span><div class="tt-reel tt-reel-spot"></div><span class="tt-ts-x">×</span><div class="tt-reel tt-reel-m tt-reel-mult"></div></div>
-      <div class="tt-ruota-box"><div class="tt-alone"></div><canvas class="tt-ruota"></canvas><div class="tt-spicchio"></div><div class="tt-lancetta"><i></i></div>
-        <div class="tt-mozzo"><b class="tt-mozzo-big">🎡</b><small class="tt-mozzo-small">FATE IL VOSTRO GIOCO</small></div></div>
+      <div class="tt-ruota-box"><div class="tt-raggi"></div><div class="tt-fari"><i></i><i></i></div><div class="tt-alone"></div>
+        <div class="tt-lampadine">${Array.from({ length: 44 }, (_, i) => `<i style="--a:${i * 360 / 44}deg;--d:${i % 4}"></i>`).join('')}</div><canvas class="tt-ruota"></canvas><div class="tt-spicchio"></div><div class="tt-lancetta"><i></i></div>
+        <div class="tt-mozzo"><b class="tt-mozzo-big">🎡</b><small class="tt-mozzo-small">FATE IL VOSTRO GIOCO</small></div>
+        <div class="tt-annuncio" aria-live="polite"></div></div>
       <div class="tt-storia" aria-label="Ultimi giri"></div>`;
   },
   htmlDx() {
@@ -397,7 +412,7 @@ const TT = Object.assign(ogBase('ttime', { titolo: 'Tromba Time', icona: '🎡',
       return `<button type="button" class="tt-spot${num ? '' : ' bonus'}" data-spot="${k}" style="--c:${SEG[k].bg}" aria-label="Punta su ${num ? k : NOMI_BREVI[k]}">` +
         (num ? `<span class="sp-name">${k}</span><span class="sp-pay">${Engine.NUM[k]}:1</span>`
              : `<span class="sp-ico">${SPOT_ICON[k]}</span><span class="sp-name">${NOMI[k]}</span>`) +
-        `<span class="sp-bet"></span><span class="sp-top"></span></button>`;
+        `<span class="sp-bet"></span><span class="sp-top"></span><span class="sp-meno" aria-hidden="true" title="Togli una fiche (clic destro)">−</span></button>`;
     };
     return `<div class="tt-spots">${['1', '2', '5', '10', 'CF', 'PA', 'CH', 'CT'].map(casella).join('')}</div>
       <div class="mn-riga"><span class="og-info tt-info"></span><div class="mn-seg" style="flex:none">` +
@@ -438,6 +453,15 @@ const TT = Object.assign(ogBase('ttime', { titolo: 'Tromba Time', icona: '🎡',
     for (const k in this.bets) this.undo.push({ k, v: this.bets[k] });
     this.bets = nb; this.pulisciEsito(); sfx.chip(); this.aggiorna();
   },
+  // toglie una fiche (quella scelta, o quel che resta) da una sola casella
+  togli(k) {
+    if (!this.libero() || !this.bets[k]) return;
+    const v = Math.min(this.bet(), this.bets[k]);
+    this.bets[k] -= v; if (this.bets[k] <= 0) delete this.bets[k];
+    let r = v;   // l'annulla non deve ridare fiche già tolte
+    for (let i = this.undo.length - 1; i >= 0 && r > 0; i--) if (this.undo[i].k === k) { const x = Math.min(r, this.undo[i].v); this.undo[i].v -= x; r -= x; if (!this.undo[i].v) this.undo.splice(i, 1); }
+    this.pulisciEsito(); sfx.chip(); this.aggiorna();
+  },
   pulisci() {
     if (!this.libero() || !somma(this.bets)) return;
     this.bets = {}; this.undo = []; this.pulisciEsito(); sfx.chip(); this.aggiorna();
@@ -470,6 +494,7 @@ const TT = Object.assign(ogBase('ttime', { titolo: 'Tromba Time', icona: '🎡',
     this.busy = true; this.girando = true; this.totale = total; this.nascosto = payout; this.esito = null;
     this.segnaCaselle();
     this.mozzo('GIRA', 'NON SI PUNTA PIÙ');
+    this.$('.mn').classList.add('tt-show'); this.annuncio('GIRA!', '#ffd45c', 900);
     this.msg(ogPesca(['Non si puntano più! Si gira!', 'La ruota parte… tenetevi forte.', 'Giù le mani dalle fiche!']));
     this.aggiorna();
     document.getElementById('balance-display').textContent = ggb(balance - this.nascosto);
@@ -480,7 +505,14 @@ const TT = Object.assign(ogBase('ttime', { titolo: 'Tromba Time', icona: '🎡',
     this.girando = false;
     this.esito = o;
     this.mozzo(SEG[o.seg].label === 'TT' ? '★' : SEG[o.seg].label, bonus ? NOMI[o.seg] : 'USCITO');
-    sfx.win();
+    sfx.big();   // fine giro: il suono più "finale" (Leo l'ha scambiato con quello del Top Slot)
+    // il momento: annuncio gigante, lampadine impazzite, coriandoli se è un bonus o se hai preso
+    { const box = this.$('.tt-ruota-box'), presa = !!bets[o.seg];
+      this.$('.mn').classList.remove('tt-show');
+      box.classList.remove('esce'); void box.offsetWidth; box.classList.add('esce');
+      this.annuncio(bonus ? NOMI[o.seg] : (T > 1 ? o.seg + ' × ' + T : o.seg), SEG[o.seg].bg, veloce ? 1200 : 2400, bonus);
+      if (bonus || presa) coriandoli(this.$('.mn'), bonus ? 180 : 90);
+    }
     this.$$('.tt-spot').forEach(el => { const k = el.dataset.spot; if (k === o.seg) el.classList.add('win'); else if (bets[k]) el.classList.add('lose'); });
     this.storia.unshift({ seg: o.seg, top: T > 1 ? T : 0 }); this.storia = this.storia.slice(0, 14);
     this.disegnaStoria();
@@ -558,8 +590,14 @@ const TT = Object.assign(ogBase('ttime', { titolo: 'Tromba Time', icona: '🎡',
       this.reelSpot.light(ks); this.reelMult.light(km); this.$('.tt-topslot').classList.add('hit');
       const sp = this.$(`.tt-spot[data-spot="${top.spot}"]`);
       if (sp) { sp.classList.add('tm'); sp.querySelector('.sp-top').textContent = top.mult + '×'; }
-      sfx.big();
+      sfx.win();
     }
+  },
+  annuncio(testo, colore, ms, grande) {
+    const a = this.$('.tt-annuncio'); if (!a) return;
+    a.textContent = testo; a.style.setProperty('--ac', colore);
+    a.classList.remove('on', 'grande'); void a.offsetWidth; a.classList.add('on'); if (grande) a.classList.add('grande');
+    clearTimeout(this._annT); this._annT = setTimeout(() => a.classList.remove('on', 'grande'), ms);
   },
   mozzo(big, small) { this.$('.tt-mozzo-big').textContent = big; this.$('.tt-mozzo-small').textContent = small; },
   disegnaStoria() {
@@ -601,18 +639,37 @@ ogRegistra(TT);
 
 /* ═════════════ BONUS: guscio comune (sopra a tutto) ═════════════ */
 let veloceBonus = false;
+/* coriandoli: una raffica sopra a un contenitore (ruota o schermata del bonus) */
+function coriandoli(dove, n, oro) {
+  if (ridotto || !dove) return;
+  const cv = document.createElement('canvas'); cv.className = 'tt-coriandoli'; dove.appendChild(cv);
+  const r = dove.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
+  cv.width = r.width * dpr; cv.height = r.height * dpr; const c = cv.getContext('2d'); c.scale(dpr, dpr);
+  const col = oro ? ['#fff6c9', '#ffd45c', '#f5c94a', '#fff', '#e4b33c'] : ['#ffd45c', '#ff4f6d', '#2f86c9', '#3ddc84', '#b0197c', '#f08a1c', '#fff'];
+  const P = Array.from({ length: n }, () => ({ x: r.width / 2 + (Math.random() - .5) * r.width * .3, y: r.height * .45, vx: (Math.random() - .5) * 13, vy: -6 - Math.random() * 11,
+    w: 5 + Math.random() * 7, h: 3 + Math.random() * 5, a: Math.random() * 6, va: (Math.random() - .5) * .4, c: col[(Math.random() * col.length) | 0] }));
+  const t0 = performance.now();
+  (function f(now) {
+    const t = now - t0; c.clearRect(0, 0, r.width, r.height);
+    for (const p of P) { p.vy += .32; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.a += p.va;
+      c.save(); c.globalAlpha = Math.max(0, 1 - t / 2600); c.translate(p.x, p.y); c.rotate(p.a); c.fillStyle = p.c; c.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.a * 2))); c.restore(); }
+    t < 2600 ? requestAnimationFrame(f) : cv.remove();
+  })(t0);
+}
 function apriGuscio(tema, titolo, o, bet) {
   let root = document.getElementById('tt-bonus');
   if (!root) { root = document.createElement('div'); root.id = 'tt-bonus'; document.body.appendChild(root); }
   root.className = 'tt-bonus th-' + tema; root.hidden = false;
   const T = o.top.match && o.top.spot === o.seg ? o.top.mult : 1;
-  root.innerHTML = `<div class="bonus-card"><div class="b-head"><h2>${titolo}</h2>${T > 1 ? `<span class="b-top">TOP SLOT ${T}×</span>` : ''}</div>
+  root.innerHTML = `<div class="b-raggi"></div><div class="b-intro"><span>${titolo}</span></div><div class="bonus-card"><div class="b-lampadine"></div><div class="b-head"><h2>${titolo}</h2>${T > 1 ? `<span class="b-top">TOP SLOT ${T}×</span>` : ''}</div>
     <div class="b-bet">${bet > 0 ? `HAI PUNTATO <b>${ggb(bet)}</b>` : 'NON HAI PUNTATO: ASSISTI AL BONUS'}</div>
     <div class="b-stage"></div><div class="b-foot"></div></div>`;
   const stage = root.querySelector('.b-stage'), foot = root.querySelector('.b-foot');
+  sfx.big();
   return { root, stage, foot, T, setFoot(h) { foot.innerHTML = h; }, close() { root.hidden = true; root.innerHTML = ''; } };
 }
 function piede(bet, mult) {
+  const r = document.getElementById('tt-bonus'); if (r) { r.classList.add('finale'); coriandoli(r, 220); }
   if (bet > 0) return `MOLTIPLICATORE <b>${fmt(mult)}×</b><br>INCASSI <b class="good">${ggb(bet * (1 + mult))}</b>`;
   return `MOLTIPLICATORE <b>${fmt(mult)}×</b> &nbsp;·&nbsp; NON HAI PUNTATO`;
 }
@@ -844,7 +901,41 @@ async function bonusCashHunt(o, bet) {
 }
 
 /* ===================== TROMBA TIME (ruota da 64 con 3 flapper) ===================== */
+/* LA GRAZIA: prima del bonus Tromba Time il cielo si apre. Buio, battito, raggi dall'alto, coro,
+   il Tromba con l'aureola, la scritta d'oro, pioggia d'oro, lampo bianco. Un tocco la salta. */
+function coro(sec) {
+  if (typeof sfxOff !== 'undefined' && sfxOff) return;
+  try {
+    const AC = getAC(), t = AC.currentTime, out = AC.createGain();
+    out.gain.setValueAtTime(.0001, t); out.gain.exponentialRampToValueAtTime(.16, t + sec * .45); out.gain.exponentialRampToValueAtTime(.0001, t + sec);
+    out.connect(AC.destination);
+    [220, 277.2, 329.6, 440, 554.4, 659.3, 880].forEach((f, i) => [-6, 0, 6].forEach(d => {
+      const o = AC.createOscillator(), g = AC.createGain(); o.type = i < 3 ? 'triangle' : 'sine'; o.frequency.value = f; o.detune.value = d + (Math.random() - .5) * 4;
+      g.gain.value = .05 / (1 + i * .3); o.connect(g).connect(out); o.start(t); o.stop(t + sec + .1);
+    }));
+  } catch (e) {}
+}
+function battito() { tone(55, .22, 'sine', .25, 0, -15); tone(50, .22, 'sine', .2, .28, -15); }
+async function grazia(veloce) {
+  if (ridotto) return;
+  const k = veloce ? .45 : 1, el = document.createElement('div'); el.id = 'tt-grazia';
+  el.innerHTML = `<div class="gz-raggi"></div><div class="gz-luce"></div><div class="gz-santo"><i class="gz-aureola"></i><img src="assets/croupier-festoso.png" alt=""></div>
+    <h2 class="gz-titolo">TROMBA TIME</h2><p class="gz-sotto">Sei stato graziato.</p>`;
+  document.body.appendChild(el);
+  let salta = false; el.addEventListener('click', () => { salta = true; });
+  const passo = async (ms, cls, fn) => { if (salta) return; await sleep(ms * k); if (!salta) { if (cls) el.classList.add(cls); if (fn) fn(); } };
+  await passo(60, 'buio', battito);
+  await passo(1100, null, battito);
+  await passo(900, 'cielo', () => coro(6 * k + 1));
+  await passo(900, 'santo');
+  await passo(1100, 'scritta', () => sfx.big());
+  await passo(900, 'grazia', () => coriandoli(el, 260, true));
+  await passo(2200, 'lampo', () => sfx.boom());
+  await sleep(salta ? 0 : 380);
+  el.remove();
+}
 async function bonusCrazy(o, bet) {
+  await grazia(veloceBonus);
   const sh = apriGuscio('ct', NOMI.CT, o, bet), b = o.bonus, T = sh.T;
   const layout = Engine.P.ct.layouts[b.variant], step = 360 / 64;
   sh.stage.innerHTML = `<div class="b-msg"></div><div class="ct-wrap"><canvas class="ct-canvas"></canvas><div class="ct-hub">×</div></div>
