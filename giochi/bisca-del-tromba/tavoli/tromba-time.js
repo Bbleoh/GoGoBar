@@ -780,7 +780,7 @@ async function bonusPachinko(o, bet) {
     fly.forEach(f => {
       c.save(); c.translate(f.x, f.y); c.scale(f.s, f.s); const w = 74, h = 38;
       c.fillStyle = f.col; c.strokeStyle = '#ffe27a'; c.lineWidth = 3; c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = 10;
-      c.beginPath(); if (c.roundRect) c.roundRect(-w / 2, -h / 2, w, h, 10); else c.rect(-w / 2, -h / 2, w, h); c.fill(); c.shadowBlur = 0; c.stroke();
+      c.beginPath(); if (c.roundRect) c.roundRect(-w / 2, -h / 2, w, h, 3); else c.rect(-w / 2, -h / 2, w, h); c.fill(); c.shadowBlur = 0; c.stroke();
       c.fillStyle = '#fff'; c.font = `900 ${f.txt.length > 4 ? 15 : 22}px Cinzel,serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(f.txt, 0, 1); c.restore();
     });
     if (puck) {
