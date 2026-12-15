@@ -66,8 +66,10 @@ const CTEngine = (function () {
     return { match: false, spot: null, mult: 1 };
   }
   function coinFlip(T) {
-    const red = samplers.cf(); let blue = samplers.cf();
+    let red = samplers.cf(), blue = samplers.cf();
     while (Math.abs(red - blue) < 3) blue = samplers.cf();
+    // il secondo valore è ripescato vicino al primo: senza questo scambio il rosso usciva più basso del blu 7 volte su 10
+    if (rand() < 0.5) { const x = red; red = blue; blue = x; }
     let side = rand() < 0.5 ? 'red' : 'blue';
     const small = Math.min(red, blue), big = Math.max(red, blue);
     const smallSide = red <= blue ? 'red' : 'blue';
@@ -218,6 +220,20 @@ function tone(f, d = .12, type = 'sine', vol = .06, when = 0, slide = 0) {
 }
 const sfx = {
   tick() { tone(1500, .025, 'square', .02); },
+  // "clac" del flapper: colpo di rumore filtrato + tonfo, più forte quando la ruota corre
+  clac(f) {
+    if (typeof sfxOff !== 'undefined' && sfxOff) return;
+    try {
+      const AC = getAC(), t = AC.currentTime;
+      if (!sfx._buf) { const b = AC.createBuffer(1, Math.floor(AC.sampleRate * .03), AC.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3); sfx._buf = b; }
+      const src = AC.createBufferSource(), bp = AC.createBiquadFilter(), g = AC.createGain();
+      src.buffer = sfx._buf; src.playbackRate.value = .9 + Math.random() * .25;
+      bp.type = 'bandpass'; bp.frequency.value = 2600 + Math.random() * 900; bp.Q.value = 2.2;
+      g.gain.value = .09 + .16 * f;
+      src.connect(bp).connect(g).connect(AC.destination); src.start(t);
+      tone(170 + Math.random() * 30, .05, 'sine', .05 * f + .02);
+    } catch (e) {}
+  },
   whoosh() { tone(200, .6, 'sawtooth', .03, 0, 500); },
   win() { [523, 659, 784].forEach((f, i) => tone(f, .2, 'triangle', .07, i * .08)); },
   big() { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, .28, 'triangle', .08, i * .09)); },
@@ -340,7 +356,7 @@ const TASTO_CASELLA = { '1': '1', '2': '2', '5': '5', '0': '10', c: 'CF', p: 'PA
 
 /* ===== il gioco ===== */
 const TT = Object.assign(ogBase('ttime', { titolo: 'Tromba Time', icona: '🎡', pref: 'tt', auto: true,
-  tasti: 'Tasti: 1 2 5 0 numeri · C P H T bonus · U annulla · X raddoppia · Canc pulisci · Spazio gira · ↑↓ fiche · A auto' }), {
+  tasti: 'Tasti: 1 2 5 0 numeri · C P H T bonus · clic destro o pressione lunga toglie una fiche · U annulla · X raddoppia · Canc pulisci · Spazio gira · ↑↓ fiche · A auto' }), {
   bets: {}, undo: [], storia: [], forza: null, angolo: 0, girando: false, esito: null, totale: 0, pausaAuto: 900,
   // fiche: 1% del buy-in (richiesta di Leo, 03/12/2026) più quelle fisse (10/20/50/100 al tavolo da 100)
   fiches() { return run ? [run.tavolo / 100].concat(puntateFisse()) : []; },
@@ -354,7 +370,18 @@ const TT = Object.assign(ogBase('ttime', { titolo: 'Tromba Time', icona: '🎡',
 
   dopo() {
     this.$('.s-puntata small').textContent = 'Fiche';
-    this.$$('.tt-spot').forEach(b => b.addEventListener('click', () => this.punta(b.dataset.spot)));
+    // tocco = metti una fiche; il "−" sulla casella, il clic destro o una pressione lunga = togli una fiche da lì
+    this.$$('.tt-spot').forEach(b => {
+      let lungo = 0, fatto = false;
+      b.addEventListener('click', e => {
+        if (fatto) { fatto = false; return; }
+        if (e.target.closest('.sp-meno')) { this.togli(b.dataset.spot); return; }
+        this.punta(b.dataset.spot);
+      });
+      b.addEventListener('contextmenu', e => { e.preventDefault(); this.togli(b.dataset.spot); });
+      b.addEventListener('touchstart', () => { clearTimeout(lungo); lungo = setTimeout(() => { fatto = true; this.togli(b.dataset.spot); if (navigator.vibrate) navigator.vibrate(15); }, 450); }, { passive: true });
+      ['touchend', 'touchmove', 'touchcancel'].forEach(ev => b.addEventListener(ev, () => clearTimeout(lungo), { passive: true }));
+    });
     this.reelSpot = makeReel(this.$('.tt-reel-spot'), REEL_SPOTS.map(s => REEL_SPOT_TXT[s]));
     this.reelMult = makeReel(this.$('.tt-reel-mult'), REEL_MULTS.map(m => m ? m + '×' : '—'));
     window.addEventListener('resize', () => { if (gioco === 'ttime' && !this.girando) this.disegnaRuota(); });
@@ -373,8 +400,10 @@ const TT = Object.assign(ogBase('ttime', { titolo: 'Tromba Time', icona: '🎡',
 
   htmlSx() {
     return `<div class="tt-topslot"><span class="tt-ts-lbl">TOP<br>SLOT</span><div class="tt-reel tt-reel-spot"></div><span class="tt-ts-x">×</span><div class="tt-reel tt-reel-m tt-reel-mult"></div></div>
-      <div class="tt-ruota-box"><canvas class="tt-ruota"></canvas><div class="tt-lancetta"></div>
-        <div class="tt-mozzo"><b class="tt-mozzo-big">🎡</b><small class="tt-mozzo-small">FATE IL VOSTRO GIOCO</small></div></div>
+      <div class="tt-ruota-box"><div class="tt-raggi"></div><div class="tt-fari"><i></i><i></i></div><div class="tt-alone"></div>
+        <div class="tt-lampadine">${Array.from({ length: 44 }, (_, i) => `<i style="--a:${i * 360 / 44}deg;--d:${i % 4}"></i>`).join('')}</div><canvas class="tt-ruota"></canvas><div class="tt-spicchio"></div><div class="tt-lancetta"><i></i></div>
+        <div class="tt-mozzo"><b class="tt-mozzo-big">🎡</b><small class="tt-mozzo-small">FATE IL VOSTRO GIOCO</small></div>
+        <div class="tt-annuncio" aria-live="polite"></div></div>
       <div class="tt-storia" aria-label="Ultimi giri"></div>`;
   },
   htmlDx() {
@@ -383,7 +412,7 @@ const TT = Object.assign(ogBase('ttime', { titolo: 'Tromba Time', icona: '🎡',
       return `<button type="button" class="tt-spot${num ? '' : ' bonus'}" data-spot="${k}" style="--c:${SEG[k].bg}" aria-label="Punta su ${num ? k : NOMI_BREVI[k]}">` +
         (num ? `<span class="sp-name">${k}</span><span class="sp-pay">${Engine.NUM[k]}:1</span>`
              : `<span class="sp-ico">${SPOT_ICON[k]}</span><span class="sp-name">${NOMI[k]}</span>`) +
-        `<span class="sp-bet"></span><span class="sp-top"></span></button>`;
+        `<span class="sp-bet"></span><span class="sp-top"></span><span class="sp-meno" aria-hidden="true" title="Togli una fiche (clic destro)">−</span></button>`;
     };
     return `<div class="tt-spots">${['1', '2', '5', '10', 'CF', 'PA', 'CH', 'CT'].map(casella).join('')}</div>
       <div class="mn-riga"><span class="og-info tt-info"></span><div class="mn-seg" style="flex:none">` +
@@ -424,6 +453,15 @@ const TT = Object.assign(ogBase('ttime', { titolo: 'Tromba Time', icona: '🎡',
     for (const k in this.bets) this.undo.push({ k, v: this.bets[k] });
     this.bets = nb; this.pulisciEsito(); sfx.chip(); this.aggiorna();
   },
+  // toglie una fiche (quella scelta, o quel che resta) da una sola casella
+  togli(k) {
+    if (!this.libero() || !this.bets[k]) return;
+    const v = Math.min(this.bet(), this.bets[k]);
+    this.bets[k] -= v; if (this.bets[k] <= 0) delete this.bets[k];
+    let r = v;   // l'annulla non deve ridare fiche già tolte
+    for (let i = this.undo.length - 1; i >= 0 && r > 0; i--) if (this.undo[i].k === k) { const x = Math.min(r, this.undo[i].v); this.undo[i].v -= x; r -= x; if (!this.undo[i].v) this.undo.splice(i, 1); }
+    this.pulisciEsito(); sfx.chip(); this.aggiorna();
+  },
   pulisci() {
     if (!this.libero() || !somma(this.bets)) return;
     this.bets = {}; this.undo = []; this.pulisciEsito(); sfx.chip(); this.aggiorna();
@@ -456,6 +494,7 @@ const TT = Object.assign(ogBase('ttime', { titolo: 'Tromba Time', icona: '🎡',
     this.busy = true; this.girando = true; this.totale = total; this.nascosto = payout; this.esito = null;
     this.segnaCaselle();
     this.mozzo('GIRA', 'NON SI PUNTA PIÙ');
+    this.$('.mn').classList.add('tt-show'); this.annuncio('GIRA!', '#ffd45c', 900);
     this.msg(ogPesca(['Non si puntano più! Si gira!', 'La ruota parte… tenetevi forte.', 'Giù le mani dalle fiche!']));
     this.aggiorna();
     document.getElementById('balance-display').textContent = ggb(balance - this.nascosto);
@@ -466,7 +505,14 @@ const TT = Object.assign(ogBase('ttime', { titolo: 'Tromba Time', icona: '🎡',
     this.girando = false;
     this.esito = o;
     this.mozzo(SEG[o.seg].label === 'TT' ? '★' : SEG[o.seg].label, bonus ? NOMI[o.seg] : 'USCITO');
-    sfx.win();
+    sfx.big();   // fine giro: il suono più "finale" (Leo l'ha scambiato con quello del Top Slot)
+    // il momento: annuncio gigante, lampadine impazzite, coriandoli se è un bonus o se hai preso
+    { const box = this.$('.tt-ruota-box'), presa = !!bets[o.seg];
+      this.$('.mn').classList.remove('tt-show');
+      box.classList.remove('esce'); void box.offsetWidth; box.classList.add('esce');
+      this.annuncio(bonus ? NOMI[o.seg] : (T > 1 ? o.seg + ' × ' + T : o.seg), SEG[o.seg].bg, veloce ? 1200 : 2400, bonus);
+      if (bonus || presa) coriandoli(this.$('.mn'), bonus ? 180 : 90);
+    }
     this.$$('.tt-spot').forEach(el => { const k = el.dataset.spot; if (k === o.seg) el.classList.add('win'); else if (bets[k]) el.classList.add('lose'); });
     this.storia.unshift({ seg: o.seg, top: T > 1 ? T : 0 }); this.storia = this.storia.slice(0, 14);
     this.disegnaStoria();
@@ -488,17 +534,53 @@ const TT = Object.assign(ogBase('ttime', { titolo: 'Tromba Time', icona: '🎡',
     if (run && somma(this.bets) > balance) { this.bets = {}; this.undo = []; this.aggiorna(); }
     return true;
   },
+  /* il giro: carica all'indietro, parte di scatto, rallenta, sfiora il segmento dopo e ricade indietro.
+     La lancetta è un flapper vero: i pioli tra i segmenti la spingono, quando la lasciano scatta
+     indietro con una molla (rimbalzo) e fa "clac" più forte quanto più la ruota corre. */
   async giraRuota(index, ms) {
-    const n = 54, step = 360 / n, start = this.angolo, cv = this.$('.tt-ruota'), lan = this.$('.tt-lancetta');
-    const target = -index * step + (Engine.rand() - .5) * step * .7;
+    const n = 54, step = 360 / n, start = this.angolo, cv = this.$('.tt-ruota'), lan = this.$('.tt-lancetta'), box = this.$('.tt-ruota-box');
+    const off = (Engine.rand() - .5) * step * .7, target = -index * step + off;
     const final = target + 360 * Math.ceil((start + 360 * 6 - target) / 360);
-    let last = -1; sfx.whoosh();
-    await anim(ms, t => {
-      const a = start + (final - start) * ease.out4(t); cv.style.transform = `rotate(${a}deg)`;
-      const seg = Math.floor(((-a / step) % n + n + .5) % n);
-      if (seg !== last) { last = seg; sfx.tick(); lan.style.transform = 'rotate(-14deg)'; setTimeout(() => lan.style.transform = '', 55); }
-    });
+    const over = Math.min(step * .32, (step * .5 - off) * .8);   // quanto la ruota sfora prima di ricadere (mai nel segmento dopo)
+    const carica = ridotto ? 0 : step * .9;
+    const fl = { th: 0, v: 0, uPrima: null, t: performance.now(), clac: 0 };
+    let a = start;
+    const metti = x => { a = x; cv.style.transform = `rotate(${x}deg)`; this.flapper(fl, x, step, lan); };
+    box.classList.add('gira');
+    await anim(320, t => metti(start - carica * ease.inOut(t)));                       // carica
+    sfx.whoosh();
+    const da = start - carica, corsa = final + over - da;
+    await anim(ms - 650, t => metti(da + corsa * (1 - Math.pow(1 - t, 3.6))));        // giro
+    box.classList.add('frena');
+    await anim(560, t => metti(final + over - over * ease.inOut(t)));                  // ricade indietro sul segmento
+    const t0 = performance.now();
+    await new Promise(res => (function assesta() { metti(a); performance.now() - t0 < 500 ? requestAnimationFrame(assesta) : res(); })());
+    box.classList.remove('gira', 'frena');
+    lan.style.transform = '';
     this.angolo = ((final % 360) + 360) % 360; cv.style.transform = `rotate(${this.angolo}deg)`;
+    const vinto = box.querySelector('.tt-spicchio'); vinto.style.setProperty('--sc', SEG[Engine.WHEEL[index]].bg);
+    vinto.classList.remove('on'); void vinto.offsetWidth; vinto.classList.add('on');
+  },
+  flapper(fl, a, step, lan) {
+    const ora = performance.now(), dt = Math.min(.05, Math.max(.001, (ora - fl.t) / 1000)); fl.t = ora;
+    const u = -a / step + .5;                       // il piolo più vicino passa sotto la punta quando u è intero
+    const vel = fl.uPrima == null ? 0 : Math.abs(u - fl.uPrima) / dt;   // pioli al secondo
+    const MAX = 26, CONT = .42;                     // gradi di spinta massima, zona di contatto in frazioni di segmento
+    let spinta = 0;
+    if (fl.uPrima != null) {
+      const giu = u < fl.uPrima, d = giu ? u - Math.floor(u) : Math.ceil(u) - u;   // distanza del piolo che arriva
+      if (d < CONT) spinta = MAX * (1 - d / CONT) * (giu ? 1 : -1);
+      if (Math.floor(u) !== Math.floor(fl.uPrima)) {   // il piolo ha superato la punta: scatto!
+        if (ora - fl.clac > 16) { fl.clac = ora; sfx.clac(Math.min(1, .35 + vel / 40)); }
+        fl.v += (giu ? -1 : 1) * Math.min(900, 200 + vel * 30);
+      }
+    }
+    fl.uPrima = u;
+    // molla smorzata verso lo zero; mentre il piolo spinge la lancetta segue il piolo
+    fl.v += (-520 * fl.th - 15 * fl.v) * dt; fl.th += fl.v * dt;
+    if (spinta > 0 ? fl.th < spinta : spinta < 0 && fl.th > spinta) { fl.th = spinta; fl.v = 0; }
+    fl.th = Math.max(-MAX * 1.2, Math.min(MAX * 1.2, fl.th));
+    lan.style.transform = `rotate(${-fl.th}deg)`;
   },
   async giraTop(top, veloce) {
     const ks = top.match ? REEL_SPOTS.indexOf(top.spot) : Engine.randInt(8);
@@ -508,8 +590,14 @@ const TT = Object.assign(ogBase('ttime', { titolo: 'Tromba Time', icona: '🎡',
       this.reelSpot.light(ks); this.reelMult.light(km); this.$('.tt-topslot').classList.add('hit');
       const sp = this.$(`.tt-spot[data-spot="${top.spot}"]`);
       if (sp) { sp.classList.add('tm'); sp.querySelector('.sp-top').textContent = top.mult + '×'; }
-      sfx.big();
+      sfx.win();
     }
+  },
+  annuncio(testo, colore, ms, grande) {
+    const a = this.$('.tt-annuncio'); if (!a) return;
+    a.textContent = testo; a.style.setProperty('--ac', colore);
+    a.classList.remove('on', 'grande'); void a.offsetWidth; a.classList.add('on'); if (grande) a.classList.add('grande');
+    clearTimeout(this._annT); this._annT = setTimeout(() => a.classList.remove('on', 'grande'), ms);
   },
   mozzo(big, small) { this.$('.tt-mozzo-big').textContent = big; this.$('.tt-mozzo-small').textContent = small; },
   disegnaStoria() {
@@ -551,18 +639,51 @@ ogRegistra(TT);
 
 /* ═════════════ BONUS: guscio comune (sopra a tutto) ═════════════ */
 let veloceBonus = false;
+/* coriandoli: una raffica sopra a un contenitore (ruota o schermata del bonus) */
+function coriandoli(dove, n, oro, ox, oy) {
+  if (ridotto || !dove) return;
+  const cv = document.createElement('canvas'); cv.className = 'tt-coriandoli'; dove.appendChild(cv);
+  const r = dove.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
+  cv.width = r.width * dpr; cv.height = r.height * dpr; const c = cv.getContext('2d'); c.scale(dpr, dpr);
+  const col = oro ? ['#fff6c9', '#ffd45c', '#f5c94a', '#fff', '#e4b33c'] : ['#ffd45c', '#ff4f6d', '#2f86c9', '#3ddc84', '#b0197c', '#f08a1c', '#fff'];
+  const P = Array.from({ length: n }, () => ({ x: ox != null ? ox : r.width / 2 + (Math.random() - .5) * r.width * .3, y: oy != null ? oy : r.height * .45, vx: (Math.random() - .5) * 13, vy: -6 - Math.random() * 11,
+    w: 5 + Math.random() * 7, h: 3 + Math.random() * 5, a: Math.random() * 6, va: (Math.random() - .5) * .4, c: col[(Math.random() * col.length) | 0] }));
+  const t0 = performance.now();
+  (function f(now) {
+    const t = now - t0; c.clearRect(0, 0, r.width, r.height);
+    for (const p of P) { p.vy += .32; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.a += p.va;
+      c.save(); c.globalAlpha = Math.max(0, 1 - t / 2600); c.translate(p.x, p.y); c.rotate(p.a); c.fillStyle = p.c; c.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.a * 2))); c.restore(); }
+    t < 2600 ? requestAnimationFrame(f) : cv.remove();
+  })(t0);
+}
+/* effetti di scena dei bonus */
+function rullo(ms) {   // rullo di tamburi che accelera
+  if (typeof sfxOff !== 'undefined' && sfxOff) return;
+  let t = 0, i = 0; while (t < ms / 1000) { const gap = .11 - .085 * (t / (ms / 1000)); tone(90 + (i % 2) * 18, .05, 'triangle', .07 + .05 * t / (ms / 1000), t, -30); t += gap; i++; }
+}
+function scossa(el) { if (ridotto || !el) return; el.classList.remove('tt-scossa'); void el.offsetWidth; el.classList.add('tt-scossa'); }
+function timbro(dove, testo, colore) {   // scritta che si stampa al centro della scena
+  const t = document.createElement('div'); t.className = 'tt-timbro'; t.textContent = testo; t.style.setProperty('--ac', colore || '#ffd45c');
+  dove.appendChild(t); setTimeout(() => t.remove(), 1700);
+}
+function scoppio(dove, el, n) {   // coriandoli che partono dal punto dell'elemento
+  const r = dove.getBoundingClientRect(), e = el.getBoundingClientRect();
+  coriandoli(dove, n || 120, false, e.left - r.left + e.width / 2, e.top - r.top + e.height / 2);
+}
 function apriGuscio(tema, titolo, o, bet) {
   let root = document.getElementById('tt-bonus');
   if (!root) { root = document.createElement('div'); root.id = 'tt-bonus'; document.body.appendChild(root); }
   root.className = 'tt-bonus th-' + tema; root.hidden = false;
   const T = o.top.match && o.top.spot === o.seg ? o.top.mult : 1;
-  root.innerHTML = `<div class="bonus-card"><div class="b-head"><h2>${titolo}</h2>${T > 1 ? `<span class="b-top">TOP SLOT ${T}×</span>` : ''}</div>
+  root.innerHTML = `<div class="b-raggi"></div><div class="b-intro"><span>${titolo}</span></div><div class="bonus-card"><div class="b-lampadine"></div><div class="b-head"><h2>${titolo}</h2>${T > 1 ? `<span class="b-top">TOP SLOT ${T}×</span>` : ''}</div>
     <div class="b-bet">${bet > 0 ? `HAI PUNTATO <b>${ggb(bet)}</b>` : 'NON HAI PUNTATO: ASSISTI AL BONUS'}</div>
     <div class="b-stage"></div><div class="b-foot"></div></div>`;
   const stage = root.querySelector('.b-stage'), foot = root.querySelector('.b-foot');
+  sfx.big();
   return { root, stage, foot, T, setFoot(h) { foot.innerHTML = h; }, close() { root.hidden = true; root.innerHTML = ''; } };
 }
 function piede(bet, mult) {
+  const r = document.getElementById('tt-bonus'); if (r) { r.classList.add('finale'); coriandoli(r, 220); }
   if (bet > 0) return `MOLTIPLICATORE <b>${fmt(mult)}×</b><br>INCASSI <b class="good">${ggb(bet * (1 + mult))}</b>`;
   return `MOLTIPLICATORE <b>${fmt(mult)}×</b> &nbsp;·&nbsp; NON HAI PUNTATO`;
 }
@@ -585,27 +706,31 @@ async function bonusCF(o, bet) {
   sh.setFoot('Ogni lato ha il suo moltiplicatore. Vince quello che resta in alto.');
   await attesa(1800);
   if (T > 1) {
-    msg.textContent = `TOP SLOT ${T}×`; sfx.big(); await attesa(900);
+    timbro(sh.stage, `TOP SLOT ${T}×`); sfx.win(); await attesa(900);
     plates[0].querySelector('b').textContent = `${b.red * T}×`; plates[1].querySelector('b').textContent = `${b.blue * T}×`;
     plates.forEach(p => { const e = p.querySelector('b'); e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); });
     await attesa(1300); msg.textContent = '';
   }
   let cur = 0;
   async function flip(side, turns) {
-    const base = cur - (cur % 360), end = base + 360 * turns + (side === 'blue' ? 180 : 0), from = cur; sfx.whoosh();
-    await anim(veloceBonus ? 1600 : 2700, t => {
-      const a = from + (end - from) * ease.out3(t); coin.style.transform = `rotateX(${a}deg)`;
-      coin.style.marginBottom = (10 + Math.sin(Math.PI * Math.min(1, t * 1.12)) * 120) + 'px';
+    const base = cur - (cur % 360), end = base + 360 * turns + (side === 'blue' ? 180 : 0), from = cur;
+    rullo(veloceBonus ? 500 : 1100); coin.classList.add('carica'); await attesa(1100); coin.classList.remove('carica'); sfx.whoosh();
+    await anim(veloceBonus ? 1800 : 3000, t => {   // sale verso di te, gira, rallenta in alto e ricade
+      const a = from + (end - from) * ease.out3(t), su = Math.sin(Math.PI * Math.min(1, t * 1.08));
+      coin.style.transform = `rotateX(${a}deg) scale(${1 + su * .7})`;
+      coin.style.marginBottom = (10 + su * 150) + 'px';
+      if (Math.floor(a / 180) !== Math.floor((a - 9) / 180)) tone(1800 + su * 600, .02, 'square', .015);
     });
-    coin.style.marginBottom = '10px'; cur = end; sfx.coin();
+    coin.style.marginBottom = '10px'; coin.style.transform = `rotateX(${end}deg)`; cur = end; sfx.coin(); sfx.boom(); scossa(sh.root.querySelector('.bonus-card'));
   }
   sh.setFoot('Il Tromba lancia la moneta…');
   if (b.rescue) {
     await flip(b.rescue.first, 4); await attesa(700);
-    msg.textContent = 'RESCUE FLIP!'; sfx.dbl(); sh.setFoot('Il lato piccolo non basta: la moneta viene rilanciata!'); await attesa(1500); msg.textContent = '';
+    timbro(sh.stage, 'RESCUE FLIP!', '#ff4f6d'); sfx.dbl(); sh.setFoot('Il lato piccolo non basta: la moneta viene rilanciata!'); await attesa(1500);
     await flip(b.rescue.second, 4);
   } else await flip(b.side, 5);
   plates.forEach((p, i) => p.classList.add((i === 0 ? 'red' : 'blue') === b.side ? 'win' : 'lose'));
+  scoppio(sh.root, plates[b.side === 'red' ? 0 : 1], 140);
   msg.className = 'b-msg big'; msg.textContent = `${fmt(b.mult)}×`; sfx.big();
   sh.setFoot(piede(bet, b.mult));
   await attesa(4200); sh.close();
@@ -624,7 +749,7 @@ async function bonusPachinko(o, bet) {
   const ROWS = Engine.P.pa.rows, slotW = W / 16, topH = 34, pegTop = topH + 20, slotsY = H - 62, rowH = (slotsY - 6 - pegTop) / ROWS;
   const px = x => (x - .5) * slotW, yAt = r => pegTop + r * rowH;
   let board = b.initial.map(v => v === 'D' ? 'D' : (T > 1 ? v / T : v));
-  let puck = null, zone = 0, land = 0, fly = [];
+  let puck = null, zone = 0, land = 0, fly = [], scia = [];
   const hot = {}, lift = {}, shown = new Array(16).fill(false);
   function draw() {
     c.clearRect(0, 0, W, H);
@@ -655,10 +780,12 @@ async function bonusPachinko(o, bet) {
     fly.forEach(f => {
       c.save(); c.translate(f.x, f.y); c.scale(f.s, f.s); const w = 74, h = 38;
       c.fillStyle = f.col; c.strokeStyle = '#ffe27a'; c.lineWidth = 3; c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = 10;
-      c.beginPath(); if (c.roundRect) c.roundRect(-w / 2, -h / 2, w, h, 10); else c.rect(-w / 2, -h / 2, w, h); c.fill(); c.shadowBlur = 0; c.stroke();
+      c.beginPath(); if (c.roundRect) c.roundRect(-w / 2, -h / 2, w, h, 3); else c.rect(-w / 2, -h / 2, w, h); c.fill(); c.shadowBlur = 0; c.stroke();
       c.fillStyle = '#fff'; c.font = `900 ${f.txt.length > 4 ? 15 : 22}px Cinzel,serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(f.txt, 0, 1); c.restore();
     });
     if (puck) {
+      scia.push({ x: puck.x, y: puck.y }); if (scia.length > 14) scia.shift();
+      scia.forEach((q, n) => { c.beginPath(); c.arc(q.x, q.y, slotW * .3 * (n / scia.length), 0, 7); c.fillStyle = `rgba(255,214,110,${.35 * n / scia.length})`; c.fill(); });
       c.beginPath(); c.arc(puck.x, puck.y, slotW * .34, 0, 7); const gg = c.createRadialGradient(puck.x - 3, puck.y - 3, 1, puck.x, puck.y, slotW * .36);
       gg.addColorStop(0, '#fff6c9'); gg.addColorStop(1, '#d19a21'); c.fillStyle = gg; c.shadowColor = '#ffe27a'; c.shadowBlur = 12; c.fill(); c.shadowBlur = 0; c.lineWidth = 1.5; c.strokeStyle = '#7a5408'; c.stroke();
     }
@@ -670,10 +797,12 @@ async function bonusPachinko(o, bet) {
     await anim(380 * k, t => { puck.y = topH + 10 + (yAt(0) - topH - 10) * t * t; });
     for (let r = 0; r < ROWS; r++) {
       const x0 = px(ev.path[r]), x1 = px(ev.path[r + 1]), y0 = yAt(r), y1 = yAt(r + 1);
-      hot[r + ':' + ev.path[r]] = 1; sfx.drop();
+      hot[r + ':' + ev.path[r]] = 1; tone(520 + r * 70, .07, 'triangle', .05);   // ogni piolo una nota più alta
       await anim(150 * k, t => { puck.x = x0 + (x1 - x0) * ease.inOut(t); puck.y = y0 + (y1 - y0) * (t * t * .6 + t * .4) - Math.sin(Math.PI * t) * 7; });
     }
-    puck.x = px(ev.slot); puck.y = slotsY + 14; land = ev.slot; sfx.coin(); await attesa(900);
+    puck.x = px(ev.slot); puck.y = slotsY + 14; land = ev.slot; sfx.coin(); scossa(sh.root.querySelector('.bonus-card'));
+    { const r = sh.root.getBoundingClientRect(), cr = cv.getBoundingClientRect(); coriandoli(sh.root, ev.value === 'D' ? 160 : 70, false, cr.left - r.left + puck.x, cr.top - r.top + slotsY); }
+    scia = []; await attesa(900);
   }
   sh.setFoot('I moltiplicatori entrano uno alla volta, dal più piccolo al più grande.');
   await attesa(800);
@@ -693,18 +822,18 @@ async function bonusPachinko(o, bet) {
   sh.setFoot('Il Tromba lascia cadere la pallina dall’alto.');
   await attesa(700);
   if (T > 1) {
-    msg.textContent = `TOP SLOT ${T}×`; sfx.big(); await attesa(900);
+    timbro(sh.stage, `TOP SLOT ${T}×`); sfx.win(); await attesa(900);
     board = b.initial.slice(); for (let j = 1; j <= 16; j++) if (board[j - 1] !== 'D') lift[j] = 1; await attesa(1500); msg.textContent = '';
   }
   for (const ev of b.events) {
     if (ev.type === 'drop') {
       await drop(ev);
       if (ev.value !== 'D' && b.events[b.events.length - 1] === ev) break;
-      if (ev.value === 'D') { msg.textContent = 'DOUBLE!'; sfx.dbl(); sh.setFoot('Tutti i moltiplicatori raddoppiano e la pallina cade di nuovo!'); await attesa(900); }
+      if (ev.value === 'D') { timbro(sh.stage, 'DOUBLE!', '#ff4f6d'); sfx.dbl(); sh.setFoot('Tutti i moltiplicatori raddoppiano e la pallina cade di nuovo!'); await attesa(900); }
     } else if (ev.type === 'double') {
       board = ev.board; for (let j = 1; j <= 16; j++) lift[j] = 1; land = 0; puck = null; await attesa(1600); msg.textContent = '';
     } else if (ev.type === 'rescue') {
-      msg.textContent = 'RESCUE DROP!'; sfx.dbl(); sh.setFoot('Pallina di salvataggio: i valori più bassi vengono alzati!'); await attesa(1000);
+      timbro(sh.stage, 'RESCUE DROP!', '#ff4f6d'); sfx.dbl(); sh.setFoot('Pallina di salvataggio: i valori più bassi vengono alzati!'); await attesa(1000);
       board = ev.board; for (let j = 1; j <= 16; j++) lift[j] = 1; land = 0; puck = null; await attesa(1700); msg.textContent = '';
     }
   }
@@ -778,23 +907,60 @@ async function bonusCashHunt(o, bet) {
   }
   fired = true; fireBtn.disabled = true; timer.style.visibility = 'hidden';
   if (target < 0) { target = Engine.randInt(COLS * ROWS); els[target].classList.add('aim'); }
-  msg.textContent = 'FUOCO!'; sfx.boom();
+  msg.textContent = ''; timbro(sh.stage, 'FUOCO!', '#ff4f6d'); rullo(600); await attesa(650); sfx.boom(); scossa(sh.root.querySelector('.bonus-card'));
   const ball = document.createElement('div'); ball.className = 'cannonball'; grid.appendChild(ball);
   const tp = posXY(slotOf[target]), tx = tp.x + cs / 2, ty = tp.y + cs / 2, sx = cs * COLS / 2, sy = cs * ROWS + 20;
   await anim(520, t => { ball.style.left = (sx + (tx - sx) * t) + 'px'; ball.style.top = (sy + (ty - sy) * t) + 'px'; });
   ball.remove();
   // l'esito è già deciso: il bersaglio prende il valore estratto (i valori sono mescolati, la scelta è scenica)
   if (target !== b.pick) { [vals[target], vals[b.pick]] = [vals[b.pick], vals[target]]; backText(target); backText(b.pick); }
-  els[target].classList.remove('aim'); els[target].classList.add('shown', 'hit'); sfx.big();
+  els[target].classList.remove('aim'); els[target].classList.add('shown', 'hit'); sfx.big(); sfx.boom();
+  scoppio(sh.root, els[target], 160); scossa(sh.root.querySelector('.bonus-card'));
   msg.className = 'b-msg big'; msg.textContent = `${fmt(b.mult)}×`;
   sh.setFoot(piede(bet, b.mult));
   await attesa(1500);
-  els.forEach((d, i) => { if (i !== target) { d.classList.add('dim'); setTimeout(() => d.classList.add('shown'), i * 5); } });
+  { const tp2 = posXY(slotOf[target]);   // gli altri si girano a onda, partendo dal colpo
+    els.forEach((d, i) => { if (i === target) return; const p = posXY(slotOf[i]); const dist = Math.hypot(p.x - tp2.x, p.y - tp2.y) / cs;
+      d.classList.add('dim'); setTimeout(() => d.classList.add('shown'), dist * 45); }); }
   await attesa(3800); sh.close();
 }
 
 /* ===================== TROMBA TIME (ruota da 64 con 3 flapper) ===================== */
+/* LA GRAZIA: prima del bonus Tromba Time il cielo si apre. Buio, battito, raggi dall'alto, coro,
+   il Tromba con l'aureola, la scritta d'oro, pioggia d'oro, lampo bianco. Un tocco la salta. */
+function coro(sec) {
+  if (typeof sfxOff !== 'undefined' && sfxOff) return;
+  try {
+    const AC = getAC(), t = AC.currentTime, out = AC.createGain();
+    out.gain.setValueAtTime(.0001, t); out.gain.exponentialRampToValueAtTime(.16, t + sec * .45); out.gain.exponentialRampToValueAtTime(.0001, t + sec);
+    out.connect(AC.destination);
+    [220, 277.2, 329.6, 440, 554.4, 659.3, 880].forEach((f, i) => [-6, 0, 6].forEach(d => {
+      const o = AC.createOscillator(), g = AC.createGain(); o.type = i < 3 ? 'triangle' : 'sine'; o.frequency.value = f; o.detune.value = d + (Math.random() - .5) * 4;
+      g.gain.value = .05 / (1 + i * .3); o.connect(g).connect(out); o.start(t); o.stop(t + sec + .1);
+    }));
+  } catch (e) {}
+}
+function battito() { tone(55, .22, 'sine', .25, 0, -15); tone(50, .22, 'sine', .2, .28, -15); }
+async function grazia(veloce) {
+  if (ridotto) return;
+  const k = veloce ? .45 : 1, el = document.createElement('div'); el.id = 'tt-grazia';
+  el.innerHTML = `<div class="gz-raggi"></div><div class="gz-luce"></div><div class="gz-santo"><i class="gz-aureola"></i><img src="assets/croupier-festoso.png" alt=""></div>
+    <h2 class="gz-titolo">TROMBA TIME</h2><p class="gz-sotto">Sei stato graziato.</p>`;
+  document.body.appendChild(el);
+  let salta = false; el.addEventListener('click', () => { salta = true; });
+  const passo = async (ms, cls, fn) => { if (salta) return; await sleep(ms * k); if (!salta) { if (cls) el.classList.add(cls); if (fn) fn(); } };
+  await passo(60, 'buio', battito);
+  await passo(1100, null, battito);
+  await passo(900, 'cielo', () => coro(6 * k + 1));
+  await passo(900, 'santo');
+  await passo(1100, 'scritta', () => sfx.big());
+  await passo(900, 'grazia', () => coriandoli(el, 260, true));
+  await passo(2200, 'lampo', () => sfx.boom());
+  await sleep(salta ? 0 : 380);
+  el.remove();
+}
 async function bonusCrazy(o, bet) {
+  await grazia(veloceBonus);
   const sh = apriGuscio('ct', NOMI.CT, o, bet), b = o.bonus, T = sh.T;
   const layout = Engine.P.ct.layouts[b.variant], step = 360 / 64;
   sh.stage.innerHTML = `<div class="b-msg"></div><div class="ct-wrap"><canvas class="ct-canvas"></canvas><div class="ct-hub">×</div></div>
@@ -830,7 +996,7 @@ async function bonusCrazy(o, bet) {
     const final = target + 360 * Math.ceil((angle + 360 * 5 - target) / 360), start = angle; let last = -1; sfx.whoosh();
     await anim(ms, t => {
       angle = start + (final - start) * ease.out4(t); cv.style.transform = `rotate(${angle}deg)`;
-      const k = Math.floor(angle / step); if (k !== last) { last = k; sfx.tick(); }
+      const k = Math.floor(angle / step); if (k !== last) { last = k; sfx.clac(Math.min(1, .3 + (1 - t))); flapEls.forEach(f => { f.classList.remove('scatta'); void f.offsetWidth; f.classList.add('scatta'); }); }
     });
     angle = final % 360; cv.style.transform = `rotate(${angle}deg)`;
   }
@@ -856,7 +1022,7 @@ async function bonusCrazy(o, bet) {
     await spinToSegment(i, flap, veloceBonus ? 3800 : 6200);
     const seg = layout[i], last = s === b.spins.length - 1;
     if (seg === 'D' && !last) {
-      doubles++; msg.textContent = doubles === 1 ? 'DOUBLE!' : 'DOUBLE DI NUOVO!'; sfx.dbl();
+      doubles++; timbro(sh.stage, doubles === 1 ? 'DOUBLE!' : 'DOUBLE DI NUOVO!', '#ff4f6d'); sfx.dbl(); scossa(sh.root.querySelector('.bonus-card'));
       hub.textContent = doubles === 1 ? '×2' : '50×';
       sh.setFoot(doubles === 1 ? 'Tutti i moltiplicatori raddoppiano e si rigira!' : 'Il DOUBLE diventa 50× e si rigira per l’ultima volta!');
       await attesa(1500);
@@ -865,7 +1031,7 @@ async function bonusCrazy(o, bet) {
       redraw(); await attesa(1400); msg.textContent = '';
     }
   }
-  hub.textContent = fmt(b.mult) + '×';
+  hub.textContent = fmt(b.mult) + '×'; scoppio(sh.root, hub, 220); scossa(sh.root.querySelector('.bonus-card'));
   msg.className = 'b-msg big'; msg.textContent = `${fmt(b.mult)}×`; sfx.big();
   sh.setFoot(piede(bet, b.mult));
   await attesa(4500); sh.close();

@@ -1,0 +1,85 @@
+/* ════════════════════════════════════════════════════════════════
+   UI "INSEGNA" (dic 2026, prova B scelta da Leo, squadrata): luci da sala giochi
+   sul panno verde, Poker e Tromba Time in vetrina, quota massima sotto ogni gioco.
+   Caricato dopo stile.css e i css dei tavoli: qui si sovrascrive solo l'aspetto.
+════════════════════════════════════════════════════════════════ */
+@import url('https://fonts.googleapis.com/css2?family=Bungee&family=Bungee+Inline&family=Rubik:wght@500;700;900&display=swap');
+body{--ui:'Rubik',sans-serif;--text:'Rubik',sans-serif;--neon:#ffd45c;--neon2:#ff4f6d;}
+body #title-bar{font-family:'Bungee Inline';font-size:clamp(1rem,2vw,1.6rem);color:var(--neon);letter-spacing:1px;
+  text-shadow:0 0 6px rgba(255,212,92,.9),0 0 22px rgba(255,140,40,.6);animation:pvbInsegna 6s infinite;}
+@keyframes pvbInsegna{0%,93%,97%,100%{opacity:1}95%{opacity:.35}}
+body #lobby{justify-content:flex-start;padding:8px clamp(12px,3vw,40px) 20px;overflow:auto;}
+body #in-run,body #buyin{width:min(1180px,100%);}
+body .lobby-title{font:400 clamp(1.5rem,3.2vw,2.6rem) 'Bungee';color:#fff;text-shadow:0 0 14px rgba(255,79,109,.7);}
+body #lobby-msg,body .lobby-info{font-family:'Rubik';font-weight:500;}
+body .lobby-saldo{font:700 .8rem 'Rubik';letter-spacing:2px;color:var(--neon);}
+body .lobby-saldo b{font:400 1.6rem 'Bungee';color:#fff;}
+body #tavoli{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;}
+body .tavoli-a-capo{display:none;}
+body .tavolo,body[data-run="1"] .tavolo{width:auto;border-radius:3px;padding:10px 10px 12px;background:rgba(6,30,17,.88) var(--tessuto);
+  border:2px solid rgba(255,212,92,.55);box-shadow:0 0 0 1px rgba(0,0,0,.6) inset,0 0 14px rgba(255,212,92,.18);}
+body button.tavolo:hover,body button.tavolo:focus-visible{transform:translateY(-3px) scale(1.02);border-color:var(--neon);box-shadow:0 0 0 1px #000 inset,0 0 22px rgba(255,212,92,.7),0 0 60px rgba(255,79,109,.35);}
+/* vetrina: Tromba Time e Poker grandi */
+body .tavolo[onclick*="'ttime'"],body .tavolo[onclick*="'poker'"]{grid-column:span 3;grid-row:span 1;order:-1;flex-direction:row;text-align:left;gap:16px;
+  border-color:var(--neon2);box-shadow:0 0 18px rgba(255,79,109,.45),0 0 0 1px #000 inset;}
+body .tavolo[onclick*="'ttime'"] .tavolo-img,body .tavolo[onclick*="'poker'"] .tavolo-img{width:44%;height:clamp(120px,19vh,180px);}
+body .tavolo[onclick*="'ttime'"] b,body .tavolo[onclick*="'poker'"] b{font-size:1.6rem!important;}
+body .tavolo-img,body[data-run="1"] .tavolo-img{height:clamp(70px,11vh,110px);border-radius:2px;}
+body .tavolo b,body[data-run="1"] .tavolo b{font:400 1rem 'Bungee';letter-spacing:0;color:#fff;text-transform:none;}
+body .tavolo small,body[data-run="1"] .tavolo small{font:500 .74rem/1.3 'Rubik';display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+body .tavolo::after{content:var(--q);position:absolute;left:50%;bottom:-11px;transform:translateX(-50%);padding:2px 10px;border-radius:3px;
+  background:var(--neon);color:#2a1200;font:900 .72rem 'Rubik';white-space:nowrap;box-shadow:0 0 12px rgba(255,212,92,.8);}
+body .tavolo kbd{font-family:'Rubik';color:var(--neon);}
+body .buyin{border-radius:3px;border:2px solid rgba(255,212,92,.55);font-family:'Rubik';}
+body .buyin b{font:400 2rem 'Bungee';color:#fff;text-shadow:0 0 12px rgba(255,212,92,.6);}
+body .hud-pill{border:2px solid rgba(255,212,92,.5);font-family:'Rubik';}
+body .hud-pill span{font-family:'Bungee';}
+body .btn,body .bet-tool{font-family:'Rubik';font-weight:900;letter-spacing:.5px;border-radius:3px;}
+body #deal-btn,body .btn.primary{background:linear-gradient(#ff6b83,#d61f45);color:#fff;border:0;box-shadow:0 0 18px rgba(255,79,109,.6),0 4px 0 #7a0d22;}
+body #table{border:2px solid rgba(255,212,92,.55);box-shadow:0 0 30px rgba(255,212,92,.2),0 20px 40px rgba(0,0,0,.6);}
+@media (max-width:760px){
+  body #tavoli{grid-template-columns:repeat(2,1fr);row-gap:18px;}
+  body .tavolo,body[data-run="1"] .tavolo{flex-direction:column;width:auto;text-align:center;}
+  body .tavolo-img,body[data-run="1"] .tavolo-img{width:100%;height:70px;}
+  body .tavolo[onclick*="'ttime'"],body .tavolo[onclick*="'poker'"]{grid-column:span 2;flex-direction:row;}
+  body .tavolo small{display:none!important;}
+}
+@media (prefers-reduced-motion:reduce){body #title-bar{animation:none;}}
+
+/* quota massima di ogni gioco, nella targhetta sotto la carta */
+body [onclick*="'blackjack'"]{--q:"×2,5";} body [onclick*="'roulette'"]{--q:"×36";} body [onclick*="'poker'"]{--q:"torneo ×5";}
+body [onclick*="'slot'"]{--q:"×500";} body [onclick*="'plinko'"]{--q:"×1.000";} body [onclick*="'portiere'"]{--q:"×24.200";}
+body [onclick*="'mine'"]{--q:"×1.000";} body [onclick*="'hilo'"]{--q:"×1.000";} body [onclick*="'dado'"]{--q:"×990";}
+body [onclick*="'torre'"]{--q:"×1.000";} body [onclick*="'talpe'"]{--q:"×1.000";} body [onclick*="'keno'"]{--q:"×1.000";} body [onclick*="'ttime'"]{--q:"4 bonus";}
+
+/* spigoli vivi anche sul resto: tavolo, finestre, pannelli */
+#table{border-radius:3px;}
+.modal-box,#lb-panel{border-radius:3px;}
+.buyin,.hud-pill{border-radius:3px;}
+.tavolo-img{border-radius:2px;}
+/* telefono: la barra in alto deve starci tutta (9 tasti) */
+@media (max-width:430px){
+  #topbar{gap:4px;padding-inline:6px;}
+  .tb-left,.tb-right{gap:4px;}
+  .top-btn,.tb-right .icon-btn,.gg-icona,.gg-account{width:34px;min-width:34px;height:34px;padding:0;font-size:.95rem;box-shadow:2px 2px 0 #c2361f;}
+  .gg-account .gga-txt{display:none;}
+  .gg-sito{gap:4px;margin-left:0;padding-left:0;border:0;}
+}
+
+/* ── i giochi: stessa insegna della lobby (cornici squadrate al neon, titoli Bungee, bottoni rossi) ── */
+.mn,.pt,.vlt,.pk{border-radius:3px;border:2px solid rgba(255,212,92,.6);
+  box-shadow:0 0 0 1px #000 inset,0 0 26px rgba(255,212,92,.22),0 24px 60px rgba(0,0,0,.8);}
+.mn-titolo,.pt-titolo,.pk-titolo,.vlt-titolo{font-family:'Bungee',sans-serif;font-weight:400;letter-spacing:1px;color:#fff;
+  text-shadow:0 0 8px rgba(255,212,92,.9),0 0 24px rgba(255,79,109,.55);}
+.vlt-titolo span{color:var(--neon);}
+.mn-pill,.s-info,.pt .s-info,.mn-scelta,.pk-scelta{border-radius:3px;}
+.mn-pill.ora{background:var(--neon);border-color:#fff3c4;box-shadow:0 0 14px rgba(255,212,92,.7);}
+.mn-casella{border-radius:3px;} #mn-campo[data-n="7"] .mn-casella{border-radius:3px;}
+.btn.s-gioca,#mn-gioca,.og-gioca{border-radius:3px;background:linear-gradient(#ff6b83,#d61f45);border:0;color:#fff;
+  box-shadow:0 0 18px rgba(255,79,109,.55),0 4px 0 #7a0d22;font-family:'Rubik',sans-serif;font-weight:900;letter-spacing:1px;}
+.btn.s-gioca:hover:not(:disabled),#mn-gioca:hover:not(:disabled),.og-gioca:hover:not(:disabled){background:linear-gradient(#ff8296,#e52a52);}
+#mn-gioca.incassa,.og-gioca.incassa{background:linear-gradient(#ffe27a,#e4b33c);color:#2a1200;box-shadow:0 0 18px rgba(255,212,92,.7),0 4px 0 #7a5a0b;}
+.mn-seg .bet-tool.scelto,#mn-modo .bet-tool.scelto{background:var(--neon);color:#2a1200;border-color:var(--neon);box-shadow:0 0 10px rgba(255,212,92,.6);}
+.tt-spot{border-radius:3px;}
+#r-wheel{box-shadow:0 0 0 3px rgba(255,212,92,.55),0 0 34px rgba(255,212,92,.3),0 20px 50px rgba(0,0,0,.75);}
+#croupier-panel #croupier-img{filter:drop-shadow(0 0 18px rgba(255,212,92,.25));}
