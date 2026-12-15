@@ -532,7 +532,7 @@
       </li>
       <li class="passo">
         <h3>Entra in classifica</h3>
-        <p>Alla <b>Bisca</b> conta la vincita più grossa, a <b>Corri Marf!</b> i metri che corri, a <b>Resident Crevil</b> quanto ci metti a prendere i 10 fogli. Le classifiche stanno sullo scontrino appeso sotto la barra in alto: tiralo giù.</p>
+        <p>Alla <b>Bisca</b> conta la vincita più grossa, a <b>Corri Marf!</b> i metri che corri, a <b>Resident Crevil</b> quanto ci metti a prendere i 10 fogli, a <b>Ritorno al GoGoBar</b> quanto ci metti dal titolo al decollo, tutto d'un fiato. Le classifiche stanno sullo scontrino appeso sotto la barra in alto: tiralo giù.</p>
         <a class="azione" href="giochi/">🎮 Scegli un gioco</a>
       </li>
       <li class="passo">
@@ -587,6 +587,7 @@
 <script src="giochi/bisca-del-tromba/classifica.js?v=10" onerror="window.BiscaClassifica = null"></script>
 <script src="giochi/corri-marf/classifica.js?v=5" onerror="window.CorriMarfClassifica = null"></script>
 <script src="giochi/resident-crevil/classifica.js?v=4" onerror="window.ResidentCrevilClassifica = null"></script>
+<script src="giochi/ritorno-al-gogobar/classifica.js?v=1" onerror="window.RitornoClassifica = null"></script>
 <script>
 /*
  * Costruisce la homepage a partire da CONTENUTI (vedi contenuti.js).
@@ -741,6 +742,8 @@
         link: 'giochi/corri-marf/', cta: 'Corri anche tu', punti: n => n.toLocaleString('it-IT') + ' m' },
       { gioco: 'Resident Crevil', titolo: '🌲 Usciti vivi dal greppo', api: 'ResidentCrevilClassifica',
         link: 'giochi/resident-crevil/', cta: 'Entra nel bosco', punti: n => Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0') },
+      { gioco: 'Ritorno al GoGoBar', titolo: '✈️ Speedrun: da Medellín al decollo', api: 'RitornoClassifica',
+        link: 'giochi/ritorno-al-gogobar/', cta: 'Parti da Medellín', punti: n => Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0') },
     ];
     const box = el('div', 'card board');
     const testa = el('div', 'board-head');
