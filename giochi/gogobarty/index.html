@@ -9,6 +9,7 @@
   <meta property="og:title" content="GoGoBarty · GoGoBar"/>
   <meta property="og:image" content="copertina.jpg"/>
   <link rel="icon" href="../../favicon.ico"/>
+  <link rel="stylesheet" href="../../risorse/css/tasti.css?v=1">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;500;600;700&family=Fredoka:wght@700&display=swap" rel="stylesheet">
@@ -39,10 +40,10 @@
       filter:grayscale(1) sepia(1) brightness(.55) contrast(1.4) drop-shadow(0 2px 1px rgba(0,0,0,.9));opacity:.18;}
 
     #alto{width:100%;max-width:520px;display:flex;align-items:center;justify-content:space-between;min-height:48px;gap:8px;}
-    #alto a,#alto button{color:var(--crema);text-decoration:none;font:600 15px var(--sans);background:none;border:0;padding:8px 2px;cursor:pointer;min-width:84px;text-align:left;}
+    #alto a:not(.tasto),#alto button{color:var(--crema);text-decoration:none;font:600 15px var(--sans);background:none;border:0;padding:8px 2px;cursor:pointer;min-width:84px;text-align:left;}
     #alto button{text-align:right;}
-    #alto a:hover,#alto button:hover{color:var(--oro-chiaro);}
-    #alto a:focus-visible,#alto button:focus-visible{outline:2px solid var(--carta);outline-offset:2px;}
+    #alto a:not(.tasto):hover,#alto button:hover{color:var(--oro-chiaro);}
+    #alto a:not(.tasto):focus-visible,#alto button:focus-visible{outline:2px solid var(--carta);outline-offset:2px;}
     #timer{font:400 30px/1 var(--display);color:var(--inchiostro);background:var(--oro);padding:6px 12px 5px;box-shadow:4px 4px 0 var(--rosso);
       letter-spacing:1px;font-variant-numeric:tabular-nums;min-width:86px;text-align:center;transform:rotate(-2deg);transition:background .2s;}
     #timer.poco{background:var(--rosso);color:var(--carta);box-shadow:4px 4px 0 var(--inchiostro);animation:pulsa 1s infinite;}
@@ -150,7 +151,7 @@
     /* versione PC: tutto più grande */
     @media (min-width:900px) and (min-height:600px) and (pointer:fine){
       #alto,main{max-width:760px;}
-      #alto a,#alto button{font-size:18px;}
+      #alto a:not(.tasto),#alto button{font-size:18px;}
       #timer{font-size:44px;padding:8px 18px 6px;}
       #titolo{font-size:82px;}
       #box{padding:36px 34px 30px;min-height:260px;box-shadow:11px 11px 0 var(--tu),11px 11px 0 3px var(--inchiostro),0 30px 50px rgba(0,0,0,.55);}
@@ -177,7 +178,7 @@
 </head>
 <body>
   <div id="alto">
-    <a href="../#gogobarty" id="esci" title="Torna alla selezione dei giochi">← Giochi</a>
+    <a class="tasto" href="../#gogobarty" id="esci" title="Torna alla selezione dei giochi">← Giochi</a>
     <div id="timer" class="nascosto">0:20</div>
     <button id="ricomincia" type="button" class="nascosto">Ricomincia</button>
   </div>
