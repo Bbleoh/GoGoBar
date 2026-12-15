@@ -20,6 +20,16 @@ Ospita video (YouTube non in elenco), musica (MP3 nostri) e videogiochi nel brow
 - I testi di gioco e i nomi li decide Leo: usa le sue frasi esatte, non riscriverle né "correggerle" (es. "La Bisca der Tromba" è voluto).
 - Risposte brevi e dirette.
 
+## Risparmio token (per Claude)
+
+Leo vuole limitare l'uso. Valgono sempre:
+
+- **Risposte corte**: prima il risultato, poi solo quello che serve a Leo per decidere o provare. Niente riassunti del lavoro fatto, niente elenchi di opzioni che non segui.
+- **Leggi poco e mirato**: `grep -n` e `sed -n 'a,bp'` sui file grandi (`giochi/corri-marf/gioco.js`, `giochi/bisca-del-tromba/index.html`, `giochi/resident-crevil/gioco.js`), mai il file intero. Non rileggere un file appena modificato per controllarlo.
+- **Memoria corta**: nella memoria del progetto solo fatti stabili in una riga e il puntatore al file `.md` che ha i dettagli. I dettagli stanno qui, in `docs/` o nei `.md` dei singoli giochi.
+- **Niente lavoro ripetuto**: non rilanciare prove che sono già passate se non è cambiato niente, niente subagent o ricerche profonde se Leo non li chiede, screenshot piccoli (scala 1) quando li guardi solo tu.
+- **Chiudi i thread**: un thread si chiude appena il lavoro è finito (PR mergiata e deploy controllato, o risposta data). Se una conversazione supera **circa 150.000 token di contesto** (o se il contesto è già stato riassunto una volta), finisci il passo in corso, scrivi lo stato in un `.md` (o in memoria, una riga col puntatore) e chiudi: il resto riparte in un thread nuovo, più leggero.
+
 ## Mappa della repo
 
 | Percorso | Cosa c'è |
@@ -27,17 +37,19 @@ Ospita video (YouTube non in elenco), musica (MP3 nostri) e videogiochi nel brow
 | `index.html` | Home: hero con mascotte (maneki neko), sezioni giochi/video/musica, carosello classifiche (`GIOCHI_CLASSIFICA`), clic sul neko = GGB |
 | `contenuti.js` | **L'unica fonte dei contenuti**: `CONTENUTI.giochi`, `.video` (playlist), `.musica` (album), `.chiSiamo`. Istruzioni in testa al file |
 | `video/`, `musica/`, `profilo/`, `chi-siamo/` | Pagine Video, Musica (giradischi e scaffale album), Area personale, Chi siamo |
-| `js/account.js`, `js/account-ui.js` | Account senza password (Firebase Anonymous Auth + codice di abbinamento) |
-| `js/gogoldbar.js` | Valuta del sito GoGoldBar (GGB), trofei, paywall |
-| `js/radio.js` | Il lettore unico del sito (radio) |
-| `js/filodiffusione.js` | Navigazione "morbida" tra le pagine così la musica non si ferma |
-| `js/copertina.js` | Copertine segnaposto disegnate per gli album senza immagine |
+| `risorse/js/account.js`, `risorse/js/account-ui.js` | Account senza password (Firebase Anonymous Auth + codice di abbinamento) |
+| `risorse/js/gogoldbar.js` | Valuta del sito GoGoldBar (GGB), trofei, paywall |
+| `risorse/js/radio.js` | Il lettore unico del sito (radio) |
+| `risorse/js/filodiffusione.js` | Navigazione "morbida" tra le pagine così la musica non si ferma |
+| `risorse/js/copertina.js` | Copertine segnaposto disegnate per gli album senza immagine |
 | `firebase/regole.json` | Regole del database. **Leo le incolla a mano** nella console Firebase |
 | `giochi/bisca-del-tromba/` | Casinò "La Bisca der Tromba" (blackjack, roulette, slot, plinko, mine, ...) |
 | `giochi/corri-marf/` | "Corri Marf!", endless runner 2D su canvas, un solo `index.html` |
 | `giochi/resident-crevil/` | "Resident Crevil: morte sul greppo", horror 3D in three.js r170 (in `lib/`) |
-| `giochi/slenderrino/`, `BlackjackTromba/` | Solo redirect a vecchi indirizzi: lasciali |
-| `musica/brani/`, `musica/copertine/`, `audio/`, `img/` | Media |
+| `giochi/gogobarty/` | "GoGoBarty", party game a parole e dadi passando il telefono |
+| `giochi/ritorno-al-gogobar/` | "Ritorno al GoGoBar", con i suoi `PROGETTO.md` e `TODO.md` |
+| `risorse/css/tasti.css` | Il tasto del sito: quadrato giallo con ombra rossa (`class="tasto"`). Usalo per ogni pulsante di navigazione, anche "← Giochi" nei giochi |
+| `musica/brani/`, `musica/copertine/`, `risorse/img/` | Media |
 
 ## Regole che contano
 
@@ -45,7 +57,7 @@ Ospita video (YouTube non in elenco), musica (MP3 nostri) e videogiochi nel brow
 2. **Firebase.** Se cambi un percorso del database o la forma dei dati, aggiorna `firebase/regole.json` e scrivi nella PR che Leo deve incollarle nella console. Senza le regole nuove le scritture falliscono in silenzio (es. Bisca a 0 GGB, Corri Marf bloccato per tutti).
 3. **Il database è quello vero.** Anche in locale (`localhost`) le scritture vanno sulle classifiche e sui portafogli reali. Per provare usa le modalità test dei giochi (sotto) o gli emulatori Firebase; non lasciare punteggi finti in classifica.
 4. **JS classico, niente dipendenze npm** sul sito (unica eccezione: Resident Crevil usa moduli ES, `gioco.js` con three.js da `lib/`). Ogni pagina ha il suo codice inline in una IIFE `(function () { ... })()`. Le librerie esterne vanno copiate nella repo (come three.js in `giochi/resident-crevil/lib/`), mai da CDN.
-5. **Pagine in filodiffusione** (home, musica, video, profilo, chi-siamo): il codice inline viene rieseguito a ogni visita. Dentro una IIFE, pulizia con `GoGoFilo.alUscita(fn)`, e `history.replaceState(history.state, ...)` mai con `null`. Istruzioni in testa a `js/filodiffusione.js`.
+5. **Pagine in filodiffusione** (home, musica, video, profilo, chi-siamo): il codice inline viene rieseguito a ogni visita. Dentro una IIFE, pulizia con `GoGoFilo.alUscita(fn)`, e `history.replaceState(history.state, ...)` mai con `null`. Istruzioni in testa a `risorse/js/filodiffusione.js`.
 6. **Account e nomi.** L'account è globale sul sito, niente ospiti e niente omonimi nei giochi (`GoGoAccount.nomeLibero`). Le classifiche sono indicizzate per nome tramite `GoGoAccount.chiave(nome)`.
 7. **Footer senza link GitHub.**
 8. **Suoni:** reali/foley con licenza CC0 o CC BY (licenze in file `LICENZA*.txt` nella cartella `sfx/`), mai 8-bit. Mai inventare asset sostitutivi senza dirlo: meglio un segnaposto chiaro.
@@ -54,7 +66,7 @@ Ospita video (YouTube non in elenco), musica (MP3 nostri) e videogiochi nel brow
 ## Segreti e cosa NON committare
 
 - Non c'è nessun segreto nella repo e deve restare così.
-- La `API_KEY` in `js/account.js` è la **chiave web pubblica** di Firebase: è fatta per stare nel browser, la sicurezza la danno le regole in `firebase/regole.json`. Va bene che sia committata.
+- La `API_KEY` in `risorse/js/account.js` è la **chiave web pubblica** di Firebase: è fatta per stare nel browser, la sicurezza la danno le regole in `firebase/regole.json`. Va bene che sia committata.
 - Mai committare: file di account di servizio Firebase (`*-firebase-adminsdk-*.json`), token, `.env`, `.claude/settings.local.json`, password della console, dati personali degli amici (oltre a nomi d'arte e foto che Leo ha messo in `contenuti.js`).
 - Niente file enormi: WAV, OBJ, ZIP sorgente e modelli grezzi restano fuori. Musica in MP3 192 kbps, immagini in WebP/JPG, modelli in GLB alleggeriti.
 - La repo è pubblica attraverso Pages: tutto quello che committi, anche un `.md`, è scaricabile da gogobar.org.
@@ -65,7 +77,7 @@ Ospita video (YouTube non in elenco), musica (MP3 nostri) e videogiochi nel brow
 2. Un ramo per richiesta, PR piccole e su un'area sola. Nomi ramo con prefisso di chi lavora (es. `leo/...`, `marco/...`, `claude/...`).
 3. Prova in locale con un server statico dalla radice della repo (vedi sotto) e, se cambi la grafica, guarda la pagina con Playwright o nel browser, anche a larghezza telefono (~390 px).
 4. Commit e PR in italiano su `Bbleoh/GoGoBar`, verso `main`. Nella descrizione: cosa cambia, come provarlo, se servono regole Firebase nuove.
-5. Merge **squash**. Chi ha aperto la PR la mergia quando è provata (Leo ha delegato i merge). In caso di dubbio su un cambio grosso o su un'area di un altro, chiedi prima.
+5. Merge **squash**, solo dopo l'ok esplicito di Leo (da dicembre 2026 il merge automatico non c'è più). In caso di dubbio su un cambio grosso o su un'area di un altro, chiedi prima.
 6. Dopo il merge controlla il workflow "pages build and deployment" (`gh api repos/Bbleoh/GoGoBar/actions/runs?per_page=3`). A volte va in timeout lato GitHub e il sito resta vecchio: un re-run può restare in coda per sempre, meglio mergiare un piccolo commit nuovo.
 
 File a rischio conflitti quando si lavora in due: `contenuti.js`, `index.html`, `firebase/regole.json`, `giochi/bisca-del-tromba/index.html`, `giochi/corri-marf/index.html` (quasi 5.000 righe). Ribasa o fai merge di `main` prima di aprire la PR e risolvi i conflitti a mano.
@@ -93,4 +105,4 @@ python3 -m http.server 8000      # dalla radice della repo
 
 ## Brand
 
-Font Fredoka, oro `#e4b33c` su quasi nero. Logo `img/logo-miao.webp`, mascotte maneki neko, sottotitolo "MInchia Anche Org!". Ogni gioco ha il suo stile (Corri Marf: Chakra Petch e angoli smussati; Bisca: tavolo verde e oro; Resident Crevil: look PS1).
+Font Fredoka, oro `#e4b33c` su quasi nero. Logo `risorse/img/logo-miao.webp`, mascotte maneki neko, sottotitolo "MInchia Anche Org!". Ogni gioco ha il suo stile (Corri Marf: Chakra Petch e angoli smussati; Bisca: tavolo verde e oro; Resident Crevil: look PS1).

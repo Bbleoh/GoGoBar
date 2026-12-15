@@ -1,6 +1,6 @@
 # Il sito: moduli comuni
 
-Riassunto di come funzionano i pezzi condivisi da tutte le pagine. L'API completa di ogni modulo è scritta in testa al suo file in `js/`: leggi quella prima di cambiarlo.
+Riassunto di come funzionano i pezzi condivisi da tutte le pagine. L'API completa di ogni modulo è scritta in testa al suo file in `risorse/js/`: leggi quella prima di cambiarlo.
 
 ## contenuti.js
 
@@ -8,12 +8,12 @@ Script classico che definisce `CONTENUTI` e le liste piatte `TUTTI_I_VIDEO` e `T
 
 - `giochi`: card `{ titolo, descrizione, link, immagine, tag, inEvidenza, inArrivo }`.
 - `video`: playlist `{ playlist, video: [{ titolo, youtube }] }` (Manicalde, Memozzi, Kasti, Sketch, D'autore, Videoclip). Video YouTube "non in elenco".
-- `musica`: album `{ album, copertina, retro?, mappa?, sblocco?, brani: [{ titolo, artisti, prod?, file, durata }] }`. Album: "OG Tracks", "MSF EP", "Re-edit 2026" (a pagamento in GGB), più album segreti sbloccabili giocando ("Corri Marf! OST", "La Bisca der Tromba OST"). `copertina` vuota = segnaposto disegnato da `js/copertina.js`. `mappa` = zone `[left, top, w, h]` in % sul retro, una per brano: la tracklist cliccabile.
-- `chiSiamo`: `membri` (10 × `{ nome, foto }`, foto in `img/membri/`) e `luoghi` (`{ nome, lat, lon, livello }`, livello 0/1/2) per la mappa a calore su `img/planisfero.svg`.
+- `musica`: album `{ album, copertina, retro?, mappa?, sblocco?, brani: [{ titolo, artisti, prod?, file, durata }] }`. Album: "OG Tracks", "MSF EP", "Re-edit 2026" (a pagamento in GGB), più album segreti sbloccabili giocando ("Corri Marf! OST", "La Bisca der Tromba OST"). `copertina` vuota = segnaposto disegnato da `risorse/js/copertina.js`. `mappa` = zone `[left, top, w, h]` in % sul retro, una per brano: la tracklist cliccabile.
+- `chiSiamo`: `membri` (10 × `{ nome, foto }`, foto in `risorse/img/membri/`) e `luoghi` (`{ nome, lat, lon, livello }`, livello 0/1/2) per la mappa a calore su `risorse/img/planisfero.svg`.
 
 Ogni volta che lo cambi, alza `contenuti.js?v=N` in tutte le pagine.
 
-## Account senza password (js/account.js, js/account-ui.js)
+## Account senza password (risorse/js/account.js, risorse/js/account-ui.js)
 
 - Ogni dispositivo fa login anonimo su Firebase (REST Identity Toolkit, niente SDK) e ottiene un `uid`.
 - L'account ha come id l'`uid` del dispositivo che l'ha creato. Un secondo dispositivo si collega con un codice di 6 caratteri (mostrato `K7M-4QX`) valido 5 minuti, generato su un dispositivo già collegato. Lo stesso codice serve a recuperare l'account su un telefono nuovo.
@@ -22,7 +22,7 @@ Ogni volta che lo cambi, alza `contenuti.js?v=N` in tutte le pagine.
 - Nei giochi si gioca solo col proprio account: niente ospiti, niente cambio giocatore, niente omonimi.
 - `account-ui.js` disegna il pulsante 👤 e le finestre (home, profilo). La Bisca linka invece alla home `#account`.
 
-## GoGoldBar, la valuta (js/gogoldbar.js)
+## GoGoldBar, la valuta (risorse/js/gogoldbar.js)
 
 - Un portafogli per account, uguale su tutto il sito: `ggb/<idAccount>` `{ saldo, click, guadagnati, spesi, trofei, sbloccati, brani, video }`. I numeri cambiano solo con incrementi lato server.
 - Si guadagna cliccando il maneki neko in home: 1 GGB a clic più i trofei (+1 per album base ascoltato tutto, +1 per playlist vista tutta, +1 per il "+1" raro nel ticker, +5 per gruppi di trofei di Corri Marf e della Bisca).
@@ -31,18 +31,18 @@ Ogni volta che lo cambi, alza `contenuti.js?v=N` in tutte le pagine.
 - Il simbolo è solo il glifo di Leo (font di un carattere a U+E000 dentro il file, `GoGoldBar.valuta(n)`). Niente lingotto: è stato provato e tolto.
 - I clic in attesa stanno in `localStorage` `gogoldbar.click.v1` e partono con `keepalive`.
 
-## Radio (js/radio.js)
+## Radio (risorse/js/radio.js)
 
 Il lettore unico del sito, con UI in shadow DOM.
 
-- Nei giochi basta `<script src="../../js/radio.js?v=N"></script>`. Usa come pulsante un elemento con `data-gogobar-radio` se c'è, altrimenti mette un pulsante rotondo.
+- Nei giochi basta `<script src="../../risorse/js/radio.js?v=N"></script>`. Usa come pulsante un elemento con `data-gogobar-radio` se c'è, altrimenti mette un pulsante rotondo.
 - Mentre suona silenzia `audio#musica` / `audio[data-musica]` del gioco.
 - API: `ascolta`, `carica`, `avanti`, `indietro`, `playPausa`, `casuale(v)`, `loop(v)`, `occupata()`, `brani`, `corrente()`.
 - Album accesi/spenti in `localStorage` `gogobarRadio.v1.spenti`. Salta gli album bloccati.
 - "Staffetta": `localStorage` `gogobarSuona.v1` `{ file, t, suona, ts }` fa riprendere la musica dopo un caricamento pieno (es. home → gioco).
 - La pagina Musica è solo una vista sulla radio (niente `<audio>` suo). `body data-radio="nascosta"` nasconde il pulsante.
 
-## Filodiffusione (js/filodiffusione.js)
+## Filodiffusione (risorse/js/filodiffusione.js)
 
 Navigazione senza ricaricare la pagina tra home, musica, video, profilo e chi-siamo, così la musica non si ferma. I giochi si caricano sempre per intero.
 

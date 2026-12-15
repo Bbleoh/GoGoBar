@@ -21,7 +21,7 @@ Chiedi a Leo:
 - **GitHub:** l'invito come collaboratore su `Bbleoh/GoGoBar` (permesso Write). Accettalo da email o da https://github.com/notifications.
 - **Firebase (facoltativo):** accesso alla console del progetto `gogobar-ed267`, solo se devi toccare database o regole. Senza accesso puoi lavorare lo stesso: le regole nuove le incolla Leo.
 
-Non servono chiavi o segreti: la chiave Firebase in `js/account.js` è pubblica per natura.
+Non servono chiavi o segreti: la chiave Firebase in `risorse/js/account.js` è pubblica per natura.
 
 ## 2. Preparare il computer
 

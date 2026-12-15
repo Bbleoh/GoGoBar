@@ -177,7 +177,7 @@ const CONTENUTI = {
       // album segreto: compare solo a chi ha battuto il boss di Corri Marf! (vedi "sblocco" qui sotto)
       album: 'Corri Marf! OST',
       sblocco: 'corriMarfBoss',
-      copertina: '',
+      copertina: 'musica/copertine/corri-marf-ost-fronte.jpg',
       brani: [
         { titolo: 'LOBBY',             artisti: 'Corri Marf! OST', file: 'corri-marf-lobby.mp3',  durata: '1:18' },
         { titolo: 'CORRI MARF',        artisti: 'Corri Marf! OST', file: 'corri-marf-corsa.mp3',  durata: '4:27' },
