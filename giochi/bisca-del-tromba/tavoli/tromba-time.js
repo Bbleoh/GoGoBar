@@ -640,13 +640,13 @@ ogRegistra(TT);
 /* ═════════════ BONUS: guscio comune (sopra a tutto) ═════════════ */
 let veloceBonus = false;
 /* coriandoli: una raffica sopra a un contenitore (ruota o schermata del bonus) */
-function coriandoli(dove, n, oro) {
+function coriandoli(dove, n, oro, ox, oy) {
   if (ridotto || !dove) return;
   const cv = document.createElement('canvas'); cv.className = 'tt-coriandoli'; dove.appendChild(cv);
   const r = dove.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
   cv.width = r.width * dpr; cv.height = r.height * dpr; const c = cv.getContext('2d'); c.scale(dpr, dpr);
   const col = oro ? ['#fff6c9', '#ffd45c', '#f5c94a', '#fff', '#e4b33c'] : ['#ffd45c', '#ff4f6d', '#2f86c9', '#3ddc84', '#b0197c', '#f08a1c', '#fff'];
-  const P = Array.from({ length: n }, () => ({ x: r.width / 2 + (Math.random() - .5) * r.width * .3, y: r.height * .45, vx: (Math.random() - .5) * 13, vy: -6 - Math.random() * 11,
+  const P = Array.from({ length: n }, () => ({ x: ox != null ? ox : r.width / 2 + (Math.random() - .5) * r.width * .3, y: oy != null ? oy : r.height * .45, vx: (Math.random() - .5) * 13, vy: -6 - Math.random() * 11,
     w: 5 + Math.random() * 7, h: 3 + Math.random() * 5, a: Math.random() * 6, va: (Math.random() - .5) * .4, c: col[(Math.random() * col.length) | 0] }));
   const t0 = performance.now();
   (function f(now) {
@@ -655,6 +655,20 @@ function coriandoli(dove, n, oro) {
       c.save(); c.globalAlpha = Math.max(0, 1 - t / 2600); c.translate(p.x, p.y); c.rotate(p.a); c.fillStyle = p.c; c.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.a * 2))); c.restore(); }
     t < 2600 ? requestAnimationFrame(f) : cv.remove();
   })(t0);
+}
+/* effetti di scena dei bonus */
+function rullo(ms) {   // rullo di tamburi che accelera
+  if (typeof sfxOff !== 'undefined' && sfxOff) return;
+  let t = 0, i = 0; while (t < ms / 1000) { const gap = .11 - .085 * (t / (ms / 1000)); tone(90 + (i % 2) * 18, .05, 'triangle', .07 + .05 * t / (ms / 1000), t, -30); t += gap; i++; }
+}
+function scossa(el) { if (ridotto || !el) return; el.classList.remove('tt-scossa'); void el.offsetWidth; el.classList.add('tt-scossa'); }
+function timbro(dove, testo, colore) {   // scritta che si stampa al centro della scena
+  const t = document.createElement('div'); t.className = 'tt-timbro'; t.textContent = testo; t.style.setProperty('--ac', colore || '#ffd45c');
+  dove.appendChild(t); setTimeout(() => t.remove(), 1700);
+}
+function scoppio(dove, el, n) {   // coriandoli che partono dal punto dell'elemento
+  const r = dove.getBoundingClientRect(), e = el.getBoundingClientRect();
+  coriandoli(dove, n || 120, false, e.left - r.left + e.width / 2, e.top - r.top + e.height / 2);
 }
 function apriGuscio(tema, titolo, o, bet) {
   let root = document.getElementById('tt-bonus');
@@ -692,27 +706,31 @@ async function bonusCF(o, bet) {
   sh.setFoot('Ogni lato ha il suo moltiplicatore. Vince quello che resta in alto.');
   await attesa(1800);
   if (T > 1) {
-    msg.textContent = `TOP SLOT ${T}×`; sfx.big(); await attesa(900);
+    timbro(sh.stage, `TOP SLOT ${T}×`); sfx.win(); await attesa(900);
     plates[0].querySelector('b').textContent = `${b.red * T}×`; plates[1].querySelector('b').textContent = `${b.blue * T}×`;
     plates.forEach(p => { const e = p.querySelector('b'); e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); });
     await attesa(1300); msg.textContent = '';
   }
   let cur = 0;
   async function flip(side, turns) {
-    const base = cur - (cur % 360), end = base + 360 * turns + (side === 'blue' ? 180 : 0), from = cur; sfx.whoosh();
-    await anim(veloceBonus ? 1600 : 2700, t => {
-      const a = from + (end - from) * ease.out3(t); coin.style.transform = `rotateX(${a}deg)`;
-      coin.style.marginBottom = (10 + Math.sin(Math.PI * Math.min(1, t * 1.12)) * 120) + 'px';
+    const base = cur - (cur % 360), end = base + 360 * turns + (side === 'blue' ? 180 : 0), from = cur;
+    rullo(veloceBonus ? 500 : 1100); coin.classList.add('carica'); await attesa(1100); coin.classList.remove('carica'); sfx.whoosh();
+    await anim(veloceBonus ? 1800 : 3000, t => {   // sale verso di te, gira, rallenta in alto e ricade
+      const a = from + (end - from) * ease.out3(t), su = Math.sin(Math.PI * Math.min(1, t * 1.08));
+      coin.style.transform = `rotateX(${a}deg) scale(${1 + su * .7})`;
+      coin.style.marginBottom = (10 + su * 150) + 'px';
+      if (Math.floor(a / 180) !== Math.floor((a - 9) / 180)) tone(1800 + su * 600, .02, 'square', .015);
     });
-    coin.style.marginBottom = '10px'; cur = end; sfx.coin();
+    coin.style.marginBottom = '10px'; coin.style.transform = `rotateX(${end}deg)`; cur = end; sfx.coin(); sfx.boom(); scossa(sh.root.querySelector('.bonus-card'));
   }
   sh.setFoot('Il Tromba lancia la moneta…');
   if (b.rescue) {
     await flip(b.rescue.first, 4); await attesa(700);
-    msg.textContent = 'RESCUE FLIP!'; sfx.dbl(); sh.setFoot('Il lato piccolo non basta: la moneta viene rilanciata!'); await attesa(1500); msg.textContent = '';
+    timbro(sh.stage, 'RESCUE FLIP!', '#ff4f6d'); sfx.dbl(); sh.setFoot('Il lato piccolo non basta: la moneta viene rilanciata!'); await attesa(1500);
     await flip(b.rescue.second, 4);
   } else await flip(b.side, 5);
   plates.forEach((p, i) => p.classList.add((i === 0 ? 'red' : 'blue') === b.side ? 'win' : 'lose'));
+  scoppio(sh.root, plates[b.side === 'red' ? 0 : 1], 140);
   msg.className = 'b-msg big'; msg.textContent = `${fmt(b.mult)}×`; sfx.big();
   sh.setFoot(piede(bet, b.mult));
   await attesa(4200); sh.close();
@@ -731,7 +749,7 @@ async function bonusPachinko(o, bet) {
   const ROWS = Engine.P.pa.rows, slotW = W / 16, topH = 34, pegTop = topH + 20, slotsY = H - 62, rowH = (slotsY - 6 - pegTop) / ROWS;
   const px = x => (x - .5) * slotW, yAt = r => pegTop + r * rowH;
   let board = b.initial.map(v => v === 'D' ? 'D' : (T > 1 ? v / T : v));
-  let puck = null, zone = 0, land = 0, fly = [];
+  let puck = null, zone = 0, land = 0, fly = [], scia = [];
   const hot = {}, lift = {}, shown = new Array(16).fill(false);
   function draw() {
     c.clearRect(0, 0, W, H);
@@ -766,6 +784,8 @@ async function bonusPachinko(o, bet) {
       c.fillStyle = '#fff'; c.font = `900 ${f.txt.length > 4 ? 15 : 22}px Cinzel,serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(f.txt, 0, 1); c.restore();
     });
     if (puck) {
+      scia.push({ x: puck.x, y: puck.y }); if (scia.length > 14) scia.shift();
+      scia.forEach((q, n) => { c.beginPath(); c.arc(q.x, q.y, slotW * .3 * (n / scia.length), 0, 7); c.fillStyle = `rgba(255,214,110,${.35 * n / scia.length})`; c.fill(); });
       c.beginPath(); c.arc(puck.x, puck.y, slotW * .34, 0, 7); const gg = c.createRadialGradient(puck.x - 3, puck.y - 3, 1, puck.x, puck.y, slotW * .36);
       gg.addColorStop(0, '#fff6c9'); gg.addColorStop(1, '#d19a21'); c.fillStyle = gg; c.shadowColor = '#ffe27a'; c.shadowBlur = 12; c.fill(); c.shadowBlur = 0; c.lineWidth = 1.5; c.strokeStyle = '#7a5408'; c.stroke();
     }
@@ -777,10 +797,12 @@ async function bonusPachinko(o, bet) {
     await anim(380 * k, t => { puck.y = topH + 10 + (yAt(0) - topH - 10) * t * t; });
     for (let r = 0; r < ROWS; r++) {
       const x0 = px(ev.path[r]), x1 = px(ev.path[r + 1]), y0 = yAt(r), y1 = yAt(r + 1);
-      hot[r + ':' + ev.path[r]] = 1; sfx.drop();
+      hot[r + ':' + ev.path[r]] = 1; tone(520 + r * 70, .07, 'triangle', .05);   // ogni piolo una nota più alta
       await anim(150 * k, t => { puck.x = x0 + (x1 - x0) * ease.inOut(t); puck.y = y0 + (y1 - y0) * (t * t * .6 + t * .4) - Math.sin(Math.PI * t) * 7; });
     }
-    puck.x = px(ev.slot); puck.y = slotsY + 14; land = ev.slot; sfx.coin(); await attesa(900);
+    puck.x = px(ev.slot); puck.y = slotsY + 14; land = ev.slot; sfx.coin(); scossa(sh.root.querySelector('.bonus-card'));
+    { const r = sh.root.getBoundingClientRect(), cr = cv.getBoundingClientRect(); coriandoli(sh.root, ev.value === 'D' ? 160 : 70, false, cr.left - r.left + puck.x, cr.top - r.top + slotsY); }
+    scia = []; await attesa(900);
   }
   sh.setFoot('I moltiplicatori entrano uno alla volta, dal più piccolo al più grande.');
   await attesa(800);
@@ -800,18 +822,18 @@ async function bonusPachinko(o, bet) {
   sh.setFoot('Il Tromba lascia cadere la pallina dall’alto.');
   await attesa(700);
   if (T > 1) {
-    msg.textContent = `TOP SLOT ${T}×`; sfx.big(); await attesa(900);
+    timbro(sh.stage, `TOP SLOT ${T}×`); sfx.win(); await attesa(900);
     board = b.initial.slice(); for (let j = 1; j <= 16; j++) if (board[j - 1] !== 'D') lift[j] = 1; await attesa(1500); msg.textContent = '';
   }
   for (const ev of b.events) {
     if (ev.type === 'drop') {
       await drop(ev);
       if (ev.value !== 'D' && b.events[b.events.length - 1] === ev) break;
-      if (ev.value === 'D') { msg.textContent = 'DOUBLE!'; sfx.dbl(); sh.setFoot('Tutti i moltiplicatori raddoppiano e la pallina cade di nuovo!'); await attesa(900); }
+      if (ev.value === 'D') { timbro(sh.stage, 'DOUBLE!', '#ff4f6d'); sfx.dbl(); sh.setFoot('Tutti i moltiplicatori raddoppiano e la pallina cade di nuovo!'); await attesa(900); }
     } else if (ev.type === 'double') {
       board = ev.board; for (let j = 1; j <= 16; j++) lift[j] = 1; land = 0; puck = null; await attesa(1600); msg.textContent = '';
     } else if (ev.type === 'rescue') {
-      msg.textContent = 'RESCUE DROP!'; sfx.dbl(); sh.setFoot('Pallina di salvataggio: i valori più bassi vengono alzati!'); await attesa(1000);
+      timbro(sh.stage, 'RESCUE DROP!', '#ff4f6d'); sfx.dbl(); sh.setFoot('Pallina di salvataggio: i valori più bassi vengono alzati!'); await attesa(1000);
       board = ev.board; for (let j = 1; j <= 16; j++) lift[j] = 1; land = 0; puck = null; await attesa(1700); msg.textContent = '';
     }
   }
@@ -885,18 +907,21 @@ async function bonusCashHunt(o, bet) {
   }
   fired = true; fireBtn.disabled = true; timer.style.visibility = 'hidden';
   if (target < 0) { target = Engine.randInt(COLS * ROWS); els[target].classList.add('aim'); }
-  msg.textContent = 'FUOCO!'; sfx.boom();
+  msg.textContent = ''; timbro(sh.stage, 'FUOCO!', '#ff4f6d'); rullo(600); await attesa(650); sfx.boom(); scossa(sh.root.querySelector('.bonus-card'));
   const ball = document.createElement('div'); ball.className = 'cannonball'; grid.appendChild(ball);
   const tp = posXY(slotOf[target]), tx = tp.x + cs / 2, ty = tp.y + cs / 2, sx = cs * COLS / 2, sy = cs * ROWS + 20;
   await anim(520, t => { ball.style.left = (sx + (tx - sx) * t) + 'px'; ball.style.top = (sy + (ty - sy) * t) + 'px'; });
   ball.remove();
   // l'esito è già deciso: il bersaglio prende il valore estratto (i valori sono mescolati, la scelta è scenica)
   if (target !== b.pick) { [vals[target], vals[b.pick]] = [vals[b.pick], vals[target]]; backText(target); backText(b.pick); }
-  els[target].classList.remove('aim'); els[target].classList.add('shown', 'hit'); sfx.big();
+  els[target].classList.remove('aim'); els[target].classList.add('shown', 'hit'); sfx.big(); sfx.boom();
+  scoppio(sh.root, els[target], 160); scossa(sh.root.querySelector('.bonus-card'));
   msg.className = 'b-msg big'; msg.textContent = `${fmt(b.mult)}×`;
   sh.setFoot(piede(bet, b.mult));
   await attesa(1500);
-  els.forEach((d, i) => { if (i !== target) { d.classList.add('dim'); setTimeout(() => d.classList.add('shown'), i * 5); } });
+  { const tp2 = posXY(slotOf[target]);   // gli altri si girano a onda, partendo dal colpo
+    els.forEach((d, i) => { if (i === target) return; const p = posXY(slotOf[i]); const dist = Math.hypot(p.x - tp2.x, p.y - tp2.y) / cs;
+      d.classList.add('dim'); setTimeout(() => d.classList.add('shown'), dist * 45); }); }
   await attesa(3800); sh.close();
 }
 
@@ -971,7 +996,7 @@ async function bonusCrazy(o, bet) {
     const final = target + 360 * Math.ceil((angle + 360 * 5 - target) / 360), start = angle; let last = -1; sfx.whoosh();
     await anim(ms, t => {
       angle = start + (final - start) * ease.out4(t); cv.style.transform = `rotate(${angle}deg)`;
-      const k = Math.floor(angle / step); if (k !== last) { last = k; sfx.tick(); }
+      const k = Math.floor(angle / step); if (k !== last) { last = k; sfx.clac(Math.min(1, .3 + (1 - t))); flapEls.forEach(f => { f.classList.remove('scatta'); void f.offsetWidth; f.classList.add('scatta'); }); }
     });
     angle = final % 360; cv.style.transform = `rotate(${angle}deg)`;
   }
@@ -997,7 +1022,7 @@ async function bonusCrazy(o, bet) {
     await spinToSegment(i, flap, veloceBonus ? 3800 : 6200);
     const seg = layout[i], last = s === b.spins.length - 1;
     if (seg === 'D' && !last) {
-      doubles++; msg.textContent = doubles === 1 ? 'DOUBLE!' : 'DOUBLE DI NUOVO!'; sfx.dbl();
+      doubles++; timbro(sh.stage, doubles === 1 ? 'DOUBLE!' : 'DOUBLE DI NUOVO!', '#ff4f6d'); sfx.dbl(); scossa(sh.root.querySelector('.bonus-card'));
       hub.textContent = doubles === 1 ? '×2' : '50×';
       sh.setFoot(doubles === 1 ? 'Tutti i moltiplicatori raddoppiano e si rigira!' : 'Il DOUBLE diventa 50× e si rigira per l’ultima volta!');
       await attesa(1500);
@@ -1006,7 +1031,7 @@ async function bonusCrazy(o, bet) {
       redraw(); await attesa(1400); msg.textContent = '';
     }
   }
-  hub.textContent = fmt(b.mult) + '×';
+  hub.textContent = fmt(b.mult) + '×'; scoppio(sh.root, hub, 220); scossa(sh.root.querySelector('.bonus-card'));
   msg.className = 'b-msg big'; msg.textContent = `${fmt(b.mult)}×`; sfx.big();
   sh.setFoot(piede(bet, b.mult));
   await attesa(4500); sh.close();
