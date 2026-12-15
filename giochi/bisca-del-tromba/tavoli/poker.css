@@ -6,3 +6,5 @@ body[data-gioco="poker"] #poker{display:flex;}
 #poker .pk-frame{color-scheme:dark;flex:1;width:100%;max-width:520px;min-height:0;border:0;background:transparent;display:block;}
 /* lobby a due righe da 7 + 6 tavoli: carte un filo più strette */
 @media (min-width:641px){ body[data-run="1"] .tavolo{width:clamp(140px,12.3vw,200px);} }
+/* al tavolo il poker si allarga: tavolo ovale e comandi affiancati (layout in poker.html, .al-tavolo) */
+@media (min-width:820px){ #poker .pk-frame{max-width:1320px;} }
