@@ -832,9 +832,9 @@
     gian: ['shop/gian-0.webp?v=2', 'shop/gian-1.webp?v=2', 'shop/gian-2.webp?v=2'],   // Gian base, bifase, trifase (di Leo)
     // Punto bianca: al livello 0 la citazione di Crivo, dal 1 la Punto base e poi sempre più blessata (di Leo)
     punto: [{ citazione: 'Vai a fette fratè', autore: 'Crivo, sempre' }, 'ogg/punto.webp', 'shop/punto-1.webp', 'shop/punto-2.webp', 'shop/punto-3.webp', 'shop/punto-4.webp'],
-    scudo: ['shop/scudo-0.webp', 'shop/scudo-1.webp', 'shop/scudo-2.webp', 'shop/scudo-3.webp'],   // Cuffie insonorizzate: Sony, da studio, corazzate, in esplosione (di Leo)
-    magnete: ['shop/magnete-0.webp', 'shop/magnete-1.webp', 'shop/magnete-2.webp', 'shop/magnete-3.webp'],   // Scimmia: scimmietta triste, gorilla, gorilla furioso, gorilla armato (di Leo)
-    vita: ['shop/vita-0.webp', 'shop/vita-1.webp', 'shop/vita-2.webp', 'shop/vita-3.webp'],   // Pensiero: cervello grigio, rosa, laser, illuminato (di Leo)
+    scudo: ['shop/scudo-0.webp?v=2', 'shop/scudo-1.webp?v=2', 'shop/scudo-2.webp?v=2', 'shop/scudo-3.webp?v=2'],   // Cuffie insonorizzate: Sony, da studio, corazzate, in esplosione (di Leo)
+    magnete: ['shop/magnete-0.webp?v=2', 'shop/magnete-1.webp?v=2', 'shop/magnete-2.webp?v=2', 'shop/magnete-3.webp?v=2'],   // Scimmia: scimmietta triste, gorilla, gorilla furioso, gorilla armato (di Leo)
+    vita: ['shop/vita-0.webp?v=2', 'shop/vita-1.webp?v=2', 'shop/vita-2.webp?v=2', 'shop/vita-3.webp?v=2'],   // Pensiero: cervello grigio, rosa, laser, illuminato (di Leo)
     pringles: ['shop/pringles-0.webp', 'shop/pringles-1.webp', 'shop/pringles-2.webp', 'shop/pringles-3.webp']   // Chimica: a secco, si lecca i baffi, unto, re del Carrefour (di Leo)
   };
   function immagineArticolo(u, lv) {
