@@ -2766,7 +2766,7 @@ function scansiona(t = tGioco) {
   const dentro = o => Math.hypot(o.x - io.x, o.z - io.z) <= SCAN_RAGGIO;
   let n = 0;
   for (const o of [...FOGLI, ...POWER]) if (!o.preso && !o.visto5g && dentro(o)) { o.visto5g = true; n++; }
-  scopri(io.x, io.z, h, true);
+  scopri(io.x, io.z, SCAN_RAGGIO);
   blip(); tel.tDis = 0;
   didascalia(n === 0 ? 'Scansione 5G: qui intorno niente.' : n === 1 ? 'Scansione 5G: c\u2019è qualcosa qui vicino.' : `Scansione 5G: ${n} cose qui vicino.`, 3200);
 }
