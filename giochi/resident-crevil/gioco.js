@@ -1250,7 +1250,7 @@ function occhiPapi() {
     s.position.copy(_occhio);
     const lato = 0.03 + Math.min(d, 60) * 0.014;    // mai meno di un paio di pixel, anche da lontano
     s.scale.set(lato, lato, 1);
-    s.material.opacity = 0.75 * papi.pres * Math.max(0.3, nebbia) * Math.max(0, Math.min(1, (d - 2.5) / 3));   // da vicino lo vedi in faccia: il riflesso sparisce
+    s.material.opacity = (papi.stato === 'sbircia' ? 0.95 : 0.75) * papi.pres * Math.max(0.3, nebbia) * Math.max(0, Math.min(1, (d - 2.5) / 3));   // da vicino lo vedi in faccia: il riflesso sparisce
   }
 }
 // Da lontano Papi è una sagoma nera contro la nebbia grigia (prende meno nebbia degli alberi, così
@@ -1297,7 +1297,7 @@ function animaPapi(dt) {
   if (a && ANDATURE.includes(papi.nomeAz)) {
     const v = papi.vel || 0;
     a.paused = v < 0.05;
-    if (v >= 0.05) a.timeScale = Math.min(3, v / (papi.v0[papi.nomeAz] || 1)) * (papi.indietro ? -1 : 1);
+    if (v >= 0.05) a.timeScale = Math.min(3, v / (papi.v0[papi.nomeAz] || 1));
   }
   papi.mixer.update(dt);
 }
@@ -2020,8 +2020,8 @@ function aggiornaScossi(dt) {
 }
 
 /* ════════ LA CACCIA: PAPI ════════
-   Nasce dove non lo vedi e ti raggiunge camminando sul serio: strisciando, poi in piedi, poi di corsa,
-   e alla fine si lancia. Niente teletrasporti. Lo semini solo scappando lontano. Alla Fonticella Petri
+   Nasce lontano dove non lo vedi, si avvicina di soppiatto di tronco in tronco (l'agguato), poi carica:
+   di corsa, e alla fine si lancia. Niente teletrasporti. Lo semini solo scappando lontano. Alla Fonticella Petri
    e vicino alle statuette di Guerrino si arrende: si ferma, sbuffa e se ne va saltando (Leo, 17/11). */
 let papiVoce = null, papiPassi = null, pugnoAudio = null, pugnoUmido = null;
 const SICURO = 14;   // metri intorno alla Fonticella dove Papi non mette piede
@@ -2050,7 +2050,7 @@ function coperto(x, z) {
     tronchiVicini(px, pz, 1, tr => {
       if (si || tr.basso) return;   // le pietre sono basse: non coprono
       const t2 = ((tr.x - io.x) * dx + (tr.z - io.z) * dz) / (d * d);
-      if (t2 <= 0.05 || t2 >= 0.95) return;
+      if (t2 <= 0.05 || t2 >= 1 - 0.4 / d) return;   // vale anche il tronco subito davanti a lui
       const cx = io.x + dx * t2, cz = io.z + dz * t2;
       if (Math.hypot(tr.x - cx, tr.z - cz) < tr.r * 0.9) si = true;
     });
@@ -2129,20 +2129,27 @@ function postoNascosto(dmin, dmax) {
   }
   return null;
 }
-// Papi nasce dove non lo vedi, già tutto lì (niente dissolvenze), e da lì ti viene incontro
-function nascePapi(posto, t, andatura) {
+// Papi nasce dove non lo vedi, lontano nella nebbia e già tutto lì (niente dissolvenze), e da lì comincia l'agguato
+function nascePapi(posto, t) {
   posa(papi, posto.x, posto.z, 0); papi.rot = guardaVerso(io.x, io.z, papi); disegna(papi);
   papi.g.visible = true; papi.pres = papi.presV = 1;
-  papi.stato = 'arriva'; papi.andatura = ''; papi.agganciato = false; papi.arrabbiato = false; papi.tPerso = 0; papi.nervoso = 0; papi.tVisto = -1; papi.ritiro = false; papi.pausaVia = 0; papi.tCieco = 0; papi.vede = true; papi.tVede = 0; papi.indietro = false;
-  andaturaPapi(andatura);
+  Object.assign(papi, { andatura: '', agganciato: false, arrabbiato: false, tPerso: 0, nervoso: 0, tVisto: -1, ritiro: false, pausaVia: 0,
+    vede: true, tVede: 0, tCieco: 0, minaccia: 0, tAgguato: 0, tronco: null, mira: [io.x, io.z] });
+  if (!prossimoTronco()) { papi.stato = 'aggira'; papi.tStato = 0; papi.meta = [io.x, io.z]; papi.tronco = null; }
+}
+// carica: basta nascondersi, viene a prenderti (corsa, scatto, tuffo)
+function caricaPapi(t) {
+  papi.stato = 'carica'; papi.agganciato = true; papi.tVisto = -1; papi.tronco = null; papi.andatura = '';
+  andaturaPapi(andaturaVoluta(Math.hypot(io.x - papi.x, io.z - papi.z)));
+  versoPapi('frasche', 1, 0.6);
 }
 const strisciaPapi = () => papi.andatura === 'striscia' || papi.andatura === 'gattona';
-// l'escalation (Leo, 17/11, modello nuovo): da lontano striscia sulla pancia, poi a quattro zampe;
-// a metà strada cammina, poi avanza con le braccia tese; da vicino corre curvo, e coi fogli (o arrabbiato) scatta
+// l'escalation della carica (Leo, 17/11, modello nuovo): da lontano a quattro zampe, a metà strada
+// avanza con le braccia tese; da vicino corre curvo, e coi fogli (o arrabbiato, o nervoso) scatta
 const ANDATURE = ['striscia', 'gattona', 'cammina', 'avanza', 'corsa', 'scatto'];
 function andaturaVoluta(d) {
   if (papi.arrabbiato) return 'scatto';
-  if (d > 26) return livello < 4 ? 'striscia' : 'gattona';
+  if (d > 26) return 'gattona';
   if (d > 15) return livello < 3 ? 'cammina' : 'avanza';
   return livello >= 6 || (papi.nervoso || 0) > 0.5 ? 'scatto' : 'corsa';
 }
@@ -2155,45 +2162,58 @@ function andaturaPapi(a) {
   papi.andatura = a;
   recita(papi, a, false, a === 'striscia' ? 0.01 : 0.6);
 }
+// fermo in piedi (dietro un tronco, o quando lo becchi): dimentica l'andatura così la prossima riparte
+function fermoPapi() { if (papi.andatura !== 'fermo') { papi.andatura = 'fermo'; papiInPiedi(0.35); } }
 function sparisce(t, pausa) {
-  viaPapi(true); papi.stato = 'assente'; papi.indietro = false;
+  viaPapi(true); papi.stato = 'assente'; papi.tronco = null;
   papi.prossimo = t + pausa * (0.75 + Math.random() * 0.5);
 }
 // Caro è scappato a chiamarlo: Papi arriva arrabbiato, già di corsa
 function papiArrabbiato(t) {
   if (storia === 'solo') iniziaCaccia(t);
   if (storia !== 'caccia' || alSicuro() || io.fogli >= 10) return;
-  if (papi.stato === 'assente') { const p = postoNascosto(24, 34); if (!p) { papi.prossimo = t; return; } nascePapi(p, t, 'corsa'); }
+  if (papi.stato === 'assente') { const p = postoNascosto(24, 34); if (!p) { papi.prossimo = t; return; } nascePapi(p, t); }
   papi.arrabbiato = true; papi.nervoso = 0.6;
-  if (papi.stato === 'arriva') andaturaPapi('scatto');
+  if (AGGUATO.includes(papi.stato) || papi.stato === 'fugge') caricaPapi(t);
+  else if (papi.stato === 'carica') andaturaPapi('scatto');
   versoPapi('frasche', 1, 0.55);
   if (Math.random() < 0.6) dici(pesca(BATTUTE.caccia), 2800);
 }
 
-// perdita d'interesse (Leo, 17/11): dalla prima volta che lo vedi, un inseguimento dura al massimo
+// perdita d'interesse (Leo, 17/11): dalla prima volta che lo vedi mentre ti carica, un inseguimento dura al massimo
 // tanti secondi quanti ne dice questa tabella, secondo i fogli presi (anche se è arrabbiato per i figli).
 // Con 10 fogli non ti insegue più: ti aspetta alla casa.
 const INTERESSE = [10, 15, 20, 25, 30, 40, 50, 60, 70, 80];
 const interesse = () => INTERESSE[Math.min(io.fogli, 9)];
 // alla Fonticella o vicino a una statuetta (o quando si è stufato): lascia perdere
 function arrendePapi(stufo = false) {
-  papi.stato = 'arrende'; papi.tArr = 0; papi.saltoVia = false; papi.andatura = ''; papi.nervoso = 0; papi.indietro = false;
+  papi.stato = 'arrende'; papi.tArr = 0; papi.saltoVia = false; papi.andatura = ''; papi.nervoso = 0; papi.tronco = null;
   papi.ritiro = true; papi.tRiprova = tGioco + 4 + Math.random() * 3;
   papiGiu(0.3); versoPapi('frasche', 0.8, 0.6);
   if (!stufo && !dettoSicuro) { dettoSicuro = true; didascalia(vicinoStatua() ? 'Vicino alla statuetta di Guerrino, Papi lascia perdere.' : 'Alla Fonticella Petri, Papi lascia perdere.', 5000); }
 }
-// muove Papi verso di te schivando i tronchi; ogni tanto fa tremare l'albero che sfiora
+// muove Papi verso di te (o verso meta, o via) schivando i tronchi; ogni tanto fa tremare l'albero che sfiora.
+// Il tronco dietro cui vuole nascondersi non lo schiva, se no non ci arriva mai a ridosso
 function avanzaPapi(dt, v, via = false, meta = null) {
   const mx = meta ? meta[0] : io.x, mz = meta ? meta[1] : io.z;
   let dx = (mx - papi.x) * (via ? -1 : 1), dz = (mz - papi.z) * (via ? -1 : 1); const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
   tronchiVicini(papi.x + dx * 1.4, papi.z + dz * 1.4, 1.6, tr => {
+    if (tr === papi.tronco) return;
     const ox = papi.x + dx * 1.4 - tr.x, oz = papi.z + dz * 1.4 - tr.z, od = Math.hypot(ox, oz) || 1;
     if (od < tr.r + 0.8) { dx += ox / od * 0.8; dz += oz / od * 0.8; if (Math.random() < dt * 2) scuoti(tr, 0.5); }
   });
   const l2 = Math.hypot(dx, dz) || 1;
-  papi.x += dx / l2 * v * dt; papi.z += dz / l2 * v * dt; papi.vel = v;
+  papi.x = Math.max(-LIMITE, Math.min(LIMITE, papi.x + dx / l2 * v * dt)); papi.z = Math.max(-LIMITE, Math.min(LIMITE, papi.z + dz / l2 * v * dt));
+  papi.vel = v;
   giraVerso(Math.atan2(dx, dz), dt, 6, papi);
   papi.passo = (papi.passo || 0) + v * dt;
+}
+// va fino a meta e si ferma lì; true quando c'è arrivato
+function versoMeta(dt, v, meta) {
+  const dm = Math.hypot(meta[0] - papi.x, meta[1] - papi.z);
+  if (dm < 0.25) return true;
+  avanzaPapi(dt, Math.min(v, dm / dt), false, meta);
+  return false;
 }
 function passoPapi(ogni, vol) {
   if (papi.passo < ogni || !papiPassi) return;
@@ -2220,66 +2240,185 @@ function nervosoPapi(dt, vis) {
     papi.g.rotation.z = (Math.random() - 0.5) * 0.07 * n;
   }
 }
-// La caccia (Leo, 16/11): Papi non si teletrasporta e non compare in dissolvenza. Nasce dove non lo vedi
-// e ti raggiunge: strisciando per terra, poi si alza e viene a passo lungo, poi corre, e se ti arriva
-// abbastanza vicino si lancia. Non molla finché non scappi lontano.
+
+/* ── L'agguato (fase 2 del rework, Leo 16/12): "si avvicina di soppiatto e si allontana correndo" ──
+   Papi non si teletrasporta mai. Va di tronco in tronco verso di te e parte solo quando non guardi:
+   ti giri e lui è più vicino, dietro un altro albero. Ogni tanto sporge mezzo corpo a guardarti; se lo
+   fissi rientra. Se lo becchi allo scoperto da lontano scappa via di corsa, da vicino ti carica.
+   Il "director" (come in Alien Isolation) è papi.minaccia: sale ogni volta che lo vedi, quando è piena
+   Papi se ne va di corsa e ti lascia respirare. Coi fogli diventa più paziente e carica più volentieri.
+   Se ti nascondi (accovacciato in un cespuglio, dietro un riparo) va dove ti ha visto l'ultima volta,
+   e se lì non ti trova se ne va. Stati: aggira → nascosto ⇄ sbircia/rientra → carica | fugge. */
+const AGGUATO = ['aggira', 'nascosto', 'sbircia', 'rientra'];
+const VICINO = 7;                                            // più vicino di così non si nasconde: carica
+const dAttacco = () => Math.min(16, 11 + livello * 0.5);    // da qui, se gli dai le spalle, può caricare
+const pCarica = () => Math.min(0.9, 0.3 + livello * 0.08);  // quanto spesso lo fa
+const pesoAvvistamento = () => Math.max(0.17, 0.36 - livello * 0.02);   // a 0 fogli scappa dopo 3 sguardi, a 9 dopo 5-6
+// il tronco migliore per il prossimo balzo: dalla sua parte, più vicino a te di qualche metro, e grosso
+function copertura(mx, mz, dMira) {
+  const ax = papi.x - mx, az = papi.z - mz, al = Math.hypot(ax, az) || 1;
+  let meglio = null, punti = -1e9;
+  tronchiVicini((mx + papi.x) / 2, (mz + papi.z) / 2, Math.min(30, al / 2 + 8), tr => {
+    if (tr.basso || !tr.mesh || tr === papi.tronco || tr.r < 0.3) return;
+    const tx = tr.x - mx, tz = tr.z - mz, d = Math.hypot(tx, tz);
+    if (d < dMira - 4 || d > dMira + 4 || d < VICINO) return;
+    const balzo = Math.hypot(tr.x - papi.x, tr.z - papi.z);
+    if (balzo > 20 || balzo < 2.5) return;
+    const cos = (tx * ax + tz * az) / (d * al);
+    if (cos < 0.25) return;   // resta dalla sua parte: non ti passa davanti per aggirarti
+    if (alSicuro(tr.x, tr.z) || vicinoStatua(tr.x, tr.z, 6) || vicinoCasa(tr.x, tr.z) || distFosso(tr.x, tr.z) < 2) return;
+    const p = -Math.abs(d - dMira) + cos * 2.5 + tr.r * 4 + Math.random() * 1.5;
+    if (p > punti) { punti = p; meglio = tr; }
+  });
+  return meglio;
+}
+// sceglie il prossimo tronco e ci va; il nascondiglio è a ridosso del tronco, dalla parte opposta a te
+function prossimoTronco() {
+  const [mx, mz] = papi.mira;
+  const dOra = Math.hypot(papi.x - mx, papi.z - mz);
+  const passo = dOra > 25 ? 8 + Math.random() * 6 : 4 + Math.random() * 4;   // da lontano balzi lunghi, da vicino corti
+  const tr = copertura(mx, mz, Math.max(VICINO + 2, dOra - passo));
+  if (!tr) return false;
+  const ux = tr.x - mx, uz = tr.z - mz, ul = Math.hypot(ux, uz) || 1;
+  papi.tronco = tr; papi.meta = [tr.x + ux / ul * (tr.r + 0.3), tr.z + uz / ul * (tr.r + 0.3)];
+  papi.lato = Math.random() < 0.5 ? -1 : 1; papi.sbirciato = false;
+  papi.stato = 'aggira'; papi.tStato = 0; papi.colto = 0;
+  return true;
+}
+// dove sporge: di lato al tronco, mezzo corpo fuori
+function postoSbircia() {
+  const tr = papi.tronco, [mx, mz] = papi.mira;
+  const ux = tr.x - mx, uz = tr.z - mz, ul = Math.hypot(ux, uz) || 1;
+  const o = tr.r * 1.3 + 0.55;   // il tronco disegnato è più largo del suo raggio d'urto, e Papi è magro
+  return [tr.x + (-uz / ul) * papi.lato * o + ux / ul * 0.15, tr.z + (ux / ul) * papi.lato * o + uz / ul * 0.15];
+}
+function fuggePapi(lento = false) {
+  papi.stato = 'fugge'; papi.tStato = 0; papi.tronco = null; papi.lento = lento; papi.andatura = '';
+  andaturaPapi(lento ? 'cammina' : 'scatto');
+  if (!lento) versoPapi('frasche', 0.7, 0.9);
+}
+// ha appena deciso di non stare più fermo: carica se sei vicino e gli dai le spalle, se no si sposta
+function decidePapi(t, d, guardato) {
+  if (d < dAttacco() && !guardato && Math.random() < pCarica()) { caricaPapi(t); return; }
+  if (!prossimoTronco()) {
+    // niente tronchi buoni: se sei a tiro carica, se no si avvicina allo scoperto (solo quando non guardi)
+    if (d < dAttacco()) caricaPapi(t);
+    else { const [mx, mz] = papi.mira, k = Math.max(VICINO + 2, d - 7) / d; papi.tronco = null; papi.meta = [mx + (papi.x - mx) * k, mz + (papi.z - mz) * k]; papi.stato = 'aggira'; papi.tStato = 0; papi.colto = 0; }
+  }
+}
+function aggiornaAgguato(dt, t, d, vis) {
+  papi.tStato += dt; papi.tAgguato += dt;
+  papi.minaccia = Math.max(0, papi.minaccia - dt * 0.015);
+  const guardato = inVista(papi.x, papi.z, 3);   // è nella tua inquadratura (anche se dietro al tronco)
+  const [mx, mz] = papi.mira;
+  if (d < VICINO) { caricaPapi(t); return; }
+  // ti ha perso: va dove ti ha visto l'ultima volta, e se lì non ci sei se ne va camminando
+  if (papi.tCieco > 8 && Math.hypot(papi.x - mx, papi.z - mz) < 12) { fuggePapi(true); return; }
+  if (papi.tAgguato > 80 || d > 75) { fuggePapi(true); return; }   // si è stancato, o l'hai seminato
+
+  if (papi.stato === 'aggira') {
+    if (vis > 0) {
+      // beccato allo scoperto: si inchioda e ti guarda. Da vicino carica; più in là scappa. Lontano, nella
+      // nebbia, resta immobile come un'ombra fra gli alberi finché non ti giri (o finché non lo fissi troppo)
+      papi.colto += dt; fermoPapi(); giraVerso(guardaVerso(io.x, io.z, papi), dt, 5, papi);
+      if (papi.colto > (d > 25 ? 2.5 : 0.45)) { papi.minaccia += pesoAvvistamento(); if (d < 16) caricaPapi(t); else fuggePapi(); }
+    } else {
+      papi.colto = 0;
+      const lontano = d > 28, a = lontano ? 'gattona' : 'cammina';
+      andaturaPapi(a);
+      if (versoMeta(dt, lontano ? velPapi('gattona') + 0.4 : 2.3, papi.meta)) {
+        papi.stato = 'nascosto'; papi.tStato = 0; papi.attesa = 1 + Math.random() * 2.5; fermoPapi();
+        if (d < 30 && Math.random() < 0.35) versoPapi('frasche', 0.3, 0.8);   // un ramo che si spezza: è lì
+      }
+      passoPapi(2.4, lontano ? 0.25 : 0.4);
+    }
+  } else if (papi.stato === 'nascosto') {
+    giraVerso(guardaVerso(mx, mz, papi), dt, 3, papi);
+    // parte solo quando non lo guardi; se lo fissi a lungo prima o poi sporge lo stesso
+    const pronto = papi.tStato > papi.attesa && (!guardato || papi.tStato > 9);
+    if (pronto) {
+      if (papi.tronco && !papi.sbirciato && d < 30 && (guardato || Math.random() < 0.5)) {   // da più lontano nella nebbia non lo vedresti
+        papi.stato = 'sbircia'; papi.tStato = 0; papi.tSguardo = 0; papi.sporge = postoSbircia(); papi.fuori = false; papi.attesaSb = 0.5 + Math.random() * 0.7;
+      } else decidePapi(t, d, guardato);
+    }
+  } else if (papi.stato === 'sbircia') {
+    // sporge piano, mezzo corpo fuori dal tronco, e ti fissa
+    if (!papi.fuori) { andaturaPapi('cammina'); if (versoMeta(dt, 1.1, papi.sporge)) { papi.fuori = true; fermoPapi(); } }
+    giraVerso(guardaVerso(io.x, io.z, papi), dt, 4, papi);
+    if (vis > 0) papi.tSguardo += dt * (1 + (papi.nervoso || 0));
+    if (papi.tSguardo > papi.attesaSb) {
+      papi.minaccia += pesoAvvistamento(); papi.stato = 'rientra'; papi.tStato = 0;
+      if (Math.random() < 0.5) versoPapi('frasche', 0.45, 1.1);
+    } else if (papi.tStato > 5 + papi.tSguardo * 3) {
+      // non l'hai visto: rientra senza fretta, o se gli dai le spalle a tiro ti carica
+      if (d < dAttacco() && !guardato && Math.random() < pCarica()) caricaPapi(t);
+      else { papi.stato = 'rientra'; papi.tStato = 0; }
+    }
+  } else if (papi.stato === 'rientra') {
+    andaturaPapi('cammina');
+    if (versoMeta(dt, 3, papi.meta)) {
+      if (papi.minaccia >= 1) { fuggePapi(); return; }
+      papi.stato = 'nascosto'; papi.tStato = 0; papi.sbirciato = true; papi.attesa = 0.6 + Math.random() * 1.5; fermoPapi();
+    }
+  }
+  disegna(papi);
+}
+// La caccia (Leo, 16/11 e 16/12): Papi non si teletrasporta e non compare in dissolvenza. Nasce lontano
+// dove non lo vedi, ti viene vicino di soppiatto (l'agguato qui sopra), e quando carica ti raggiunge
+// correndo e alla fine si lancia. Lo semini solo scappando lontano; se ne va sempre correndo, mai sparendo davanti a te.
 function aggiornaCaccia(dt, t) {
   tCaccia += dt;
   livello = io.fogli + tCaccia / 120;
   papi.vel = 0;
   const d = Math.hypot(io.x - papi.x, io.z - papi.z);
-  const vis = papi.vis = papi.stato === 'assente' ? 0 : visibileDaMe(papi, 45, strisciaPapi() || papi.stato === 'osserva' ? 1.1 : 3.2);
+  const vis = papi.vis = papi.stato === 'assente' ? 0 : visibileDaMe(papi, 45, strisciaPapi() ? 1.1 : 3.2);
   const sicuro = alSicuro();
   papi.tPerso = vis > 0 ? 0 : (papi.tPerso || 0) + dt;
   const ner = 1 + (papi.nervoso || 0) * 0.2;
   const pausa = Math.max(8, 26 - livello * 1.6);     // quanto ti lascia in pace quando lo semini
 
-  if (sicuro && papi.stato !== 'assente' && papi.stato !== 'arrende') arrendePapi();
-  // si stufa: il conto parte la prima volta che lo vedi; con 10 fogli lascia perdere subito
-  if (!papi.ritiro && (papi.stato === 'arriva' || papi.stato === 'salta' || papi.stato === 'indietreggia')) {
-    if (vis > 0 && papi.tVisto < 0) papi.tVisto = t;
+  if (sicuro && papi.stato !== 'assente' && papi.stato !== 'arrende' && papi.stato !== 'fugge') arrendePapi();
+  // si stufa: il conto parte la prima volta che lo vedi mentre carica; con 10 fogli lascia perdere subito
+  if (!papi.ritiro && papi.stato !== 'assente' && papi.stato !== 'arrende' && papi.stato !== 'fugge') {
+    if (papi.stato === 'carica' && vis > 0 && papi.tVisto < 0) papi.tVisto = t;
     if (io.fogli >= 10 || (papi.tVisto >= 0 && t - papi.tVisto > interesse())) arrendePapi(true);
   }
-  if (papi.stato === 'arriva' || papi.stato === 'indietreggia') {
+  // ti vede? (e se sì, si ricorda dove sei)
+  if (papi.stato === 'carica' || AGGUATO.includes(papi.stato)) {
     papi.tVede = (papi.tVede || 0) - dt;
-    if (papi.tVede <= 0) { papi.tVede = 0.25; papi.vede = papiVede(); }
+    if (papi.tVede <= 0) { papi.tVede = 0.25; papi.vede = papiVede(); if (papi.vede) papi.mira = [io.x, io.z]; }
+    papi.tCieco = papi.vede ? 0 : (papi.tCieco || 0) + dt;
   }
 
   if (papi.stato === 'assente') {
     if (t > papi.prossimo && !sicuro && io.fogli < 10) {
       const posto = postoNascosto(36, 50);
-      if (posto) nascePapi(posto, t, 'striscia'); else papi.prossimo = t + 3;
+      if (posto) nascePapi(posto, t); else papi.prossimo = t + 3;
     }
-  } else if (papi.stato === 'arriva') {
-    {
-      // una volta in piedi resta in piedi
-      const vuole = andaturaVoluta(d);
-      if (ANDATURE.indexOf(vuole) > ANDATURE.indexOf(papi.andatura)) andaturaPapi(vuole);
-      const a = papi.andatura, svelto = a === 'corsa' || a === 'scatto';
-      avanzaPapi(dt, velPapi(a) * ner);
-      passoPapi(svelto ? 1.9 : 2.4, svelto ? 1 : a === 'cammina' || a === 'avanza' ? 0.6 : 0.3);
-      disegna(papi);
-      if (d < 22) papi.agganciato = true;
-      // ancora lontano e non ti vede da più di 5 secondi: torna indietro e se ne va
-      papi.tCieco = papi.vede || papi.agganciato || papi.arrabbiato ? 0 : (papi.tCieco || 0) + dt;
-      if (papi.tCieco > 5 && d > 18) { papi.stato = 'indietreggia'; papi.tInd = 0; papi.indietro = true; }
-      else if (svelto && d < 8.5 && t > (papi.tSaltoOk || 0)) {
-        // il tuffo: salto la rincorsa dell'animazione e parto da quando si allunga verso di te
-        papi.stato = 'salta'; papi.tSalto = 0; const s = recita(papi, 'salto', true, 0.12);
-        if (s) { s.time = s.getClip().duration * 0.3; s.timeScale = 1.7; } versoPapi('frasche', 1, 0.6);
-      } else if (papi.agganciato && scappato(d, vis)) sparisce(t, pausa);
-      else if (!papi.agganciato && d > 75 && vis === 0) sparisce(t, 4);   // t'ha perso di vista prima di arrivare
-    }
-  } else if (papi.stato === 'indietreggia') {
-    // si ritira all'indietro, sempre rivolto verso dove ti ha perso; se ti rivede ricomincia
-    papi.tInd += dt;
-    avanzaPapi(dt, strisciaPapi() ? 1.3 : 1.6, true);
-    papi.rot = guardaVerso(io.x, io.z, papi);
-    passoPapi(2.6, 0.25);
+  } else if (AGGUATO.includes(papi.stato)) {
+    aggiornaAgguato(dt, t, d, vis);
+  } else if (papi.stato === 'fugge') {
+    // se ne va di corsa (o camminando, se t'ha perso), via da te; sparisce solo quando non lo vedi più
+    papi.tStato += dt;
+    avanzaPapi(dt, papi.lento ? 2.4 : velPapi('scatto') + 0.4, true);
+    passoPapi(papi.lento ? 2.4 : 1.9, papi.lento ? 0.4 : 0.9);
     disegna(papi);
-    if (papi.vede && papi.tInd > 1 && d < 32) { papi.stato = 'arriva'; papi.indietro = false; papi.tCieco = 0; }
-    else if (papi.tInd > 7 && vis === 0 && papi.tPerso > 0.6) sparisce(t, pausa);
-    else if (papi.tInd > 7) { arrendePapi(true); papi.saltoVia = true; papi.tArr = 0.9; papi.andatura = ''; andaturaPapi('corsa'); }   // lo stai guardando: torna verso casa sua
+    if (vis === 0 && papi.tPerso > 1 && (d > 30 || papi.tStato > 12)) sparisce(t, papi.lento ? pausa * 0.6 : pausa);
+  } else if (papi.stato === 'carica') {
+    // una volta in piedi resta in piedi
+    const vuole = andaturaVoluta(d);
+    if (ANDATURE.indexOf(vuole) > ANDATURE.indexOf(papi.andatura)) andaturaPapi(vuole);
+    const a = papi.andatura, svelto = a === 'corsa' || a === 'scatto';
+    avanzaPapi(dt, velPapi(a) * ner);
+    passoPapi(svelto ? 1.9 : 2.4, svelto ? 1 : 0.6);
+    disegna(papi);
+    if (svelto && d < 8.5 && t > (papi.tSaltoOk || 0)) {
+      // il tuffo: salto la rincorsa dell'animazione e parto da quando si allunga verso di te
+      papi.stato = 'salta'; papi.tSalto = 0; const s = recita(papi, 'salto', true, 0.12);
+      if (s) { s.time = s.getClip().duration * 0.3; s.timeScale = 1.7; } versoPapi('frasche', 1, 0.6);
+    } else if (scappato(d, vis)) sparisce(t, pausa);
+    // nascosto bene: arriva dove ti ha visto, non ti trova, e se ne va
+    else if (papi.tCieco > 6 && Math.hypot(papi.x - papi.mira[0], papi.z - papi.mira[1]) < 4 && !papi.arrabbiato) fuggePapi(true);
   } else if (papi.stato === 'salta') {
     // il balzo: nella parte in volo dell'animazione ti viene addosso
     papi.tSalto += dt;
@@ -2290,7 +2429,7 @@ function aggiornaCaccia(dt, t) {
     // mancato: resta lungo per terra un attimo, poi si rialza a quattro zampe e ricomincia
     if (fr > 0.72 || finita(papi)) {
       papi.andatura = ''; andaturaPapi('gattona'); papi.tSaltoOk = t + 4;
-      if (papi.ritiro) { papi.stato = 'arrende'; papi.saltoVia = true; papi.tRiprova = t + 5 + Math.random() * 4; } else papi.stato = 'arriva';
+      if (papi.ritiro) { papi.stato = 'arrende'; papi.saltoVia = true; papi.tRiprova = t + 5 + Math.random() * 4; } else papi.stato = 'carica';
     }
   } else if (papi.stato === 'riprova') {
     // mentre si ritira, se gli stai entro 20 m ogni tanto si gira e prova a prenderti lo stesso
@@ -2332,8 +2471,8 @@ function aggiornaCaccia(dt, t) {
   nervosoPapi(dt, vis);
   // lo statico: poco, e solo quando ce l'hai addosso. Ti prende se ti tocca.
   const c = papi.stato !== 'assente' && !sicuro ? Math.max(0, 1 - d / 18) : 0;
-  staticoOb = c * c * (vis > 0 ? 0.9 : 0.5) * papi.pres;
-  if ((papi.stato === 'arriva' || papi.stato === 'salta' || papi.stato === 'riprova') && !sicuro && Math.hypot(io.x - papi.x, io.z - papi.z) < 3.2) preso();
+  staticoOb = c * c * (vis > 0 ? 0.9 : AGGUATO.includes(papi.stato) ? 0.15 : 0.5) * papi.pres;   // nascosto lo senti appena
+  if ((papi.stato === 'carica' || papi.stato === 'salta' || papi.stato === 'riprova') && !sicuro && Math.hypot(io.x - papi.x, io.z - papi.z) < 3.2) preso();
 }
 
 /* ════════ I FIGLI DI PAPI: CARO E BIMBA ════════

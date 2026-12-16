@@ -8,7 +8,7 @@ leggi questo file, poi solo le parti di `gioco.js` che servono (`grep -n`, mai i
 | Fase | Cosa | Stato |
 | --- | --- | --- |
 | 1 | Telefono: GPS sempre, via la quota, 5G con scansione, legenda tasti, data e ora, nebbia sulla mappa, telefono nella mano sinistra | fatta (PR "Resident Crevil rework 1") |
-| 2 | AI di Papi: più spaventoso, stalking | da fare |
+| 2 | AI di Papi: più spaventoso, stalking | fatta (PR "Resident Crevil rework 2") |
 | 3 | Progressione: jumpscare al 3° foglio, roncola, Caro, Bimba, casa di Papi al 10° | da fare |
 | 4 | Polaroid al posto dei fogli | aspetta gli asset di Leo (10 foto) |
 | 5 | Boss battle | dopo, la decide Leo |
@@ -23,16 +23,20 @@ leggi questo file, poi solo le parti di `gioco.js` che servono (`grep -n`, mai i
 - **Mano sinistra**: `TEL3D.g.scale.x = -1`, texture dello schermo rigirata (`tex.repeat.x = -1`). La roncola resta nella destra e si usa anche a mappa aperta.
 - Battuta di Guerrino sul GPS: provvisoria, da far riscrivere a Leo (`BATTUTE.seduto[2]`).
 
-## Fase 2: AI di Papi (da fare)
+## Fase 2: AI di Papi (fatta)
 
-Leo: "è un po' imprecisa, fa delle cose strane, non è propriamente spaventoso". Riferimenti: Slender (appare e sparisce, ma per noi senza teletrasporto), Alien Isolation (udito, vista, ricerca).
-Regole fisse: **non si teletrasporta mai**; si avvicina di soppiatto, si allontana correndo.
-Idee da provare:
-- stati chiari: `aggira` (gira largo fuori vista), `sbircia` (si ferma dietro un tronco vicino alla linea di vista, sporge la testa, rientra se lo guardi), `avvicina` (solo quando non lo guardi, tronco per tronco), `carica`, `fugge` (corre via, fuori vista);
-- copertura: scegliere tronchi (`tronchiVicini`) tra lui e te, a distanza decrescente; muoversi da uno all'altro solo quando non è in vista (`inVista`);
-- "director" alla Alien Isolation: menace gauge che sale quando è vicino o visto e scende col tempo; sopra una soglia si allontana correndo per un po';
-- vederlo di sfuggita: in vista per poco, poi si nasconde (niente dissolvenze).
-Codice attuale: `aggiornaCaccia`, `andaturaVoluta`, `postoNascosto`, `papiVede`, `scappato`, `arrendePapi`, `INTERESSE`.
+Leo: "è un po' imprecisa, fa delle cose strane, non è propriamente spaventoso". Regole fisse: **non si teletrasporta mai**; si avvicina di soppiatto, si allontana correndo. Riferimenti: Slender (ti giri e lui è più vicino), Alien Isolation (director che lo allontana, vista e ricerca).
+
+Stati di `papi.stato` in caccia (`aggiornaCaccia`, `aggiornaAgguato`):
+- `assente` → nasce lontano (36-50 m) dove non lo vedi (`postoNascosto`), come prima.
+- **Agguato** (`AGGUATO`): `aggira` va al prossimo tronco (`copertura`, `prossimoTronco`: dalla sua parte, balzi di 8-14 m da lontano e 4-8 m da vicino, tronchi grossi), a quattro zampe oltre 28 m, camminando sotto. **Si muove solo quando non lo vedi**: beccato allo scoperto si inchioda; sotto 16 m carica, fino a 25 m scappa, più lontano resta immobile come un'ombra (scappa se lo fissi 2,5 s). `nascosto` aspetta a ridosso del tronco e riparte solo quando non è nella tua inquadratura (o dopo 9 s). `sbircia` (sotto 30 m): sporge mezzo corpo (`postoSbircia`) e ti fissa, occhi un po' più accesi; se lo guardi rientra (`rientra`).
+- **Director** `papi.minaccia`: ogni avvistamento aggiunge `pesoAvvistamento()` (0,36 a 0 fogli, 0,17 a 9); a 1 scappa (`fugge`, di corsa, via da te) e ti lascia `pausa` secondi. Cala piano da sola.
+- **Carica** (`carica`, ex `arriva`): parte se sei sotto `VICINO` = 7 m, se gli dai le spalle a meno di `dAttacco()` (11-16 m) con probabilità `pCarica()` (0,3 + 0,08 a foglio), se lo becchi allo scoperto da vicino, o se Caro lo chiama (`papiArrabbiato`). Poi corsa, tuffo, presa come prima; `INTERESSE` conta da quando lo vedi in carica.
+- **Ricerca**: `papi.mira` = dove ti ha visto l'ultima volta (`papiVede`). Se ti nascondi (accovacciato nel cespuglio, dietro un riparo) va lì; se dopo 8 s non ti vede se ne va camminando (`fugge` lento). Idem in carica dopo 6 s.
+- Tolti `indietreggia` (camminata all'indietro) e `tCieco` vecchio. Sparisce solo fuori vista (`sparisce`), mai davanti a te.
+- Prove: Playwright con `PROVA.tempo = 3`, giocatore che gira lo sguardo, che non lo guarda mai (arriva e prende) e che lo guarda appena è vicino (sbircia, rientra, scappa).
+
+Da tarare giocando (Leo): numeri in testa al blocco "L'agguato" in `gioco.js`.
 
 ## Fase 3: progressione (da fare)
 
