@@ -41,7 +41,8 @@ body.tocco #dialogo p { font-size: 15px; }
 @media (max-width: 700px) { body.tocco #dialogo { width: calc(100% - 200px); left: auto; right: 70px; transform: none; } }
 #didascalia { position: fixed; left: 50%; top: 22%; transform: translateX(-50%); width: min(600px, calc(100% - 32px)); text-align: center; font-size: 18px; font-style: italic; color: #cfc9b8; text-shadow: 0 2px 6px #000; pointer-events: none; transition: opacity .8s; }
 #foglio-grande { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none; }
-#foglio-grande .carta { width: min(38vh, 60vw); aspect-ratio: 210/297; background: var(--carta) linear-gradient(170deg, rgba(0,0,0,0) 40%, rgba(80,60,30,.25)); box-shadow: 0 10px 40px #000; transform: rotate(-3deg); animation: foglio 1.6s ease forwards; }
+/* la Polaroid appena presa: la sua casella di texture/ps1/polaroid.png, pixel grossi */
+#foglio-grande .carta { width: min(46vh, 70vw); aspect-ratio: 88/106; background: url(texture/ps1/polaroid.png) 0 0 / 500% 200% no-repeat; image-rendering: pixelated; box-shadow: 0 10px 40px #000; transform: rotate(-3deg); animation: foglio 2.6s ease forwards; }
 @keyframes foglio { 0% { transform: translateY(40px) rotate(-8deg); opacity: 0; } 15% { opacity: 1; transform: rotate(-3deg); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-20px) rotate(2deg); } }
 
 /* comandi touch */

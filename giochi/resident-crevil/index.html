@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../../risorse/css/tasti.css?v=1">
-  <link rel="stylesheet" href="stile.css?v=15"/>
+  <link rel="stylesheet" href="stile.css?v=16"/>
 </head>
 <body class="carica">
   <canvas id="scena"></canvas>
@@ -23,14 +23,14 @@
   <!-- HUD -->
   <div id="hud">
     <div class="hud-sx">
-      <div id="fogli">Fogli <b>0</b>/10</div>
+      <div id="fogli">Polaroid <b>0</b>/10</div>
       <div id="statuette" class="nascosto">Statuette <b>0</b></div>
       <div class="barra" title="Fiato"><span>💨</span><i><em id="fiato"></em></i></div>
       <div id="effetti"></div>
     </div>
     <button id="pausa-btn" class="tondo" aria-label="Pausa">II</button>
   </div>
-  <div id="prendi" class="nascosto">Prendi il foglio <kbd>E</kbd></div>
+  <div id="prendi" class="nascosto">Prendi la Polaroid <kbd>E</kbd></div>
   <div id="dialogo" class="nascosto"><b id="chi">Guerrino</b><p id="battuta"></p></div>
   <div id="didascalia" class="nascosto"></div>
   <div id="foglio-grande" class="nascosto"><div class="carta"></div></div>
@@ -101,7 +101,7 @@
           <dt><kbd>Spazio</kbd></dt><dd>salta</dd>
           <dt><kbd>C</kbd> o <kbd>Ctrl</kbd></dt><dd>accovacciati</dd>
           <dt><kbd>F</kbd></dt><dd>torcia del telefono</dd>
-          <dt><kbd>E</kbd> o clic</dt><dd>prendi (fogli e oggetti); con la roncola, mena</dd>
+          <dt><kbd>E</kbd> o clic</dt><dd>prendi (Polaroid e oggetti); con la roncola, mena</dd>
           <dt><kbd>M</kbd></dt><dd>telefono con la mappa (<kbd>Z</kbd> zoom)</dd>
           <dt><kbd>R</kbd></dt><dd>scansione 5G (solo da fermo, una al minuto)</dd>
           <dt><kbd>G</kbd></dt><dd>pianta una statuetta di Guerrino</dd>
@@ -114,7 +114,7 @@
           <dt>LT</dt><dd>corri</dd>
           <dt>A</dt><dd>salta</dd>
           <dt>B</dt><dd>accovacciati</dd>
-          <dt>X</dt><dd>prendi (fogli e oggetti); con la roncola, mena; col telefono aperto, scansione 5G (solo da fermo, una al minuto)</dd>
+          <dt>X</dt><dd>prendi (Polaroid e oggetti); con la roncola, mena; col telefono aperto, scansione 5G (solo da fermo, una al minuto)</dd>
           <dt>RT</dt><dd>prendi e mena anche col telefono aperto</dd>
           <dt>Y</dt><dd>telefono (LB zoom)</dd>
           <dt>LB o croce giù</dt><dd>pianta una statuetta di Guerrino</dd>
@@ -129,7 +129,7 @@
           <dt>5G</dt><dd>con la mappa aperta: scansione (solo da fermo, una al minuto)</dd>
           <dt>STATUA</dt><dd>pianta una statuetta di Guerrino</dd>
         </dl>
-        <p class="nota">La mappa si scopre camminando. Il 5G prende solo da fermo: la scansione segna i fogli e gli oggetti lì intorno. Tieni il telefono in orizzontale e usa le cuffie.</p>
+        <p class="nota">La mappa si scopre camminando. Il 5G prende solo da fermo: la scansione segna le Polaroid e gli oggetti lì intorno. Tieni il telefono in orizzontale e usa le cuffie.</p>
       </div>
       <div id="p-impostazioni" class="pagina">
         <label class="riga"><span>Sensibilità</span><input type="range" id="i-sens" min="0.3" max="2.5" step="0.05"></label>
@@ -177,9 +177,9 @@
 
   <script src="../../risorse/js/database.js?v=1"></script>
   <script src="../../risorse/js/account.js?v=6"></script>
-  <script src="../../risorse/js/gogoldbar.js?v=10"></script>
+  <script src="../../risorse/js/gogoldbar.js?v=11"></script>
   <script src="classifica.js?v=4" onerror="window.ResidentCrevilClassifica = null"></script>
   <script type="importmap">{ "imports": { "three": "./lib/three.module.min.js" } }</script>
-  <script type="module" src="gioco.js?v=29"></script>
+  <script type="module" src="gioco.js?v=30"></script>
 </body>
 </html>

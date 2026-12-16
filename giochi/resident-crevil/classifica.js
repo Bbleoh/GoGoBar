@@ -5,7 +5,7 @@
    Lo usano sia il gioco sia la homepage del sito.
 
    attiva                 → true se il database è configurato
-   carica(limite, modo)   → Promise<[{ nome, punti, data }]>, punti = secondi per prendere i 10 fogli,
+   carica(limite, modo)   → Promise<[{ nome, punti, data }]>, punti = secondi per prendere le 10 Polaroid,
                             ordinata dal tempo più BASSO; [] se qualcosa va storto (non lancia mai)
    salva(nome, secondi, modo) → Promise<void>: tiene il tempo migliore (più basso) per ogni nome
 

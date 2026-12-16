@@ -55,8 +55,8 @@ addEventListener('touchstart', () => { tUltimoTocco = performance.now(); usaIngr
 
 /* ── testi (Leo li cambierà: sono tutti qui) ── */
 const BATTUTE = {
-  dieci: ["Dieci fogli. L'altra bestia sta su in cima, verso levante: la casa co' le punte."],
-  tre: ["Ah, hai trovato tre fogli? Dammeli.", "Te', pija la roncola."],   // (Leo, 16/12) al terzo foglio
+  dieci: ["Dieci foto. L'altra bestia sta su in cima, verso levante: la casa co' le punte."],
+  tre: ["Ah, hai trovato tre foto? Dammele.", "Te', pija la roncola."],   // (Leo, 16/12) al terzo foglio; fase 4: fogli → foto
   intro: [
     "Oh, eccote. Tu sei Crivo, giusto? Er fijo de... vabbè, nun importa.",
     "Io so' Guerrino. Stanotte te porto alla Fonticella Petri, che è qui vicino.",
@@ -75,8 +75,8 @@ const BATTUTE = {
   ],
   seduto: [
     "Me metto a sede' un attimo sulla Fonticella.",
-    "Tu intanto va' a cercà i fogli attaccati agli alberi. So' dieci. Trovali tutti prima che arriva l'altra bestia.",
-    "Sur telefono c'hai la mappa. Er GPS pija sempre, ma pe' trovà li fogli fermate e usa er 5G.",   // battuta provvisoria (16/12): la meccanica è cambiata, Leo la riscrive
+    "Tu intanto va' a cercà le foto attaccate agli alberi. So' dieci. Trovali tutti prima che arriva l'altra bestia.",
+    "Sur telefono c'hai la mappa. Er GPS pija sempre, ma pe' trovà le foto fermate e usa er 5G.",   // battuta provvisoria (16/12): la meccanica è cambiata, Leo la riscrive
   ],
   sfogo: [
     "Mo' me so' stancato pure d'esse stanco.",
@@ -85,15 +85,15 @@ const BATTUTE = {
   statuetta: [
     "Me dai 'sto disegno? Tie', pìate 'sta statuetta mia. L'ho fatta io, de bronzo. Piantala in terra, che quello nun s'avvicina.",
     "N'antro scarabocchio? Vabbè. Eccote n'antra statuetta. Somiglia, eh?",
-    "Er foglio a me, la statuetta a te. Piantala dove te pare, ma una vorta sola.",
+    "La foto a me, la statuetta a te. Piantala dove te pare, ma una vorta sola.",
   ],
-  statuette: ["Tutti 'sti fogli? Tie', ecco le statuette. Una pe' foglio, so' onesto.", "Quanti! Pìate 'ste statuette, che io c'ho da menà."],
+  statuette: ["Tutte 'ste foto? Tie', ecco le statuette. Una pe' foto, so' onesto.", "Quanti! Pìate 'ste statuette, che io c'ho da menà."],
   pausa: ["Pausa. Er pugno ce l'ho, er fiato no.", "Mezzo minuto e ricomincio, eh.", "Me riposo, ma l'albero nun se ne va."],
-  mena: ["Pija questa!", "E questa è pe' mi' cognato!", "Nun me guardà, cerca i fogli!", "Quarant'anni che me guardi storto!", "Ahia. Vabbè, continuo.", "Er fiato nun ce l'ho, ma er pugno sì."],
+  mena: ["Pija questa!", "E questa è pe' mi' cognato!", "Nun me guardà, cerca le foto!", "Quarant'anni che me guardi storto!", "Ahia. Vabbè, continuo.", "Er fiato nun ce l'ho, ma er pugno sì."],
   indietro: ["Daje, che c'hai le gambe de ricotta?", "Ahò, de qua!", "Nun me fa' tornà indietro.", "Sbrighete, che fa freddo."],
   caccia: ["CRIVO! È ARIVATA L'ALTRA BESTIA!", "Nun la guardà fissa, che je piace!", "Corri, Crivo! L'altra bestia è arta quattro metri e mezzo, mica è scema!", "Ahò, bestia! Lassalo stà, che è er fijo de...!", "Viè alla Fonticella, che qua l'altra bestia nun ce mette piede!"],
   cascato: ["Er Greppo nun perdona. Manco io ce vado più.", "Te l'avevo detto de guardà 'ndo metti i piedi.", "Giù dar Greppo ce so' cascate pure le capre."],
-  preso: ["L'altra bestia è arta quattro metri e mezzo. Tu no.", "L'altra bestia s'è ripresa i fogli.", "Guerrino nun ha manco smesso de menà l'albero.", "Te l'avevo detto: nun la guardà fissa.", "L'altra bestia nun corre. L'altra bestia arriva."],
+  preso: ["L'altra bestia è arta quattro metri e mezzo. Tu no.", "L'altra bestia s'è ripresa le foto.", "Guerrino nun ha manco smesso de menà l'albero.", "Te l'avevo detto: nun la guardà fissa.", "L'altra bestia nun corre. L'altra bestia arriva."],
 };
 
 /* ── DOM ── */
@@ -237,7 +237,7 @@ function immagineDati(url) {
 caricaFile.setResponseType('arraybuffer');
 
 // texture da PS1 (Kenney e Poly Haven, CC0): vedi texture/LICENZA.txt
-const TEX_PS1 = ['erba', 'terra', 'roccia', 'ciottoli', 'acqua', 'tetto', 'muro', 'corteccia', 'fronde'], TEX = {};
+const TEX_PS1 = ['erba', 'terra', 'roccia', 'ciottoli', 'acqua', 'tetto', 'muro', 'corteccia', 'fronde', 'polaroid'], TEX = {};
 const SUONI = ['notte', 'fosso', 'colpo', 'foglio', 'fiatone', 'scricchiolio', 'frasche', 'passi', 'colpi'];
 const buf = {};
 
@@ -1089,25 +1089,27 @@ const FOGLI_POS = [
 ];
 const FOGLI_ANCORE = [];   // {x, z, dir}: dove sta davvero ogni foglio, e verso dove guarda
 const FOGLI = [];
-function texFoglio() {
-  const c = document.createElement('canvas'); c.width = 64; c.height = 90;
-  const g = c.getContext('2d');
-  const gr = g.createLinearGradient(0, 0, 64, 90); gr.addColorStop(0, '#efeadb'); gr.addColorStop(1, '#bcb39c');
-  g.fillStyle = gr; g.fillRect(0, 0, 64, 90);
-  g.strokeStyle = 'rgba(90,70,40,.25)'; g.beginPath(); g.moveTo(0, 45); g.lineTo(64, 43); g.stroke();
-  g.fillStyle = '#333'; g.beginPath(); g.arc(32, 6, 2, 0, 6.28); g.fill();   // il chiodo
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+// (fase 4, 16/12) i fogli ora sono le 10 Polaroid di Leo: foto vere, pixelate e ridotte di colori
+// (texture/ps1/polaroid.png, 5×2 Polaroid da 88×106 px, la fa strumenti/polaroid.py). Nel codice si chiamano ancora FOGLI
+// (anche nei salvataggi): conta l'ordine, la Polaroid n è la casella n della texture.
+const POLAROID = { w: 0.26, h: 0.26 * 106 / 88 };
+function geoPolaroid(n, w = POLAROID.w, h = POLAROID.h) {
+  const geo = new THREE.PlaneGeometry(w, h), uv = geo.attributes.uv;
+  const u0 = (n % 5) / 5, v0 = 1 - (Math.floor(n / 5) + 1) / 2;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, u0 + uv.getX(i) / 5, v0 + uv.getY(i) / 2);
+  return geo;
 }
+let matPolaroid = null;
+const materialePolaroid = () => matPolaroid ||= ps1(new THREE.MeshLambertMaterial({ map: TEX.polaroid, color: 0xa8a49a, emissive: 0x24221b, side: THREE.DoubleSide }));   // un filo più chiare al buio
 function creaFogli() {
-  const geo = new THREE.PlaneGeometry(0.21 * 1.3, 0.297 * 1.3);   // un 30% più grandi (Leo)
-  const mat = ps1(new THREE.MeshLambertMaterial({ map: texFoglio(), color: 0x9a968c, emissive: 0x24221b, side: THREE.DoubleSide }));   // un filo più chiari al buio
-  for (const { x: px, z: pz, dir, y } of FOGLI_ANCORE) {
-    const m = new THREE.Mesh(geo, mat);
+  const mat = materialePolaroid();
+  for (const [n, { x: px, z: pz, dir, y }] of FOGLI_ANCORE.entries()) {
+    const m = new THREE.Mesh(geoPolaroid(n), mat);
     m.position.set(px, y, pz);
     m.rotation.y = dir;
     m.rotation.z = (Math.random() - 0.5) * 0.2;
     scena.add(m);
-    FOGLI.push({ m, x: px, z: pz, preso: false });
+    FOGLI.push({ m, n, x: px, z: pz, preso: false });
   }
 }
 
@@ -1733,7 +1735,7 @@ function cercaFoglio() {
     const dx = pu.x - io.x, dz = pu.z - io.z, d = Math.hypot(dx, dz);
     if (d < 1.9 && (dx * av.x + dz * av.z) / d > 0.3) { powerVicino = pu; break; }
   }
-  const cosa = foglioVicino ? 'il foglio' : powerVicino ? POWER_NOMI[powerVicino.tipo] : null;
+  const cosa = foglioVicino ? 'la Polaroid' : powerVicino ? POWER_NOMI[powerVicino.tipo] : null;
   if (cosa && ui.prendi.dataset.cosa !== cosa + tasto('prendi')) { ui.prendi.dataset.cosa = cosa + tasto('prendi'); ui.prendi.innerHTML = `Prendi ${cosa} <kbd>${tasto('prendi')}</kbd>`; }
   mostra('prendi', !!cosa && INGRESSO !== 'tocco');
   const colpire = io.roncola && !cosa;
@@ -1750,10 +1752,11 @@ function provaPrendere() {
   const f = foglioVicino; f.preso = true; f.m.visible = false; foglioVicino = null;
   io.fogli++;
   suono('foglio', 0.9, 1, 'foglio');
-  ui.fogli.innerHTML = `Fogli <b>${io.fogli}</b>/10`;
+  ui.fogli.innerHTML = `Polaroid <b>${io.fogli}</b>/10`;
   ui.foglioGrande.classList.remove('nascosto');
   const carta = ui.foglioGrande.firstElementChild; carta.style.animation = 'none'; void carta.offsetWidth; carta.style.animation = '';
-  setTimeout(() => ui.foglioGrande.classList.add('nascosto'), 1700);
+  carta.style.backgroundPosition = `${(f.n % 5) * 25}% ${Math.floor(f.n / 5) * 100}%`;   // la sua foto, in grande
+  clearTimeout(provaPrendere.via); provaPrendere.via = setTimeout(() => ui.foglioGrande.classList.add('nascosto'), 2700);
   if (storia === 'solo') attesa -= 30;    // ogni foglio preso lo fa tornare prima
   if (storia === 'caccia' && Math.random() < 0.5) setTimeout(() => dici(pesca(BATTUTE.caccia), 3200), 900);
   if (io.fogli >= 10) { io.tuttiFogli = true; didascalia(BATTUTE.dieci[0], 6000); }
@@ -3110,7 +3113,10 @@ function disegnaTelefono(t) {
     g.fillStyle = '#e2574a'; g.beginPath(); g.moveTo(sx(CASA.x), sy(CASA.z) - 6 * u); g.lineTo(sx(CASA.x) + 4 * u, sy(CASA.z) + 3 * u); g.lineTo(sx(CASA.x) - 4 * u, sy(CASA.z) + 3 * u); g.closePath(); g.fill();
     scritta('Casa di Papi', sx(CASA.x) - 70, sy(CASA.z) + 16, '#f0a39a');
   }
-  const foglio = (x, y, bordo) => { g.fillStyle = '#efeadb'; g.strokeStyle = bordo; g.lineWidth = 1.5; g.beginPath(); g.rect(x - 3 * u, y - 4 * u, 6 * u, 8 * u); g.fill(); g.stroke(); };
+  const foglio = (x, y, bordo) => {   // una Polaroid in piccolo: cornice bianca e la foto scura
+    g.fillStyle = '#efeadb'; g.strokeStyle = bordo; g.lineWidth = 1.5; g.beginPath(); g.rect(x - 3.5 * u, y - 4 * u, 7 * u, 8.5 * u); g.fill(); g.stroke();
+    g.fillStyle = '#3a4048'; g.fillRect(x - 2.5 * u, y - 3 * u, 5 * u, 5 * u);
+  };
   for (const f of FOGLI) if (f.preso) foglio(sx(f.x), sy(f.z), '#1a1812');
   // quello che il 5G ha trovato resta segnato finché non lo prendi
   const batti = 0.5 + 0.5 * Math.sin(t * 4);
@@ -3355,7 +3361,7 @@ function ripristina(S, t) {
   FOGLI.forEach((f, i) => { f.visto5g = fv.includes(i); }); POWER.forEach((p, i) => { p.visto5g = pv.includes(i); });
   nebbiaDaTesto(S.esplorato); RETE.pronto = 0; RETE.onda = -1;
   togliStatue(); for (const [x, z, rot] of S.piantate) mettiStatua(x, z, rot);
-  ui.fogli.innerHTML = `Fogli <b>${io.fogli}</b>/10`;
+  ui.fogli.innerHTML = `Polaroid <b>${io.fogli}</b>/10`;
   mostraStatuette();
   storia = S.storia; tStoria = 0; attesa = S.attesa; tCaccia = S.tCaccia;
   // i salvataggi di prima del 16/12: dal terzo foglio la roncola ce l'hai
@@ -3405,7 +3411,6 @@ function creaCasa() {
   const pavimento = ps1(new THREE.MeshLambertMaterial({ map: rip(TEX.ciottoli, 6, 8), color: 0x4a4038 }));
   const lenzuola = ps1(new THREE.MeshLambertMaterial({ color: 0x8c8676 }));
   const tappeto = ps1(new THREE.MeshLambertMaterial({ color: 0x3a0d0c }));
-  const carta = ps1(new THREE.MeshLambertMaterial({ map: texFoglio(), color: 0x9a968c, emissive: 0x141210, side: THREE.DoubleSide }));
   const cera = ps1(new THREE.MeshLambertMaterial({ color: 0xd8d0b8, emissive: 0x2a2418 }));
   const fiamma = new THREE.MeshBasicMaterial({ color: 0xffa040 });
   const vetro = new THREE.MeshBasicMaterial({ color: 0x6a200e, side: THREE.DoubleSide });   // luce di candela dalle finestre
@@ -3456,8 +3461,8 @@ function creaCasa() {
   const candele = [[3.6, -7.5], [3.6, 7.5], [5.8, -4.8], [5.8, 4.8], [5.8, 0.9], [5.8, -0.9], [-5.6, -7.5], [-5.6, 7.5], [0, -7.6], [0, 7.6]];
   for (const [cx, cz] of candele) { box(0.07, 0.22, 0.07, cera, cx, 0.29, cz); box(0.045, 0.07, 0.045, fiamma, cx, 0.44, cz); }
   const r = rand(616);
-  for (let i = 0; i < 14; i++) {
-    const lato = i % 2 ? 1 : -1, m = new THREE.Mesh(new THREE.PlaneGeometry(0.21, 0.3), carta);
+  for (let i = 0; i < 10; i++) {   // le dieci Polaroid, appese pure qui
+    const lato = i % 2 ? 1 : -1, m = new THREE.Mesh(geoPolaroid(i, 0.2, 0.24), materialePolaroid());
     m.position.set(-4.5 + r() * 9.5, 1.2 + r() * 1.3, lato * 7.98); m.rotation.set(0, lato > 0 ? Math.PI : 0, (r() - 0.5) * 0.4); g.add(m);
   }
   // la porta, sul cardine
@@ -3502,7 +3507,7 @@ function dammiRoncola() {
 }
 
 /* ── il terzo foglio (Leo, 16/12): perdi i comandi, vieni girato di spalle e Guerrino è lì, a un palmo.
-   Un tuono addosso, "Ah, hai trovato tre fogli? Dammeli", e ti dà la roncola. Poi torna all'albero a piedi. ── */
+   Un tuono addosso, "Ah, hai trovato tre foto? Dammele", e ti dà la roncola. Poi torna all'albero a piedi. ── */
 const SORPRESA = { t: -1 };
 function sorpresaGuerrino() {
   const S = SORPRESA;

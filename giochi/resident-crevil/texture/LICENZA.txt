@@ -9,3 +9,5 @@ corteccia, fronde: ricavate dalle texture del modello "Island Tree 01" di Poly H
 Licenza: https://creativecommons.org/publicdomain/zero/1.0/
 
 papi-chiama.jpg: la foto di Papi quando ti chiama sul telefono, data da Leo (Bbleoh).
+
+polaroid.png: le 10 Polaroid sono foto di Leo e degli amici del Collettivo M.I.A.O. (16/12/2026), usate col loro permesso solo in questo gioco.

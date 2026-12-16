@@ -10,7 +10,7 @@ leggi questo file, poi solo le parti di `gioco.js` che servono (`grep -n`, mai i
 | 1 | Telefono: GPS sempre, via la quota, 5G con scansione, legenda tasti, data e ora, nebbia sulla mappa, telefono nella mano sinistra | fatta (PR "Resident Crevil rework 1") |
 | 2 | AI di Papi: più spaventoso, stalking | fatta (PR "Resident Crevil rework 2") |
 | 3 | Progressione: jumpscare al 3° foglio, roncola, Caro, Bimba, casa di Papi al 10° | fatta (PR "Resident Crevil rework 3") |
-| 4 | Polaroid al posto dei fogli | aspetta gli asset di Leo (10 foto) |
+| 4 | Polaroid al posto dei fogli | fatta (PR "Resident Crevil rework 4") |
 | 5 | Boss battle | dopo, la decide Leo |
 
 ## Fase 1 (fatta)
@@ -49,6 +49,9 @@ Da tarare giocando (Leo): numeri in testa al blocco "L'agguato" in `gioco.js`.
 - Prove: Playwright con un bot che guarda il figlio e mena quando è a tiro (`window.__crevil.SCONTRO`, `sorpresaGuerrino`, `stato()` con `scontro`, `caro`, `bimba`).
 - Da tarare giocando (Leo): numeri in `aggiornaCaro` / `aggiornaBimba`; testi provvisori: "È Caro. Stavolta non scappa…", "Bimba.", "X non si rialza."; il tuono della sorpresa (mixer, canale `tuoni`).
 
-## Fase 4: Polaroid (aspetta asset)
+## Fase 4: Polaroid (fatta)
 
-10 Polaroid al posto dei fogli: Leo manda le foto, vanno pixelate in stile PS1 (64-128 px, dither, palette ridotta: vedi `texPs1`, `strumenti/ps1tex.py`) dentro una cornice Polaroid. `FOGLI`, `texFoglio()`, testo "Fogli N/10" e mappa vanno rinominati.
+- Le 10 foto di Leo (16/12) stanno in `texture/ps1/polaroid.png`: atlante 5×2 di Polaroid da 88×106 px (foto 80×80 ritagliata quadrata, autocontrasto, colori smorzati, vignetta, 64 colori con dither), 35 KB in tutto. La fa `polaroid.py` (strumenti nella cartella del progetto, fuori dalla repo), dagli originali di WhatsApp che restano fuori.
+- La Polaroid n sta sul punto n di `FOGLI_POS` (`geoPolaroid(n)` sceglie la casella con gli UV); le stesse 10 sono appese dentro la casa di Papi. Quando la prendi la vedi in grande per 2,7 s (`#foglio-grande`, pixel grossi).
+- HUD "Polaroid N/10", "Prendi la Polaroid", aiuto, trofeo GGB e home parlano di Polaroid; sulla mappa del telefono l'icona è una Polaroid in piccolo. Nelle battute di Guerrino "fogli" è diventato "foto" (solo la parola, Leo può riscriverle).
+- Nel codice e nei salvataggi resta il nome `FOGLI`/`io.fogli` (i salvataggi vecchi continuano a funzionare), e anche il suono `foglio`.
