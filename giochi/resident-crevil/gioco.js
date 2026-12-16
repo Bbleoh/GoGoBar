@@ -3008,7 +3008,7 @@ function scansiona(t = tGioco) {
   if (pol.length) cose.push(pol.length === 1 ? 'una Polaroid' : `${pol.length} Polaroid`);
   for (const p of pw) cose.push(POWER_NOMI[p.tipo]);
   const elenco = cose.length > 1 ? cose.slice(0, -1).join(', ') + ' e ' + cose.at(-1) : cose[0];
-  didascalia(!cose.length ? 'Scansione 5G: qui intorno niente.' : `Scansione 5G: qui vicino c'è ${elenco}. Guarda la mappa.`, 4200);
+  didascalia(!cose.length ? 'Scansione 5G: qui intorno niente.' : `Scansione 5G: qui vicino ${cose.length > 1 || pol.length > 1 ? 'ci sono' : "c'è"} ${elenco}. Guarda la mappa.`, 4200);
 }
 function aggiornaRete(dt, t) {
   RETE.fermoDa = io.vel < 0.25 && fase === 'gioco' ? RETE.fermoDa + dt : 0;
