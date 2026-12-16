@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="../../risorse/css/tasti.css?v=1">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;500;600;700&family=Fredoka:wght@700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Anton&family=Archivo:wght@400;500;600;700&family=Bowlby+One&family=Bungee&family=Fredoka:wght@500;600;700&family=Special+Elite&display=swap" rel="stylesheet">
   <style>
     /* GoGoBarty · stile 2026: carte da gioco su tavolo scuro, spigoli vivi, giallo e rosso del sito.
        Ogni giocatore ha un colore (--tu): a ogni turno la raggiera dietro la carta si tinge del suo. */
@@ -75,6 +75,41 @@
     #box input[type=number]{-moz-appearance:textfield;appearance:textfield;}
     #box input::-webkit-outer-spin-button,#box input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
     #box input:focus{box-shadow:4px 4px 0 var(--tu),4px 4px 0 3px var(--inchiostro);}
+
+    /* ── i foglietti più cartoon ── */
+    #box p{font-family:Fredoka,var(--sans);font-weight:500;}
+    #box .piccolo{font-weight:600;}
+    /* le parole in grassetto: pezzetti di evidenziatore storti, a colori alterni */
+    #box p b{font-weight:700;display:inline-block;padding:0 5px;margin:1px 1px;line-height:1.15;background:var(--oro);box-shadow:2px 2px 0 var(--inchiostro);transform:rotate(-1.5deg);}
+    #box p b:nth-of-type(2n){background:#ff8fb1;transform:rotate(1.5deg);}
+    #box p b:nth-of-type(3n){background:#8fd6f2;}
+    /* la parola segreta e i nomi grossi: lettere da fumetto, contorno nero e ombra nel colore di chi gioca */
+    #box .parola,#box .vincitore{font-family:'Bowlby One',var(--display)!important;letter-spacing:1px;color:var(--carta);
+      -webkit-text-stroke:3px var(--inchiostro);paint-order:stroke fill;text-shadow:4px 4px 0 var(--inchiostro),4px 4px 0 var(--inchiostro);}
+    #box .parola{background:none;color:var(--tu);font-size:clamp(34px,11vw,56px);line-height:1.05;}
+    #box .parola.mini{font-size:clamp(22px,6.5vw,30px);-webkit-text-stroke-width:2px;text-shadow:3px 3px 0 var(--inchiostro);}
+    #box .vincitore{color:var(--carta);}
+    /* intestazioni da lettera minatoria: ogni lettera ritagliata da un giornale diverso */
+    .minaccia{margin:0;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 14px;max-width:100%;
+      filter:drop-shadow(2px 3px 0 rgba(26,20,8,.35));}
+    .minaccia .pz{display:inline-flex;flex-wrap:nowrap;align-items:center;}
+    .minaccia .l{display:inline-block;padding:.08em .16em .02em;margin:0 -.02em;font-size:calc(var(--s,1)*27px);line-height:1;
+      transform:rotate(var(--r,0deg)) translateY(var(--y,0));clip-path:var(--taglio);}
+    .minaccia.grande .l{font-size:calc(var(--s,1)*42px);}
+    .minaccia.piccola .l{font-size:calc(var(--s,1)*20px);}
+    /* i ritagli: carattere + carta */
+    .l.k0{font-family:'Abril Fatface',serif;background:#fffdf5;color:var(--inchiostro);}
+    .l.k1{font-family:Anton,sans-serif;background:var(--inchiostro);color:var(--carta);text-transform:uppercase;}
+    .l.k2{font-family:'Bungee',sans-serif;background:var(--oro);color:var(--inchiostro);}
+    .l.k3{font-family:'Special Elite',monospace;background:#e9e1c9;color:#2b2416;
+      background-image:repeating-linear-gradient(0deg,transparent 0 3px,rgba(26,20,8,.08) 3px 4px);}
+    .l.k4{font-family:'Bowlby One',sans-serif;background:var(--rosso);color:var(--carta);text-transform:uppercase;}
+    .l.k5{font-family:'Abril Fatface',serif;font-style:italic;background:#ff8fb1;color:var(--inchiostro);}
+    .l.k6{font-family:Fredoka,sans-serif;font-weight:700;background:#8fd6f2;color:var(--inchiostro);text-transform:uppercase;}
+    .l.k7{font-family:Archivo,sans-serif;font-weight:700;background:#fff;color:var(--rosso);text-transform:uppercase;border:1px solid rgba(26,20,8,.25);}
+    .l.k8{font-family:'Bungee',sans-serif;background:var(--tu);color:var(--inchiostro);}
+    .l.k9{font-family:'Special Elite',monospace;background:#c7e05a;color:var(--inchiostro);text-transform:uppercase;}
+    #box .minaccia + .minaccia{margin-top:-4px;}
     .errore{color:#b3261e!important;font-size:15px!important;font-weight:600!important;min-height:1.2em;}
     .cambia{margin-top:4px;font:700 16px var(--sans);color:var(--inchiostro);background:transparent;border:2px dashed var(--inchiostro);padding:10px 14px;cursor:pointer;display:flex;flex-direction:column;gap:2px;align-items:center;transition:background .15s;}
     .cambia small{font-size:13px;color:var(--muto-carta);font-weight:500;}
@@ -168,6 +203,11 @@
       .dado{width:76px;height:76px;margin:-38px 0 0 -38px;border-radius:14px;padding:10px;}
       .dado i{width:14px;height:14px;}
       .vincitore{font-size:84px!important;}
+      #box .parola{font-size:80px;}
+      #box .parola.mini{font-size:40px;}
+      .minaccia .l{font-size:calc(var(--s,1)*40px);}
+      .minaccia.grande .l{font-size:calc(var(--s,1)*66px);}
+      .minaccia.piccola .l{font-size:calc(var(--s,1)*28px);}
     }
     @media (prefers-reduced-motion:reduce){
       body::after,#titolo span,#bottone.stop:not(:disabled),#timer.poco{animation:none!important;}
@@ -291,6 +331,22 @@
   }
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+
+  /* ── lettera minatoria: ogni lettera è un ritaglio con carattere, carta, inclinazione e taglio suoi ──
+     ritaglio('La tua parola') → <h2>; classe 'grande' per i nomi, 'piccola' per le righe secondarie */
+  const RITAGLI = 10;
+  function ritaglio(testo, classe = '') {
+    let prima = -1;
+    const t = () => (casuale() * 10).toFixed(0) + '%';                 // angolo tagliato storto con le forbici
+    const pezzi = String(testo).split(/\s+/).filter(Boolean).map(parola => '<span class="pz">' + [...parola].map(c => {
+      let k; do k = intero(RITAGLI); while (k === prima); prima = k;    // mai due ritagli uguali di fila
+      const r = ((casuale() - .5) * 16).toFixed(1), y = ((casuale() - .5) * 6).toFixed(1), sc = (.88 + casuale() * .3).toFixed(2);
+      const taglio = `polygon(${t()} 0,100% ${t()},calc(100% - ${t()}) 100%,0 calc(100% - ${t()}))`;
+      return `<span class="l k${k}" style="--r:${r}deg;--y:${y}px;--s:${sc};--taglio:${taglio}">${esc(c)}</span>`;
+    }).join('') + '</span>').join('');
+    return `<h2 class="minaccia ${classe}" aria-label="${esc(testo)}"><span class="pz-tutti" aria-hidden="true" style="display:contents">${pezzi}</span></h2>`;
+  }
+
   /* ── mazzo di parole: mai due volte la stessa, mai la stessa per prima ── */
   function preparaMazzo() {
     let m = mescola(window.PAROLE_GOGOBARTY || []);
@@ -324,7 +380,7 @@
     });
   }
   function chiediNumero(domanda, aiuto, valore, ok) {
-    schermo(`<p>${domanda}</p><input id="campo" type="number" inputmode="numeric" pattern="[0-9]*" value="${valore}" placeholder="${aiuto}"><p class="errore" id="err"></p>`,
+    schermo(`${ritaglio(domanda)}<input id="campo" type="number" inputmode="numeric" pattern="[0-9]*" value="${valore}" placeholder="${aiuto}"><p class="errore" id="err"></p>`,
       'Conferma', invia);
     const campo = document.getElementById('campo');
     campo.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); invia(); } });
@@ -335,7 +391,7 @@
     }
   }
   function chiediNome(i) {
-    schermo(`<p>Giocatore ${i + 1} come ti chiami?</p><input id="campo" type="text" maxlength="16" autocomplete="off" autocapitalize="words" enterkeyhint="done"><p class="errore" id="err"></p>`,
+    schermo(`${ritaglio(`Giocatore ${i + 1} come ti chiami?`)}<input id="campo" type="text" maxlength="16" autocomplete="off" autocapitalize="words" enterkeyhint="done"><p class="errore" id="err"></p>`,
       'Conferma', invia);
     const campo = document.getElementById('campo');
     campo.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); invia(); } });
@@ -387,7 +443,7 @@
     fermaTimer(); timerEl.classList.add('nascosto'); titolo.classList.remove('nascosto');
     const g = S.giocatori[S.turno];
     S.t = { regola: regolaDadi(g.punti) };
-    schermo(`<p class="piccolo">Passa il ${APPARECCHIO} a</p><p class="parola">${esc(g.nome)}</p><p class="piccolo">${descriviRegola(S.t.regola)} Non far vedere lo schermo!</p>${classificaHtml(S.turno)}`,
+    schermo(`${ritaglio(`Passa il ${APPARECCHIO} a`, 'piccola')}${ritaglio(g.nome, 'grande')}<p class="piccolo">${descriviRegola(S.t.regola)} Non far vedere lo schermo!</p>${classificaHtml(S.turno)}`,
       'Dammi una parola', mostraParola);
   }
   const MAX_CAMBI = 2;                         // parole cambiabili a turno, 1 punto l'una
@@ -397,7 +453,7 @@
     S.t.cambi = S.t.cambi || 0;
     titolo.classList.add('nascosto');
     const resta = MAX_CAMBI - S.t.cambi, g = S.giocatori[S.turno];
-    schermo(`<p class="piccolo">La tua parola</p><p class="parola">${esc(S.t.parola)}</p><p class="piccolo">${descriviRegola(S.t.regola)}</p>` +
+    schermo(`${ritaglio('La tua parola', 'piccola')}<p class="parola">${esc(S.t.parola)}</p><p class="piccolo">${descriviRegola(S.t.regola)}</p>` +
       (resta > 0 ? `<button type="button" id="cambia" class="cambia">Non la conosco: cambiala (−1 punto)<small>${resta === 1 ? 'ultimo cambio' : 'ancora ' + resta + ' cambi'} · hai ${g.punti} punt${Math.abs(g.punti) === 1 ? 'o' : 'i'}</small></button>` : ''),
       'Tira i dadi', tiraDadi);
     const c = document.getElementById('cambia');
@@ -466,7 +522,7 @@
     if (scaduto === true) SFX.fine(); else SFX.tap();
     const altri = S.giocatori.map((g, i) => ({ g, i })).filter(x => x.i !== S.turno);
     let scelta = null;
-    schermo(`<p>${scaduto === true ? 'Tempo scaduto! ' : ''}Chi ha indovinato <b>${esc(S.t.parola)}</b>?</p>
+    schermo(`${scaduto === true ? ritaglio('Tempo scaduto!', 'piccola') : ''}${ritaglio('Chi ha indovinato')}<p class="parola mini">${esc(S.t.parola)}?</p>
       <div class="scelte">${altri.map(x => `<button type="button" data-i="${x.i}" style="--c:${colore(x.i)}">${esc(x.g.nome)}</button>`).join('')}<button type="button" class="nessuno" data-i="-1">Nessuno</button></div>`,
       'Conferma', () => { if (scelta !== null) assegnaPunti(scelta); }, false);
     box.querySelectorAll('.scelte button').forEach(b => b.addEventListener('click', () => {
@@ -515,7 +571,7 @@
   function spareggio(rimasti) {          // la moneta a due a due finché ne resta uno
     if (rimasti.length === 1) return proclama(rimasti[0]);
     const [a, b] = rimasti;
-    schermo(`<p>Spareggio a <b>${a.punti}</b> punti!</p>
+    schermo(`${ritaglio(`Spareggio a ${a.punti} punti!`)}
       <div id="moneta-scena"><div id="moneta"><div class="faccia testa"><img src="../../risorse/img/maneki-neko.webp" alt="Testa"></div><div class="faccia croce"><img src="ggb.webp" alt="Croce"></div></div></div>
       <div class="vs"><span>Testa: <b>${esc(a.nome)}</b></span><span>Croce: <b>${esc(b.nome)}</b></span></div><p id="esito-moneta" class="piccolo">&nbsp;</p>`,
       'Lancia la moneta', lanciaMoneta);
@@ -540,7 +596,7 @@
   function proclama(g) {
     SFX.vittoria(); lasciamiDormire();
     tintaFissa = S.giocatori.indexOf(g); coriandoli();
-    schermo(`<p class="piccolo">Ha vinto</p><p class="vincitore">${esc(g.nome)}</p>${classificaHtml(S.giocatori.indexOf(g))}`,
+    schermo(`${ritaglio('Ha vinto', 'piccola')}<p class="vincitore">${esc(g.nome)}</p>${classificaHtml(S.giocatori.indexOf(g))}`,
       'Nuova partita', nuovaPartita);
   }
 
@@ -645,7 +701,7 @@
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && wake) tienimiSveglio(); });
 
   /* ══════════ via ══════════ */
-  schermo(`<p>Passatevi il ${APPARECCHIO} e non fate vedere lo schermo agli altri.</p>
+  schermo(`${ritaglio(`Passatevi il ${APPARECCHIO}`)}<p>…e non fate vedere lo schermo agli altri.</p>
     <p class="piccolo">A ogni turno ricevi una parola segreta e tiri i dadi: il numero che esce è quante parole puoi dire per farla indovinare. Hai 2 minuti.</p>`,
     'Inizia', nuovaPartita);
   </script>
