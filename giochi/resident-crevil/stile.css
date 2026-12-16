@@ -56,6 +56,7 @@ body.tocco #dialogo p { font-size: 15px; }
 .tondo.premuto { background: rgba(233,228,214,.35); }
 #t-mappa { position: fixed; right: calc(max(24px, env(safe-area-inset-right)) + 156px); bottom: max(36px, env(safe-area-inset-bottom)); width: 52px; height: 52px; font-size: 12px; letter-spacing: .06em; }
 #t-giu { position: fixed; right: calc(max(24px, env(safe-area-inset-right)) + 156px); bottom: calc(max(36px, env(safe-area-inset-bottom)) + 66px); width: 52px; height: 52px; font-size: 11px; }
+#t-5g { position: fixed; right: calc(max(24px, env(safe-area-inset-right)) + 220px); bottom: max(36px, env(safe-area-inset-bottom)); width: 52px; height: 52px; font-size: 13px; background: rgba(114,213,144,.22); }
 #t-statua { position: fixed; right: calc(max(24px, env(safe-area-inset-right)) + 156px); bottom: calc(max(36px, env(safe-area-inset-bottom)) + 132px); width: 52px; height: 52px; font-size: 10px; background: rgba(217,183,126,.25); }
 #t-salta { position: fixed; right: calc(max(24px, env(safe-area-inset-right)) + 92px); bottom: calc(max(36px, env(safe-area-inset-bottom)) + 66px); width: 52px; height: 52px; font-size: 10px; letter-spacing: .04em; }
 

@@ -33,6 +33,8 @@ const TASTI = {
   mena: { tastiera: 'clic o E', pad: 'X', tocco: 'COLPISCI' },
   torcia: { tastiera: 'F', pad: 'RB', tocco: '🔦' },
   telefono: { tastiera: 'M', pad: 'Y', tocco: 'GPS' },
+  zoom: { tastiera: 'Z', pad: 'LB', tocco: 'tocca' },
+  scansione: { tastiera: 'R', pad: '↑', tocco: '5G' },
   statuetta: { tastiera: 'G', pad: 'LB', tocco: 'STATUA' },
 };
 const tasto = a => TASTI[a][INGRESSO];
@@ -77,7 +79,7 @@ const BATTUTE = {
   seduto: [
     "Me metto a sede' un attimo sulla Fonticella.",
     "Tu intanto va' a cercà i fogli attaccati agli alberi. So' dieci. Trovali tutti prima che arriva l'altra bestia.",
-    "Sur telefono c'hai la mappa. Ma er GPS quaggiù nun pija: pe' sapé 'ndo stai devi salì in arto.",
+    "Sur telefono c'hai la mappa. Er GPS pija sempre, ma pe' trovà li fogli fermate e usa er 5G.",   // battuta provvisoria (16/12): la meccanica è cambiata, Leo la riscrive
   ],
   sfogo: [
     "Mo' me so' stancato pure d'esse stanco.",
@@ -1528,6 +1530,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyM') apriTelefono();
   if (e.code === 'KeyG') piantaStatuetta();
   if (e.code === 'KeyZ' && tel.aperto) zoomTelefono();
+  if (e.code === 'KeyR' && !e.repeat) scansiona();
   if ((e.code === 'KeyC' || e.code === 'ControlLeft' || e.code === 'ControlRight') && !e.repeat && !io.volo) accovacciati();
   if (DEV && e.code === 'KeyV' && !e.repeat) cambiaVolo();
 });
@@ -1628,6 +1631,7 @@ $('t-prendi').addEventListener('touchstart', e => { e.preventDefault(); provaPre
 $('t-salta').addEventListener('touchstart', e => { e.preventDefault(); salta(); });
 $('t-giu').addEventListener('touchstart', e => { e.preventDefault(); accovacciati(); });
 $('t-statua').addEventListener('touchstart', e => { e.preventDefault(); piantaStatuetta(); });
+$('t-5g').addEventListener('touchstart', e => { e.preventDefault(); scansiona(); });
 if (DEV) {   // DEV: un bottone per volare anche dal telefono
   const b = document.createElement('button'); b.textContent = 'VOLA'; b.className = 'tondo';
   b.style.cssText = 'position:fixed;left:12px;top:50%;z-index:30;opacity:.7';
@@ -2530,16 +2534,20 @@ function corrente(x, z) {
   return dir;
 }
 
-/* ════════ TELEFONO: APP MAPPA ════════ */
-// Sul telefono c'è la mappa della zona, ma il GPS aggancia i satelliti solo in quota:
-// sotto GPS_QUOTA vedi la carta e l'ultima posizione nota, non dove sei adesso.
-const GPS_QUOTA = 1170;   // metri veri sul mare (il paese sta a 1126)
-const tel = { aperto: false, fix: false, tFix: 0, tacche: 0, ux: io.x, uz: io.z, tUltimo: 0, zoom: 0, mappa: null, tDis: 0, paese: [0, 0] };
-// Il telefono in mano: un parallelepipedo nero con lo schermo acceso e la mano destra che lo tiene.
+/* ════════ TELEFONO: APP MAPPA, GPS E 5G ════════
+   (Leo, 16/12) Il GPS prende sempre: la mappa sa sempre dove sei. La carta però si scopre camminando
+   (nebbia alla Age of Empires: grigia dove non sei mai stato, la scia resta). Il 5G è un'altra cosa:
+   prende solo da fermo, e da fermo puoi fare una scansione di 20 x 20 m intorno a te che segna per
+   sempre sulla mappa i fogli e gli upgrade che ci stanno. Poi un minuto di attesa. */
+const tel = { aperto: false, ux: io.x, uz: io.z, zoom: 0, mappa: null, tDis: 0, paese: [0, 0] };
+// Il telefono in mano: un parallelepipedo nero con lo schermo acceso e la mano che lo tiene.
+// (Leo, 16/12) Il telefono sta nella SINISTRA, così la destra resta libera per la roncola: il gruppo
+// è specchiato (scale.x = -1) e la texture dello schermo è rigirata per leggersi dritta.
 // Lo schermo fa un filo di luce: con il telefono aperto Papi ti vede meglio.
 const TEL3D = { g: new THREE.Group(), su: 0, cv: document.createElement('canvas'), gesto: -1, scossi: 0 };
 TEL3D.cv.width = 384; TEL3D.cv.height = 688;   // il doppio: si disegna in coordinate 192 x 344 (setTransform 2)
 TEL3D.tex = new THREE.CanvasTexture(TEL3D.cv);
+TEL3D.tex.repeat.set(-1, 1); TEL3D.tex.offset.set(1, 0);   // lo specchio della mano sinistra la rigira: così si legge dritta
 TEL3D.tex.colorSpace = THREE.SRGBColorSpace; TEL3D.tex.minFilter = THREE.LinearMipmapLinearFilter; TEL3D.tex.magFilter = THREE.LinearFilter;
 {
   // la mano e il telefono non prendono le luci della scena (a un palmo dalla torcia verrebbero bianchi):
@@ -2578,7 +2586,8 @@ TEL3D.tex.colorSpace = THREE.SRGBColorSpace; TEL3D.tex.minFilter = THREE.LinearM
   box(0.058, 0.13, 0.05, pelle, 0.022, -0.125, -0.03, 0.35, 0, -0.18);
   TEL3D.riserva = g.children.slice(prima);
   TEL3D.cute = cute;
-  TEL3D.luce = new THREE.PointLight(0x9cc0ff, 0, 2.5, 2); TEL3D.luce.position.set(0.09, -0.04, -0.12); camera.add(TEL3D.luce);   // il filo di luce dello schermo resta nel bosco
+  TEL3D.luce = new THREE.PointLight(0x9cc0ff, 0, 2.5, 2); TEL3D.luce.position.set(-0.09, -0.04, -0.12); camera.add(TEL3D.luce);   // il filo di luce dello schermo resta nel bosco
+  g.scale.x = -1;   // mano sinistra
   g.visible = false; scenaTel.add(g);
 }
 /* La mano col telefono di Leo (17/11): modelli/mano-telefono.glb, low poly a colori sui vertici, già in presa.
@@ -2634,13 +2643,13 @@ function animaTelefono(dt) {
   if (TEL3D.leo) { TEL3D.pelle.color.setScalar(luceMano * 0.5); TEL3D.plastica.color.setScalar(0.16 + luceMano * 0.3); }   // più scura (Leo, 17/11)
   else TEL3D.pelle.color.setHex(0xb08068).multiplyScalar(luceMano);
   const bob = Math.sin(io.dondolo) * 0.004 * Math.min(1, io.vel);
-  // in basso a destra; sullo schermo stretto (telefono in verticale) si avvicina al centro
+  // in basso a sinistra; sullo schermo stretto (telefono in verticale) si avvicina al centro
   const mezzoL = 0.2 * Math.tan(camTel.fov * Math.PI / 360) * camera.aspect, px = Math.max(0.015, Math.min(0.15, mezzoL - 0.06));
   const verso = tel.aperto && !io.torcia && TEL3D.gesto < 0 ? 1 : 0;
   TEL3D.verso = (TEL3D.verso || 0) + (verso - (TEL3D.verso || 0)) * Math.min(1, dt * 7);
   const v = TEL3D.verso;
-  g.position.set(px + scossa * 0.035, -0.27 + s * 0.18 + bob + 0.025 * v, -0.2);   // dritto è più alto: lo alzo un filo
-  g.rotation.set(-0.12 - (1 - s) * 0.6, 0.22 + scossa * 0.55, 0.06 + Math.sin(io.dondolo * 0.5) * 0.01 - scossa * 0.3);
+  g.position.set(-px - scossa * 0.035, -0.27 + s * 0.18 + bob + 0.025 * v, -0.2);   // dritto è più alto: lo alzo un filo
+  g.rotation.set(-0.12 - (1 - s) * 0.6, -0.22 - scossa * 0.55, -0.06 + Math.sin(io.dondolo * 0.5) * 0.01 + scossa * 0.3);
   if (v > 0.001) {
     // girato verso l'occhio: lo schermo guarda dritto la camera, senza storcersi
     _qTel.copy(g.quaternion); g.lookAt(0, 0, 0); g.rotateX(-(1 - s) * 0.6);
@@ -2659,7 +2668,6 @@ function toccaSchermo(x, y) {
   }
   return x >= x0 && x <= x1 && y >= y0 && y <= y1;
 }
-function quotaVera() { return quota(io.x, io.z) / SCALA; }
 
 // la carta, disegnata una volta sola dal terreno vero: ombre, curve di livello, bosco, fossi, strade, case
 function creaMappaTelefono(bosco, osm) {
@@ -2700,51 +2708,88 @@ function creaMappaTelefono(bosco, osm) {
 function apriTelefono(si = !tel.aperto) {
   if (si === tel.aperto) return;
   tel.aperto = si; tel.tDis = 0;
-  if (si) disegnaTelefono(tGioco, quotaVera());
+  if (si) disegnaTelefono(tGioco);
   suono('colpo', 0.05, 3.4, 'interfaccia');
 }
 function zoomTelefono() { tel.zoom ^= 1; tel.tDis = 0; }
 
-// Il GPS non è preciso: in quota ogni tanto si perde; in basso certi punti prendono e ogni tanto
-// aggancia a caso; e a volte sbaglia e ti mette da un'altra parte (più fogli hai, più succede).
-// Quando aggancia, i fogli dentro il cerchio tratteggiato compaiono sulla mappa per 15 secondi.
-const GPS = { buchi: [], tCaduta: 0, tLampo: 0, tFinto: 0, fx: 0, fz: 0, rivelati: [] };
-function preparaGps() {
-  const r = rand(909);
-  for (let k = 0; GPS.buchi.length < 7 && k < 400; k++) {
-    const x = (r() - 0.5) * LIMITE * 1.8, z = (r() - 0.5) * LIMITE * 1.8;
-    if (quota(x, z) / SCALA < GPS_QUOTA - 15) GPS.buchi.push({ x, z, r: 9 + r() * 8 });
+// La nebbia sulla carta: una griglia di celle da 5 m, grigia finché non ci passi vicino.
+// La scia che lasci resta (e finisce nel salvataggio).
+const NEBBIA_MAPPA = { n: 130, d: null, cv: null, img: null, sporca: false, t: 0 };
+const VISTA_MAPPA = 14;   // metri di carta che scopri intorno a te mentre cammini
+function preparaNebbiaMappa() {
+  const N = NEBBIA_MAPPA.n, cv = document.createElement('canvas'); cv.width = cv.height = N;
+  NEBBIA_MAPPA.cv = cv; NEBBIA_MAPPA.d = new Uint8Array(N * N); NEBBIA_MAPPA.img = cv.getContext('2d').createImageData(N, N);
+  rifaiNebbiaMappa();
+}
+function rifaiNebbiaMappa() {
+  const { d, img } = NEBBIA_MAPPA, px = img.data;
+  for (let i = 0; i < d.length; i++) { px[i * 4] = 84; px[i * 4 + 1] = 88; px[i * 4 + 2] = 90; px[i * 4 + 3] = d[i] ? 0 : 225; }
+  NEBBIA_MAPPA.cv.getContext('2d').putImageData(img, 0, 0); NEBBIA_MAPPA.sporca = false;
+}
+// scopre un cerchio di raggio r (o un quadrato di lato 2r) intorno a x, z
+function scopri(x, z, r, quadrato = false) {
+  const { n: N, d } = NEBBIA_MAPPA, c = HALF * 2 / N, px = NEBBIA_MAPPA.img.data;
+  const i0 = Math.max(0, Math.floor((x - r + HALF) / c)), i1 = Math.min(N - 1, Math.floor((x + r + HALF) / c));
+  const j0 = Math.max(0, Math.floor((z - r + HALF) / c)), j1 = Math.min(N - 1, Math.floor((z + r + HALF) / c));
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+    const k = j * N + i; if (d[k]) continue;
+    const dx = (i + 0.5) * c - HALF - x, dz = (j + 0.5) * c - HALF - z;
+    if (quadrato ? Math.max(Math.abs(dx), Math.abs(dz)) > r : Math.hypot(dx, dz) > r) continue;
+    d[k] = 1; px[k * 4 + 3] = 0; NEBBIA_MAPPA.sporca = true;
   }
 }
-function aggiornaGps(dt, t) {
-  const q = quotaVera();
-  let segnale = q >= GPS_QUOTA;
-  if (segnale) { if (GPS.tCaduta <= 0 && Math.random() < dt / 30) GPS.tCaduta = 4 + Math.random() * 10; if (GPS.tCaduta > 0) segnale = false; }
-  else {
-    if (GPS.tLampo <= 0 && Math.random() < dt / 60) GPS.tLampo = 3 + Math.random() * 3;
-    if (GPS.tLampo > 0 || GPS.buchi.some(b => Math.hypot(io.x - b.x, io.z - b.z) < b.r)) segnale = true;
+function nebbiaInTesto() {
+  const d = NEBBIA_MAPPA.d, b = new Uint8Array(Math.ceil(d.length / 8)); let s = '';
+  for (let i = 0; i < d.length; i++) if (d[i]) b[i >> 3] |= 1 << (i & 7);
+  for (const x of b) s += String.fromCharCode(x);
+  return btoa(s);
+}
+function nebbiaDaTesto(t) {
+  const d = NEBBIA_MAPPA.d; d.fill(0);
+  if (t) try { const s = atob(t); for (let i = 0; i < d.length; i++) d[i] = (s.charCodeAt(i >> 3) >> (i & 7)) & 1; } catch (e) {}
+  rifaiNebbiaMappa();
+}
+
+// Il 5G: prende solo da fermo (l'aggeggio de Vito lo fa prendere anche camminando e dimezza l'attesa).
+const RETE = { pronto: 0, fermoDa: 0, onda: -1, ox: 0, oz: 0, tasto5g: false };
+const SCAN_LATO = 20, SCAN_ATTESA = 60, FERMO_5G = 0.8;   // metri, secondi, secondi fermo prima che prenda
+function cinqueG() { return io.batteria > 0 && (RETE.fermoDa >= FERMO_5G || !!io.aggeggio); }
+function attesa5G(t = tGioco) { return Math.max(0, RETE.pronto - t); }
+function scansiona(t = tGioco) {
+  if (fase !== 'gioco' || io.batteria <= 0) return;
+  if (!tel.aperto) apriTelefono(true);
+  if (!cinqueG()) { didascalia('Il 5G prende solo da fermo.', 2500); return; }
+  if (attesa5G(t) > 0) { didascalia(`5G: la prossima scansione tra ${Math.ceil(attesa5G(t))} secondi.`, 2500); return; }
+  RETE.pronto = t + SCAN_ATTESA * (io.aggeggio ? 0.5 : 1); RETE.onda = 0; RETE.ox = io.x; RETE.oz = io.z;
+  const h = SCAN_LATO / 2, dentro = o => Math.abs(o.x - io.x) <= h && Math.abs(o.z - io.z) <= h;
+  let n = 0;
+  for (const o of [...FOGLI, ...POWER]) if (!o.preso && !o.visto5g && dentro(o)) { o.visto5g = true; n++; }
+  scopri(io.x, io.z, h, true);
+  blip(); tel.tDis = 0;
+  didascalia(n === 0 ? 'Scansione 5G: qui intorno niente.' : n === 1 ? 'Scansione 5G: c\u2019è qualcosa qui vicino.' : `Scansione 5G: ${n} cose qui vicino.`, 3200);
+}
+function aggiornaRete(dt, t) {
+  RETE.fermoDa = io.vel < 0.25 && fase === 'gioco' ? RETE.fermoDa + dt : 0;
+  if (RETE.onda >= 0 && (RETE.onda += dt) > 1.4) RETE.onda = -1;
+  if ((NEBBIA_MAPPA.t -= dt) <= 0) {
+    NEBBIA_MAPPA.t = 0.25;
+    if (fase === 'gioco') scopri(io.x, io.z, VISTA_MAPPA);
+    if (NEBBIA_MAPPA.sporca) { NEBBIA_MAPPA.cv.getContext('2d').putImageData(NEBBIA_MAPPA.img, 0, 0); NEBBIA_MAPPA.sporca = false; }
   }
-  if (io.aggeggio) segnale = true;            // l'aggeggio de Vito: prende sempre e ovunque
-  const statua = vicinoStatua();
-  if (statua) { segnale = true; GPS.tFinto = 0; }   // vicino a una statuetta: prende, e giusto
-  if (io.batteria <= 0) segnale = false;      // telefono morto
-  GPS.tCaduta = Math.max(0, GPS.tCaduta - dt); GPS.tLampo = Math.max(0, GPS.tLampo - dt);
-  tel.tacche = segnale ? (q >= GPS_QUOTA + 25 ? 4 : 3) : q >= GPS_QUOTA - 15 ? 2 : q >= GPS_QUOTA - 35 ? 1 : 0;
-  // ci mette un paio di secondi ad agganciare, e lo perde appena il segnale va via
-  tel.tFix = Math.max(0, Math.min(3, tel.tFix + (segnale ? dt : -dt * 1.5)));
-  if (!tel.fix && tel.tFix >= 2.5) {
-    tel.fix = true;
-    const raggio = Math.min(80, 8 + (t - tel.tUltimo) * 1.4);   // il cerchio tratteggiato di adesso
-    for (const f of FOGLI) if (!f.preso && Math.hypot(f.x - io.x, f.z - io.z) < raggio && !GPS.rivelati.some(v => v.f === f)) GPS.rivelati.push({ f, fino: t + 15 });
-    if (!statua && Math.random() < Math.min(0.6, io.fogli * 0.06)) sbagliaGps();
-  }
-  if (tel.fix && tel.tFix <= 1) tel.fix = false;
-  if (tel.fix && !statua && GPS.tFinto <= 0 && Math.random() < dt / 50 * io.fogli / 10) sbagliaGps();
-  GPS.tFinto = Math.max(0, GPS.tFinto - dt);
-  GPS.rivelati = GPS.rivelati.filter(v => v.fino > t && !v.f.preso);
-  if (tel.fix) { tel.ux = io.x + (GPS.tFinto > 0 ? GPS.fx : 0); tel.uz = io.z + (GPS.tFinto > 0 ? GPS.fz : 0); tel.tUltimo = t; }
-  if (tel.aperto && (tel.tDis -= dt) <= 0) { tel.tDis = 0.1; disegnaTelefono(t, q); }
+  tel.ux = io.x; tel.uz = io.z;   // il GPS prende sempre
+  const su5g = TOCCO && fase === 'gioco' && tel.aperto;
+  if (su5g !== RETE.tasto5g) { RETE.tasto5g = su5g; mostra('t-5g', su5g); }
+  if (tel.aperto && (tel.tDis -= dt) <= 0) { tel.tDis = 0.1; disegnaTelefono(t); }
   else if (!tel.aperto && (io.torcia || chiamaPapi()) && TEL3D.gesto < 0 && (tel.tDis -= dt) <= 0) { tel.tDis = chiamaPapi() ? 0.2 : 1; disegnaBlocco(t); }
+}
+// l'ora sul telefono: la notte del 13 agosto 2026, si parte alle 3 (conta il tempo della partita, anche dopo un salvataggio)
+function orario() { const min = 180 + Math.floor(io.tempo / 60); return String(Math.floor(min / 60) % 24).padStart(2, '0') + ':' + String(min % 60).padStart(2, '0'); }
+// le tacche del 5G: piene da fermo, una sola mentre cammini
+function tacche5G(g, x, y) {
+  const n = io.batteria <= 0 ? 0 : cinqueG() ? 4 : 1;
+  g.font = '500 12px "DM Mono", monospace'; g.textAlign = 'right'; g.fillStyle = n === 4 ? '#e9e4d6' : 'rgba(233,228,214,.4)'; g.fillText('5G', x - 2, y - 7);
+  for (let i = 0; i < 4; i++) { g.fillStyle = i < n ? '#e9e4d6' : 'rgba(233,228,214,.2)'; g.fillRect(x + i * 8, y - (i + 1) * 4, 6, (i + 1) * 4); }
 }
 // con la torcia accesa e la mappa chiusa: lo schermo di blocco, l'unico posto dove vedi la batteria
 // Papi che ti chiama: la sua foto a tutto schermo
@@ -2777,11 +2822,10 @@ function disegnaBlocco(t) {
   const font = (px, peso = 500) => { g.font = `${peso} ${px}px "DM Mono", monospace`; };
   g.fillStyle = '#050607'; g.fillRect(0, 0, W, H);
   g.textBaseline = 'middle';
-  const min = 187 + Math.floor(t / 60), ora = String(Math.floor(min / 60) % 24).padStart(2, '0') + ':' + String(min % 60).padStart(2, '0');
-  for (let i = 0; i < 4; i++) { g.fillStyle = i < tel.tacche ? '#e9e4d6' : 'rgba(233,228,214,.2)'; g.fillRect(9 + i * 8, 23 - (i + 1) * 4, 6, (i + 1) * 4); }
+  tacche5G(g, 30, 23);
   font(19); g.textAlign = 'right'; g.fillStyle = io.batteria < 0.2 ? '#e2574a' : '#e9e4d6'; g.fillText(Math.ceil(io.batteria * 100) + '%', W - 8, 15);
-  g.textAlign = 'center'; font(54, 400); g.fillStyle = '#e9e4d6'; g.fillText(ora, W / 2, 105);
-  font(15); g.fillStyle = '#9a968b'; g.fillText('lunedì 16 novembre', W / 2, 145);
+  g.textAlign = 'center'; font(54, 400); g.fillStyle = '#e9e4d6'; g.fillText(orario(), W / 2, 105);
+  font(15); g.fillStyle = '#9a968b'; g.fillText('giovedì 13 agosto', W / 2, 145); font(13); g.fillText('2026', W / 2, 164);
   // la pila grande
   const bw = 96, bh = 40, bx = (W - bw) / 2, by = 196;
   g.strokeStyle = '#e9e4d6'; g.lineWidth = 3; g.strokeRect(bx, by, bw, bh); g.fillStyle = '#e9e4d6'; g.fillRect(bx + bw + 2, by + 12, 6, 16);
@@ -2790,41 +2834,37 @@ function disegnaBlocco(t) {
   TEL3D.tex.needsUpdate = true;
 }
 
-function sbagliaGps() {
-  if (io.aggeggio) return;
-  const a = Math.random() * 6.28, d = 40 + Math.random() * 100;
-  GPS.fx = Math.sin(a) * d; GPS.fz = Math.cos(a) * d; GPS.tFinto = 6 + Math.random() * 10;
-}
-function disegnaTelefono(t, q) {
+function disegnaTelefono(t) {
   if (!tel.mappa) return;
   if (io.batteria <= 0) { schermoNero(); return; }   // scarico: schermo nero
   const cv = TEL3D.cv, W = 192, H = 344, g = cv.getContext('2d'); g.setTransform(2, 0, 0, 2, 0, 0);
   const font = (px, peso = 500) => { g.font = `${peso} ${px}px "DM Mono", monospace`; };
   g.fillStyle = '#07090a'; g.fillRect(0, 0, W, H);
   g.textBaseline = 'middle'; g.lineJoin = 'round';
-  // barra di stato: ora, tacche, batteria
-  const min = 187 + Math.floor(t / 60);
-  font(19); g.textAlign = 'left'; g.fillStyle = '#e9e4d6';
-  g.fillText(String(Math.floor(min / 60) % 24).padStart(2, '0') + ':' + String(min % 60).padStart(2, '0'), 9, 15);
-  for (let i = 0; i < 4; i++) { g.fillStyle = i < tel.tacche ? '#e9e4d6' : 'rgba(233,228,214,.2)'; g.fillRect(W - 96 + i * 8, 23 - (i + 1) * 4, 6, (i + 1) * 4); }
-  g.textAlign = 'right'; g.fillStyle = io.batteria < 0.2 ? '#e2574a' : '#e9e4d6'; g.fillText(Math.round(io.batteria * 100) + '%', W - 8, 15);
-  // l'app: il nome e lo stato del GPS
+  // barra di stato: ora, 5G, batteria
+  font(19); g.textAlign = 'left'; g.fillStyle = '#e9e4d6'; g.fillText(orario(), 9, 15);
+  tacche5G(g, W - 96, 23);
+  font(19); g.textAlign = 'right'; g.fillStyle = io.batteria < 0.2 ? '#e2574a' : '#e9e4d6'; g.fillText(Math.round(io.batteria * 100) + '%', W - 8, 15);
+  // l'app: il nome e lo stato della scansione 5G
   g.textAlign = 'left'; font(23); g.fillStyle = '#e9e4d6'; g.fillText('Mappe', 9, 45);
-  const cerca = !tel.fix && tel.tFix > 0.3;
-  const [scr, col] = tel.fix ? ['GPS', '#72d590'] : cerca ? ['cerco', '#e6b450'] : ['no GPS', '#e2574a'];
-  font(17); const lw = g.measureText(scr).width + 14;
-  g.fillStyle = col; g.globalAlpha = 0.2; g.fillRect(W - 8 - lw, 33, lw, 24); g.globalAlpha = 1;
+  const manca = Math.ceil(attesa5G(t));
+  const [scr, col] = !cinqueG() ? ['5G —', '#8b8f88'] : manca > 0 ? [`5G ${manca}s`, '#e6b450'] : ['5G ok', '#72d590'];
+  font(15); const lw = g.measureText(scr).width + 14;
+  g.fillStyle = col; g.globalAlpha = 0.2; g.fillRect(W - 8 - lw, 34, lw, 22); g.globalAlpha = 1;
   g.textAlign = 'right'; g.fillText(scr, W - 15, 45);
-  // la carta
+  // la carta, con sopra la nebbia dove non sei ancora passato
   const M0 = 64, S = W, u = S / 150;
   const campo = tel.zoom ? HALF * 2 : 170;      // metri di mappa nel riquadro
   const cx = tel.zoom ? 0 : tel.ux, cz = tel.zoom ? 0 : tel.uz;
   const sx = x => ((x - cx) / campo + 0.5) * S, sy = z => ((z - cz) / campo + 0.5) * S;
   g.save(); g.beginPath(); g.rect(0, M0, S, S); g.clip(); g.translate(0, M0);
   g.fillStyle = '#0c0f0e'; g.fillRect(0, 0, S, S);
-  const k = tel.mappa.width / (HALF * 2);
   const x0 = Math.max(-HALF, cx - campo / 2), x1 = Math.min(HALF, cx + campo / 2), z0 = Math.max(-HALF, cz - campo / 2), z1 = Math.min(HALF, cz + campo / 2);
-  if (x1 > x0 && z1 > z0) g.drawImage(tel.mappa, (x0 + HALF) * k, (z0 + HALF) * k, (x1 - x0) * k, (z1 - z0) * k, sx(x0), sy(z0), sx(x1) - sx(x0), sy(z1) - sy(z0));
+  if (x1 > x0 && z1 > z0) {
+    const pezzo = (img, k) => g.drawImage(img, (x0 + HALF) * k, (z0 + HALF) * k, (x1 - x0) * k, (z1 - z0) * k, sx(x0), sy(z0), sx(x1) - sx(x0), sy(z1) - sy(z0));
+    pezzo(tel.mappa, tel.mappa.width / (HALF * 2));
+    g.imageSmoothingEnabled = true; pezzo(NEBBIA_MAPPA.cv, NEBBIA_MAPPA.n / (HALF * 2));
+  }
   const scritta = (testo, x, y, colore = '#e9e4d6', corpo = 16) => {
     font(corpo); g.textAlign = 'left';
     g.lineWidth = 4; g.strokeStyle = 'rgba(8,10,9,.9)'; g.strokeText(testo, x, y); g.fillStyle = colore; g.fillText(testo, x, y);
@@ -2839,25 +2879,28 @@ function disegnaTelefono(t, q) {
   }
   const foglio = (x, y, bordo) => { g.fillStyle = '#efeadb'; g.strokeStyle = bordo; g.lineWidth = 1.5; g.beginPath(); g.rect(x - 3 * u, y - 4 * u, 6 * u, 8 * u); g.fill(); g.stroke(); };
   for (const f of FOGLI) if (f.preso) foglio(sx(f.x), sy(f.z), '#1a1812');
-  // i fogli che il GPS ha visto nel cerchio: restano segnati per 15 secondi
-  const batti = 0.5 + 0.5 * Math.sin(t * 6);
-  for (const v of GPS.rivelati) {
-    const x = sx(v.f.x), y = sy(v.f.z);
-    g.strokeStyle = `rgba(226,87,74,${0.35 + batti * 0.65})`; g.lineWidth = 2.5;
-    g.beginPath(); g.arc(x, y, (7 + batti * 5) * u, 0, 6.3); g.stroke();
+  // quello che il 5G ha trovato resta segnato finché non lo prendi
+  const batti = 0.5 + 0.5 * Math.sin(t * 4);
+  for (const f of FOGLI) if (f.visto5g && !f.preso) {
+    const x = sx(f.x), y = sy(f.z);
+    g.strokeStyle = `rgba(226,87,74,${0.3 + batti * 0.5})`; g.lineWidth = 2;
+    g.beginPath(); g.arc(x, y, (7 + batti * 3) * u, 0, 6.3); g.stroke();
     foglio(x, y, '#e2574a');
   }
-  // tu: se il GPS prende, pallino e direzione; se no, l'ultima posizione e un cerchio che si allarga
-  const px = sx(tel.ux), py = sy(tel.uz);
-  if (tel.fix) {
-    const av = avanti(), ang = Math.atan2(av.z, av.x);
-    g.fillStyle = 'rgba(86,160,255,.3)'; g.beginPath(); g.moveTo(px, py); g.arc(px, py, 26 * u, ang - 0.5, ang + 0.5); g.closePath(); g.fill();
-    g.fillStyle = '#4c9bff'; g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.beginPath(); g.arc(px, py, 4.5 * u, 0, 6.3); g.fill(); g.stroke();
-  } else {
-    const inc = Math.min(HALF, 8 + (t - tel.tUltimo) * 1.4) / campo * S;
-    g.setLineDash([6, 6]); g.strokeStyle = 'rgba(233,228,214,.65)'; g.lineWidth = 2; g.beginPath(); g.arc(px, py, inc, 0, 6.3); g.stroke(); g.setLineDash([]);
-    g.fillStyle = '#8b8f88'; g.strokeStyle = '#e9e4d6'; g.lineWidth = 2; g.beginPath(); g.arc(px, py, 4 * u, 0, 6.3); g.fill(); g.stroke();
+  for (const p of POWER) if (p.visto5g && !p.preso) {
+    g.fillStyle = '#' + COLORE_POWER[p.tipo].toString(16).padStart(6, '0'); g.strokeStyle = '#e9e4d6'; g.lineWidth = 1.5;
+    g.beginPath(); g.moveTo(sx(p.x), sy(p.z) - 4 * u); g.lineTo(sx(p.x) + 4 * u, sy(p.z)); g.lineTo(sx(p.x), sy(p.z) + 4 * u); g.lineTo(sx(p.x) - 4 * u, sy(p.z)); g.closePath(); g.fill(); g.stroke();
   }
+  // l'onda della scansione: un quadrato che si allarga fino ai 20 x 20 m
+  if (RETE.onda >= 0) {
+    const k = Math.min(1, RETE.onda / 0.8), l = SCAN_LATO * k / campo * S;
+    g.strokeStyle = `rgba(114,213,144,${1 - RETE.onda / 1.4})`; g.lineWidth = 2;
+    g.strokeRect(sx(RETE.ox) - l / 2, sy(RETE.oz) - l / 2, l, l);
+  }
+  // tu: il GPS prende sempre, pallino e direzione
+  const px = sx(tel.ux), py = sy(tel.uz), av = avanti(), ang = Math.atan2(av.z, av.x);
+  g.fillStyle = 'rgba(86,160,255,.3)'; g.beginPath(); g.moveTo(px, py); g.arc(px, py, 26 * u, ang - 0.5, ang + 0.5); g.closePath(); g.fill();
+  g.fillStyle = '#4c9bff'; g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.beginPath(); g.arc(px, py, 4.5 * u, 0, 6.3); g.fill(); g.stroke();
   // il nord e la scala
   g.fillStyle = 'rgba(8,10,9,.75)'; g.beginPath(); g.arc(S - 18, 18, 13, 0, 6.3); g.fill();
   g.fillStyle = '#e9e4d6'; g.beginPath(); g.moveTo(S - 18, 7); g.lineTo(S - 12, 20); g.lineTo(S - 24, 20); g.closePath(); g.fill();
@@ -2865,10 +2908,19 @@ function disegnaTelefono(t, q) {
   g.strokeStyle = '#e9e4d6'; g.lineWidth = 2; g.beginPath(); g.moveTo(8, 9); g.lineTo(8, 15); g.lineTo(8 + lung, 15); g.lineTo(8 + lung, 9); g.stroke();
   scritta(metri + ' m', 13 + lung, 12, '#e9e4d6', 15);
   g.restore();
-  // sotto la carta: la quota, e da quanto non sa dove sei
-  g.textAlign = 'left'; font(19); g.fillStyle = '#e9e4d6'; g.fillText(`Quota ${Math.round(q)} m`, 9, M0 + S + 24);
-  const fa = Math.floor((t - tel.tUltimo) / 60);
-  if (!tel.fix) { font(15); g.fillStyle = '#9a968b'; g.fillText('Ultima posizione:', 9, M0 + S + 52); g.fillText(fa < 1 ? 'meno di 1 min fa' : fa === 1 ? '1 minuto fa' : fa + ' minuti fa', 9, M0 + S + 72); }
+  // sotto la carta: i tasti che servono (seguono tastiera, controller o dita) e lo stato del 5G
+  const voce = (azione, testo, x, y) => {
+    font(13); g.textAlign = 'left';
+    const k = tasto(azione), kw = g.measureText(k).width + 8;
+    g.strokeStyle = 'rgba(233,228,214,.7)'; g.lineWidth = 1.2; g.strokeRect(x + 0.5, y - 8.5, kw, 17);
+    g.fillStyle = '#e9e4d6'; g.fillText(k, x + 4.5, y + 0.5);
+    g.fillStyle = '#9a968b'; g.fillText(testo, x + kw + 5, y + 0.5);
+  };
+  voce('torcia', 'torcia', 9, M0 + S + 18); voce('telefono', 'GPS', 100, M0 + S + 18);
+  voce('zoom', 'zoom', 9, M0 + S + 42); voce('scansione', 'scan 5G', 100, M0 + S + 42);
+  font(13); g.textAlign = 'left';
+  g.fillStyle = !cinqueG() ? '#8b8f88' : manca > 0 ? '#e6b450' : '#72d590';
+  g.fillText(!cinqueG() ? 'il 5G prende solo da fermo' : manca > 0 ? `scansione tra ${manca} s` : '5G pronto: scansiona!', 9, M0 + S + 68);
   TEL3D.tex.needsUpdate = true;
 }
 $('t-mappa').addEventListener('touchstart', e => { e.preventDefault(); apriTelefono(); });
@@ -2943,7 +2995,7 @@ function prendiPowerUp(pu) {
   pu.preso = true; pu.g.visible = false;
   suono('colpo', 0.12, 1.8, 'foglio');
   if (pu.tipo === 'powerbank') { io.batteria = Math.min(1, io.batteria + 0.15); didascalia(`Power bank: telefono al ${Math.ceil(io.batteria * 100)}%.`, 3500); }
-  if (pu.tipo === 'aggeggio') { io.aggeggio = true; GPS.tFinto = 0; didascalia("L'aggeggio de Vito: il GPS adesso prende dappertutto.", 4500); }
+  if (pu.tipo === 'aggeggio') { io.aggeggio = true; didascalia("L'aggeggio de Vito: il 5G prende anche mentre cammini, e scansioni il doppio delle volte.", 5000); }
   if (pu.tipo === 'corndog') { io.tCorndog = 120; didascalia('Corndog: per due minuti il fiato dura il doppio.', 4000); }
   if (pu.tipo === 'drummini') { io.tDrummini = 120; didascalia('Pantofole: per due minuti fai meno rumore.', 4000); }
 }
@@ -3045,6 +3097,8 @@ function checkpoint(x = io.x, z = io.z) {
     powerPresi: POWER.map((p, i) => p.preso ? i : -1).filter(i => i >= 0),
     piantate: STATUE.piantate.map(s => [+s.x.toFixed(2), +s.z.toFixed(2), +s.rot.toFixed(2)]),
     casa: CASA.aperta, bossVita: BOSS.vita,
+    esplorato: nebbiaInTesto(),
+    visti5g: [FOGLI, POWER].map(l => l.map((o, i) => o.visto5g ? i : -1).filter(i => i >= 0)),
   };
   io.check = { x, z };
   scriviSalvataggio();
@@ -3064,7 +3118,9 @@ function ripristina(S, t) {
     statuette: S.statuette, scambiati: S.scambiati, fiato: 1, sfinito: false, alto: 0, vy: 0, giu: false, tCorndog: 0, tDrummini: 0, check: { x: S.x, z: S.z } });
   FOGLI.forEach((f, i) => { f.preso = S.fogliPresi.includes(i); f.m.visible = !f.preso; });
   POWER.forEach((p, i) => { p.preso = S.powerPresi.includes(i); p.g.visible = !p.preso; });
-  GPS.rivelati = []; GPS.tFinto = 0;
+  const [fv, pv] = S.visti5g || [[], []];
+  FOGLI.forEach((f, i) => { f.visto5g = fv.includes(i); }); POWER.forEach((p, i) => { p.visto5g = pv.includes(i); });
+  nebbiaDaTesto(S.esplorato); RETE.pronto = 0; RETE.onda = -1;
   togliStatue(); for (const [x, z, rot] of S.piantate) mettiStatua(x, z, rot);
   ui.fogli.innerHTML = `Fogli <b>${io.fogli}</b>/10`;
   mostraStatuette();
@@ -3085,7 +3141,7 @@ function aggiornaEffetti(dt) {
   const parti = [];
   if (io.tCorndog > 0) parti.push('Corndog ' + mmss(Math.ceil(io.tCorndog)));
   if (io.tDrummini > 0) parti.push('Pantofole ' + mmss(Math.ceil(io.tDrummini)));
-  if (io.aggeggio) parti.push('GPS de Vito');
+  if (io.aggeggio) parti.push('5G de Vito');
   if (io.roncola) parti.push('Roncola');
   ui.effetti.textContent = parti.join(' · ');
 }
@@ -3208,16 +3264,13 @@ function dammiRoncola() {
   setTimeout(() => didascalia(`Hai la roncola: ${tasto('mena')} per menare.`, 4500), 7000);
 }
 function colpisci() {
-  if (!io.roncola || RONCOLA.t >= 0 || tel.aperto || fase !== 'gioco') return;
+  if (!io.roncola || RONCOLA.t >= 0 || fase !== 'gioco') return;
   RONCOLA.t = 0; RONCOLA.colpito = false;
   suono('frasche', 0.16, 2.0, 'colpi');
 }
 function animaRoncola(dt) {
   const r = RONCOLA.g; if (!r) return;
-  r.visible = !!io.roncola && !tel.aperto;
-  // il telefono sta nella destra: con la torcia accesa la roncola passa alla sinistra
-  const sx = TEL3D.su > 0.3 ? -1 : 1;
-  r.position.x += (0.3 * sx - r.position.x) * Math.min(1, dt * 8); r.rotation.z = -0.35 * sx; r.scale.x = sx;
+  r.visible = !!io.roncola;   // nella destra: il telefono sta nella sinistra (Leo, 16/12)
   let a = 0;
   if (RONCOLA.t >= 0) {
     const k = RONCOLA.t += dt;
@@ -3677,6 +3730,7 @@ function leggiPad(dt) {
       if (nuovo(3) || nuovo(8)) apriTelefono();
       if (nuovo(4) && tel.aperto) zoomTelefono();
       if (nuovo(13) || (nuovo(4) && !tel.aperto)) piantaStatuetta();
+      if (nuovo(12)) scansiona();
       if (nuovo(5)) cambiaTorcia();
       if (nuovo(9)) pausa(true);
       return;
@@ -3842,7 +3896,7 @@ function costruisci(bin, bosco, colori, osm, modello, roncola, modelloPapi, texA
   creaFogli();
   creaPowerUp();
   creaMappaTelefono(bosco, osm);
-  preparaGps();
+  preparaNebbiaMappa();
   preparaSfondo(bosco);
   creaGuerrino(modello, roncola);
   creaPapi(modelloPapi);
@@ -3857,7 +3911,7 @@ function costruisci(bin, bosco, colori, osm, modello, roncola, modelloPapi, texA
   mostra('caricamento', false); mostra('menu', true);
   document.body.classList.remove('carica'); document.body.classList.add('fuori', 'lobby');
   disegnaClassifica($('classifica-menu'));
-  window.__crevil = { papiVede, nascostoQui, cambiaVolo, buf, CESPUGLI, preso, caro, bimba, siedi: i => { siediSulPonte(bimba, PONTI[i], tGioco); bimba.g.visible = true; bimba.fine = tGioco + 999; }, stendimi: () => stendimi(tGioco), corrente: (x, z) => corrente(x, z), OCCHI, PRESA, PROVA, quota, EV, lanciaEvento: c => lanciaEvento(c, tGioco), GREPPO, cadi, suoloIo, MODO: () => MODO, PONTI, FOGLI_ANCORE, PROFILI, sulPonte, RONCOLA, guarda: (x, z) => { io.yaw = Math.atan2(-(x - io.x), -(z - io.z)); }, info: () => renderer.info.render, io, guerrino, papi, recita, posa, disegna, scena, camera, renderer, salta: s => { storia = s; tStoria = 0; }, caccia: () => { iniziaCaccia(tGioco); papi.prossimo = 0; }, tel, apriTelefono, quotaVera, TEL3D, CASA, BOSS, POWER, cambiaTorcia, colpisci, entraCasa: () => entraCasa(tGioco), dammiRoncola, GPS, BUIO, pad, apriPannello, chiudiPannello, toccaSchermo, disegnaSfondo, MIX, sfondo: o => { preparaSfondo(SFONDO.bosco, o); return SFONDO.base.toDataURL(); }, FONTE, FOGLI, MUS, cinghiale, tronchiVicini, statico: v => { staticoOb = v; }, lanciaCinghiale: () => lanciaCinghiale(tGioco), papiInPiedi, mostraPapi, PAPI_FERMO, papiArrabbiato: () => papiArrabbiato(tGioco), suSentiero, distFosso, alSicuro, FOSSI, stato: () => ({ storia, boss: BOSS.stato, vita: BOSS.vita, roncola: !!io.roncola, fase, attesa, livello, staticoV, faseG: guerrino.fase, az: guerrino.nomeAz, papi: papi.stato, vis: papi.vis, pres: papi.pres, visto: papi.visto, dPapi: Math.round(Math.hypot(io.x - papi.x, io.z - papi.z)), mus: Object.fromEntries(Object.entries(MUS.pezzi).map(([n, z]) => [n, z.pronto ? +z.ob.toFixed(2) : 'carico'])) }) };
+  window.__crevil = { papiVede, nascostoQui, cambiaVolo, buf, CESPUGLI, preso, caro, bimba, siedi: i => { siediSulPonte(bimba, PONTI[i], tGioco); bimba.g.visible = true; bimba.fine = tGioco + 999; }, stendimi: () => stendimi(tGioco), corrente: (x, z) => corrente(x, z), OCCHI, PRESA, PROVA, quota, EV, lanciaEvento: c => lanciaEvento(c, tGioco), GREPPO, cadi, suoloIo, MODO: () => MODO, PONTI, FOGLI_ANCORE, PROFILI, sulPonte, RONCOLA, guarda: (x, z) => { io.yaw = Math.atan2(-(x - io.x), -(z - io.z)); }, info: () => renderer.info.render, io, guerrino, papi, recita, posa, disegna, scena, camera, renderer, salta: s => { storia = s; tStoria = 0; }, caccia: () => { iniziaCaccia(tGioco); papi.prossimo = 0; }, tel, apriTelefono, scansiona, RETE, NEBBIA_MAPPA, TEL3D, CASA, BOSS, POWER, cambiaTorcia, colpisci, entraCasa: () => entraCasa(tGioco), dammiRoncola, BUIO, pad, apriPannello, chiudiPannello, toccaSchermo, disegnaSfondo, MIX, sfondo: o => { preparaSfondo(SFONDO.bosco, o); return SFONDO.base.toDataURL(); }, FONTE, FOGLI, MUS, cinghiale, tronchiVicini, statico: v => { staticoOb = v; }, lanciaCinghiale: () => lanciaCinghiale(tGioco), papiInPiedi, mostraPapi, PAPI_FERMO, papiArrabbiato: () => papiArrabbiato(tGioco), suSentiero, distFosso, alSicuro, FOSSI, stato: () => ({ storia, boss: BOSS.stato, vita: BOSS.vita, roncola: !!io.roncola, fase, attesa, livello, staticoV, faseG: guerrino.fase, az: guerrino.nomeAz, papi: papi.stato, vis: papi.vis, pres: papi.pres, visto: papi.visto, dPapi: Math.round(Math.hypot(io.x - papi.x, io.z - papi.z)), mus: Object.fromEntries(Object.entries(MUS.pezzi).map(([n, z]) => [n, z.pronto ? +z.ob.toFixed(2) : 'carico'])) }) };
 }
 pronto.catch(e => { console.error(e); $('prog-testo').textContent = 'Il bosco non si carica: ricarica la pagina.'; });
 
@@ -3912,7 +3966,7 @@ function avviaPartita(salvato) {
   else canvas.requestPointerLock?.()?.catch?.(() => {});
   tuffo(() => {
     document.body.classList.remove('fuori', 'lobby');
-    fase = 'gioco'; tStoria = 0; tel.tUltimo = tGioco;
+    fase = 'gioco'; tStoria = 0;
     avviaMusica();
     if (TOCCO) mostra('touch', true);
     mostraStatuette();
@@ -3957,7 +4011,7 @@ function ciclo() {
     aggiornaStatue(t);
     if (io.volo) vola(dt); else muoviGiocatore(dt);
     aggiornaTorcia(dt, t);
-    aggiornaGps(dt, t);
+    aggiornaRete(dt, t);
     if (!PROVA.congela) { aggiornaStoria(dt, t); aggiornaCaro(dt, t); aggiornaBimba(dt, t); }
     aggiornaCinghiale(dt, t);
     if (storia !== 'casa') aggiornaEventi(dt, t);
