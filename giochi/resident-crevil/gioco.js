@@ -2999,11 +2999,16 @@ function scansiona(t = tGioco) {
   if (attesa5G(t) > 0) { didascalia(`5G: la prossima scansione tra ${Math.ceil(attesa5G(t))} secondi.`, 2500); return; }
   RETE.pronto = t + SCAN_ATTESA * (io.aggeggio ? 0.5 : 1); RETE.onda = 0; RETE.ox = io.x; RETE.oz = io.z;
   const dentro = o => Math.hypot(o.x - io.x, o.z - io.z) <= SCAN_RAGGIO;
-  let n = 0;
-  for (const o of [...FOGLI, ...POWER]) if (!o.preso && !o.visto5g && dentro(o)) { o.visto5g = true; n++; }
+  // (Leo, 16/12) segna sulla mappa dove sta ogni cosa e dice cosa c'è: Polaroid in rosso, power-up in oro
+  const pol = FOGLI.filter(o => !o.preso && dentro(o)), pw = POWER.filter(o => !o.preso && dentro(o));
+  for (const o of [...pol, ...pw]) o.visto5g = true;
   scopri(io.x, io.z, SCAN_RAGGIO);
   blip(); tel.tDis = 0;
-  didascalia(n === 0 ? 'Scansione 5G: qui intorno niente.' : n === 1 ? 'Scansione 5G: c\u2019è qualcosa qui vicino.' : `Scansione 5G: ${n} cose qui vicino.`, 3200);
+  const cose = [];
+  if (pol.length) cose.push(pol.length === 1 ? 'una Polaroid' : `${pol.length} Polaroid`);
+  for (const p of pw) cose.push(POWER_NOMI[p.tipo]);
+  const elenco = cose.length > 1 ? cose.slice(0, -1).join(', ') + ' e ' + cose.at(-1) : cose[0];
+  didascalia(!cose.length ? 'Scansione 5G: qui intorno niente.' : `Scansione 5G: qui vicino c'è ${elenco}. Guarda la mappa.`, 4200);
 }
 function aggiornaRete(dt, t) {
   RETE.fermoDa = io.vel < 0.25 && fase === 'gioco' ? RETE.fermoDa + dt : 0;
@@ -3127,7 +3132,7 @@ function disegnaTelefono(t) {
     foglio(x, y, '#e2574a');
   }
   for (const p of POWER) if (p.visto5g && !p.preso) {
-    g.fillStyle = '#' + COLORE_POWER[p.tipo].toString(16).padStart(6, '0'); g.strokeStyle = '#e9e4d6'; g.lineWidth = 1.5;
+    g.fillStyle = '#e4b33c'; g.strokeStyle = '#1a1812'; g.lineWidth = 1.5;   // tutti oro: il rosso è delle Polaroid
     g.beginPath(); g.moveTo(sx(p.x), sy(p.z) - 4 * u); g.lineTo(sx(p.x) + 4 * u, sy(p.z)); g.lineTo(sx(p.x), sy(p.z) + 4 * u); g.lineTo(sx(p.x) - 4 * u, sy(p.z)); g.closePath(); g.fill(); g.stroke();
   }
   // l'onda della scansione: un cerchio che si allarga fino ai 25 m di raggio
@@ -3156,7 +3161,7 @@ function disegnaTelefono(t) {
     g.fillStyle = '#9a968b'; g.fillText(testo, x + kw + 5, y + 0.5);
   };
   voce('torcia', 'torcia', 9, M0 + S + 18); voce('telefono', 'GPS', 100, M0 + S + 18);
-  voce('zoom', 'zoom', 9, M0 + S + 42); voce('scansione', 'scan 5G', 100, M0 + S + 42);
+  voce('zoom', 'zoom', 9, M0 + S + 42); voce('scansione', 'scan', 100, M0 + S + 42);
   font(13); g.textAlign = 'left';
   g.fillStyle = !cinqueG() ? '#8b8f88' : manca > 0 ? '#e6b450' : '#72d590';
   g.fillText(!cinqueG() ? 'il 5G prende solo da fermo' : manca > 0 ? `scansione tra ${manca} s` : '5G pronto: scansiona!', 9, M0 + S + 68);
