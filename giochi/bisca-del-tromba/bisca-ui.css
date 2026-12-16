@@ -50,7 +50,7 @@ body #table{border:2px solid rgba(255,212,92,.55);box-shadow:0 0 30px rgba(255,2
 body [onclick*="'blackjack'"]{--q:"×2,5";} body [onclick*="'roulette'"]{--q:"×36";} body [onclick*="'poker'"]{--q:"torneo ×5";}
 body [onclick*="'slot'"]{--q:"×500";} body [onclick*="'plinko'"]{--q:"×1.000";} body [onclick*="'portiere'"]{--q:"×24.200";}
 body [onclick*="'mine'"]{--q:"×1.000";} body [onclick*="'hilo'"]{--q:"×1.000";} body [onclick*="'dado'"]{--q:"×990";}
-body [onclick*="'torre'"]{--q:"×1.000";} body [onclick*="'talpe'"]{--q:"×1.000";} body [onclick*="'keno'"]{--q:"×1.000";} body [onclick*="'ttime'"]{--q:"4 bonus";}
+body [onclick*="'torre'"]{--q:"×1.000";} body [onclick*="'talpe'"]{--q:"×1.000";} body [onclick*="'keno'"]{--q:"×1.000";} body [onclick*="'ttime'"]{--q:"4 bonus";} body [onclick*="'colombo'"]{--q:"×12.000";}
 
 /* spigoli vivi anche sul resto: tavolo, finestre, pannelli */
 #table{border-radius:3px;}

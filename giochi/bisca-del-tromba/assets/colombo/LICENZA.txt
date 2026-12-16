@@ -1,0 +1,8 @@
+Suoni di "Attraversa la Colombo"
+
+Copiati dagli effetti di Corri Marf! (giochi/corri-marf/sfx/, vedi LICENZA.txt lì):
+- frenata.mp3: skid.ogg di Landeplage, CC0 1.0 (Starter Kit Racing di Kenney)
+- tonfo.mp3, salto-*.mp3, monete.mp3, whoosh-*.mp3, vetro.mp3: Oculus Audio Pack di Meta, CC0 1.0
+  https://github.com/facebookincubator/Meta-open-sound
+
+neko.webp: il maneki neko di GoGoBar (risorse/img/maneki-neko.webp), rimpicciolito.
