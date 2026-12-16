@@ -29,15 +29,16 @@ if (TOCCO) document.body.classList.add('tocco');
 // le indicazioni dei tasti seguono quello che stai usando: tastiera e mouse, controller o dita
 let INGRESSO = TOCCO ? 'tocco' : 'tastiera';
 const TASTI = {
-  prendi: { tastiera: 'E', pad: 'X', tocco: 'PRENDI' },
-  mena: { tastiera: 'clic o E', pad: 'X', tocco: 'COLPISCI' },
+  // (Leo, 16/12) sul controller X è la scansione 5G quando il telefono è aperto: lì prendi e meni con RT
+  prendi: { tastiera: 'E', pad: () => tel.aperto ? 'RT' : 'X', tocco: 'PRENDI' },
+  mena: { tastiera: 'clic o E', pad: () => tel.aperto ? 'RT' : 'X', tocco: 'COLPISCI' },
   torcia: { tastiera: 'F', pad: 'RB', tocco: '🔦' },
   telefono: { tastiera: 'M', pad: 'Y', tocco: 'GPS' },
   zoom: { tastiera: 'Z', pad: 'LB', tocco: 'tocca' },
-  scansione: { tastiera: 'R', pad: '↑', tocco: '5G' },
+  scansione: { tastiera: 'R', pad: 'X', tocco: '5G' },
   statuetta: { tastiera: 'G', pad: 'LB', tocco: 'STATUA' },
 };
-const tasto = a => TASTI[a][INGRESSO];
+const tasto = a => { const k = TASTI[a][INGRESSO]; return typeof k === 'function' ? k() : k; };
 function usaIngresso(chi) {
   if (chi === INGRESSO) return;
   INGRESSO = chi;
@@ -1737,7 +1738,7 @@ function cercaFoglio() {
     if (d < 1.9 && (dx * av.x + dz * av.z) / d > 0.3) { powerVicino = pu; break; }
   }
   const cosa = foglioVicino ? 'il foglio' : powerVicino ? POWER_NOMI[powerVicino.tipo] : null;
-  if (cosa && ui.prendi.dataset.cosa !== cosa) { ui.prendi.dataset.cosa = cosa; ui.prendi.innerHTML = `Prendi ${cosa} <kbd>${tasto('prendi')}</kbd>`; }
+  if (cosa && ui.prendi.dataset.cosa !== cosa + tasto('prendi')) { ui.prendi.dataset.cosa = cosa + tasto('prendi'); ui.prendi.innerHTML = `Prendi ${cosa} <kbd>${tasto('prendi')}</kbd>`; }
   mostra('prendi', !!cosa && INGRESSO !== 'tocco');
   const colpire = io.roncola && !cosa;
   mostra('t-prendi', (!!cosa || colpire) && TOCCO);
@@ -2537,7 +2538,7 @@ function corrente(x, z) {
 /* ════════ TELEFONO: APP MAPPA, GPS E 5G ════════
    (Leo, 16/12) Il GPS prende sempre: la mappa sa sempre dove sei. La carta però si scopre camminando
    (nebbia alla Age of Empires: grigia dove non sei mai stato, la scia resta). Il 5G è un'altra cosa:
-   prende solo da fermo, e da fermo puoi fare una scansione di 20 x 20 m intorno a te che segna per
+   prende solo da fermo, e da fermo puoi fare una scansione di 25 m di raggio intorno a te che segna per
    sempre sulla mappa i fogli e gli upgrade che ci stanno. Poi un minuto di attesa. */
 const tel = { aperto: false, ux: io.x, uz: io.z, zoom: 0, mappa: null, tDis: 0, paese: [0, 0] };
 // Il telefono in mano: un parallelepipedo nero con lo schermo acceso e la mano che lo tiene.
@@ -2753,7 +2754,7 @@ function nebbiaDaTesto(t) {
 
 // Il 5G: prende solo da fermo (l'aggeggio de Vito lo fa prendere anche camminando e dimezza l'attesa).
 const RETE = { pronto: 0, fermoDa: 0, onda: -1, ox: 0, oz: 0, tasto5g: false };
-const SCAN_LATO = 20, SCAN_ATTESA = 60, FERMO_5G = 0.8;   // metri, secondi, secondi fermo prima che prenda
+const SCAN_RAGGIO = 25, SCAN_ATTESA = 60, FERMO_5G = 0.8;   // metri, secondi, secondi fermo prima che prenda
 function cinqueG() { return io.batteria > 0 && (RETE.fermoDa >= FERMO_5G || !!io.aggeggio); }
 function attesa5G(t = tGioco) { return Math.max(0, RETE.pronto - t); }
 function scansiona(t = tGioco) {
@@ -2762,7 +2763,7 @@ function scansiona(t = tGioco) {
   if (!cinqueG()) { didascalia('Il 5G prende solo da fermo.', 2500); return; }
   if (attesa5G(t) > 0) { didascalia(`5G: la prossima scansione tra ${Math.ceil(attesa5G(t))} secondi.`, 2500); return; }
   RETE.pronto = t + SCAN_ATTESA * (io.aggeggio ? 0.5 : 1); RETE.onda = 0; RETE.ox = io.x; RETE.oz = io.z;
-  const h = SCAN_LATO / 2, dentro = o => Math.abs(o.x - io.x) <= h && Math.abs(o.z - io.z) <= h;
+  const dentro = o => Math.hypot(o.x - io.x, o.z - io.z) <= SCAN_RAGGIO;
   let n = 0;
   for (const o of [...FOGLI, ...POWER]) if (!o.preso && !o.visto5g && dentro(o)) { o.visto5g = true; n++; }
   scopri(io.x, io.z, h, true);
@@ -2891,11 +2892,11 @@ function disegnaTelefono(t) {
     g.fillStyle = '#' + COLORE_POWER[p.tipo].toString(16).padStart(6, '0'); g.strokeStyle = '#e9e4d6'; g.lineWidth = 1.5;
     g.beginPath(); g.moveTo(sx(p.x), sy(p.z) - 4 * u); g.lineTo(sx(p.x) + 4 * u, sy(p.z)); g.lineTo(sx(p.x), sy(p.z) + 4 * u); g.lineTo(sx(p.x) - 4 * u, sy(p.z)); g.closePath(); g.fill(); g.stroke();
   }
-  // l'onda della scansione: un quadrato che si allarga fino ai 20 x 20 m
+  // l'onda della scansione: un cerchio che si allarga fino ai 25 m di raggio
   if (RETE.onda >= 0) {
-    const k = Math.min(1, RETE.onda / 0.8), l = SCAN_LATO * k / campo * S;
+    const k = Math.min(1, RETE.onda / 0.8), r = SCAN_RAGGIO * k / campo * S;
     g.strokeStyle = `rgba(114,213,144,${1 - RETE.onda / 1.4})`; g.lineWidth = 2;
-    g.strokeRect(sx(RETE.ox) - l / 2, sy(RETE.oz) - l / 2, l, l);
+    g.beginPath(); g.arc(sx(RETE.ox), sy(RETE.oz), r, 0, 6.3); g.stroke();
   }
   // tu: il GPS prende sempre, pallino e direzione
   const px = sx(tel.ux), py = sy(tel.uz), av = avanti(), ang = Math.atan2(av.z, av.x);
@@ -3726,11 +3727,11 @@ function leggiPad(dt) {
       io.pitch = Math.max(-1.3, Math.min(1.3, io.pitch));
       if (nuovo(0)) salta();
       if (nuovo(1)) accovacciati();
-      if (nuovo(2) || nuovo(7)) provaPrendere();
+      if (nuovo(2) && tel.aperto) scansiona();
+      else if (nuovo(2) || nuovo(7)) provaPrendere();
       if (nuovo(3) || nuovo(8)) apriTelefono();
       if (nuovo(4) && tel.aperto) zoomTelefono();
       if (nuovo(13) || (nuovo(4) && !tel.aperto)) piantaStatuetta();
-      if (nuovo(12)) scansiona();
       if (nuovo(5)) cambiaTorcia();
       if (nuovo(9)) pausa(true);
       return;
