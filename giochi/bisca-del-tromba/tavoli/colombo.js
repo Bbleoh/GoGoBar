@@ -43,6 +43,9 @@ const CC_MEZZI = {
   ape: { w: .46, h: .9, svg: c => `<svg viewBox="0 0 34 60" preserveAspectRatio="none"><rect x="2" y="2" width="30" height="34" rx="2" fill="#9a6a3c"/><path d="M4 6h26M4 14h26M4 22h26M4 30h26" stroke="#7a5230" stroke-width="2"/><rect x="5" y="36" width="24" height="22" rx="7" fill="${c}"/><rect x="5" y="36" width="24" height="22" rx="7" fill="url(#ccLuce)"/><rect x="9" y="46" width="16" height="7" rx="2" fill="#8fc6ee"/><circle cx="17" cy="57" r="2" fill="#fff6c2"/></svg>` },
   motorino: { w: .26, h: .78, svg: c => `<svg viewBox="0 0 20 52" preserveAspectRatio="none"><rect x="7" y="1" width="6" height="9" rx="3" fill="#111"/><rect x="5" y="9" width="10" height="30" rx="5" fill="${c}"/><circle cx="10" cy="24" r="6" fill="#1b1b1b"/><circle cx="10" cy="23" r="4.5" fill="#e9e3d0"/><rect x="1" y="38" width="18" height="3" rx="1.5" fill="#444"/><rect x="7" y="41" width="6" height="10" rx="3" fill="#111"/><circle cx="10" cy="44" r="2" fill="#fff6c2"/></svg>` },
 };
+// il cinghiale de Roma: solo quando ti viene addosso (game over), non nel traffico normale
+CC_MEZZI.cinghiale = { w: .54, h: 1.05, svg: () => `<svg viewBox="0 0 44 80" preserveAspectRatio="none"><path d="M8 8c0-6 28-6 28 0l3 36c1 14-6 22-17 22S4 58 5 44z" fill="#5a3e27"/><path d="M22 2v44" stroke="#2e1f12" stroke-width="5" stroke-linecap="round" stroke-dasharray="3 3"/><path d="M8 8c0-6 28-6 28 0l3 36c1 14-6 22-17 22S4 58 5 44z" fill="url(#ccLuce)"/><path d="M9 52l-6 6 9-2zM35 52l6 6-9-2z" fill="#3b2817"/><ellipse cx="22" cy="68" rx="10" ry="9" fill="#4a321f"/><ellipse cx="22" cy="75" rx="6" ry="4.5" fill="#b08a76"/><circle cx="20" cy="75" r="1.2" fill="#3a2418"/><circle cx="24" cy="75" r="1.2" fill="#3a2418"/><path d="M15 72q-3 4 0 7M29 72q3 4 0 7" stroke="#f3ede0" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="17" cy="64" r="1.6" fill="#111"/><circle cx="27" cy="64" r="1.6" fill="#111"/><path d="M21 6q1 -5 2 0" stroke="#2e1f12" stroke-width="2" fill="none"/></svg>` };
+const CC_GABBIANO = `<svg viewBox="0 0 140 80"><g class="cc-ala sx"><path d="M64 34C46 18 22 12 2 20c16 2 30 10 40 22 8 2 16 0 22-8z" fill="#d9dde1"/><path d="M2 20c8 0 14 2 20 5-6 2-12 1-20-5z" fill="#1d1d1d"/></g><g class="cc-ala dx"><path d="M76 34c18-16 42-22 62-14-16 2-30 10-40 22-8 2-16 0-22-8z" fill="#d9dde1"/><path d="M138 20c-8 0-14 2-20 5 6 2 12 1 20-5z" fill="#1d1d1d"/></g><ellipse cx="70" cy="42" rx="11" ry="24" fill="#fbfbf8"/><path d="M63 62l7 14 7-14z" fill="#9aa1a8"/><circle cx="70" cy="20" r="9" fill="#fff"/><path d="M66 13l4-9 4 9z" fill="#f2b51d"/><circle cx="73" cy="8" r="1.4" fill="#d8231c"/><circle cx="66" cy="18" r="1.5" fill="#222"/><circle cx="74" cy="18" r="1.5" fill="#222"/></svg>`;
 const CC_PESI = [['utilitaria', 5], ['taxi', 2], ['bus', 1], ['ape', 2], ['motorino', 2]];
 function ccMezzoCaso() { let r = Math.random() * 12; for (const [n, p] of CC_PESI) { if ((r -= p) < 0) return n; } return 'utilitaria'; }
 
@@ -137,7 +140,8 @@ const CC = Object.assign(ogBase('colombo', { titolo: 'Attraversa la Colombo', ic
   rimettiStrada() {
     if (!this.pronto) return;
     this.$$('.cc-corsia').forEach(c => { c.classList.remove('passata', 'chiusa', 'botto', 'prossima', 'aperto'); c.querySelector('.cc-traffico').innerHTML = ''; });
-    const g = this.$('.cc-gatto'); g.className = 'cc-gatto';
+    const g = this.$('.cc-gatto'); g.className = 'cc-gatto'; g.getAnimations().forEach(a => a.cancel());
+    this.$$('.cc-gabbiano,.cc-ombra-gabbiano').forEach(e => e.remove());
     this.$('.cc-cartello').hidden = true;
     this.fermi = {};
     this.posGatto(0, true);
@@ -275,7 +279,11 @@ const CC = Object.assign(ogBase('colombo', { titolo: 'Attraversa la Colombo', ic
     const corsia = this.$(`.cc-corsia[data-l="${L}"]`);
     corsia.querySelectorAll('.cc-mezzo').forEach(el => { el._anim.playbackRate = 5; });
     this.posGatto(L);
-    if (!passa && Math.random() < .35) {
+    // come si muore: macchina 45%, tombino 20%, gabbiano 17,5%, cinghiale 17,5%
+    const r = Math.random(), morte = passa ? '' : r < .45 ? 'stirato' : r < .65 ? 'tombino' : r < .825 ? 'gabbiano' : 'cinghiale';
+    if (morte === 'gabbiano') { await this.morteGabbiano(g); this.bloccata = 0; this.busy = false; this.fine('gabbiano'); return; }
+    if (morte === 'cinghiale') { await this.morteCinghiale(g, L, corsia); this.bloccata = 0; this.busy = false; this.fine('cinghiale'); return; }
+    if (morte === 'tombino') {
       // l'altro game over: il tombino si apre e il gatto ci casca dentro
       await ogAttesa(290);
       corsia.classList.add('aperto');
@@ -316,12 +324,49 @@ const CC = Object.assign(ogBase('colombo', { titolo: 'Attraversa la Colombo', ic
       : ogPesca(['Passato. Ancora vivo, pe\' ora.', 'Liscio. Vai avanti o te fermi?', 'Bravo micio. Un\'altra?', 'Er clacson te saluta.', 'Corsia ' + m.k + ' fatta: ' + ogValuta(molt) + '.']));
     this.aggiorna();
   },
+  // un gabbiano de Roma scende in picchiata, acchiappa er gatto e se lo porta via
+  async morteGabbiano(g) {
+    await ogAttesa(300);
+    const n = this.$('.cc-nastro'), uc = document.createElement('div'), om = document.createElement('div');
+    uc.className = 'cc-gabbiano'; uc.innerHTML = CC_GABBIANO;
+    om.className = 'cc-ombra-gabbiano';
+    uc.style.left = om.style.left = g.style.left; uc.style.top = om.style.top = g.style.top;
+    n.appendChild(om); n.appendChild(uc);
+    om.animate([{ transform: 'translate(-50%,-50%) scale(2.2)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: .5 }], { duration: 560, easing: 'ease-in', fill: 'forwards' });
+    ccSuono('vrum2', .6, 1.3);
+    await uc.animate([{ transform: 'translate(calc(-50% + 340px),calc(-50% - 380px)) rotate(-35deg) scale(1.35)' }, { transform: 'translate(-50%,-95%) rotate(-8deg) scale(1)' }],
+      { duration: 560, easing: 'cubic-bezier(.5,0,.8,.6)', fill: 'forwards' }).finished.catch(() => {});
+    g.classList.remove('salta'); void g.offsetWidth; g.classList.add('preso');
+    ccSuono('tonfo', .5, 1.5);
+    om.animate([{ opacity: .5 }, { opacity: 0 }], { duration: 500, fill: 'forwards' });
+    const via = { duration: 950, easing: 'cubic-bezier(.4,0,.9,.6)', fill: 'forwards' };
+    uc.animate([{ transform: 'translate(-50%,-95%) rotate(-8deg)' }, { transform: 'translate(calc(-50% - 520px),calc(-95% - 560px)) rotate(-30deg) scale(.7)' }], via);
+    ccSuono('vrum', .45, 1.5);
+    await g.animate([{ transform: 'translate(-50%,-64%)' }, { transform: 'translate(calc(-50% - 520px),calc(-64% - 560px)) rotate(-25deg) scale(.7)' }], via).finished.catch(() => {});
+  },
+  // un cinghiale scende di corsa per la corsia e manda er gatto in orbita
+  async morteCinghiale(g, L, corsia) {
+    const { H } = this.misure(), dur = 560, mz = this.mezzo(L, dur, 'cinghiale');
+    ccSuono('vrum2', .6, .7);
+    const arrivo = dur * (this.yGatto() - mz.h * .2 + mz.h + 10) / (H + mz.h + 20);
+    await ogAttesa(Math.max(0, arrivo - 30));
+    corsia.classList.add('botto');
+    g.classList.remove('salta'); void g.offsetWidth; g.classList.add('volato');
+    ccSuono('tonfo', 1); ccSuono('vrum', .5, .8);
+    const s = this.$('.cc-strada'); s.classList.remove('trema'); void s.offsetWidth; s.classList.add('trema');
+    const dx = (Math.random() < .5 ? -1 : 1) * (140 + Math.random() * 80);
+    await g.animate([
+      { transform: 'translate(-50%,-64%) rotate(0)' },
+      { transform: `translate(calc(-50% + ${dx * .5}px),calc(-64% - 240px)) rotate(${dx > 0 ? 400 : -400}deg) scale(1.25)`, offset: .45 },
+      { transform: `translate(calc(-50% + ${dx}px),calc(-64% - 600px)) rotate(${dx > 0 ? 900 : -900}deg) scale(.9)` }],
+      { duration: 1000, easing: 'cubic-bezier(.2,.7,.4,1)', fill: 'forwards' }).finished.catch(() => {});
+  },
   incassa_() {
     if (this.fase !== 'play' || this.busy || !this.mano || this.mano.k < 1) return;
     this.fine('incasso');
   },
   fine(tipo) {
-    const m = this.mano, morto = tipo === 'stirato' || tipo === 'tombino', molt = morto ? 0 : ccMolt(m.liv, m.k), v = Math.floor(m.puntata * molt + 1e-6);
+    const m = this.mano, morto = ['stirato', 'tombino', 'gabbiano', 'cinghiale'].includes(tipo), molt = morto ? 0 : ccMolt(m.liv, m.k), v = Math.floor(m.puntata * molt + 1e-6);
     this.fase = 'over';
     stats.ccCorsieMax = Math.max(stats.ccCorsieMax || 0, m.k);
     const g = this.$('.cc-gatto');
@@ -329,9 +374,17 @@ const CC = Object.assign(ogBase('colombo', { titolo: 'Attraversa la Colombo', ic
     const cart = this.$('.cc-cartello');
     cart.hidden = false;
     cart.className = 'cc-cartello ' + (morto ? 'perso' : 'vinto');
-    cart.innerHTML = morto ? '<b>' + (tipo === 'stirato' ? 'STIRATO' : 'NEL TOMBINO') + '</b><small>corsia ' + (m.k + 1) + '</small>'
+    cart.innerHTML = morto ? '<b>' + ({ stirato: 'STIRATO', tombino: 'NEL TOMBINO', gabbiano: 'VOLATO VIA', cinghiale: 'CINGHIALATO' })[tipo] + '</b><small>corsia ' + (m.k + 1) + '</small>'
       : '<b>' + ogValuta(molt) + '</b><small>+' + ggb(v - m.puntata) + '</small>';
-    this.chiudi(m.puntata, molt, tipo === 'tombino'
+    this.chiudi(m.puntata, molt, tipo === 'gabbiano'
+      ? ogPesca(['Un gabbiano de Roma s\'è portato via er micio. Perdi ' + ggb(m.puntata) + '.',
+        'I gabbiani de Roma nun perdonano: addio ' + ggb(m.puntata) + '.',
+        'Corsia ' + (m.k + 1) + ': er gabbiano ringrazia pe\' er pranzo. Perdi ' + ggb(m.puntata) + '.'])
+      : tipo === 'cinghiale'
+      ? ogPesca(['Un cinghiale de Roma Nord t\'ha preso in pieno alla corsia ' + (m.k + 1) + '. Perdi ' + ggb(m.puntata) + '.',
+        'Er cinghiale passava de là: gatto in orbita, ' + ggb(m.puntata) + ' persi.',
+        'Cinghialata in pieno. Er Tromba se piscia sotto: perdi ' + ggb(m.puntata) + '.'])
+      : tipo === 'tombino'
       ? ogPesca(['Il tombino s\'apre e er micio sparisce nelle fogne. Perdi ' + ggb(m.puntata) + '.',
         'Corsia ' + (m.k + 1) + ': tombino aperto, gatto di sotto. Saluta ' + ggb(m.puntata) + '.',
         'Roma Capitale non chiude i tombini: perdi ' + ggb(m.puntata) + '.'])
