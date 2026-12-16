@@ -17,8 +17,9 @@
 <link rel="stylesheet" href="tavoli/originali.css?v=4">
 <link rel="stylesheet" href="tavoli/tromba-time.css?v=6">
 <link rel="stylesheet" href="tavoli/poker.css?v=2">
+<link rel="stylesheet" href="tavoli/colombo.css?v=1">
 <link rel="stylesheet" href="stile.css?v=5">
-<link rel="stylesheet" href="bisca-ui.css?v=2">
+<link rel="stylesheet" href="bisca-ui.css?v=3">
   <link rel="icon" href="../../favicon.ico" sizes="48x48">
   <link rel="icon" type="image/png" sizes="32x32" href="../../risorse/img/icone/favicon-32.png">
   <link rel="icon" type="image/png" sizes="16x16" href="../../risorse/img/icone/favicon-16.png">
@@ -189,6 +190,11 @@
         <div class="tavolo-testo"><b>Tromba Time</b><small>La ruota dei bonus: punta su 1, 2, 5, 10 o sui quattro bonus. Il Top Slot moltiplica fino a 20 volte.</small></div>
         <kbd>W</kbd>
       </button>
+      <button class="tavolo" onclick="vaiA('colombo')">
+        <div class="tavolo-img og-img"><div class="mini-colombo"><i class="mc-tomb" style="left:30%"></i><i class="mc-tomb" style="left:51%"></i><i class="mc-tomb" style="left:71%"></i><i class="mc-tomb" style="left:92%"></i><span class="mc-tr"></span><img src="assets/colombo/neko.webp?v=1" alt=""><i class="mc-auto"></i></div></div>
+        <div class="tavolo-testo"><b>La Colombo</b><small>Porta il gatto dall'altra parte: 24 corsie, ogni corsia moltiplica. Incassi quando vuoi, se ti stirano perdi tutto.</small></div>
+        <kbd>C</kbd>
+      </button>
     </div>
     </div>
   </section>
@@ -321,6 +327,7 @@
   <section id="talpe" class="og-sez" aria-label="Moles"></section>
   <section id="keno" class="og-sez" aria-label="Keno"></section>
   <section id="ttime" class="og-sez" aria-label="Tromba Time"></section>
+  <section id="colombo" class="og-sez" aria-label="Attraversa la Colombo"></section>
   <section id="poker" class="og-sez" aria-label="Poker Texas Hold'em"></section>
 
   <!-- ══ MINE (logica in mine.js) ══ -->
@@ -487,7 +494,7 @@
 <script src="../../risorse/js/account.js?v=6"></script>
 <script src="../../risorse/js/gogoldbar.js?v=10"></script>
 <script src="classifica.js?v=10"></script>
-<script src="bisca.js?v=4"></script>
+<script src="bisca.js?v=5"></script>
 <script src="../../risorse/js/radio.js?v=17"></script>
 <script src="tavoli/roulette.js?v=9"></script>
 <script src="tavoli/slot.js?v=6"></script>
@@ -502,5 +509,6 @@
 <script src="tavoli/keno.js?v=1"></script>
 <script src="tavoli/tromba-time.js?v=6"></script>
 <script src="tavoli/poker.js?v=4"></script>
+<script src="tavoli/colombo.js?v=1"></script>
 </body>
 </html>
