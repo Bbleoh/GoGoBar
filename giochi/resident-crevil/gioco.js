@@ -2999,7 +2999,7 @@ function scansiona(t = tGioco) {
   if (attesa5G(t) > 0) { didascalia(`5G: la prossima scansione tra ${Math.ceil(attesa5G(t))} secondi.`, 2500); return; }
   RETE.pronto = t + SCAN_ATTESA * (io.aggeggio ? 0.5 : 1); RETE.onda = 0; RETE.ox = io.x; RETE.oz = io.z;
   const dentro = o => Math.hypot(o.x - io.x, o.z - io.z) <= SCAN_RAGGIO;
-  // (Leo, 16/12) segna sulla mappa dove sta ogni cosa e dice cosa c'è: Polaroid in rosso, power-up in oro
+  // (Leo, 16/12) segna sulla mappa dove sta ogni cosa (tutto in rosso: Polaroid e power-up) e dice cosa c'è
   const pol = FOGLI.filter(o => !o.preso && dentro(o)), pw = POWER.filter(o => !o.preso && dentro(o));
   for (const o of [...pol, ...pw]) o.visto5g = true;
   scopri(io.x, io.z, SCAN_RAGGIO);
@@ -3132,7 +3132,9 @@ function disegnaTelefono(t) {
     foglio(x, y, '#e2574a');
   }
   for (const p of POWER) if (p.visto5g && !p.preso) {
-    g.fillStyle = '#e4b33c'; g.strokeStyle = '#1a1812'; g.lineWidth = 1.5;   // tutti oro: il rosso è delle Polaroid
+    g.strokeStyle = `rgba(226,87,74,${0.3 + batti * 0.5})`; g.lineWidth = 2;   // (Leo, 16/12) tutti i segni rossi, come le Polaroid
+    g.beginPath(); g.arc(sx(p.x), sy(p.z), (7 + batti * 3) * u, 0, 6.3); g.stroke();
+    g.fillStyle = '#e2574a'; g.strokeStyle = '#efeadb'; g.lineWidth = 1.5;
     g.beginPath(); g.moveTo(sx(p.x), sy(p.z) - 4 * u); g.lineTo(sx(p.x) + 4 * u, sy(p.z)); g.lineTo(sx(p.x), sy(p.z) + 4 * u); g.lineTo(sx(p.x) - 4 * u, sy(p.z)); g.closePath(); g.fill(); g.stroke();
   }
   // l'onda della scansione: un cerchio che si allarga fino ai 25 m di raggio
