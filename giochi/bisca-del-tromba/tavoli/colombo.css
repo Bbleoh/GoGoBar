@@ -155,3 +155,15 @@ body[data-gioco="colombo"] #colombo{display:flex;}
 .cc-gatto.cade img{animation:ccCade .75s cubic-bezier(.55,0,.8,.4) forwards;}
 .cc-gatto.cade .cc-ombra{opacity:0;}
 @keyframes ccCade{0%{transform:none}25%{transform:translateY(-12%) rotate(-6deg)}100%{transform:translateY(34%) scale(.08) rotate(200deg);opacity:0;}}
+
+/* game over: il gabbiano che se lo porta via e il cinghiale che lo manda in orbita */
+.cc-gabbiano{position:absolute;z-index:7;width:calc(var(--lw) * 1.35);pointer-events:none;filter:drop-shadow(0 10px 6px rgba(0,0,0,.45));}
+.cc-gabbiano svg{display:block;width:100%;height:auto;}
+.cc-ala{transform-box:fill-box;animation:ccAla .2s ease-in-out infinite alternate;}
+.cc-ala.sx{transform-origin:100% 60%;} .cc-ala.dx{transform-origin:0 60%;}
+@keyframes ccAla{to{transform:scaleX(.45);}}
+.cc-ombra-gabbiano{position:absolute;z-index:2;width:calc(var(--lw) * 1.1);height:calc(var(--lw) * .4);border-radius:50%;background:rgba(0,0,0,.55);filter:blur(4px);pointer-events:none;}
+.cc-gatto.preso,.cc-gatto.volato{z-index:6;}
+.cc-gatto.preso .cc-ombra,.cc-gatto.volato .cc-ombra{opacity:0;}
+.cc-gatto.preso img{animation:ccDondola .25s ease-in-out infinite alternate;transform-origin:50% 0;}
+@keyframes ccDondola{from{transform:rotate(-14deg)}to{transform:rotate(14deg)}}
