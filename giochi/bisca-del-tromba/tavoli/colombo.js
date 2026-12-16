@@ -7,8 +7,12 @@
    online (24 corsie, 4 livelli, RTP 96,5%, da ×1,10 a ×12.000):
      Facile 1,10 → 30 · Medio 1,20 → 3.000 · Difficile 1,40 → 6.000
      Hardcore 1,70 → 12.000.
-   I moltiplicatori in mezzo crescono sempre un po' più in fretta; la
-   probabilità di passare la corsia k è molt(k−1)/molt(k) (la prima
+   La tabella corsia per corsia non è pubblicata. Facile segue la demo
+   (corsia 5 = 1,80, corsia 6 = 2,05). Medio, Difficile e Hardcore hanno
+   la forma dei valori di Hardcore citati nelle recensioni (corsia 5 = 10×,
+   10 = 120×, 15 = 950×, 20 = 4.500×): le prime corsie sono le più dure
+   (Hardcore: 57% di passare la prima, poi 61-64% fino alla decima).
+   La probabilità di passare la corsia k è molt(k−1)/molt(k) (la prima
    0,965/molt(1)), così a qualunque corsia ti fermi l'RTP è 96,5%.
    Niente auto, come l'originale: ogni corsia è un clic.
    Una mano lasciata a metà viene incassata al ricaricamento (runOrig).
@@ -17,11 +21,11 @@ const CC_RTP = 0.965, CC_CORSIE = 24;
 const CC_LIV = {
   facile:    { nome: 'Facile',    sott: 'domenica mattina', m: [1.1, 1.24, 1.4, 1.59, 1.8, 2.05, 2.33, 2.66, 3.05, 3.5, 4.02, 4.63, 5.35, 6.19, 7.17, 8.34, 9.71, 11.3, 13.3, 15.5, 18.3, 21.5, 25.4, 30],
     ogni: 620, vel: [1700, 2500] },
-  medio:     { nome: 'Medio',     sott: 'ora di punta', m: [1.2, 1.56, 2.04, 2.69, 3.57, 4.77, 6.42, 8.71, 11.9, 16.4, 22.7, 31.6, 44.4, 62.8, 89.6, 129, 186, 271, 397, 587, 873, 1310, 1970, 3000],
+  medio:     { nome: 'Medio',     sott: 'ora di punta', m: [1.2, 1.77, 2.62, 3.88, 5.74, 8.9, 13.8, 21.4, 33.2, 51.4, 74.1, 107, 154, 222, 320, 421, 554, 729, 959, 1260, 1570, 1950, 2420, 3000],
     ogni: 470, vel: [1300, 2000] },
-  difficile: { nome: 'Difficile', sott: 'sabato sera', m: [1.4, 1.85, 2.47, 3.32, 4.49, 6.12, 8.41, 11.6, 16.2, 22.8, 32.4, 46.2, 66.4, 96.3, 141, 207, 307, 459, 691, 1050, 1600, 2470, 3840, 6000],
+  difficile: { nome: 'Difficile', sott: 'sabato sera', m: [1.4, 2.13, 3.23, 4.91, 7.45, 11.9, 19, 30.4, 48.6, 77.8, 115, 170, 251, 371, 548, 735, 986, 1320, 1770, 2380, 3000, 3780, 4760, 6000],
     ogni: 360, vel: [1000, 1600] },
-  hardcore:  { nome: 'Hardcore',  sott: 'Raccordo all\'alba', m: [1.7, 2.29, 3.1, 4.24, 5.84, 8.11, 11.4, 16, 22.8, 32.8, 47.4, 69.1, 102, 151, 225, 339, 514, 787, 1210, 1890, 2960, 4690, 7470, 12000],
+  hardcore:  { nome: 'Hardcore',  sott: 'Raccordo all\'alba', m: [1.7, 2.65, 4.12, 6.42, 10, 16.4, 27, 44.4, 73, 120, 182, 275, 415, 628, 950, 1300, 1770, 2420, 3300, 4500, 5750, 7350, 9390, 12000],
     ogni: 270, vel: [750, 1200] },
 };
 const CC_TETTO = 12000;
@@ -121,7 +125,7 @@ const CC = Object.assign(ogBase('colombo', { titolo: 'Attraversa la Colombo', ic
     this.costruitaPer = l;
     let h = `<div class="cc-marciapiede cc-partenza"><div class="cc-insegna">GoGoBar</div><div class="cc-porta"></div></div>`;
     for (let i = 1; i <= CC_CORSIE; i++) {
-      h += `<div class="cc-corsia${i === 1 ? ' prima' : ''}" data-l="${i}"><div class="cc-traffico"></div><div class="cc-transenna"><i></i></div>` +
+      h += `<div class="cc-corsia${i === 1 ? ' prima' : ''}" data-l="${i}"><div class="cc-traffico"></div><div class="cc-transenna"><i></i></div><div class="cc-buco"></div>` +
         `<div class="cc-tombino" aria-label="Corsia ${i}: ${ogValuta(ccMolt(l, i))}"><span class="cc-spqr">SPQR</span><b>${ogBreve(ccMolt(l, i))}</b></div></div>`;
     }
     h += `<div class="cc-marciapiede cc-arrivo"><div class="cc-insegna bisca">Bisca</div><div class="cc-porta"></div></div>`;
@@ -132,7 +136,7 @@ const CC = Object.assign(ogBase('colombo', { titolo: 'Attraversa la Colombo', ic
   },
   rimettiStrada() {
     if (!this.pronto) return;
-    this.$$('.cc-corsia').forEach(c => { c.classList.remove('passata', 'chiusa', 'botto', 'prossima'); c.querySelector('.cc-traffico').innerHTML = ''; });
+    this.$$('.cc-corsia').forEach(c => { c.classList.remove('passata', 'chiusa', 'botto', 'prossima', 'aperto'); c.querySelector('.cc-traffico').innerHTML = ''; });
     const g = this.$('.cc-gatto'); g.className = 'cc-gatto';
     this.$('.cc-cartello').hidden = true;
     this.fermi = {};
@@ -271,6 +275,21 @@ const CC = Object.assign(ogBase('colombo', { titolo: 'Attraversa la Colombo', ic
     const corsia = this.$(`.cc-corsia[data-l="${L}"]`);
     corsia.querySelectorAll('.cc-mezzo').forEach(el => { el._anim.playbackRate = 5; });
     this.posGatto(L);
+    if (!passa && Math.random() < .35) {
+      // l'altro game over: il tombino si apre e il gatto ci casca dentro
+      await ogAttesa(290);
+      corsia.classList.add('aperto');
+      ccSuono('tonfo', .7, 1.6);
+      await ogAttesa(160);
+      g.classList.remove('salta'); void g.offsetWidth; g.classList.add('cade');
+      ccSuono('vrum2', .5, .6);
+      await ogAttesa(650);
+      ccSuono('tonfo', .5, .7);
+      await ogAttesa(450);
+      this.bloccata = 0; this.busy = false;
+      this.fine('tombino');
+      return;
+    }
     if (!passa) {
       // la macchina che lo prende: parte da sopra e arriva sul gatto appena atterra
       const { H } = this.misure(), dur = 620, mz = this.mezzo(L, dur, Math.random() < .25 ? 'bus' : Math.random() < .5 ? 'taxi' : 'utilitaria');
@@ -302,17 +321,21 @@ const CC = Object.assign(ogBase('colombo', { titolo: 'Attraversa la Colombo', ic
     this.fine('incasso');
   },
   fine(tipo) {
-    const m = this.mano, molt = tipo === 'stirato' ? 0 : ccMolt(m.liv, m.k), v = Math.floor(m.puntata * molt + 1e-6);
+    const m = this.mano, morto = tipo === 'stirato' || tipo === 'tombino', molt = morto ? 0 : ccMolt(m.liv, m.k), v = Math.floor(m.puntata * molt + 1e-6);
     this.fase = 'over';
     stats.ccCorsieMax = Math.max(stats.ccCorsieMax || 0, m.k);
     const g = this.$('.cc-gatto');
-    if (tipo !== 'stirato') { g.classList.remove('salta', 'festa'); void g.offsetWidth; g.classList.add('festa'); ccSuono('monete', .8); }
+    if (!morto) { g.classList.remove('salta', 'festa'); void g.offsetWidth; g.classList.add('festa'); ccSuono('monete', .8); }
     const cart = this.$('.cc-cartello');
     cart.hidden = false;
-    cart.className = 'cc-cartello ' + (tipo === 'stirato' ? 'perso' : 'vinto');
-    cart.innerHTML = tipo === 'stirato' ? '<b>STIRATO</b><small>corsia ' + (m.k + 1) + '</small>'
+    cart.className = 'cc-cartello ' + (morto ? 'perso' : 'vinto');
+    cart.innerHTML = morto ? '<b>' + (tipo === 'stirato' ? 'STIRATO' : 'NEL TOMBINO') + '</b><small>corsia ' + (m.k + 1) + '</small>'
       : '<b>' + ogValuta(molt) + '</b><small>+' + ggb(v - m.puntata) + '</small>';
-    this.chiudi(m.puntata, molt, tipo === 'stirato'
+    this.chiudi(m.puntata, molt, tipo === 'tombino'
+      ? ogPesca(['Il tombino s\'apre e er micio sparisce nelle fogne. Perdi ' + ggb(m.puntata) + '.',
+        'Corsia ' + (m.k + 1) + ': tombino aperto, gatto di sotto. Saluta ' + ggb(m.puntata) + '.',
+        'Roma Capitale non chiude i tombini: perdi ' + ggb(m.puntata) + '.'])
+      : tipo === 'stirato'
       ? ogPesca(['SBAM! Corsia ' + (m.k + 1) + ': er micio è diventato un tappetino. Perdi ' + ggb(m.puntata) + '.',
         'Te sei fatto stirà alla corsia ' + (m.k + 1) + '. Er Tromba ride: perdi ' + ggb(m.puntata) + '.',
         'Clacson, frenata, tonfo. Addio ' + ggb(m.puntata) + '.'])
