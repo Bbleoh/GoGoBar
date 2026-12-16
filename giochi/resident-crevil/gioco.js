@@ -1117,9 +1117,9 @@ function creaFogli() {
 // Guerrino: l'export nuovo di Leo da Rodin, tutto dallo stesso file (modello, scheletro e 9 animazioni:
 // mischiare il modello vecchio con le animazioni nuove gli storceva spalle e braccia)
 // (jab, combo, affondo, stanco, calcioAlto, pugno, calcio, calcio2, cammina).
-// Papi: alto 3 metri, animazioni gattona, salto, corsa, striscia.
+// Papi: in piedi alto 4,5 metri (Leo, 16/12; di corsa, curvo, ne fa 3,5).
 const guerrino = { g: new THREE.Group(), x: 0, z: 0, rot: 0, tappa: 0, vel: 0, prossimo: 0, mena: false, tinta: 0x77716a, scala: 1 };
-const papi = { g: new THREE.Group(), x: 0, z: 0, rot: 0, vel: 0, stato: 'assente', prossimo: 0, fine: 0, tinta: 0x9a9690, scala: 4.5 / 1.9, pres: 0, presV: 0, vis: 0 };
+const papi = { g: new THREE.Group(), x: 0, z: 0, rot: 0, vel: 0, stato: 'assente', prossimo: 0, fine: 0, tinta: 0x9a9690, scala: 4.6 / 1.9, pres: 0, presV: 0, vis: 0 };
 function preparaPersonaggio(p, modello) {
   const m = modello.scene;
   p.mat = [];
@@ -1237,7 +1237,7 @@ function creaTestaPapi(m) {
 const _occhio = new THREE.Vector3(), OCCHI = [0.032, 0.13, 0.17];   // nel modello nuovo (17/11) l'osso della testa ha la y in su
 function occhiPapi() {
   if (!papi.occhi || !papi.testa) return;
-  const su = papi.g.visible && papi.pres > 0.02 && papi.stato !== 'assente' && papi.stato !== 'preso';
+  const su = papi.g.visible && papi.pres > 0.02 && papi.stato !== 'assente' && papi.stato !== 'preso' && DISGREGA.prog.value < 0.2;
   for (const s of papi.occhi) s.visible = su;
   if (!su) return;
   papi.testa.updateWorldMatrix(true, false);
@@ -1297,7 +1297,7 @@ function animaPapi(dt) {
     a.paused = v < 0.05;
     if (v >= 0.05) a.timeScale = Math.min(3, v / (papi.v0[papi.nomeAz] || 1));
   }
-  papi.mixer.update(dt);
+  if (papi.stato !== 'disgrega') papi.mixer.update(dt);   // mentre si disfa resta com'era
 }
 
 /* ════════ AUDIO ════════ */
@@ -1471,7 +1471,8 @@ function aggiornaMusica(dt) {
   if (storia === 'solo' || storia === 'caccia') { caricaPezzo('prossimita'); caricaPezzo('papi-in-vista'); }
   const ce = papi.stato !== 'assente' && papi.g.visible && fase !== 'vinto';
   ob.prossimita = ce ? lim((30 - Math.hypot(io.x - papi.x, io.z - papi.z)) / 28) * papi.pres : 0;
-  ob['papi-in-vista'] = ce && papi.vis > 0 ? 1 : 0;
+  if (papi.stato === 'apparizione' || papi.stato === 'disgrega') ob.prossimita = 0;   // il jumpscare alle spalle: zitto finché non ti giri
+  ob['papi-in-vista'] = ce && papi.visLibera > 0 ? 1 : 0;   // solo se lo vedi davvero, non coperto da niente (Leo, 16/12)
   // il battito: sale mentre consumi il fiato, scende mentre lo recuperi; ma solo se Papi è nei dintorni (Leo, 17/11)
   const vicino = storia === 'casa' ? 1 : ce ? lim((45 - Math.hypot(io.x - papi.x, io.z - papi.z)) / 15) : 0;
   ob.fiato = lim((1 - io.fiato) * 1.3) * vicino;
@@ -1761,6 +1762,7 @@ function provaPrendere() {
   if (storia === 'caccia' && Math.random() < 0.5) setTimeout(() => dici(pesca(BATTUTE.caccia), 3200), 900);
   if (io.fogli >= 10) { io.tuttiFogli = true; didascalia(BATTUTE.dieci[0], 6000); }
   io.tFoglio = tGioco;
+  if (io.fogli === 1) preparaApparizione();   // il jumpscare: alle spalle mentre guardi la prima Polaroid
 }
 // le tappe dei fogli (Leo, 16/12): al 3° Guerrino ti dà la roncola, al 7° entro due minuti arriva Bimba
 function aggiornaProgressione(t) {
@@ -1994,12 +1996,15 @@ function aggiornaStoria(dt, t) {
     }
     return;
   }
+  aggiornaApparizione(dt, t);
+  const spettro = papi.stato === 'apparizione' || papi.stato === 'disgrega' || SPETTRO.attesa >= 0;
   if (storia === 'solo') {
     attesa -= dt;
-    if (attesa <= 0) iniziaCaccia(t);
+    if (attesa <= 0 && !spettro) iniziaCaccia(t);
     return;
   }
-  if (storia === 'caccia') aggiornaCaccia(dt, t);
+  if (storia === 'caccia' && !spettro) aggiornaCaccia(dt, t);
+  if (storia === 'caccia' && spettro) { staticoOb = 0; tCaccia += dt; }
   if (storia === 'casa') aggiornaBoss(dt, t);
   aggiornaFinale(dt, t);
 }
@@ -2385,6 +2390,7 @@ function aggiornaCaccia(dt, t) {
     papi.tCieco = papi.vede ? 0 : (papi.tCieco || 0) + dt;
   }
 
+  if (seguiPapi(dt, t, d, pausa)) return;
   if (papi.stato === 'assente') {
     if (t > papi.prossimo && !sicuro && io.fogli < 10 && !SCONTRO.chi) {
       const posto = postoNascosto(36, 50);
@@ -3813,10 +3819,242 @@ function preso() {
 /* il vortice della presa (Leo, 17/11, alla Uzumaki di Junji Ito): non un effetto sullo schermo ma sul modello.
    Nel vertex shader di Papi i vertici girano attorno alla sua faccia (in coordinate di vista), tanto più stretti
    quanto più sono vicini al centro, e sprofondano: la faccia si avvita in una spirale che ti inghiotte */
+/* ════════ PAPI CHE SI DISGREGA (Leo, 16/12) ════════
+   Quando non ti sta dando la caccia (se ne va, o si è arreso) e tu lo segui o gli vai troppo vicino, non scappa
+   e non si teletrasporta: si sfalda in una nube di polvere scura che il vento si porta via. Poi torna, ma lontano
+   e fuori vista, come sempre. La stessa cosa nel jumpscare della prima Polaroid: te lo trovi alle spalle e,
+   appena lo vedi, si disfa. */
+const DISGREGA = { prog: { value: 0 }, base: { value: new THREE.Vector3() }, vento: { value: new THREE.Vector3(1, 0, 0) }, alto: { value: 4.5 },
+  t: -1, DURATA: 1.8, punti: null, n: 1200, vita: null, chiave: null, p0: null, v0: null, eta: null, dopo: null };
+// la chiave è la stessa formula dello shader (shaderPapi): più è alta, prima quel pezzo se ne va
+function chiaveDisgrega(x, y, z) {
+  const b = DISGREGA.base.value, w = DISGREGA.vento.value;
+  const k = Math.min(1, Math.max(0, 0.5 - ((x - b.x) * w.x + (z - b.z) * w.z) * 0.25)) * 0.5 + Math.min(1, Math.max(0, (y - b.y) / DISGREGA.alto.value)) * 0.5;
+  const h = Math.sin(Math.floor(x * 14) * 12.9898 + Math.floor(y * 14) * 78.233 + Math.floor(z * 14) * 37.719) * 43758.5453;
+  return k * 0.62 + (h - Math.floor(h)) * 0.38;
+}
+function preparaPolvere() {
+  const n = DISGREGA.n, g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+  g.setAttribute('alfa', new THREE.BufferAttribute(new Float32Array(n), 1));
+  g.setAttribute('tono', new THREE.BufferAttribute(new Float32Array(n).map(() => Math.random()), 1));
+  const m = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false,
+    uniforms: { scala: { value: 300 }, nebbiaC: { value: NEBBIA }, nebbiaD: { value: 0.03 }, luce: { value: 0 } },
+    vertexShader: `attribute float alfa, tono; varying float vA, vT, vF; uniform float scala, nebbiaD;
+      void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv;
+        gl_PointSize = max(1.0, (0.05 + tono * 0.05) * scala / -mv.z); vA = alfa; vT = tono;
+        float fd = nebbiaD * -mv.z; vF = 1.0 - exp(-fd * fd); }`,
+    fragmentShader: `varying float vA, vT, vF; uniform vec3 nebbiaC; uniform float luce;
+      void main() { if (vA <= 0.0) discard; vec3 c = vec3(0.05 + vT * 0.07) * (1.0 + luce * 2.5);
+        gl_FragColor = vec4(mix(c, nebbiaC, vF * 0.6), vA); }`
+  });
+  const p = new THREE.Points(g, m); p.frustumCulled = false; p.visible = false; scena.add(p);
+  Object.assign(DISGREGA, { punti: p, chiave: new Float32Array(n), p0: new Float32Array(n * 3), v0: new Float32Array(n * 3), eta: new Float32Array(n), vita: new Float32Array(n) });
+}
+// il vento della notte: da ovest-sud-ovest, un po' più forte col temporale; mai dritto in faccia a te
+function ventoDisgrega() {
+  const w = new THREE.Vector3(0.93, 0, -0.37);
+  const dx = io.x - papi.x, dz = io.z - papi.z, l = Math.hypot(dx, dz) || 1;
+  if ((w.x * dx + w.z * dz) / l > 0.6) w.set(-dz / l, 0, dx / l).multiplyScalar(Math.sign(w.x * -dz + w.z * dx) || 1).add(new THREE.Vector3(-dx / l * 0.4, 0, -dz / l * 0.4)).normalize();
+  return w;
+}
+function disgregaPapi(t, dopo = null) {
+  if (!papi.corpo || papi.stato === 'disgrega') return;
+  if (!DISGREGA.punti) preparaPolvere();
+  papi.stato = 'disgrega'; papi.vel = 0; papi.nervoso = 0; papi.tronco = null;
+  DISGREGA.t = 0; DISGREGA.dopo = dopo; DISGREGA.prog.value = 0.001;
+  DISGREGA.base.value.set(papi.x, quota(papi.x, papi.z), papi.z);
+  DISGREGA.vento.value.copy(ventoDisgrega());
+  DISGREGA.alto.value = 4.5;
+  // la polvere nasce dalla pelle di Papi, nella posa in cui l'hai beccato
+  let pelle = null; papi.corpo.traverse(o => { if (o.isSkinnedMesh && (!pelle || o.geometry.attributes.position.count > pelle.geometry.attributes.position.count)) pelle = o; });
+  papi.g.updateMatrixWorld(true);
+  const v = new THREE.Vector3(), n = DISGREGA.n, nv = pelle ? pelle.geometry.attributes.position.count : 0, w = DISGREGA.vento.value;
+  const forte = EV.attivo === 'temporale' ? 1.6 : 1;
+  for (let i = 0; i < n; i++) {
+    if (pelle) { pelle.getVertexPosition(Math.random() * nv | 0, v); v.applyMatrix4(pelle.matrixWorld); }
+    else v.set(papi.x + (Math.random() - 0.5), quota(papi.x, papi.z) + Math.random() * 4.5, papi.z + (Math.random() - 0.5));
+    DISGREGA.p0.set([v.x, v.y, v.z], i * 3);
+    DISGREGA.chiave[i] = chiaveDisgrega(v.x, v.y, v.z);
+    const s = (0.8 + Math.random() * 1.4) * forte;
+    DISGREGA.v0.set([w.x * s + (Math.random() - 0.5) * 0.6, 0.2 + Math.random() * 0.7, w.z * s + (Math.random() - 0.5) * 0.6], i * 3);
+    DISGREGA.eta[i] = -1; DISGREGA.vita[i] = 1.6 + Math.random() * 2.2;
+  }
+  DISGREGA.punti.geometry.attributes.position.array.set(DISGREGA.p0);
+  DISGREGA.punti.geometry.attributes.position.needsUpdate = true;
+  DISGREGA.punti.geometry.attributes.alfa.array.fill(0);
+  DISGREGA.punti.visible = true;
+  // il suono: un soffio di frasche basso e lungo, come una folata
+  suono('frasche', 0.55, 0.45, 'papiVersi');
+}
+function aggiornaDisgrega(dt) {
+  const D = DISGREGA;
+  if (!D.punti || !D.punti.visible) return;
+  if (D.t >= 0 && papi.stato !== 'disgrega') { D.t = -1; D.prog.value = 0; D.dopo = null; }   // l'ha interrotto qualcos'altro (presa, morte, boss)
+  if (D.t >= 0) {
+    D.t += dt;
+    D.prog.value = Math.min(1.05, D.t / D.DURATA);
+    if (D.prog.value >= 1.05) {
+      D.t = -1; D.prog.value = 0;
+      viaPapi(true); papi.stato = 'assente'; papi.tronco = null;
+      if (D.dopo) D.dopo(); D.dopo = null;
+    }
+  }
+  const pos = D.punti.geometry.attributes.position, al = D.punti.geometry.attributes.alfa, P = pos.array, A = al.array, w = D.vento.value;
+  const soglia = 1 - (D.t >= 0 ? D.prog.value : 1.05);
+  let vivi = 0;
+  for (let i = 0; i < D.n; i++) {
+    if (D.eta[i] < 0) { if (D.chiave[i] > soglia) D.eta[i] = 0; else { vivi++; continue; } }
+    const e = D.eta[i] += dt, k = e / D.vita[i];
+    if (k >= 1) { A[i] = 0; continue; }
+    vivi++;
+    const j = i * 3, giro = Math.sin(e * 3 + i) * 0.25 * e;
+    P[j] = D.p0[j] + D.v0[j] * e + w.x * 0.9 * e * e + giro * w.z;
+    P[j + 1] = D.p0[j + 1] + D.v0[j + 1] * e + 0.25 * e * e;
+    P[j + 2] = D.p0[j + 2] + D.v0[j + 2] * e + w.z * 0.9 * e * e - giro * w.x;
+    A[i] = Math.min(1, e * 8) * (1 - k) * 0.95;
+  }
+  pos.needsUpdate = al.needsUpdate = true;
+  const u = D.punti.material.uniforms;
+  u.scala.value = renderer.getDrawingBufferSize(_v2d).y / (2 * Math.tan(camera.fov * Math.PI / 360));
+  u.nebbiaD.value = scena.fog.density || 0.03;
+  u.luce.value = io.torcia ? Math.max(0, Math.min(1, (12 - Math.hypot(io.x - papi.x, io.z - papi.z)) / 8)) : 0;
+  if (!vivi && D.t < 0) D.punti.visible = false;
+}
+const _v2d = new THREE.Vector2();
+
+// Lo vedo DAVVERO? (Leo, 16/12) Nell'inquadratura e senza niente in mezzo: terreno, case, ponti, tronchi, pietre e cespugli.
+// Basta un pezzo di lui scoperto (testa, petto o gambe). Serve al suono "Papi in vista" e alla disgregazione.
+const _vl = new THREE.Vector3();
+function lineaLibera(x, y, z) {
+  const ox = io.x, oz = io.z, oy = suoloIo(io.x, io.z) + 1.65 - io.hGiu * 0.7;
+  const dx = x - ox, dz = z - oz, d = Math.hypot(dx, dz) || 1;
+  const passi = Math.ceil(d / 1.5);
+  for (let i = 1; i < passi; i++) {
+    const k = i / passi, px = ox + dx * k, pz = oz + dz * k, h = oy + (y - oy) * k;
+    if (quota(px, pz) > h - 0.05 || sulPonte(px, pz) > h || dentroCase(px, pz)) return false;
+  }
+  let libera = true;
+  const visti = new Set();
+  for (let i = 0; i <= Math.ceil(d / 6) && libera; i++) {
+    const k = Math.min(1, i * 6 / d);
+    tronchiVicini(ox + dx * k, oz + dz * k, 4, tr => {
+      if (!libera || visti.has(tr)) return; visti.add(tr);
+      const s = ((tr.x - ox) * dx + (tr.z - oz) * dz) / (d * d);
+      if (s <= 0.01 || s >= 1 - 0.3 / d) return;
+      const cx = ox + dx * s, cz = oz + dz * s, off = Math.hypot(tr.x - cx, tr.z - cz);
+      if (tr.basso) { if (off < tr.r && oy + (y - oy) * s - quota(cx, cz) < tr.r * 0.9) libera = false; }
+      else if (off < tr.r + 0.05) libera = false;
+    });
+  }
+  if (!libera) return false;
+  // i cespugli: alti più o meno quanto la loro scala; coprono Papi accovacciato, non in piedi
+  const mx = Math.min(ox, x) - 2, Mx = Math.max(ox, x) + 2, mz = Math.min(oz, z) - 2, Mz = Math.max(oz, z) + 2;
+  for (const c of CESPUGLI) {
+    if (c[0] < mx || c[0] > Mx || c[1] < mz || c[1] > Mz) continue;
+    const s = ((c[0] - ox) * dx + (c[1] - oz) * dz) / (d * d);
+    if (s <= 0.02 || s >= 0.98) continue;
+    const cx = ox + dx * s, cz = oz + dz * s;
+    if (Math.hypot(c[0] - cx, c[1] - cz) < 0.9 * c[2] && oy + (y - oy) * s - quota(cx, cz) < 1.1 * c[2]) return false;
+  }
+  return true;
+}
+function vedoPapi() {
+  if (!papi.g.visible || papi.pres < 0.05 || papi.stato === 'assente' || !papi.testa) return 0;
+  const d = Math.hypot(papi.x - io.x, papi.z - io.z);
+  if (d > 45) return 0;
+  papi.testa.getWorldPosition(_vl);
+  const suolo = quota(papi.x, papi.z), alto = Math.max(0.8, _vl.y - suolo);
+  let meglio = 0;
+  for (const f of [1, 0.6, 0.25]) {
+    const y = suolo + alto * f;
+    _v.set(papi.x + (_vl.x - papi.x) * f, y, papi.z + (_vl.z - papi.z) * f).project(camera);
+    if (_v.z > 1 || Math.abs(_v.x) > 0.97 || Math.abs(_v.y) > 0.97) continue;
+    const q = 1 - Math.abs(_v.x) * 0.5;
+    if (q > meglio && lineaLibera(papi.x + (_vl.x - papi.x) * f, y, papi.z + (_vl.z - papi.z) * f)) meglio = q;
+  }
+  return meglio;
+}
+function aggiornaVistaPapi(dt) {
+  if ((papi.tVL = (papi.tVL || 0) - dt) > 0) return;
+  papi.tVL = 0.1;
+  papi.visLibera = papi.stato === 'disgrega' && DISGREGA.prog.value > 0.5 ? 0 : vedoPapi();
+}
+
+// se non ti caccia e lo segui (o gli vai sotto), si disfa. Chiamata dalla caccia ogni fotogramma
+function seguiPapi(dt, t, d, pausa) {
+  const tranquillo = papi.stato === 'fugge' || (papi.stato === 'arrende' && papi.tArr > 0.9);
+  const px = papi.ioPrima || [io.x, io.z]; papi.ioPrima = [io.x, io.z];
+  if (!tranquillo || !(papi.visLibera > 0)) { papi.tSegui = Math.max(0, (papi.tSegui || 0) - dt); return false; }
+  const ux = (papi.x - io.x) / (d || 1), uz = (papi.z - io.z) / (d || 1);
+  const verso = ((io.x - px[0]) * ux + (io.z - px[1]) * uz) / Math.max(dt, 1e-4);   // quanto vai verso di lui (m/s)
+  papi.tSegui = verso > 1.2 ? (papi.tSegui || 0) + dt : Math.max(0, (papi.tSegui || 0) - dt * 0.5);
+  if (d < 12 || papi.tSegui > 2.5) {
+    disgregaPapi(t, () => { papi.prossimo = t + Math.max(pausa, 35) * (0.8 + Math.random() * 0.4); papi.tSegui = 0; });
+    return true;
+  }
+  return false;
+}
+
+// JUMPSCARE della prima Polaroid (Leo, 16/12): mentre la guardi lui ti si mette alle spalle, fermo, in piedi.
+// Ti giri e sta là; appena lo vedi si disfa nel vento.
+const SPETTRO = { attesa: -1, tVisto: 0, tFermo: 0 };
+function preparaApparizione() {
+  if (papi.stato !== 'assente' || !papi.corpo || SCONTRO.chi || alSicuro()) return;
+  SPETTRO.attesa = 0.6;
+}
+function postoAlleSpalle() {
+  const av = avanti(), base = Math.atan2(av.x, av.z) + Math.PI;
+  for (let k = 0; k < 30; k++) {
+    const a = base + (Math.random() - 0.5) * (k < 15 ? 0.6 : 1.4), d = 2.6 + Math.random() * (k < 15 ? 0.8 : 2);
+    const x = io.x + Math.sin(a) * d, z = io.z + Math.cos(a) * d;
+    if (inVista(x, z, 2) || dentroCase(x, z) || distFosso(x, z) < 1.5 || alSicuro(x, z)) continue;
+    let urta = false; tronchiVicini(x, z, 2, tr => { if (Math.hypot(tr.x - x, tr.z - z) < tr.r + 0.7) urta = true; });
+    if (!urta && lineaLibera(x, quota(x, z) + 3.5, z)) return { x, z };
+  }
+  return null;
+}
+function aggiornaApparizione(dt, t) {
+  if (SPETTRO.attesa >= 0) {
+    if ((SPETTRO.attesa -= dt) > 0) return;
+    SPETTRO.attesa = -1;
+    if (papi.stato !== 'assente') return;
+    const posto = postoAlleSpalle(); if (!posto) return;
+    posa(papi, posto.x, posto.z, 0); papi.rot = guardaVerso(io.x, io.z, papi); disegna(papi);
+    papi.g.visible = true; papi.pres = papi.presV = 1; papi.andatura = ''; papi.nervoso = 0;
+    papiInPiedi(0.01);
+    papi.stato = 'apparizione'; SPETTRO.tVisto = 0; SPETTRO.tFermo = 0;
+    return;
+  }
+  if (papi.stato !== 'apparizione') return;
+  SPETTRO.tFermo += dt;
+  const d = Math.hypot(io.x - papi.x, io.z - papi.z);
+  giraVerso(guardaVerso(io.x, io.z, papi), dt, 3, papi); disegna(papi);
+  // se te ne vai senza girarti, ti viene dietro senza che tu lo veda
+  if (d > 6 && !inVista(papi.x, papi.z, 2)) { const p = postoAlleSpalle(); if (p) { posa(papi, p.x, p.z, papi.rot); disegna(papi); } }
+  if (papi.visLibera > 0) SPETTRO.tVisto += dt;
+  if (SPETTRO.tVisto > 0.35) {
+    suono('colpo', 0.9, 0.45, 'papiVersi'); versoPapi('frasche', 1, 0.5);
+    disgregaPapi(t, () => { if (storia === 'caccia') papi.prossimo = Math.max(papi.prossimo, t + 30); });
+  } else if (SPETTRO.tFermo > 40 && !inVista(papi.x, papi.z, 2)) { viaPapi(true); papi.stato = 'assente'; }   // non ti sei mai girato: peccato
+}
+
 const VORTICE = { forza: { value: 0 }, centro: { value: new THREE.Vector3() } };
 function shaderPapi(sh, peso) {
   ps1Shader(sh);
   sh.uniforms.vortForza = VORTICE.forza; sh.uniforms.vortCentro = VORTICE.centro; sh.uniforms.vortPeso = { value: peso };
+  // la disgregazione (Leo, 16/12): il corpo si sfalda a blocchetti, dal lato da cui tira il vento e dalla testa in giù;
+  // la stessa chiave la usano le particelle (chiaveDisgrega), così ogni pezzo che sparisce vola via come polvere
+  sh.uniforms.disProg = DISGREGA.prog; sh.uniforms.disBase = DISGREGA.base; sh.uniforms.disVento = DISGREGA.vento; sh.uniforms.disAlto = DISGREGA.alto;
+  sh.vertexShader = 'varying vec3 disW;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n\tdisW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+  sh.fragmentShader = 'uniform float disProg, disAlto;\nuniform vec3 disBase, disVento;\nvarying vec3 disW;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+	if (disProg > 0.0) {
+		vec3 dq = disW - disBase;
+		float dk = clamp(0.5 - dot(dq.xz, disVento.xz) * 0.25, 0.0, 1.0) * 0.5 + clamp(dq.y / disAlto, 0.0, 1.0) * 0.5;
+		float dn = fract(sin(dot(floor(disW * 14.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+		if (dk * 0.62 + dn * 0.38 > 1.0 - disProg) discard;
+	}`);
   sh.vertexShader = 'uniform float vortForza, vortPeso;\nuniform vec3 vortCentro;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
 	if (vortForza > 0.0) {
 		vec3 vp = mvPosition.xyz - vortCentro;
@@ -4213,7 +4451,7 @@ function costruisci(bin, bosco, colori, osm, modello, roncola, modelloPapi, texA
   mostra('caricamento', false); mostra('menu', true);
   document.body.classList.remove('carica'); document.body.classList.add('fuori', 'lobby');
   disegnaClassifica($('classifica-menu'));
-  window.__crevil = { papiVede, nascostoQui, cambiaVolo, buf, CESPUGLI, preso, caro, bimba, stendimi: () => stendimi(tGioco), SCONTRO, sorpresaGuerrino, corrente: (x, z) => corrente(x, z), OCCHI, PRESA, PROVA, quota, EV, lanciaEvento: c => lanciaEvento(c, tGioco), GREPPO, cadi, suoloIo, MODO: () => MODO, PONTI, FOGLI_ANCORE, PROFILI, sulPonte, RONCOLA, guarda: (x, z) => { io.yaw = Math.atan2(-(x - io.x), -(z - io.z)); }, info: () => renderer.info.render, io, guerrino, papi, recita, posa, disegna, scena, camera, renderer, salta: s => { storia = s; tStoria = 0; }, caccia: () => { iniziaCaccia(tGioco); papi.prossimo = 0; }, tel, apriTelefono, scansiona, RETE, NEBBIA_MAPPA, TEL3D, CASA, BOSS, POWER, cambiaTorcia, colpisci, entraCasa: () => entraCasa(tGioco), dammiRoncola, BUIO, pad, apriPannello, chiudiPannello, toccaSchermo, disegnaSfondo, MIX, sfondo: o => { preparaSfondo(SFONDO.bosco, o); return SFONDO.base.toDataURL(); }, FONTE, FOGLI, MUS, cinghiale, tronchiVicini, statico: v => { staticoOb = v; }, lanciaCinghiale: () => lanciaCinghiale(tGioco), papiInPiedi, mostraPapi, PAPI_FERMO, suSentiero, distFosso, alSicuro, FOSSI, stato: () => ({ storia, scontro: SCONTRO.chi?.nome, caro: caro.stato + ' ' + caro.vita, bimba: bimba.stato + ' ' + bimba.vita, boss: BOSS.stato, vita: BOSS.vita, roncola: !!io.roncola, fase, attesa, livello, staticoV, faseG: guerrino.fase, az: guerrino.nomeAz, papi: papi.stato, vis: papi.vis, pres: papi.pres, visto: papi.visto, dPapi: Math.round(Math.hypot(io.x - papi.x, io.z - papi.z)), mus: Object.fromEntries(Object.entries(MUS.pezzi).map(([n, z]) => [n, z.pronto ? +z.ob.toFixed(2) : 'carico'])) }) };
+  window.__crevil = { papiVede, disgregaPapi: () => disgregaPapi(tGioco), preparaApparizione, vedoPapi, lineaLibera, DISGREGA, SPETTRO, nascostoQui, cambiaVolo, buf, CESPUGLI, preso, caro, bimba, stendimi: () => stendimi(tGioco), SCONTRO, sorpresaGuerrino, corrente: (x, z) => corrente(x, z), OCCHI, PRESA, PROVA, quota, EV, lanciaEvento: c => lanciaEvento(c, tGioco), GREPPO, cadi, suoloIo, MODO: () => MODO, PONTI, FOGLI_ANCORE, PROFILI, sulPonte, RONCOLA, guarda: (x, z) => { io.yaw = Math.atan2(-(x - io.x), -(z - io.z)); }, info: () => renderer.info.render, io, guerrino, papi, recita, posa, disegna, scena, camera, renderer, salta: s => { storia = s; tStoria = 0; }, caccia: () => { iniziaCaccia(tGioco); papi.prossimo = 0; }, tel, apriTelefono, scansiona, RETE, NEBBIA_MAPPA, TEL3D, CASA, BOSS, POWER, cambiaTorcia, colpisci, entraCasa: () => entraCasa(tGioco), dammiRoncola, BUIO, pad, apriPannello, chiudiPannello, toccaSchermo, disegnaSfondo, MIX, sfondo: o => { preparaSfondo(SFONDO.bosco, o); return SFONDO.base.toDataURL(); }, FONTE, FOGLI, MUS, cinghiale, tronchiVicini, statico: v => { staticoOb = v; }, lanciaCinghiale: () => lanciaCinghiale(tGioco), papiInPiedi, mostraPapi, PAPI_FERMO, suSentiero, distFosso, alSicuro, FOSSI, stato: () => ({ storia, scontro: SCONTRO.chi?.nome, caro: caro.stato + ' ' + caro.vita, bimba: bimba.stato + ' ' + bimba.vita, boss: BOSS.stato, vita: BOSS.vita, roncola: !!io.roncola, fase, attesa, livello, staticoV, faseG: guerrino.fase, az: guerrino.nomeAz, papi: papi.stato, vis: papi.vis, pres: papi.pres, visto: papi.visto, dPapi: Math.round(Math.hypot(io.x - papi.x, io.z - papi.z)), mus: Object.fromEntries(Object.entries(MUS.pezzi).map(([n, z]) => [n, z.pronto ? +z.ob.toFixed(2) : 'carico'])) }) };
 }
 pronto.catch(e => { console.error(e); $('prog-testo').textContent = 'Il bosco non si carica: ricarica la pagina.'; });
 
@@ -4326,7 +4564,7 @@ function ciclo() {
   if (acquaFossi) acquaFossi.offset.y = -t * 0.55;
   if (fase === 'steso') animaSteso(dt);
   if (fase === 'scena') { animaSorpresa(dt); aggiornaDialogo(dt); }
-  if (fase === 'gioco' || fase === 'morto' || fase === 'steso' || fase === 'scena') { disegnaStatico(dt); animaGuerrino(dt); animaPapi(dt); animaFigli(dt); if (fase === 'morto') animaPresa(dt); aspettoPapi(dt); aggiornaScossi(dt); }
+  if (fase === 'gioco' || fase === 'morto' || fase === 'steso' || fase === 'scena') { disegnaStatico(dt); animaGuerrino(dt); animaPapi(dt); animaFigli(dt); if (fase === 'morto') animaPresa(dt); aspettoPapi(dt); aggiornaVistaPapi(dt); aggiornaDisgrega(dt); aggiornaScossi(dt); }
   if (fase !== 'menu') aggiornaMusica(dt);
   animaTelefono(dt);
   // accendi solo i pezzi di bosco vicini
