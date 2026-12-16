@@ -9,7 +9,7 @@ leggi questo file, poi solo le parti di `gioco.js` che servono (`grep -n`, mai i
 | --- | --- | --- |
 | 1 | Telefono: GPS sempre, via la quota, 5G con scansione, legenda tasti, data e ora, nebbia sulla mappa, telefono nella mano sinistra | fatta (PR "Resident Crevil rework 1") |
 | 2 | AI di Papi: più spaventoso, stalking | fatta (PR "Resident Crevil rework 2") |
-| 3 | Progressione: jumpscare al 3° foglio, roncola, Caro, Bimba, casa di Papi al 10° | da fare |
+| 3 | Progressione: jumpscare al 3° foglio, roncola, Caro, Bimba, casa di Papi al 10° | fatta (PR "Resident Crevil rework 3") |
 | 4 | Polaroid al posto dei fogli | aspetta gli asset di Leo (10 foto) |
 | 5 | Boss battle | dopo, la decide Leo |
 
@@ -31,20 +31,23 @@ Stati di `papi.stato` in caccia (`aggiornaCaccia`, `aggiornaAgguato`):
 - `assente` → nasce lontano (36-50 m) dove non lo vedi (`postoNascosto`), come prima.
 - **Agguato** (`AGGUATO`): `aggira` va al prossimo tronco (`copertura`, `prossimoTronco`: dalla sua parte, balzi di 8-14 m da lontano e 4-8 m da vicino, tronchi grossi), a quattro zampe oltre 28 m, camminando sotto. **Si muove solo quando non lo vedi**: beccato allo scoperto si inchioda; sotto 16 m carica, fino a 25 m scappa, più lontano resta immobile come un'ombra (scappa se lo fissi 2,5 s). `nascosto` aspetta a ridosso del tronco e riparte solo quando non è nella tua inquadratura (o dopo 9 s). `sbircia` (sotto 30 m): sporge mezzo corpo (`postoSbircia`) e ti fissa, occhi un po' più accesi; se lo guardi rientra (`rientra`).
 - **Director** `papi.minaccia`: ogni avvistamento aggiunge `pesoAvvistamento()` (0,36 a 0 fogli, 0,17 a 9); a 1 scappa (`fugge`, di corsa, via da te) e ti lascia `pausa` secondi. Cala piano da sola.
-- **Carica** (`carica`, ex `arriva`): parte se sei sotto `VICINO` = 7 m, se gli dai le spalle a meno di `dAttacco()` (11-16 m) con probabilità `pCarica()` (0,3 + 0,08 a foglio), se lo becchi allo scoperto da vicino, o se Caro lo chiama (`papiArrabbiato`). Poi corsa, tuffo, presa come prima; `INTERESSE` conta da quando lo vedi in carica.
+- **Carica** (`carica`, ex `arriva`): parte se sei sotto `VICINO` = 7 m, se gli dai le spalle a meno di `dAttacco()` (11-16 m) con probabilità `pCarica()` (0,3 + 0,08 a foglio), se lo becchi allo scoperto da vicino,. Poi corsa, tuffo, presa come prima; `INTERESSE` conta da quando lo vedi in carica.
 - **Ricerca**: `papi.mira` = dove ti ha visto l'ultima volta (`papiVede`). Se ti nascondi (accovacciato nel cespuglio, dietro un riparo) va lì; se dopo 8 s non ti vede se ne va camminando (`fugge` lento). Idem in carica dopo 6 s.
 - Tolti `indietreggia` (camminata all'indietro) e `tCieco` vecchio. Sparisce solo fuori vista (`sparisce`), mai davanti a te.
 - Prove: Playwright con `PROVA.tempo = 3`, giocatore che gira lo sguardo, che non lo guarda mai (arriva e prende) e che lo guarda appena è vicino (sbircia, rientra, scappa).
 
 Da tarare giocando (Leo): numeri in testa al blocco "L'agguato" in `gioco.js`.
 
-## Fase 3: progressione (da fare)
+## Fase 3: progressione (fatta)
 
-- **3° foglio**: appena preso, perdi i controlli, la camera si gira di spalle: Guerrino vicinissimo, colpo forte (tuono o tamburo), dice "Ah, hai trovato tre fogli? Dammeli" e ti dà la roncola (`dammiRoncola`). I 3 fogli vanno a lui.
-- Dal 3° foglio può comparire **Caro**: si presenta, scappa e si riavvicina, ci combatti e lo finisci con la roncola. Papi non si avvicina durante lo scontro.
-- **7° foglio**: entro 2 minuti compare **Bimba** davanti a te e ti combatte. Stesse regole.
-- **10° foglio**: Papi non si incontra più in giro, si va alla sua casa (`CASA`, `entraCasa`, `BOSS`) come già c'è.
-- Da chiarire con Leo: con la roncola presa al 3° foglio, le statuette di Guerrino (scambio fogli) restano? Il segnaposto della casa sulla mappa ora compare con la roncola (`io.roncola`): spostarlo al 10° foglio.
+- **3° foglio** (`aggiornaProgressione`, `sorpresaGuerrino`, `animaSorpresa`): un secondo dopo averlo preso, `fase = 'scena'`: perdi i comandi, mezzo giro a strattone, Guerrino a un metro (lo piazzo alle tue spalle), tuono addosso (`tuono(true)`) con lampo e statico, `BATTUTE.tre` ("Ah, hai trovato tre fogli? Dammeli." / "Te', pija la roncola."), ti dà la roncola (destra). Poi torna all'albero a piedi (`tornaGuerrino`) e riprende a menare. I tre fogli contano come scambiati (niente statuette per quelli); le statuette restano per gli altri fogli.
+- **Caro** (`aggiornaCaro`), dal 3° foglio, 30-70 s dopo: nasce nascosto a 18-26 m, viene incontro ballando, a 6 m si presenta e lo scontro parte (`SCONTRO.chi`). Ciclo: ti gira intorno (`gira`) → s'inchioda 0,5 s e decide la direzione (`mira`, schivi di lato) → windmill a 6 m/s per 1,1 s (`windmill`, se ti tocca ti stende: −10% batteria) → intontito 1,4 s (lo meni). Ferito scappa di corsa (45%, 70% sotto metà vita) e torna. 4 colpi.
+- **Bimba** (`aggiornaBimba`), al 7° foglio entro 20-110 s: esce da dietro un tronco davanti a te (`postoDavanti`), saltella verso di te, a 7 m `saltoBraccia` e attacca: sta a 3,2-3,6 m (fuori portata: la roncola arriva a 2,9), saltella 0,55 s (preavviso) → slancio e calcio (mentre calcia incassa senza fermarsi) → dopo 2-3 calci riprende fiato 1,7 s (la meni). Colpita fuori dal calcio barcolla e risponde subito. Il calcio ti stende: −15% batteria. 6 colpi.
+- Regole comuni: Papi non nasce durante lo scontro e se c'è se ne va (`iniziaScontro`); colpiti barcollano (`barcolla`, a mano: i modelli non hanno animazioni d'attacco né di colpo), morti cadono di schiena (`crollaF`) e restano. Al sicuro (Fonticella, statuette) non entrano (`muoviFuori`). Morti salvati nel checkpoint (`caroMorto`, `bimbaMorta`). Prima del 3° foglio non si incontrano più (tolto Caro che chiamava Papi, `papiArrabbiato`, e Bimba sul ponte).
+- **10° foglio**: Papi non nasce più (come prima), la porta della casa si apre da sola e la casa compare sulla mappa con i 10 fogli (non più con la roncola). Tolto lo scambio "dieci fogli per la roncola".
+- Salvataggi vecchi: con 3+ fogli ti ritrovi la roncola.
+- Prove: Playwright con un bot che guarda il figlio e mena quando è a tiro (`window.__crevil.SCONTRO`, `sorpresaGuerrino`, `stato()` con `scontro`, `caro`, `bimba`).
+- Da tarare giocando (Leo): numeri in `aggiornaCaro` / `aggiornaBimba`; testi provvisori: "È Caro. Stavolta non scappa…", "Bimba.", "X non si rialza."; il tuono della sorpresa (mixer, canale `tuoni`).
 
 ## Fase 4: Polaroid (aspetta asset)
 
