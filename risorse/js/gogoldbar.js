@@ -83,7 +83,7 @@
     { id: 'cm_nascosti',       gruppo: 'Giochi', nome: 'Corri Marf! · Segreti',     desc: 'Trova tutti gli achievement nascosti di Corri Marf!' },
     { id: 'bisca_epico',       gruppo: 'Giochi', nome: 'Bisca · Platino',           desc: 'Completa tutti i trofei comuni, rari ed epici della Bisca der Tromba. Sblocca l\'album La Bisca der Tromba OST' },
     { id: 'bisca_leggendario', gruppo: 'Giochi', nome: 'Bisca · Leggenda',          desc: 'Completa tutti i trofei leggendari della Bisca der Tromba' },
-    { id: 'rc_fogli',          gruppo: 'Giochi', nome: 'Resident Crevil · Fuori dal greppo', desc: 'Raccogli tutti e 10 i fogli nei boschi di Capricchia' }
+    { id: 'rc_fogli',          gruppo: 'Giochi', nome: 'Resident Crevil · Fuori dal greppo', desc: 'Raccogli tutte e 10 le Polaroid nei boschi di Capricchia' }
   ];
   function slugBrano(file) { return k(String(file || '').replace(/^.*\//, '').replace(/\.[^.]+$/, '')); }
   function albumBase() {   // gli album che si hanno da subito: danno un trofeo ciascuno
