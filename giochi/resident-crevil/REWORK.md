@@ -16,7 +16,7 @@ leggi questo file, poi solo le parti di `gioco.js` che servono (`grep -n`, mai i
 ## Fase 1 (fatta)
 
 - **GPS sempre attivo**: tolti `GPS_QUOTA`, i buchi di segnale, gli errori di posizione e il cerchio "ultima posizione". La UI non mostra più lo stato del GPS.
-- **5G** (`RETE`, `scansiona()`, `cinqueG()`): prende solo da fermo (`FERMO_5G` = 0,8 s con `io.vel < 0.25`). Scansione con `R` / `X` sul controller a telefono aperto (lì prendi e meni con RT) / tasto `5G` (solo a mappa aperta sul telefono): cerchio di `SCAN_RAGGIO` = 25 m di raggio intorno a te, segna **per sempre** fogli e power-up (`visto5g`), attesa `SCAN_ATTESA` = 60 s. L'aggeggio de Vito ora fa prendere il 5G anche camminando e dimezza l'attesa.
+- **5G** (`RETE`, `scansiona()`, `cinqueG()`): prende solo da fermo (`FERMO_5G` = 0,8 s con `io.vel < 0.25`). Scansione con `R` / `X` sul controller a telefono aperto (lì prendi e meni con RT) / tasto `5G` (solo a mappa aperta sul telefono): cerchio di `SCAN_RAGGIO` = 50 m di raggio (100 di diametro, 17/12) intorno a te, segna **per sempre** fogli e power-up (`visto5g`), attesa `SCAN_ATTESA` = 60 s. Anche camminando, quello che passi entro `VISTA_MAPPA` (14 m) resta segnato. L'aggeggio de Vito ora fa prendere il 5G anche camminando e dimezza l'attesa.
 - **Mappa a nebbia** (`NEBBIA_MAPPA`, `scopri()`): griglia 130 x 130 celle da 5 m, grigia finché non ci passi a `VISTA_MAPPA` = 14 m. La scia e i ritrovamenti 5G vanno nel salvataggio (`esplorato`, `visti5g` nel checkpoint).
 - **Sotto la mappa**: al posto della quota, i tasti (torcia, GPS, zoom, scan 5G) secondo tastiera, controller o dita, e lo stato del 5G.
 - **Schermo di blocco**: giovedì 13 agosto 2026, l'ora parte dalle 03:00 e segue `io.tempo` (`orario()`).
