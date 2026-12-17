@@ -847,9 +847,28 @@ function raccordaPonti() {
     }
   }
 }
+// il ponte sotto cui stai passando a piedi nel fosso (Leo, 17/12): per te quel ponte non ha piano,
+// sennò camminando nell'acqua sotto l'arco ti ritrovavi sopra
+let PONTE_SOTTO = null;
+function nelPonte(p, x, z, m) {
+  const dx = x - p.x, dz = z - p.z, a = dx * p.rx + dz * p.rz, b = -dx * p.rz + dz * p.rx;
+  return Math.abs(a) < p.L / 2 + m * 5 && Math.abs(b) < p.W / 2 + m;
+}
+// (x, z) = dove stai per mettere i piedi: se ci entri da sotto (il piano è più di un metro sopra di te) passi sotto
+function aggiornaSottoPonte(x, z) {
+  if (PONTE_SOTTO && !nelPonte(PONTE_SOTTO, io.x, io.z, 0.3)) PONTE_SOTTO = null;
+  if (PONTE_SOTTO) return;
+  const qui = suoloIo(io.x, io.z);
+  for (const p of PONTI) {
+    if (!nelPonte(p, x, z, 0) || nelPonte(p, io.x, io.z, 0)) continue;
+    const a = (x - p.x) * p.rx + (z - p.z) * p.rz;
+    if (pianoPonte(p, a / p.L + 0.5) - qui > 1) { PONTE_SOTTO = p; return; }
+  }
+}
 // il piano del ponte sotto i piedi (null se non ci sei sopra)
 function sulPonte(x, z) {
   for (const p of PONTI) {
+    if (p === PONTE_SOTTO) continue;
     const dx = x - p.x, dz = z - p.z, a = dx * p.rx + dz * p.rz, b = -dx * p.rz + dz * p.rx;
     if (Math.abs(a) < p.L / 2 && Math.abs(b) < p.W / 2) return pianoPonte(p, a / p.L + 0.5);
     // appena fuori dalle spalle una rampetta invisibile: se il terreno è un filo più basso del piano, ci si sale lo stesso
@@ -1666,6 +1685,7 @@ function muoviGiocatore(dt) {
   // pendenza: in salita ripida si rallenta, oltre i 40° non si sale
   // la pendenza la guardo mezzo metro avanti: un gradino di venti centimetri (il bordo di un ponte) si sale, una parete no
   const passo = Math.hypot(dx, dz);
+  if (passo > 0) aggiornaSottoPonte(io.x + dx / passo * 0.5, io.z + dz / passo * 0.5);
   if (passo > 0) {
     const av = Math.max(passo, 0.5), q0 = suoloIo(io.x, io.z), q1 = suoloIo(io.x + dx / passo * av, io.z + dz / passo * av);
     const pend = (q1 - q0) / av;
@@ -4213,7 +4233,7 @@ function costruisci(bin, bosco, colori, osm, modello, roncola, modelloPapi, texA
   mostra('caricamento', false); mostra('menu', true);
   document.body.classList.remove('carica'); document.body.classList.add('fuori', 'lobby');
   disegnaClassifica($('classifica-menu'));
-  window.__crevil = { papiVede, nascostoQui, cambiaVolo, buf, CESPUGLI, preso, caro, bimba, stendimi: () => stendimi(tGioco), SCONTRO, sorpresaGuerrino, corrente: (x, z) => corrente(x, z), OCCHI, PRESA, PROVA, quota, EV, lanciaEvento: c => lanciaEvento(c, tGioco), GREPPO, cadi, suoloIo, MODO: () => MODO, PONTI, FOGLI_ANCORE, PROFILI, sulPonte, RONCOLA, guarda: (x, z) => { io.yaw = Math.atan2(-(x - io.x), -(z - io.z)); }, info: () => renderer.info.render, io, guerrino, papi, recita, posa, disegna, scena, camera, renderer, salta: s => { storia = s; tStoria = 0; }, caccia: () => { iniziaCaccia(tGioco); papi.prossimo = 0; }, tel, apriTelefono, scansiona, RETE, NEBBIA_MAPPA, TEL3D, CASA, BOSS, POWER, cambiaTorcia, colpisci, entraCasa: () => entraCasa(tGioco), dammiRoncola, BUIO, pad, apriPannello, chiudiPannello, toccaSchermo, disegnaSfondo, MIX, sfondo: o => { preparaSfondo(SFONDO.bosco, o); return SFONDO.base.toDataURL(); }, FONTE, FOGLI, MUS, cinghiale, tronchiVicini, statico: v => { staticoOb = v; }, lanciaCinghiale: () => lanciaCinghiale(tGioco), papiInPiedi, mostraPapi, PAPI_FERMO, suSentiero, distFosso, alSicuro, FOSSI, stato: () => ({ storia, scontro: SCONTRO.chi?.nome, caro: caro.stato + ' ' + caro.vita, bimba: bimba.stato + ' ' + bimba.vita, boss: BOSS.stato, vita: BOSS.vita, roncola: !!io.roncola, fase, attesa, livello, staticoV, faseG: guerrino.fase, az: guerrino.nomeAz, papi: papi.stato, vis: papi.vis, pres: papi.pres, visto: papi.visto, dPapi: Math.round(Math.hypot(io.x - papi.x, io.z - papi.z)), mus: Object.fromEntries(Object.entries(MUS.pezzi).map(([n, z]) => [n, z.pronto ? +z.ob.toFixed(2) : 'carico'])) }) };
+  window.__crevil = { sottoPonte: () => PONTE_SOTTO && PONTI.indexOf(PONTE_SOTTO), papiVede, nascostoQui, cambiaVolo, buf, CESPUGLI, preso, caro, bimba, stendimi: () => stendimi(tGioco), SCONTRO, sorpresaGuerrino, corrente: (x, z) => corrente(x, z), OCCHI, PRESA, PROVA, quota, EV, lanciaEvento: c => lanciaEvento(c, tGioco), GREPPO, cadi, suoloIo, MODO: () => MODO, PONTI, FOGLI_ANCORE, PROFILI, sulPonte, RONCOLA, guarda: (x, z) => { io.yaw = Math.atan2(-(x - io.x), -(z - io.z)); }, info: () => renderer.info.render, io, guerrino, papi, recita, posa, disegna, scena, camera, renderer, salta: s => { storia = s; tStoria = 0; }, caccia: () => { iniziaCaccia(tGioco); papi.prossimo = 0; }, tel, apriTelefono, scansiona, RETE, NEBBIA_MAPPA, TEL3D, CASA, BOSS, POWER, cambiaTorcia, colpisci, entraCasa: () => entraCasa(tGioco), dammiRoncola, BUIO, pad, apriPannello, chiudiPannello, toccaSchermo, disegnaSfondo, MIX, sfondo: o => { preparaSfondo(SFONDO.bosco, o); return SFONDO.base.toDataURL(); }, FONTE, FOGLI, MUS, cinghiale, tronchiVicini, statico: v => { staticoOb = v; }, lanciaCinghiale: () => lanciaCinghiale(tGioco), papiInPiedi, mostraPapi, PAPI_FERMO, suSentiero, distFosso, alSicuro, FOSSI, stato: () => ({ storia, scontro: SCONTRO.chi?.nome, caro: caro.stato + ' ' + caro.vita, bimba: bimba.stato + ' ' + bimba.vita, boss: BOSS.stato, vita: BOSS.vita, roncola: !!io.roncola, fase, attesa, livello, staticoV, faseG: guerrino.fase, az: guerrino.nomeAz, papi: papi.stato, vis: papi.vis, pres: papi.pres, visto: papi.visto, dPapi: Math.round(Math.hypot(io.x - papi.x, io.z - papi.z)), mus: Object.fromEntries(Object.entries(MUS.pezzi).map(([n, z]) => [n, z.pronto ? +z.ob.toFixed(2) : 'carico'])) }) };
 }
 pronto.catch(e => { console.error(e); $('prog-testo').textContent = 'Il bosco non si carica: ricarica la pagina.'; });
 
