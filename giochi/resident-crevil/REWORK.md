@@ -55,3 +55,12 @@ Da tarare giocando (Leo): numeri in testa al blocco "L'agguato" in `gioco.js`.
 - La Polaroid n sta sul punto n di `FOGLI_POS` (`geoPolaroid(n)` sceglie la casella con gli UV); le stesse 10 sono appese dentro la casa di Papi. Quando la prendi la vedi in grande per 2,7 s (`#foglio-grande`, pixel grossi).
 - HUD "Polaroid N/10", "Prendi la Polaroid", aiuto, trofeo GGB e home parlano di Polaroid; sulla mappa del telefono l'icona è una Polaroid in piccolo. Nelle battute di Guerrino "fogli" è diventato "foto" (solo la parola, Leo può riscriverle).
 - Nel codice e nei salvataggi resta il nome `FOGLI`/`io.fogli` (i salvataggi vecchi continuano a funzionare), e anche il suono `foglio`.
+
+## Fase 3b: catture e scontri rifatti (Leo, 16/12)
+
+- **Cattura** (`catturato()`, `CATTURA`, `PENA_CATTURA` = 300 s): Papi, Caro o Bimba che ti prendono = +5 minuti a `io.tempo` (quello della classifica) e nuovo checkpoint alla Fonticella Petri (`daFonte(0.9, 3.4)`) con tutto quello che hai preso. Vale anche nel boss. Incubo come prima (da capo). Il Greppo resta "ultimo checkpoint" senza pena. Schermata con `#morte-pena`.
+- **Caro** (1 colpo): 60% nasce aggrappato a un tronco a 13-22 m (`alberoPerCaro`, `nasceSullAlbero`, posa `albero`, la testa si gira a guardarti); sotto 7,5 m (o 12 m se lo vedi) salta e atterra 2,6 m davanti a te. Altrimenti arriva ballando. `balla` 2-4 s a 2,5 m → `mira` 0,55 s (si abbassa, braccia avanti) → `presa` a 6,5 m/s per 0,7 s → `intontito`. Roncolata = `ragdoll()` + sangue.
+- **Bimba** (3 colpi, solo alle spalle): dopo la 7ª Polaroid nasce dietro di te (`postoDietro`), passi pesanti (`passoFiglio`); quando ti giri ruggisce (`ruggisce`, posa `ruggito` fatta a mano sullo scheletro, 3 s ferma e senza girarsi), poi `minaccia` (saltoBraccia) e `lotta`: si gira verso di te al massimo a `BIMBA_GIRO` = 1,6 rad/s, calcia se sei davanti a 3,3 m, ruggisce ogni 7-12 s. Colpita davanti para e calcia; colpita dietro fa la `giravolta` col calcio di lato.
+- **Ragdoll**: Verlet su 15 punti dello scheletro Mixamo (`RAG_PUNTI`, `RAG_LACCI`), le ossa seguono i punti. **Gore**: `schizza` (cubetti che restano per terra), `pozza`, gocce a schermo `#sangue`.
+- **Ruggito**: `sfx/ruggito.mp3` sintetizzato (strumenti/ruggito.py nella cartella del progetto), CC0, canale mixer `ruggito`.
+- Testi provvisori da far riscrivere a Leo: `PRESO_FRASI`, "Davanti non le fai niente. Girale alle spalle.", didascalia alla Fonticella.

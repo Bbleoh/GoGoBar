@@ -12,11 +12,12 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../../risorse/css/tasti.css?v=1">
-  <link rel="stylesheet" href="stile.css?v=16"/>
+  <link rel="stylesheet" href="stile.css?v=17"/>
 </head>
 <body class="carica">
   <canvas id="scena"></canvas>
   <canvas id="statico" width="160" height="90"></canvas>
+  <div id="sangue"></div>
   <div id="buio"></div>
 
   <div id="lampo"></div>
@@ -155,6 +156,7 @@
   <section id="morte" class="schermo nascosto">
     <h2 id="morte-titolo">Papi t'ha preso</h2>
     <p id="morte-frase" class="sotto"></p>
+    <p id="morte-pena" class="sotto"></p>
     <button id="riprova" class="btn">Riprova dall'ultimo checkpoint</button>
   </section>
 
@@ -180,6 +182,6 @@
   <script src="../../risorse/js/gogoldbar.js?v=11"></script>
   <script src="classifica.js?v=4" onerror="window.ResidentCrevilClassifica = null"></script>
   <script type="importmap">{ "imports": { "three": "./lib/three.module.min.js" } }</script>
-  <script type="module" src="gioco.js?v=34"></script>
+  <script type="module" src="gioco.js?v=35"></script>
 </body>
 </html>

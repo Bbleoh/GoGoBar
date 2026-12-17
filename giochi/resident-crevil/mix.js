@@ -19,6 +19,7 @@ export const CANALI = [
   { id: 'papiPassi', nome: 'Passi di Papi', gruppo: 'Papi', def: -12, prova: { nastro: 'passi', caselle: [5, 6, 7, 8, 9], vol: 0.8, rate: 0.52 } },
   { id: 'papiVersi', nome: 'Frasche e rami', gruppo: 'Papi', def: -21, prova: { file: 'sfx/scricchiolio.mp3', vol: 0.8, rate: 0.75 } },
   { id: 'statico', nome: 'Statico', gruppo: 'Papi', def: -24, prova: { rumore: true, vol: 0.2 } },
+  { id: 'ruggito', nome: 'Ruggito di Bimba', gruppo: 'Figli', def: -4, prova: { file: 'sfx/ruggito.mp3', vol: 1 } },
   { id: 'temporale', nome: 'Temporale (pioggia e vento)', gruppo: 'Eventi', def: -6, prova: { file: 'sfx/tempesta.mp3', loop: true, vol: 0.9 } },
   { id: 'tuoni', nome: 'Tuoni', gruppo: 'Eventi', def: -6, prova: { file: ['sfx/tuono1.mp3', 'sfx/tuono2.mp3'], vol: 0.8 } },
   { id: 'squillo', nome: 'Telefono che squilla', gruppo: 'Eventi', def: -6 },
