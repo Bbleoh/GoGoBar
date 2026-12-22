@@ -108,12 +108,12 @@ function saltaGiu() {
   caro.salto = { x0: caro.x, z0: caro.z, y0: caro.y, x1: p.x + (caro.x - p.x) / d * dove, z1: p.z + (caro.z - p.z) / d * dove, r0: caro.rot };
   passa('salta');
 }
-function balla(n) { passa(n === 'balla1' ? 'beffa' : 'balla'); caro.y = 0; recita(n, false, 0.35); caro.fine = tempo + (n === 'balla1' ? 2.6 : 4.5) + Math.random() * 1.5; }
-function windmill() { caro.y = 0; passa('mira'); recita('windmill', false, 0.3, { t: 0 }); }
+function balla(n) { passa(n === 'balla1' ? 'beffa' : 'balla'); caro.y = 0; recita(n, false, caro.nome === 'windmill' ? 0.7 : 0.8); caro.fine = tempo + (n === 'balla1' ? 2.6 : 4.5) + Math.random() * 1.5; }
+function windmill() { caro.y = 0; passa('mira'); recita('windmill', false, 0.4, { t: 0.02 }); }
 const MOSSE = [
   ['Sull\'albero (koala)', sullAlbero], ['Salta giù', saltaGiu],
   ['Balla 2 (idle)', () => balla('balla2')], ['Balla 3 (idle)', () => balla('balla3')],
-  ['Balla 1 (ti prende in giro)', () => balla('balla1')], ['Windmill (attacco)', windmill]
+  ['Balla 1 (ti prende in giro)', () => balla('balla1')], ['Windmill (gli sei andato troppo sotto)', windmill]
 ];
 // in partita: sull'albero finché non ti avvicini, poi giù; da lontano balla 2 e 3, da vicino balla 1 e windmill
 const PARTITA = [[0, sullAlbero], [4, saltaGiu], [12, () => { caro.auto = 'vicino'; }], [28, () => { caro.auto = 'lontano'; }]];
@@ -131,24 +131,18 @@ function aggiorna(dt) {
   } else if (s === 'balla' || s === 'beffa') {
     gira(4);
     if (tempo > caro.fine) {
-      if (caro.auto === 'vicino') { if (s === 'beffa') windmill(); else balla('balla1'); }
+      if (caro.auto === 'vicino') { if (s === 'beffa') windmill(); else balla('balla1'); }   // come se gli andassi sotto
       else if (caro.auto === 'lontano' || caro.auto === 'giro') balla(caro.nome === 'balla2' ? 'balla3' : 'balla2');
     }
   } else if (s === 'mira') {
-    // s'abbassa nella posa del windmill e trema: è il preavviso
-    gira(8);
-    if (k > 0.55) { passa('presa'); caro.dir = [Math.sin(caro.rot), Math.cos(caro.rot)]; caro.da = [caro.x, caro.z]; recita('windmill', false, 0.08, { v: 1.35 }); }
+    // scende nella posa d'inizio del windmill e trema: è il preavviso. Non ti viene addosso: gira sul posto
+    gira(6);
+    if (k > 0.65) { passa('presa'); recita('windmill', false, 0.1, { v: 1.2 }); }
   } else if (s === 'presa') {
-    // si butta verso di te girando le gambe; nella prova poi torna al suo posto
-    const q = Math.min(1, k / 0.75), l = Math.sin(q * Math.PI) * 4.2;
-    caro.x = caro.da[0] + caro.dir[0] * l; caro.z = caro.da[1] + caro.dir[1] * l;
-    if (k > 0.75) { caro.x = caro.da[0]; caro.z = caro.da[1]; passa('intontito'); recita('girati', false, 0.15, { t: 0.1 }); }
-  } else if (s === 'intontito') {
-    gira(1.5);
-    if (k > 1.1) balla(caro.auto === 'lontano' ? 'balla2' : 'balla1');
+    if (k > 1.6) balla(caro.auto === 'lontano' ? 'balla2' : 'balla1');
   }
   corpo.position.set(caro.x, caro.y, caro.z); corpo.rotation.set(0, caro.rot, 0);
-  if (s === 'mira' && caro.corrente) caro.corrente.time = 0.02 * Math.sin(k * 60);   // il tremito
+  if (s === 'mira' && k > 0.4 && caro.corrente) caro.corrente.time = 0.02 + 0.02 * Math.sin(k * 60);   // il tremito
 }
 function posa(dt) {
   corpo.updateMatrixWorld(true);
@@ -190,7 +184,9 @@ function lancia(i) {
   const w = $('gioco').contentWindow, c = w && w.__crevil;
   if (!c || c.stato().fase !== 'gioco') { $('nota').innerHTML = '<b>Prima premi Gioca</b> e aspetta di essere nel bosco (se sei in pausa, riprendi).'; return; }
   if (c.stato().storia !== 'caccia' && c.stato().storia !== 'solo') c.salta('caccia');
-  c.papi.prossimo = c.tGioco() + 9999;
+  // solo Caro: niente Papi, Bimba, cinghiale, eventi o jumpscare, e la torcia non si scarica
+  c.PROVA.solo = 'caro'; c.papi.prossimo = c.tGioco() + 9999; c.papi.stato = 'assente'; c.papi.g.visible = false;
+  c.bimba.arriva = 0; if (c.bimba.stato !== 'assente') { c.bimba.stato = 'assente'; c.bimba.g.visible = false; } c.SCONTRO.chi = null;
   try { NEL_GIOCO[i][1](c); } catch (e) { console.warn(e); }
 }
 $('gioco').addEventListener('load', () => {
@@ -209,10 +205,10 @@ function apri(s) {
     $('nota').innerHTML = '<b>Caro</b> (1,40 m). Tu sei la telecamera: trascina per girargli intorno, rotella o due dita per lo zoom. Sull\'albero la testa ti segue. Nel gioco salta giù quando gli arrivi a 6,5 m.';
     for (const [t, f] of MOSSE) bottone(t, () => { copione = null; caro.auto = null; f(); });
     bottone('Come in partita', () => { copione = PARTITA.slice(); tCopione = 0; caro.auto = 'lontano'; }, true);
-    riga('in partita: da lontano balla 2 e 3, quando ti avvicini balla 1 e windmill');
+    riga('in partita: da lontano balla 2 e 3; a 5 m balla 1 (lì, fra 2,1 e 2,9 m, lo meni); se gli vai sotto i 2,1 m parte il windmill');
     velocita();
   } else {
-    $('nota').innerHTML = '<b>Il gioco vero</b>: premi Gioca e, quando sei nel bosco, premi il <b>tasto</b> (al computer il mouse resta nel gioco; dal telefono tocca il bottone). La roncola te la do io.';
+    $('nota').innerHTML = '<b>Il gioco vero, solo con Caro</b>: premi Gioca e, quando sei nel bosco, premi il <b>tasto</b> (al computer il mouse resta nel gioco; dal telefono tocca il bottone). Niente Papi, niente Bimba, niente eventi, torcia carica, roncola già in mano.';
     if (!$('gioco').src) $('gioco').src = '../?veloce';
     NEL_GIOCO.forEach(([t], i) => bottone(TASTI[i] + ' · ' + t, () => lancia(i)));
     bottone('H · nascondi i bottoni', () => pannello.classList.add('via'), true);

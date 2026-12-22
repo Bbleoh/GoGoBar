@@ -21,7 +21,7 @@ import { PEZZI, GIRO, INIZIO_GIRO, CANALE_DIRETTA, caricaMix, lineare } from './
 
 const VELOCE = /veloce/.test(location.search);
 const DEV = /[?&]dev\b/.test(location.search);   // modalità dev provvisoria (Leo, 17/11): con ?dev, V per volare
-const PROVA = { congela: false, tempo: 1 };   // per i test: ferma la storia (Guerrino e Papi), accelera il tempo
+const PROVA = { congela: false, tempo: 1, solo: null };   // per i test: ferma la storia (Guerrino e Papi), accelera il tempo; solo = 'caro': c'è solo lui (pagina di prova)
 const SCALA = 0.5;   // quanto è rimpicciolita la mappa vera
 const HALF = 650 * SCALA, N = 261, CELLA = 5 * SCALA, LIMITE = 615 * SCALA;
 const NB = 13;       // il bosco è a blocchi di 50 m
@@ -1737,6 +1737,7 @@ function muoviGiocatore(dt) {
 
 function aggiornaTorcia(dt, t) {
   const carica = vicinoStatua();   // vicino a una statuetta il telefono non si scarica
+  if (PROVA.solo) io.batteria = 1;   // nella prova la torcia non si scarica
   if (io.torcia && !carica) io.batteria = Math.max(0, io.batteria - dt / (VELOCE ? 300 : 900));
   if (tel.aperto && !carica) io.batteria = Math.max(0, io.batteria - dt / (VELOCE ? 600 : 2400));   // anche lo schermo acceso
   if (io.batteria <= 0 && (io.torcia || !io.morto)) { io.torcia = false; if (!io.morto) { io.morto = true; didascalia('Il telefono è morto. Niente torcia, niente GPS.', 5000); } }
@@ -2759,7 +2760,7 @@ function aggiornaCaro(dt, t) {
     if (k > SALTO.stacco) giraVerso(verso, dt, 9, p);
     if (k >= SALTO.atterra && !p.atterrato) {
       p.atterrato = true; suono('giuS', 0.9, 0.85, 'salto');
-      const a = recita(p, 'balla2', false, 0.5); if (a) { a.paused = false; a.timeScale = 1; }
+      const a = recita(p, 'balla2', false, 0.6); if (a) { a.paused = false; a.timeScale = 1; }
       if (!p.presentato) { p.presentato = true; didascalia("È Caro. Stavolta non scappa: finiscilo con la roncola.", 5000); }
     }
     if (k >= SALTO.su) { p.spinto = p.atterrato = false; p.posa = null; ballaCaro(t, 'balla2'); }
@@ -2772,40 +2773,37 @@ function aggiornaCaro(dt, t) {
     }
   } else if (p.stato === 'balla' || p.stato === 'beffa') {
     // (Leo, 22/12) da lontano balla 2 e balla 3 (il suo idle) e ti si avvicina piano; quando gli sei vicino
-    // balla 1 per prenderti in giro, poi il windmill per attaccarti, e così via alternati
+    // balla 1 per prenderti in giro, a tre metri buoni. Non ti viene addosso: se TU gli entri troppo sotto
+    // (CARO_TROPPO) parte il windmill per attaccarti. La distanza giusta per menarlo è fra CARO_TROPPO e la roncola (2,9 m)
     giraVerso(verso, dt, 5, p);
     if (p.stato === 'balla') { if (d > 5) muoviFuori(p, io.x - p.x, io.z - p.z, dt, Math.min(3.6, 0.9 + (d - 5) * 0.8)); }
-    else if (d > 3.3) muoviFuori(p, io.x - p.x, io.z - p.z, dt, Math.min(4.4, 1.4 + (d - 3.3) * 1.5));
-    else if (d < 2) muoviFuori(p, p.x - io.x, p.z - io.z, dt, 1.2);
-    if (p.stato === 'balla' && d < CARO_VICINO && !fuori && t - p.tS > 1) ballaCaro(t, 'balla1');
-    else if (t > p.fine) {
-      if (p.stato === 'beffa' && d < 4.5 && !fuori) {
-        // s'abbassa nella posa d'inizio del windmill e trema: è il preavviso (spostati di lato)
-        passa(p, 'mira', t); p.posa = null;
-        const a = recita(p, 'windmill', false, 0.3); if (a) { a.paused = true; a.time = 0; }
-        versoFiglio(p, 'scricchiolio', 0.9, 1.6);
-      } else ballaCaro(t, d < CARO_VICINO ? 'balla1' : p.nomeAz === 'balla2' ? 'balla3' : 'balla2');
-    }
+    else if (d > 3.6) muoviFuori(p, io.x - p.x, io.z - p.z, dt, Math.min(4.4, 1.2 + (d - 3.6) * 1.5));
+    if (d < CARO_TROPPO && !fuori && t - p.tS > 0.4) {
+      // s'abbassa nella posa d'inizio del windmill (dissolvenza lunga, così scende e non scatta) e trema: è il preavviso
+      passa(p, 'mira', t); p.posa = null;
+      const a = recita(p, 'windmill', false, 0.4); if (a) { a.paused = true; a.time = 0.02; }
+      versoFiglio(p, 'scricchiolio', 0.9, 1.6);
+    } else if (p.stato === 'balla' && d < CARO_VICINO && !fuori && t - p.tS > 1) ballaCaro(t, 'balla1');
+    else if (p.stato === 'beffa' && d > CARO_VICINO + 1.5) ballaCaro(t, 'balla2');
+    else if (t > p.fine) ballaCaro(t, p.stato === 'beffa' ? 'balla1' : p.nomeAz === 'balla2' ? 'balla3' : 'balla2');
   } else if (p.stato === 'mira') {
-    giraVerso(verso, dt, 8, p);
-    if (p.corrente) p.corrente.time = 0.02 + 0.02 * Math.sin((t - p.tS) * 60);   // il tremito
-    if (t - p.tS > 0.55) {
-      passa(p, 'presa', t); p.dir = [(io.x - p.x) / d, (io.z - p.z) / d];
-      const a = recita(p, 'windmill', false, 0.08); if (a) { a.paused = false; a.timeScale = 1.35; }
+    giraVerso(verso, dt, 6, p);
+    if (t - p.tS > 0.4 && p.corrente) p.corrente.time = 0.02 + 0.02 * Math.sin((t - p.tS) * 60);   // il tremito
+    if (t - p.tS > 0.65) {
+      passa(p, 'presa', t);
+      const a = recita(p, 'windmill', false, 0.1); if (a) { a.paused = false; a.timeScale = 1.2; }
       versoFiglio(p, 'frasche', 0.7, 1.7);
     }
   } else if (p.stato === 'presa') {
-    // si butta dove stavi girando le gambe: il windmill è il suo attacco
-    p.rot = muoviFuori(p, p.dir[0], p.dir[1], dt, 6.5);
-    if (d < 1.05 && fase === 'gioco') { stendimi(t, p); return; }
-    if (t - p.tS > 0.7) { passa(p, 'intontito', t); const a = recita(p, 'girati', false, 0.15); if (a) { a.paused = true; a.time = 0.1; } }
-  } else if (p.stato === 'intontito') {
-    giraVerso(verso, dt, 1.5, p);
-    if (t - p.tS > 1.1) ballaCaro(t, d < CARO_VICINO ? 'balla1' : 'balla2');
+    // il windmill sul posto: le gambe che girano ti prendono se gli stai sotto
+    if (d < CARO_GAMBE && fase === 'gioco') { stendimi(t, p); return; }
+    if (t - p.tS > 1.6) { const a = recita(p, 'balla1', false, 0.7); if (a) { a.paused = false; a.timeScale = 1; } passa(p, 'beffa', t); p.fine = t + 2.5 + Math.random(); }
   }
   if (p.stato !== 'assente') disegnaF(p);
 }
-const CARO_VICINO = 5;   // più vicino di così: balla 1 e windmill
+const CARO_VICINO = 5;    // più vicino di così: balla 1
+const CARO_TROPPO = 2.1;  // più vicino di così: windmill
+const CARO_GAMBE = 1.6;   // le gambe del windmill arrivano fin qui
 function avanzaCaro(t) {
   const p = caro; passa(p, 'avanza', t); p.posa = null;
   const a = recita(p, Math.random() < 0.5 ? 'balla2' : 'balla3', false, 0.3); if (a) a.paused = false;
@@ -2814,7 +2812,7 @@ function avanzaCaro(t) {
 function ballaCaro(t, nome = 'balla2') {
   const p = caro; passa(p, nome === 'balla1' ? 'beffa' : 'balla', t); p.posa = null;
   p.fine = t + (nome === 'balla1' ? 2.2 + Math.random() * 1.3 : 4 + Math.random() * 2.5);
-  const a = recita(p, nome, false, 0.35); if (a) { a.paused = false; a.timeScale = 1; }
+  const a = recita(p, nome, false, p.nomeAz === 'windmill' ? 0.7 : 0.8); if (a) { a.paused = false; a.timeScale = 1; }
 }
 
 /* ── BIMBA (Leo, 16/12): dopo la 7ª Polaroid senti passi pesanti alle spalle; ti giri e lei ruggisce
@@ -5183,9 +5181,12 @@ function ciclo() {
     if (io.volo) vola(dt); else muoviGiocatore(dt);
     aggiornaTorcia(dt, t);
     aggiornaRete(dt, t);
-    if (!PROVA.congela) { aggiornaStoria(dt, t); aggiornaProgressione(t); aggiornaCaro(dt, t); aggiornaBimba(dt, t); }
-    aggiornaCinghiale(dt, t);
-    if (storia !== 'casa') aggiornaEventi(dt, t);
+    if (PROVA.solo) { if (PROVA.solo === 'caro') aggiornaCaro(dt, t); }   // la prova: nient'altro, né Papi né eventi
+    else {
+      if (!PROVA.congela) { aggiornaStoria(dt, t); aggiornaProgressione(t); aggiornaCaro(dt, t); aggiornaBimba(dt, t); }
+      aggiornaCinghiale(dt, t);
+      if (storia !== 'casa') aggiornaEventi(dt, t);
+    }
     aggiornaDialogo(dt);
     cercaFoglio();
     if ((tFosso -= dt) < 0) { tFosso = 0.5; if (fosso) fosso.setVolume(Math.max(0, 1 - distFosso(io.x, io.z) / 45) * 0.6 * mixG('fosso')); }
@@ -5195,7 +5196,7 @@ function ciclo() {
   if (acquaFossi) acquaFossi.offset.y = -t * 0.55;
   if (fase === 'steso') animaSteso(dt);
   if (fase === 'scena') { animaSorpresa(dt); aggiornaDialogo(dt); }
-  if (fase === 'gioco' || fase === 'morto' || fase === 'steso' || fase === 'scena') { disegnaStatico(dt); animaGuerrino(dt); animaPapi(dt); animaFigli(dt); if (fase === 'morto') animaPresa(dt); aspettoPapi(dt); aggiornaVistaPapi(dt); if (fase === 'gioco') aggiornaApparizione(dt, tGioco); aggiornaDisgrega(dt); aggiornaScossi(dt); }
+  if (fase === 'gioco' || fase === 'morto' || fase === 'steso' || fase === 'scena') { disegnaStatico(dt); animaGuerrino(dt); animaPapi(dt); animaFigli(dt); if (fase === 'morto') animaPresa(dt); aspettoPapi(dt); aggiornaVistaPapi(dt); if (fase === 'gioco' && !PROVA.solo) aggiornaApparizione(dt, tGioco); aggiornaDisgrega(dt); aggiornaScossi(dt); }
   if (fase !== 'menu') aggiornaMusica(dt);
   animaTelefono(dt);
   // accendi solo i pezzi di bosco vicini
