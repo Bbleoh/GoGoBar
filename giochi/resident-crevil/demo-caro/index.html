@@ -38,7 +38,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from '../lib/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from '../lib/addons/libs/meshopt_decoder.module.js';
-import { creaPoseCaro, SALTO, voloCaro } from '../animazioni-caro.js?v=1';
+import { creaPoseCaro, SALTO, voloCaro } from '../animazioni-caro.js?v=2';
 
 const $ = id => document.getElementById(id);
 const liscia = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
@@ -110,11 +110,12 @@ function saltaGiu() {
   passa('salta');
 }
 function balla(n) { passa(n === 'balla1' ? 'beffa' : 'balla'); caro.y = 0; recita(n, false, caro.nome === 'windmill' ? 0.7 : 0.8); caro.fine = tempo + (n === 'balla1' ? 2.6 : 4.5) + Math.random() * 1.5; }
+function scappa() { passa('scappa'); caro.y = 0; recita('guardaDietro', false, 0.35, { v: 1.8 }); caro.fine = tempo + 2.2 + Math.random() * 1.2; caro.da = [caro.x, caro.z]; }
 function windmill() { caro.y = 0; passa('mira'); recita('windmill', false, 0.4, { t: 0.02 }); }
 const MOSSE = [
   ['Sull\'albero (koala)', sullAlbero], ['Salta giù', saltaGiu],
   ['Balla 2 (idle)', () => balla('balla2')], ['Balla 3 (idle)', () => balla('balla3')],
-  ['Balla 1 (ti prende in giro)', () => balla('balla1')], ['Windmill (gli sei andato troppo sotto)', windmill]
+  ['Scappa guardandosi indietro', scappa], ['Balla 1 (ti prende in giro)', () => balla('balla1')], ['Windmill (gli sei andato troppo sotto)', windmill]
 ];
 // in partita: sull'albero finché non ti avvicini, poi giù; da lontano balla 2 e 3, da vicino balla 1 e windmill
 const PARTITA = [[0, sullAlbero], [4, saltaGiu], [12, () => { caro.auto = 'vicino'; }], [28, () => { caro.auto = 'lontano'; }]];
@@ -131,10 +132,18 @@ function aggiorna(dt) {
     if (k >= SALTO.su) { passa('balla'); caro.fine = tempo + 3.5; }
   } else if (s === 'balla' || s === 'beffa') {
     gira(4);
+    // nella prova "Come in partita": da vicino scappa, poi balla 1, poi (come se gli andassi sotto) windmill, e via così
     if (tempo > caro.fine) {
-      if (caro.auto === 'vicino') { if (s === 'beffa') windmill(); else balla('balla1'); }   // come se gli andassi sotto
+      if (caro.auto === 'vicino') { if (s === 'beffa') (caro.dopo === 'windmill' ? scappa : windmill)(); else scappa(); }
       else if (caro.auto === 'lontano' || caro.auto === 'giro') balla(caro.nome === 'balla2' ? 'balla3' : 'balla2');
     }
+  } else if (s === 'scappa') {
+    // corre via da te a zig zag; nella prova poi torna piano al suo posto ballando
+    const p = tu(), dx = caro.x - p.x, dz = caro.z - p.z, l = Math.hypot(dx, dz) || 1, z = Math.sin(k * 0.9) * 0.5;
+    const vx = dx / l - dz / l * z, vz = dz / l + dx / l * z, vl = Math.hypot(vx, vz);
+    if (Math.hypot(caro.x, caro.z) < 9) { caro.x += vx / vl * 5.6 * dt; caro.z += vz / vl * 5.6 * dt; }
+    caro.rot = Math.atan2(vx, vz);
+    if (tempo > caro.fine) { caro.dopo = 'scappa'; balla('balla1'); }
   } else if (s === 'mira') {
     // scende nella posa d'inizio del windmill e resta lì un attimo: è il preavviso. Non ti viene addosso: gira sul posto
     gira(6);
@@ -142,7 +151,7 @@ function aggiorna(dt) {
   } else if (s === 'presa') {
     // parte piano e prende velocità; smette a fine giro, dove è di nuovo raccolto
     const a = caro.corrente; a.timeScale = 1.2 * liscia(k / 0.35);
-    if (k > 1.5 && (a.time % a.getClip().duration < 0.06 || k > 2.6)) balla(caro.auto === 'lontano' ? 'balla2' : 'balla1');
+    if (k > 1.5 && (a.time % a.getClip().duration < 0.06 || k > 2.6)) { caro.dopo = 'windmill'; balla(caro.auto === 'lontano' ? 'balla2' : 'balla1'); }
   }
   corpo.position.set(caro.x, caro.y, caro.z); corpo.rotation.set(0, caro.rot, 0);
 }
@@ -187,7 +196,7 @@ function lancia(i) {
   if (!c || c.stato().fase !== 'gioco') { $('nota').innerHTML = '<b>Prima premi Gioca</b> e aspetta di essere nel bosco (se sei in pausa, riprendi).'; return; }
   if (c.stato().storia !== 'caccia' && c.stato().storia !== 'solo') c.salta('caccia');
   // solo Caro: niente Papi, Bimba, cinghiale, eventi o jumpscare, e la torcia non si scarica
-  c.PROVA.solo = 'caro'; c.papi.prossimo = c.tGioco() + 9999; c.papi.stato = 'assente'; c.papi.g.visible = false;
+  c.PROVA.scena = 'caro'; c.papi.prossimo = c.tGioco() + 9999; c.papi.stato = 'assente'; c.papi.g.visible = false;
   c.bimba.arriva = 0; if (c.bimba.stato !== 'assente') { c.bimba.stato = 'assente'; c.bimba.g.visible = false; } c.SCONTRO.chi = null;
   try { NEL_GIOCO[i][1](c); } catch (e) { console.warn(e); }
 }
@@ -207,7 +216,7 @@ function apri(s) {
     $('nota').innerHTML = '<b>Caro</b> (1,40 m). Tu sei la telecamera: trascina per girargli intorno, rotella o due dita per lo zoom. Sull\'albero la testa ti segue. Nel gioco salta giù quando gli arrivi a 6,5 m.';
     for (const [t, f] of MOSSE) bottone(t, () => { copione = null; caro.auto = null; f(); });
     bottone('Come in partita', () => { copione = PARTITA.slice(); tCopione = 0; caro.auto = 'lontano'; }, true);
-    riga('in partita: da lontano balla 2 e 3; a 5 m balla 1 (lì, fra 2,1 e 2,9 m, lo meni); se gli vai sotto i 2,1 m parte il windmill');
+    riga('in partita: da lontano balla 2 e 3; a 6 m scappa (un po\' più svelto di te), poi si ferma e balla 1: lì lo meni; se gli vai sotto i 2,1 m windmill');
     velocita();
   } else {
     $('nota').innerHTML = '<b>Il gioco vero, solo con Caro</b>: premi Gioca e, quando sei nel bosco, premi il <b>tasto</b> (al computer il mouse resta nel gioco; dal telefono tocca il bottone). Niente Papi, niente Bimba, niente eventi, torcia carica, roncola già in mano.';
