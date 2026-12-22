@@ -1,6 +1,6 @@
-ruggito.mp3 (il ruggito di Bimba): sintetizzato da zero con un programma (ringhio basso, strillo
-metallico, fiato e riverbero), senza campioni di nessuno. Ricorda un kaiju ma non è il ruggito
-di Godzilla, che è protetto da copyright.
+ruggito.mp3 (il ruggito di Bimba): "Monster roar.mp3" di zerokingfull su Freesound
+https://freesound.org/people/zerokingfull/sounds/267240/
+Convertito in mono, nient'altro. Scelto da Leo il 22/12/2026 tra sei ruggiti da kaiju.
 
 Licenza: Creative Commons Zero, CC0 1.0 Universal (pubblico dominio)
 http://creativecommons.org/publicdomain/zero/1.0/
