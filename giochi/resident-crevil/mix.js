@@ -14,6 +14,7 @@ export const CANALI = [
   { id: 'fiatone', nome: 'Fiatone', gruppo: 'Chi gioca', def: -17, prova: { file: 'sfx/fiatone.mp3', vol: 0.25 } },
   { id: 'interfaccia', nome: 'Torcia e telefono', gruppo: 'Chi gioca', def: -15.5, prova: { file: 'sfx/colpo.mp3', vol: 0.08, rate: 2.6 } },
   { id: 'foglio', nome: 'Foglio preso', gruppo: 'Chi gioca', def: -12.5, prova: { file: 'sfx/foglio.mp3', vol: 0.9 } },
+  { id: 'roncola', nome: 'La tua roncola', gruppo: 'Chi gioca', def: -7, prova: { nastro: 'colpi', caselle: [0, 3, 6, 9], vol: 0.9, rate: 0.8 } },
   { id: 'colpi', nome: "Colpi sull'albero", gruppo: 'Guerrino', def: -14.5, prova: { nastro: 'colpi', caselle: [0, 3, 6, 9, 12, 15, 18, 21], vol: 0.9, eco: true } },
   { id: 'voce', nome: 'Voce (lettere)', gruppo: 'Guerrino', def: -10.5, prova: { blip: true } },
   { id: 'papiPassi', nome: 'Passi di Papi', gruppo: 'Papi', def: -12, prova: { nastro: 'passi', caselle: [5, 6, 7, 8, 9], vol: 0.8, rate: 0.52 } },
