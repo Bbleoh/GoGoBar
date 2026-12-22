@@ -105,6 +105,7 @@ function recita(nome, una = false, fade = 0.25, vel = 1) {
   return a;
 }
 const finita = () => !b.corrente || (b.corrente.loop === THREE.LoopOnce && b.corrente.time >= b.corrente.getClip().duration - 0.02);
+const quasi = (anticipo = 0.3) => !b.corrente || (b.corrente.loop === THREE.LoopOnce && b.corrente.time >= b.corrente.getClip().duration - anticipo * b.corrente.timeScale);
 const fr = () => b.corrente ? b.corrente.time / b.corrente.getClip().duration : 1;
 // quanto sta in basso il sedere nella posa da seduta: serve per metterla sul ramo
 function quotaSedere() {
@@ -114,10 +115,10 @@ function quotaSedere() {
 }
 const SEDERE = quotaSedere() - 0.08;   // le anche stanno un filo sopra il ramo
 
-/* ── il canto: due prove CC0 da Freesound ── */
+/* ── il canto (CC0, AlucardsBride su Freesound) e i ruggiti da scegliere ── */
 const ascolto = new THREE.AudioListener(); camera.add(ascolto);
 const canto = new THREE.PositionalAudio(ascolto); canto.setRefDistance(5); canto.setRolloffFactor(1); canto.setLoop(true); canto.position.y = 1.6; b.g.add(canto);
-const CANTI = { a: '../../../prova/bimba-canto/canto-alucardsbride.mp3', b: '../../../prova/bimba-canto/canto-hush.mp3' };
+const CANTI = { a: '../sfx/canto-bimba.mp3' };
 const bufCanti = {}; let cantoScelto = 'a';
 const caricaAudio = new THREE.AudioLoader();
 async function suona() {
@@ -125,6 +126,15 @@ async function suona() {
   bufCanti[cantoScelto] ??= await caricaAudio.loadAsync(CANTI[cantoScelto]);
   if (canto.isPlaying) canto.stop();
   canto.setBuffer(bufCanti[cantoScelto]); canto.setVolume(1); canto.play();
+}
+const RUGGITI = { A: '../../../prova/bimba-ruggito/ruggito-nemean.mp3', B: '../../../prova/bimba-ruggito/ruggito-goji.mp3', C: '../../../prova/bimba-ruggito/ruggito-cloverfield.mp3', 'di adesso': '../sfx/ruggito.mp3' };
+const bufRuggiti = {}; let ruggitoScelto = 'A';
+const voce = new THREE.PositionalAudio(ascolto); voce.setRefDistance(9); voce.position.y = 1.7; b.g.add(voce);
+async function rugge(vol = 1, rate = 1) {
+  if (ascolto.context.state !== 'running') await ascolto.context.resume();
+  bufRuggiti[ruggitoScelto] ??= await caricaAudio.loadAsync(RUGGITI[ruggitoScelto]);
+  if (voce.isPlaying) voce.stop();
+  voce.setBuffer(bufRuggiti[ruggitoScelto]); voce.setVolume(vol); voce.setPlaybackRate(rate); voce.play();
 }
 function zitta(dopo = 0) { if (!canto.isPlaying) return; if (!dopo) { canto.stop(); return; } const g = canto.gain.gain, ct = ascolto.context.currentTime; g.setValueAtTime(g.value, ct); g.linearRampToValueAtTime(0, ct + dopo); setTimeout(() => { if (canto.isPlaying) canto.stop(); canto.setVolume(1); }, dopo * 1000 + 50); }
 
@@ -148,22 +158,22 @@ function passa(s) { b.stato = s; b.tS = tempoScena; }
 function muovi(dx, dz, dt, v) { const l = Math.hypot(dx, dz) || 1; b.x += dx / l * v * dt; b.z += dz / l * v * dt; }
 
 function sulRamo() {
-  b.x = ALBERO.x; b.z = ALBERO.z + ALBERO.r + 0.55; b.rot = 0; b.y = RAMO_Y - SEDERE;
+  b.x = ALBERO.x; b.z = ALBERO.z + ALBERO.r + 0.55; b.rot = Math.PI / 2;   // di lato sul ramo b.y = RAMO_Y - SEDERE;
   b.botta = 0; recita('seduta', false, 0.01); passa('ramo'); suona();
 }
 function scende() {
   // calcio volante giù dal ramo: un arco fino a 3,2 m davanti a te
   const d = dist(), ux = (b.x - io.x) / d, uz = (b.z - io.z) / d;
   b.salto = { x0: b.x, z0: b.z, y0: b.y, x1: io.x + ux * 3.2, z1: io.z + uz * 3.2 };
-  passa('scende'); recita('calcioVolante', true, 0.12); zitta(0.25);
+  passa('scende'); recita('calcioVolante', true, 0.3); zitta(0.25);
 }
-function ferma() { passa('ferma'); recita('fermo', false, 0.3); b.prossimoVezzo = tempoScena + 2 + Math.random() * 3; }
-function lotta() { passa('lotta'); recita('saltella', false, 0.25); b.lato = Math.random() < 0.5 ? 1 : -1; b.prossimoCalcio = tempoScena + N.pausaCalci[0] + Math.random() * (N.pausaCalci[1] - N.pausaCalci[0]); }
-function calcia() { passa('calcio'); b.colpito = false; b.nCalcio = (b.nCalcio + 1 || 0) % 2; recita(b.nCalcio ? 'calcio' : 'calcioAlto', true, 0.12); }
+function ferma() { passa('ferma'); recita('fermo', false, 0.45); b.prossimoVezzo = tempoScena + 2 + Math.random() * 3; }
+function lotta() { passa('lotta'); recita('saltella', false, 0.4); b.lato = Math.random() < 0.5 ? 1 : -1; b.prossimoCalcio = tempoScena + N.pausaCalci[0] + Math.random() * (N.pausaCalci[1] - N.pausaCalci[0]); }
+function calcia() { passa('calcio'); b.colpito = false; b.nCalcio = (b.nCalcio + 1 || 0) % 2; recita(b.nCalcio ? 'calcio' : 'calcioAlto', true, 0.22); }
 function colpitaDietro() {
   // stordita: barcolla all'indietro, via da te, e per un attimo non si gira
   const d = dist(); b.spinta = { x: (b.x - io.x) / d, z: (b.z - io.z) / d };
-  passa('stordita'); recita('fermo', false, 0.15, 0.35); b.botta = 1;
+  passa('stordita'); recita('fermo', false, 0.25, 0.35); b.botta = 1;
 }
 let colpi = 0, presa = 0;
 
@@ -177,14 +187,14 @@ function aggiornaBimba(dt) {
     const k = Math.min(1, (tempoScena - b.tS) / 0.85), S = b.salto;
     b.x = S.x0 + (S.x1 - S.x0) * k; b.z = S.z0 + (S.z1 - S.z0) * k;
     b.y = S.y0 * (1 - k) * (1 - k) + Math.sin(k * Math.PI) * 0.6 * (1 - k);
-    b.rot = v;
-    if (k >= 1) { b.y = 0; if (finita()) ferma(); }
+    giraMax(v, dt, 5);
+    if (k >= 1) { b.y = 0; if (quasi()) { ferma(); rugge(); } }
   } else if (b.stato === 'ferma') {
     // la posa a riposo; ogni tanto la piroetta (Ti segue) o il saltello (Minaccia)
     giraMax(v, dt, 1.2);
-    if (b.nomeAz !== 'fermo' && finita()) recita('fermo', false, 0.3);
+    if (b.nomeAz !== 'fermo' && quasi()) recita('fermo', false, 0.45);
     if (b.nomeAz === 'fermo' && tempoScena > b.prossimoVezzo) {
-      if (Math.random() < 0.5) recita('gironzola', true, 0.25); else recita('saltoBraccia', true, 0.2);
+      if (Math.random() < 0.5) recita('gironzola', true, 0.45); else recita('saltoBraccia', true, 0.4);
       b.prossimoVezzo = tempoScena + 4 + Math.random() * 4;
     }
     if (modo === 'lotta' && tempoScena - b.tS > 1.5) lotta();
@@ -201,7 +211,7 @@ function aggiornaBimba(dt) {
     giraMax(v, dt, N.giro);
     if (fr() < COLPO[b.nomeAz] && d > 1.1) muovi(io.x - b.x, io.z - b.z, dt, N.slancio);
     if (!b.colpito && fr() >= COLPO[b.nomeAz]) { b.colpito = true; if (d < N.colpo && davanti > 0.7) { presa++; lampo = 1; } }
-    if (finita()) lotta();   // dopo il calcio torna a saltellarti intorno, a distanza
+    if (quasi()) lotta();   // dopo il calcio torna a saltellarti intorno, a distanza
   } else if (b.stato === 'stordita') {
     const k = (tempoScena - b.tS) / N.stordita, passo = N.arretra / N.stordita * 2 * Math.max(0, 1 - k);   // rallenta
     b.x += b.spinta.x * passo * dt; b.z += b.spinta.z * passo * dt;
@@ -257,12 +267,12 @@ function apri(s) {
     bottone('Seduta sul ramo che canta', () => scena_('ramo'), true);
     bottone('🔦 Accendi la torcia', () => { torciaAccesa = !torciaAccesa; torcia.intensity = torciaAccesa ? 120 : 0; });
     bottone('👁 Da fuori / coi tuoi occhi', () => { vista(!occhi); notte(occhi); });
-    bottone('Canto A', () => { cantoScelto = 'a'; if (b.stato === 'ramo') suona(); });
-    bottone('Canto B', () => { cantoScelto = 'b'; if (b.stato === 'ramo') suona(); });
+    riga('il ruggito quando atterra: scegli');
+    for (const k of Object.keys(RUGGITI)) bottone('Ruggito ' + k, () => { ruggitoScelto = k; rugge(); });
     riga('2 · a riposo e in lotta (da fuori)');
     bottone('A riposo', () => scena_('riposo'));
     bottone('Lotta: saltella e calcia', () => scena_('lotta'), true);
-    bottone('Colpita alle spalle: stordita', () => scena_('dietro'));
+    bottone('Colpita: stordita e arretra', () => scena_('dietro'));
     sceltaVelocita();
   } else if (s === 'clip') {
     $('nota').innerHTML = '<b>Le clip di Bimba</b> una per una, coi nomi dei bottoni della demo di Papi.';
@@ -272,7 +282,7 @@ function apri(s) {
     sceltaVelocita();
   } else {
     zitta();
-    $('nota').innerHTML = '<b>Il gioco vero</b> con la Bimba nuova: premi Gioca e, quando sei nel bosco, premi <b>1</b> (o tocca il bottone). La roncola te la do io. Dopo la 7ª Polaroid succede da sola.';
+    $('nota').innerHTML = '<b>Il gioco vero</b>, solo la scena di Bimba: premi Gioca e, quando sei nel bosco, premi <b>1</b> (o tocca il bottone). Niente Papi, niente eventi, la torcia non si scarica, la roncola te la do io.';
     if (!$('gioco').src) $('gioco').src = '../?veloce';
     bottone('1 · Bimba sul ramo qui vicino', () => lancia(), true);
     bottone('H · nascondi i bottoni', () => pannello.classList.add('via'));
@@ -281,10 +291,7 @@ function apri(s) {
 function lancia() {
   const w = $('gioco').contentWindow, c = w && w.__crevil;
   if (!c || c.stato().fase !== 'gioco') { $('nota').innerHTML = '<b>Prima premi Gioca</b> e aspetta di essere nel bosco.'; return; }
-  if (c.stato().storia !== 'caccia' && c.stato().storia !== 'solo') c.salta('caccia');
-  c.papi.prossimo = c.tGioco() + 9999;
-  if (!c.io.roncola) c.dammiRoncola();
-  c.io.fogli = Math.max(7, c.io.fogli); c.bimba.morto = false; c.bimba.arriva = c.tGioco() + 0.3;
+  c.provaBimba();
 }
 $('gioco').addEventListener('load', () => {
   $('gioco').contentWindow.addEventListener('keydown', e => {
@@ -318,8 +325,8 @@ tela.addEventListener('wheel', e => { vistaF.d = Math.max(3, Math.min(30, vistaF
 // in lotta, il clic sulla scena è la roncola: se sei alle sue spalle la stordisci
 function roncolata() {
   if (scheda !== 'scena' || b.stato === 'ramo' || b.stato === 'scende' || b.stato === 'stordita') return;
-  const d = dist(), dietro = (Math.sin(b.rot) * (io.x - b.x) + Math.cos(b.rot) * (io.z - b.z)) / d < -0.2;
-  if (d < 2.2 && dietro) { colpi++; colpitaDietro(); }
+  const d = dist();
+  if (d < 2.9) { colpi++; colpitaDietro(); rugge(0.45, 1.5); }
 }
 tela.addEventListener('dblclick', roncolata);
 
@@ -347,7 +354,7 @@ function giro() {
   lampo = Math.max(0, lampo - dt * 2);
   renderer.setClearColor(0x000000); scena.background.lerp(new THREE.Color(0x6a1010), lampo * 0.5);
   $('ora').firstChild.textContent = NOMI[b.nomeAz] || '-';
-  $('ora2').textContent = (STATI[b.stato] || '') + (scheda === 'scena' && b.stato !== 'ramo' && b.stato !== 'scende' && modo === 'lotta' ? ` · calci a segno: ${presa} · doppio clic alle sue spalle = roncolata (${colpi})` : '');
+  $('ora2').textContent = (STATI[b.stato] || '') + (scheda === 'scena' && b.stato !== 'ramo' && b.stato !== 'scende' && modo === 'lotta' ? ` · calci a segno: ${presa} · doppio clic = roncolata (da ogni lato) (${colpi})` : '');
   renderer.render(scena, camera);
   requestAnimationFrame(giro);
 }
