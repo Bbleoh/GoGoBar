@@ -20,7 +20,7 @@ import { PEZZI, GIRO, INIZIO_GIRO, CANALE_DIRETTA, caricaMix, lineare } from './
 
 const VELOCE = /veloce/.test(location.search);
 const DEV = /[?&]dev\b/.test(location.search);   // modalità dev provvisoria (Leo, 17/11): con ?dev, V per volare
-const PROVA = { congela: false, tempo: 1 };   // per i test: ferma la storia (Guerrino e Papi), accelera il tempo
+const PROVA = { congela: false, tempo: 1, scena: null };   // per i test: ferma la storia (Guerrino e Papi), accelera il tempo
 const SCALA = 0.5;   // quanto è rimpicciolita la mappa vera
 const HALF = 650 * SCALA, N = 261, CELLA = 5 * SCALA, LIMITE = 615 * SCALA;
 const NB = 13;       // il bosco è a blocchi di 50 m
@@ -2638,19 +2638,10 @@ function postoDavanti(dmin, dmax) {
   }
   return null;
 }
-// la roncola lo prende. Bimba solo alle spalle: davanti para e risponde
+// la roncola lo prende (Bimba da tutti i lati, Leo 22/12: solo alle spalle era ingiocabile)
 function feriscoFiglio(p, t) {
   const d = Math.hypot(io.x - p.x, io.z - p.z) || 1;
   if (p === bimba && (p.stato === 'ramo' || p.stato === 'scende' || p.stato === 'stordita')) return;   // sul ramo non ci arrivi; stordita la lasci stare
-  if (p === bimba) {
-    const dietro = (Math.sin(p.rot) * (io.x - p.x) + Math.cos(p.rot) * (io.z - p.z)) / d < -0.2;
-    if (!dietro) {
-      suono('colpo', 0.7, 1.7, 'colpi');   // la lama sbatte sull'osso del braccio
-      if (!p.parato) { p.parato = true; didascalia('Davanti non le fai niente. Girale alle spalle.', 3500); }
-      if (p.stato !== 'calcio' && d < BIMBA.calcioDa) calcioBimba(p, t);
-      return;
-    }
-  }
   suono('ron' + (Math.random() * 12 | 0), 0.9, 1.05, 'colpi');
   p.vita--; p.botta = 1;
   sanguina(p, d, p.vita <= 0 ? 1 : 0.5);
@@ -2798,8 +2789,8 @@ function ballaCaro(t) {
 /* ── BIMBA (Leo, 16/12, rifatta il 22/12): dopo la 7ª Polaroid la trovi seduta su un ramo che canticchia (la senti
    da lontano). Se la guardi e basta non fa niente: appena la illumini con la torcia scende col calcio volante e ti
    atterra davanti, ruggisce e si comincia. In lotta saltella e ti gira intorno, ogni tanto ti punta e prova calcio
-   alto o calcio. Si batte solo colpendola alle spalle (come i cacciatori di Halo): lei si gira verso di te ma non più
-   svelta di tanto. Colpita dietro resta stordita e arretra. A riposo (tu alla Fonticella) sta Ferma e ogni tanto fa
+   alto o calcio. Si colpisce da tutti i lati (Leo, 22/12: solo alle spalle era ingiocabile); colpita resta
+   stordita e arretra. A riposo (tu alla Fonticella) sta Ferma e ogni tanto fa
    la piroetta (Ti segue) o il saltello (Minaccia). Nerf (Leo, 22/12): il calcio prende solo da vicino ── */
 const BIMBA = {
   giro: 1.6,            // rad/s: correndole intorno da vicino (5,1 m/s a 2,5 m = 2 rad/s) le arrivi dietro
@@ -2809,12 +2800,14 @@ const BIMBA = {
   slancio: 1.6,         // m/s di slancio prima del colpo (prima 3,2)
   colpo: 1.5,           // il piede ti prende entro 1,5 m e solo se sei davanti a lei (prima 1,9 m + lo slancio)
   pausa: [1.6, 2.6],    // secondi tra un calcio e l'altro (prima 0,5-1)
-  stordita: 1.8,        // secondi stordita dopo un colpo alle spalle (prima si girava di scatto e calciava)
+  stordita: 1.8,        // secondi stordita dopo una roncolata (prima si girava di scatto e calciava)
   arretra: 1.5,         // metri che arretra per la botta
   ramoY: 3.3,           // altezza del ramo
   torcia: 30            // fin dove la torcia la "prende"
 };
 const BIMBA_GIRO = BIMBA.giro;
+// passaggi morbidi (Leo, 22/12): la clip dopo parte in dissolvenza un po' prima che finisca quella da una volta sola
+function quasiFinita(p, anticipo = 0.3) { const a = p.corrente; return !a || (a.loop === THREE.LoopOnce && a.time >= a.getClip().duration - anticipo * Math.abs(a.timeScale || 1)); }
 const CALCI_BIMBA = ['calcioAlto', 'calcio'];
 // il ramo dove sta seduta: uno solo, attaccato al tronco dalla tua parte
 const RAMO = { mesh: null };
@@ -2865,7 +2858,8 @@ function sulRamo(p, tr, t) {
   const dx = io.x - tr.x, dz = io.z - tr.z, d = Math.hypot(dx, dz) || 1;
   mettiRamo(tr, dx / d, dz / d);
   nasceFiglio(p, { x: tr.x + dx / d * (tr.r + 0.55), z: tr.z + dz / d * (tr.r + 0.55) }, t);
-  p.albero = tr; p.rot = Math.atan2(dx, dz); p.y = BIMBA.ramoY - (p.sedere || 0.85);
+  p.albero = tr; p.y = BIMBA.ramoY - (p.sedere || 0.85);
+  p.rot = Math.atan2(dx, dz) + Math.PI / 2;   // di lato sul ramo (Leo, 22/12), le gambe giù di fianco
   passa(p, 'ramo', t); p.ruggiti = 0; p.barcolla = 0;
   recita(p, 'seduta', false, 0.01); cantaBimba(p);
   disegnaF(p);
@@ -2879,6 +2873,16 @@ function illuminata(p) {
   const dx = p.x - _vt.x, dy = y - _vt.y, dz = p.z - _vt.z, d = Math.hypot(dx, dy, dz);
   if (d > BIMBA.torcia || (dx * _vc2.x + dy * _vc2.y + dz * _vc2.z) / d < Math.cos(0.4)) return false;
   return lineaLibera(p.x, y, p.z);
+}
+// per la demo: solo Bimba sul ramo qui vicino, con la roncola in mano e nient'altro intorno
+function provaBimba(t) {
+  PROVA.scena = 'bimba';
+  if (storia !== 'solo' && storia !== 'caccia') { storia = 'caccia'; tStoria = 0; }
+  viaPapi(true); papi.stato = 'assente'; papi.prossimo = t + 1e6;
+  if (caro.mixer) viaFiglio(caro, t, 0);
+  if (!io.roncola) dammiRoncola();
+  io.fogli = Math.max(7, io.fogli); io.batteria = 1; io.torcia = true;
+  viaFiglio(bimba, t, 0); bimba.morto = false; bimba.vita = bimba.VITA; bimba.arriva = t + 0.2;
 }
 function aggiornaBimba(dt, t) {
   const p = bimba; if (!p.mixer) return;
@@ -2900,7 +2904,7 @@ function aggiornaBimba(dt, t) {
     if (!fuori && (illuminata(p) || (io.morto && d < 6))) {
       const ux = (p.x - io.x) / d, uz = (p.z - io.z) / d, dove = Math.min(3.2, d - 0.8);
       p.salto = { x0: p.x, z0: p.z, y0: p.y, x1: io.x + ux * dove, z1: io.z + uz * dove };
-      passa(p, 'scende', t); recita(p, 'calcioVolante', true, 0.12); zittaCanto(p, 0.25);
+      passa(p, 'scende', t); recita(p, 'calcioVolante', true, 0.3); zittaCanto(p, 0.25);
       suono('frasche', 0.8, 1.3, 'papiVersi'); if (p.albero) scuoti(p.albero, 0.7);
     } else if (d > 60 && !inVista(p.x, p.z, p.y + 1)) { viaFiglio(p, t, 0); p.arriva = t + 3; }   // sei andato via: ti aspetta su un altro albero
   } else if (p.stato === 'scende') {
@@ -2908,24 +2912,24 @@ function aggiornaBimba(dt, t) {
     const k = Math.min(1, (t - p.tS) / 0.85), S = p.salto;
     p.x = S.x0 + (S.x1 - S.x0) * k; p.z = S.z0 + (S.z1 - S.z0) * k;
     p.y = S.y0 * (1 - k) * (1 - k) + Math.sin(k * Math.PI) * 0.6 * (1 - k);
-    p.rot = verso;
+    giraMax(p, verso, dt, 5);   // dal ramo era girata di lato: si gira verso di te mentre cade
     if (k >= 1 && !p.atterrata) { p.atterrata = true; p.y = 0; suono('giuS', 0.9, 0.75, 'salto'); }
-    if (k >= 1 && finita(p)) { p.atterrata = false; ruggisce(p, t); }
+    if (k >= 1 && quasiFinita(p)) { p.atterrata = false; ruggisce(p, t); }
   } else if (p.stato === 'ruggito') {
     // ferma, petto aperto, non si gira: è la finestra per girarle dietro
     if (t - p.tS > RUGGITO_DURA) {
-      if (p.ruggiti === 1) { passa(p, 'minaccia', t); recita(p, 'saltoBraccia', true, 0.2); }
+      if (p.ruggiti === 1) { passa(p, 'minaccia', t); recita(p, 'saltoBraccia', true, 0.4); }
       else lottaBimba(p, t);
     }
   } else if (p.stato === 'minaccia') {
     giraMax(p, verso, dt, BIMBA.giro);
-    if (finita(p)) lottaBimba(p, t);
+    if (quasiFinita(p)) lottaBimba(p, t);
   } else if (p.stato === 'lotta') {
     if (fuori) riposoBimba(p, verso, dt, t);
     else {
       // saltella: ti gira intorno a distanza, poi a tratti ti punta e calcia
       giraMax(p, verso, dt, BIMBA.giro);
-      if (p.nomeAz !== 'saltella') recita(p, 'saltella', false, 0.25);
+      if (p.nomeAz !== 'saltella') recita(p, 'saltella', false, 0.4);
       const ux = (io.x - p.x) / d, uz = (io.z - p.z) / d;
       let mx = -uz * p.lato, mz = ux * p.lato;
       if (d > BIMBA.giraDist + 0.3) { mx = mx * 0.4 + ux; mz = mz * 0.4 + uz; } else if (d < BIMBA.giraDist - 0.4) { mx -= ux * 0.7; mz -= uz * 0.7; }
@@ -2940,7 +2944,7 @@ function aggiornaBimba(dt, t) {
     giraMax(p, verso, dt, BIMBA.giro);
     if (d > 1.1 && fr < COLPO_CALCIO[nome]) { const r = p.rot; muoviFuori(p, io.x - p.x, io.z - p.z, dt, BIMBA.slancio); p.rot = r; }
     if (!p.colpito && fr >= COLPO_CALCIO[nome]) { p.colpito = true; if (d < BIMBA.colpo && davanti > 0.7 && fase === 'gioco') { stendimi(t, p); return; } }
-    if (finita(p)) lottaBimba(p, t);
+    if (quasiFinita(p)) lottaBimba(p, t);
   } else if (p.stato === 'stordita') {
     // la botta alle spalle: barcolla e arretra (via da te), e per un attimo non si gira
     const k = (t - p.tS) / BIMBA.stordita, v = BIMBA.arretra / BIMBA.stordita * 2 * Math.max(0, 1 - k);
@@ -2953,9 +2957,9 @@ function aggiornaBimba(dt, t) {
 // tu sei al sicuro: lei aspetta fuori, Ferma, e ogni tanto la piroetta (Ti segue) o il saltello (Minaccia)
 function riposoBimba(p, verso, dt, t) {
   giraMax(p, verso, dt, 1.2);
-  if (p.nomeAz === 'saltella' || (p.nomeAz !== 'fermo' && finita(p))) recita(p, 'fermo', false, 0.3);
+  if (p.nomeAz === 'saltella' || (p.nomeAz !== 'fermo' && quasiFinita(p))) recita(p, 'fermo', false, 0.45);
   if (p.nomeAz === 'fermo' && t > (p.prossimoVezzo || 0)) {
-    if (p.prossimoVezzo) { if (Math.random() < 0.5) recita(p, 'gironzola', true, 0.25); else recita(p, 'saltoBraccia', true, 0.2); }
+    if (p.prossimoVezzo) { if (Math.random() < 0.5) recita(p, 'gironzola', true, 0.45); else recita(p, 'saltoBraccia', true, 0.4); }
     p.prossimoVezzo = t + 4 + Math.random() * 4;
   }
 }
@@ -2963,17 +2967,17 @@ function lottaBimba(p, t) {
   passa(p, 'lotta', t); p.posa = null; p.lato = Math.random() < 0.5 ? 1 : -1; p.prossimoVezzo = 0;
   if (!(p.prossimoRuggito > t)) p.prossimoRuggito = t + 12 + Math.random() * 6;
   p.prossimoCalcio = t + BIMBA.pausa[0] + Math.random() * (BIMBA.pausa[1] - BIMBA.pausa[0]);
-  recita(p, 'saltella', false, 0.3);
+  recita(p, 'saltella', false, 0.4);
 }
 function calcioBimba(p, t) {
   passa(p, 'calcio', t); p.colpito = false; p.posa = null;
-  p.calcio = (p.calcio + 1 || 0) % CALCI_BIMBA.length; recita(p, CALCI_BIMBA[p.calcio], true, 0.12);
+  p.calcio = (p.calcio + 1 || 0) % CALCI_BIMBA.length; recita(p, CALCI_BIMBA[p.calcio], true, 0.22);
 }
 function stordisci(p, t) {
   const d = Math.hypot(p.x - io.x, p.z - io.z) || 1;
   p.spinta = { x: (p.x - io.x) / d, z: (p.z - io.z) / d };
   passa(p, 'stordita', t); p.posa = null; p.botta = 1;
-  const a = recita(p, 'fermo', false, 0.15); if (a) a.timeScale = 0.35;
+  const a = recita(p, 'fermo', false, 0.25); if (a) a.timeScale = 0.35;
   versoFiglio(p, 'ruggito', 0.45, 1.5);
 }
 const RUGGITO_DURA = 3.0;
@@ -5164,7 +5168,7 @@ function costruisci(bin, bosco, colori, osm, modello, roncola, modelloPapi, texA
   document.body.classList.remove('carica'); document.body.classList.add('fuori', 'lobby');
   disegnaClassifica($('classifica-menu'));
   window.__crevil = { REGIA, quiete, sottoPonte: () => PONTE_SOTTO && PONTI.indexOf(PONTE_SOTTO), JUMP, SFARFALLA, RIFLESSO, FINTO, sceltaInfestata, prendi: i => { foglioVicino = FOGLI[i]; provaPrendere(); }, papiVede, disgregaPapi: () => disgregaPapi(tGioco), preparaApparizione, vedoPapi, lineaLibera, DISGREGA, SPETTRO, nascostoQui, cambiaVolo, buf, CESPUGLI, preso, caro, bimba, stendimi: () => stendimi(tGioco), SCONTRO, sorpresaGuerrino, corrente: (x, z) => corrente(x, z), OCCHI, PRESA, PROVA, quota, EV, lanciaEvento: c => lanciaEvento(c, tGioco), GREPPO, cadi, suoloIo, MODO: () => MODO, PONTI, FOGLI_ANCORE, PROFILI, sulPonte, RONCOLA, guarda: (x, z) => { io.yaw = Math.atan2(-(x - io.x), -(z - io.z)); }, info: () => renderer.info.render, io, guerrino, papi, recita, posa, disegna, scena, camera, renderer, salta: s => { storia = s; tStoria = 0; }, caccia: () => { iniziaCaccia(tGioco); papi.prossimo = 0; }, tel, apriTelefono, scansiona, RETE, NEBBIA_MAPPA, TEL3D, CASA, BOSS, POWER, cambiaTorcia, colpisci, entraCasa: () => entraCasa(tGioco), dammiRoncola, BUIO, pad, apriPannello, chiudiPannello, toccaSchermo, disegnaSfondo, MIX, sfondo: o => { preparaSfondo(SFONDO.bosco, o); return SFONDO.base.toDataURL(); }, FONTE, FOGLI, MUS, cinghiale, tronchiVicini, statico: v => { staticoOb = v; }, lanciaCinghiale: () => lanciaCinghiale(tGioco), papiInPiedi, mostraPapi, PAPI_FERMO, suSentiero, distFosso, alSicuro, FOSSI, stato: () => ({ storia, scontro: SCONTRO.chi?.nome, caro: caro.stato + ' ' + caro.vita, bimba: bimba.stato + ' ' + bimba.vita, boss: BOSS.stato, vita: BOSS.vita, roncola: !!io.roncola, fase, attesa, livello, staticoV, faseG: guerrino.fase, az: guerrino.nomeAz, papi: papi.stato, vis: papi.vis, pres: papi.pres, visto: papi.visto, dPapi: Math.round(Math.hypot(io.x - papi.x, io.z - papi.z)), mus: Object.fromEntries(Object.entries(MUS.pezzi).map(([n, z]) => [n, z.pronto ? +z.ob.toFixed(2) : 'carico'])) }) };
-  Object.assign(window.__crevil, { BIMBA, RAMO, illuminata: () => illuminata(bimba), nasceSullAlbero, alberoPerCaro, ruggisce: () => ruggisce(bimba, tGioco), feriscoFiglio: p => feriscoFiglio(p, tGioco), CATTURA, GORE, tGioco: () => tGioco, riprova });
+  Object.assign(window.__crevil, { BIMBA, RAMO, provaBimba: () => provaBimba(tGioco), illuminata: () => illuminata(bimba), nasceSullAlbero, alberoPerCaro, ruggisce: () => ruggisce(bimba, tGioco), feriscoFiglio: p => feriscoFiglio(p, tGioco), CATTURA, GORE, tGioco: () => tGioco, riprova });
 }
 pronto.catch(e => { console.error(e); $('prog-testo').textContent = 'Il bosco non si carica: ricarica la pagina.'; });
 
@@ -5265,9 +5269,10 @@ function ciclo() {
     if (io.volo) vola(dt); else muoviGiocatore(dt);
     aggiornaTorcia(dt, t);
     aggiornaRete(dt, t);
-    if (!PROVA.congela) { aggiornaStoria(dt, t); aggiornaProgressione(t); aggiornaCaro(dt, t); aggiornaBimba(dt, t); }
-    aggiornaCinghiale(dt, t);
-    if (storia !== 'casa') aggiornaEventi(dt, t);
+    // PROVA.scena (le demo): succede solo la scena scelta, niente Papi, eventi o altri figli, e la torcia non si scarica
+    if (PROVA.scena) { io.batteria = 1; io.morto = false; if (PROVA.scena === 'bimba') aggiornaBimba(dt, t); }
+    else if (!PROVA.congela) { aggiornaStoria(dt, t); aggiornaProgressione(t); aggiornaCaro(dt, t); aggiornaBimba(dt, t); }
+    if (!PROVA.scena) { aggiornaCinghiale(dt, t); if (storia !== 'casa') aggiornaEventi(dt, t); }
     aggiornaDialogo(dt);
     cercaFoglio();
     if ((tFosso -= dt) < 0) { tFosso = 0.5; if (fosso) fosso.setVolume(Math.max(0, 1 - distFosso(io.x, io.z) / 45) * 0.6 * mixG('fosso')); }
@@ -5277,7 +5282,7 @@ function ciclo() {
   if (acquaFossi) acquaFossi.offset.y = -t * 0.55;
   if (fase === 'steso') animaSteso(dt);
   if (fase === 'scena') { animaSorpresa(dt); aggiornaDialogo(dt); }
-  if (fase === 'gioco' || fase === 'morto' || fase === 'steso' || fase === 'scena') { disegnaStatico(dt); animaGuerrino(dt); animaPapi(dt); animaFigli(dt); if (fase === 'morto') animaPresa(dt); aspettoPapi(dt); aggiornaVistaPapi(dt); if (fase === 'gioco') aggiornaApparizione(dt, tGioco); aggiornaDisgrega(dt); aggiornaScossi(dt); }
+  if (fase === 'gioco' || fase === 'morto' || fase === 'steso' || fase === 'scena') { disegnaStatico(dt); animaGuerrino(dt); animaPapi(dt); animaFigli(dt); if (fase === 'morto') animaPresa(dt); aspettoPapi(dt); aggiornaVistaPapi(dt); if (fase === 'gioco' && !PROVA.scena) aggiornaApparizione(dt, tGioco); aggiornaDisgrega(dt); aggiornaScossi(dt); }
   if (fase !== 'menu') aggiornaMusica(dt);
   animaTelefono(dt);
   // accendi solo i pezzi di bosco vicini
