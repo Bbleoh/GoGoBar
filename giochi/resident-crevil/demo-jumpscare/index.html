@@ -27,6 +27,7 @@
   #riga { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem; }
   #riga button { padding: 0 .8rem; } #ora { font-size: 1.5rem; min-width: 6.5rem; color: #fff; font-variant-numeric: tabular-nums; margin-right: auto; }
   @media (max-width: 700px) {
+    #riga button { padding: 0 .5rem; } #ora { min-width: 4.6rem; font-size: 1.3rem; }
     body { grid-template: auto 1fr / 1fr; }
     main { order: -1; } nav { border: 0; border-top: 1px solid #1d211f; padding: .3rem; } video { flex: none; height: auto; aspect-ratio: 16/9; }
   }
@@ -41,14 +42,14 @@
     <div id="riga">
       <div id="ora">0,00</div>
       <button id="audio" aria-pressed="false">audio</button>
-      <button id="meno" aria-label="un fotogramma indietro">◀</button><button id="vai" aria-label="pausa">❚❚</button><button id="piu" aria-label="un fotogramma avanti">▶</button>
+      <button id="meno" aria-label="un fotogramma indietro">−1</button><button id="vai" aria-label="pausa">❚❚</button><button id="piu" aria-label="un fotogramma avanti">+1</button>
       <button data-v="1" aria-pressed="true">1×</button><button data-v="0.5">½×</button><button data-v="0.25">¼×</button>
     </div>
   </div>
 </main>
 <script>
 (function () {
-  const CLIP = /*CLIP*/[]/*FINE*/;
+  const CLIP = /*CLIP*/[{"file": "presa", "nome": "Papi ti prende", "durata": 5.1, "tacche": [1.4, 2.1]}, {"file": "presaDietro", "nome": "Papi ti prende, di spalle", "durata": 5.6, "tacche": [1.5, 2.6, 2.63]}, {"file": "spalle", "nome": "La prima Polaroid", "durata": 7.5, "tacche": [1.3, 4.6, 6.47]}, {"file": "albero", "nome": "La Polaroid infestata", "durata": 7.5, "tacche": [2.97, 4.27, 6.13]}, {"file": "torcia", "nome": "La torcia", "durata": 6.0, "tacche": [2.2, 3.03, 4.9]}, {"file": "riflesso", "nome": "Il riflesso", "durata": 7.0, "tacche": [1.0, 4.4]}, {"file": "guerrino", "nome": "Papi al posto di Guerrino", "durata": 10.5, "tacche": [3.73, 5.6, 6.03]}, {"file": "bimba", "nome": "Bimba sul ramo", "durata": 11.0, "tacche": [2.2, 3.33, 4.57, 7.6, 9.2]}, {"file": "caro", "nome": "Caro sull'albero", "durata": 7.2, "tacche": [3.03, 4.8, 6.03]}]/*FINE*/;
   const $ = id => document.getElementById(id), v = $('v'), num = s => s.toFixed(2).replace('.', ',');
   let ora = -1, vel = 1;
   const V = '?v=1';
@@ -60,7 +61,12 @@
     if (i === ora) { v.currentTime = 0; v.play(); return; }
     ora = i; const c = CLIP[i];
     [...$('lista').children].forEach((b, k) => b.setAttribute('aria-pressed', k === i));
-    v.src = 'clip/' + c.file + '.mp4' + V; v.playbackRate = v.defaultPlaybackRate = vel; v.play().catch(() => {});
+    // tutta in memoria: così la linea del tempo e i fotogrammi rispondono subito
+    v.pause(); v.removeAttribute('src');
+    (c.url || (c.url = fetch('clip/' + c.file + '.mp4' + V).then(r => r.blob()).then(b => URL.createObjectURL(b)))).then(u => {
+      if (ora !== i) return;
+      v.src = u; v.playbackRate = v.defaultPlaybackRate = vel; v.play().catch(() => {});
+    });
     $('linea').querySelectorAll('i').forEach(t => t.remove());
     for (const t of c.tacche) { const e = document.createElement('i'); e.style.left = t / c.durata * 100 + '%'; $('linea').append(e); }
     history.replaceState(history.state, '', '#' + c.file);
