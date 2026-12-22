@@ -50,6 +50,7 @@ export function creaRoncola(THREE, modello, camera) {
   const SPALLA = new THREE.Vector3(0.36, -0.62, -0.02), polso = new THREE.Vector3(), SU = new THREE.Vector3(0, 1, 0);
 
   // la scia: una striscia fra la punta e il collo della lama, che sbiadisce
+  let piena = false;
   const N = 12, storia = [], pos = new Float32Array(N * 6), col = new Float32Array(N * 6), idx = [];
   for (let i = 0; i < N - 1; i++) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 2, i * 2 + 1, i * 2 + 3);
   const geo = new THREE.BufferGeometry();
@@ -74,8 +75,10 @@ export function creaRoncola(THREE, modello, camera) {
   }
   function disegnaScia(t) {
     while (storia.length && t - storia[storia.length - 1].t > 0.06) storia.pop();
-    scia.visible = g.visible && storia.length > 1;
-    if (!scia.visible) return;
+    // sempre disegnata (vuota = nera, non si vede): così la scheda video la prepara quando ricevi la roncola, non a metà del primo colpo
+    scia.visible = g.visible;
+    if (storia.length < 2) { if (piena) { pos.fill(0); col.fill(0); geo.attributes.position.needsUpdate = geo.attributes.color.needsUpdate = true; piena = false; } return; }
+    piena = true;
     for (let i = 0; i < N; i++) {
       const s = storia[Math.min(i, storia.length - 1)], l = 0.2 * Math.max(0, 1 - (t - s.t) / 0.06);
       s.p.toArray(pos, i * 6); s.c.toArray(pos, i * 6 + 3);
@@ -91,7 +94,7 @@ export function creaRoncola(THREE, modello, camera) {
   };
   // la botta: chiamala quando la lama trova qualcosa
   R.botta = cosa => { const b = BOTTA[cosa]; if (!b) return; R.trovato = cosa; R.fermo = b.fermo; R.trema = b.trema; R.strappo = b.strappo; };
-  R.azzera = () => { R.t = -1; R.fermo = R.trema = R.strappo = 0; R.prenota = false; storia.length = 0; scia.visible = false; };
+  R.azzera = () => { R.t = -1; R.fermo = R.trema = R.strappo = 0; R.prenota = false; storia.length = 0; };
   // quanto corre il mondo adesso: quasi fermo per qualche centesimo sulla botta
   R.tempo = vero => { if (R.fermo <= 0) return 1; R.fermo -= vero; return 0.04; };
   // dt = tempo del gioco, vero = tempo dell'orologio (il tremito non si ferma col mondo); contatto() → cosa ha trovato la lama
@@ -104,7 +107,7 @@ export function creaRoncola(THREE, modello, camera) {
       if (!R.toccato && dopo >= TEMPI.contatto) { R.toccato = true; R.botta(contatto()); }
       disegnaScia(dopo);
       if (R.t >= TEMPI.fine) R.t = -1;
-    } else { posa(0); scia.visible = false; }
+    } else { posa(0); storia.length = 0; disegnaScia(0); }
     R.orologio += vero;
     R.trema *= Math.exp(-vero * 8.5); if (R.trema < 0.0006) R.trema = 0;
     R.strappo *= Math.exp(-vero * 11);
