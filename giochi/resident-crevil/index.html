@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../../risorse/css/tasti.css?v=1">
-  <link rel="stylesheet" href="stile.css?v=18"/>
+  <link rel="stylesheet" href="stile.css?v=19"/>
 </head>
 <body class="carica">
   <canvas id="scena"></canvas>
@@ -25,7 +25,6 @@
   <div id="hud">
     <div class="hud-sx">
       <div id="fogli">Polaroid <b>0</b>/10</div>
-      <div id="statuette" class="nascosto">Statuette <b>0</b></div>
       <div class="barra" title="Fiato"><span>💨</span><i><em id="fiato"></em></i></div>
       <div id="effetti"></div>
     </div>
@@ -45,7 +44,6 @@
     <button id="t-salta" class="tondo">SALTA</button>
     <button id="t-giu" class="tondo">GIÙ</button>
     <button id="t-prendi" class="tondo grande nascosto">PRENDI</button>
-    <button id="t-statua" class="tondo nascosto">STATUA</button>
     <button id="t-5g" class="tondo nascosto">5G</button>
   </div>
 
@@ -105,7 +103,6 @@
           <dt><kbd>E</kbd> o clic</dt><dd>prendi (Polaroid e oggetti); con la roncola, mena</dd>
           <dt><kbd>M</kbd></dt><dd>telefono con la mappa (<kbd>Z</kbd> zoom)</dd>
           <dt><kbd>R</kbd></dt><dd>scansione 5G (solo da fermo, una al minuto)</dd>
-          <dt><kbd>G</kbd></dt><dd>pianta una statuetta di Guerrino</dd>
           <dt><kbd>Esc</kbd></dt><dd>pausa</dd>
         </dl>
         <h3 class="per-pad">Controller</h3>
@@ -118,7 +115,6 @@
           <dt>X</dt><dd>prendi (Polaroid e oggetti); con la roncola, mena; col telefono aperto, scansione 5G (solo da fermo, una al minuto)</dd>
           <dt>RT</dt><dd>prendi e mena anche col telefono aperto</dd>
           <dt>Y</dt><dd>telefono (LB zoom)</dd>
-          <dt>LB o croce giù</dt><dd>pianta una statuetta di Guerrino</dd>
           <dt>RB</dt><dd>torcia</dd>
           <dt>Start</dt><dd>pausa</dd>
         </dl>
@@ -128,7 +124,6 @@
           <dt>Destra</dt><dd>trascina per guardare</dd>
           <dt>GPS</dt><dd>la mappa: tocca lo schermo per lo zoom</dd>
           <dt>5G</dt><dd>con la mappa aperta: scansione (solo da fermo, una al minuto)</dd>
-          <dt>STATUA</dt><dd>pianta una statuetta di Guerrino</dd>
         </dl>
       </div>
       <div id="p-impostazioni" class="pagina">

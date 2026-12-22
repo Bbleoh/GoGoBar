@@ -1,4 +1,3 @@
 mano-telefono.glb: la mano col telefono, low poly, di Leo (Bbleoh).
 
-statuetta.glb: Guerrino (dal modello di Leo) nella sua posa di riposo, senza texture, su un piedistallo; alleggerito con gltfpack.
 guerrino.glb, papi.glb, caro.glb, bimba.glb, roncola.glb: modelli di Leo (Bbleoh).
