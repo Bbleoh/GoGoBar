@@ -69,3 +69,11 @@ Da tarare giocando (Leo): numeri in testa al blocco "L'agguato" in `gioco.js`.
 ## Regia della tensione (Leo, 22/12)
 
 "Ti insegue costantemente": prima le pause dopo una fuga erano 8-26 s. Ora `REGIA` (director alla Left 4 Dead + menace gauge di Alien Isolation): tensione che sale mentre c'è, se ne va al picco o dopo `PRESENZA`, poi vuoto di `QUIETE` secondi con i segni nella seconda metà. Da tarare giocando: le due tabelle e i numeri in `tensioneSale`.
+
+## Attacco con la roncola (22/12, `roncola.js`)
+
+- Il gesto sta in `roncola.js`: pose della mano (`POSE`), tempi (`TEMPI`: la botta arriva a 0,29 s, si rimena da 0,6 s), testa che accompagna (`TESTA`), fermo del mondo, tremito e strattone (`BOTTA`).
+- `colpoAndato()` in `gioco.js` dice cosa trova la lama: `carne`, `morte`, `legno` (tronco entro 1,5 m: schegge, l'albero trema, la lama si pianta) o niente. La portata non è cambiata (2,9 m i figli, 3,9 m Papi).
+- Suoni sul canale mixer `roncola`: `suonaBotta()` mette insieme i colpi di Leo; `sfx/fendente.mp3` è il fruscio.
+- La mano destra è disegnata da codice, segnaposto finché non c'è un modello.
+- Demo: `demo-roncola/` (il gioco vero con `PROVA.scena = 'roncola'`).
