@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resident Crevil · prova di Bimba</title>
+<link rel="stylesheet" href="../../../risorse/css/tasti.css?v=1">
+<style>
+  html, body { margin: 0; height: 100%; background: #111; color: #f2ead6; font: 15px/1.35 system-ui, sans-serif; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  #schede { position: fixed; top: .5rem; left: 0; right: 0; display: flex; gap: .5rem; justify-content: center; flex-wrap: wrap; z-index: 3; }
+  #schede .tasto, #pannello .tasto { min-height: 2.2rem; padding: .35rem .75rem; font-size: .76rem; }
+  .tasto.su { background: #d2452f; color: #f2ead6; box-shadow: 3px 3px 0 #e4b33c; }
+  #nota { position: fixed; top: 3.3rem; left: .5rem; right: .5rem; text-align: center; font-size: .85rem; color: #ccc; pointer-events: none; z-index: 2; }
+  #nota b { color: #e4b33c; }
+  #ora { position: fixed; top: 6.2rem; left: 0; right: 0; text-align: center; font: 700 .85rem 'Courier New', monospace; color: #e4b33c; pointer-events: none; z-index: 2; }
+  #ora span { display: block; font-weight: 400; color: #bbb; }
+  #pannello { position: fixed; left: 0; right: 0; bottom: 0; padding: .6rem; display: flex; flex-wrap: wrap; gap: .45rem; justify-content: center; align-items: center; background: linear-gradient(transparent, rgba(0,0,0,.88) 30%); max-height: 45vh; overflow-y: auto; z-index: 2; }
+  #pannello .riga { flex-basis: 100%; text-align: center; font-size: .75rem; color: #aaa; text-transform: uppercase; letter-spacing: .08em; margin-top: .2rem; }
+  label { display: inline-flex; align-items: center; gap: .3rem; font-size: .82rem; }
+  #gioco { position: fixed; inset: 0; border: 0; width: 100%; height: 100%; display: none; background: #000; }
+  .gioco #gioco { display: block; } .gioco canvas, .gioco #ora { display: none; }
+  .gioco #pannello { background: rgba(0,0,0,.75); }
+  #pannello.via { display: none; }
+</style>
+</head>
+<body>
+<div id="schede">
+  <button class="tasto su" data-s="scena">Bimba, le scene</button>
+  <button class="tasto" data-s="clip">Le clip</button>
+  <button class="tasto" data-s="gioco">Nel gioco</button>
+</div>
+<div id="nota"></div>
+<div id="ora">-<span id="ora2"></span></div>
+<iframe id="gioco" title="Resident Crevil"></iframe>
+<div id="pannello"></div>
+<script type="importmap">{"imports":{"three":"../lib/three.module.min.js"}}</script>
+<script type="module">
+/* Prova di Bimba (Leo, 22/12), da confermare prima che entri nel gioco:
+   - la trovi seduta su un ramo che canticchia; scende col calcio volante appena la illumini con la torcia
+   - a riposo sta Ferma, ogni tanto fa la piroetta (Ti segue) o il saltello (Minaccia)
+   - in lotta saltella e ti gira intorno, poi prova calcio alto o calcio
+   - nerf: il calcio prende solo da vicino, colpita alle spalle resta stordita e arretra */
+import * as THREE from 'three';
+import { GLTFLoader } from '../lib/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from '../lib/addons/libs/meshopt_decoder.module.js';
+
+const $ = id => document.getElementById(id);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+document.body.prepend(renderer.domElement);
+const scena = new THREE.Scene();
+const NOTTE = new THREE.Color(0x15171b), GIORNO = new THREE.Color(0x24262a);
+scena.background = GIORNO.clone(); scena.fog = new THREE.Fog(0x24262a, 16, 45);
+const cielo = new THREE.HemisphereLight(0xc8ccd4, 0x302a24, 2.2); scena.add(cielo);
+const sole = new THREE.DirectionalLight(0xffffff, 1.4); sole.position.set(3, 8, 4); scena.add(sole);
+const prato = new THREE.Mesh(new THREE.CircleGeometry(40, 48), new THREE.MeshLambertMaterial({ color: 0x3a3f33 }));
+prato.rotation.x = -Math.PI / 2; scena.add(prato);
+const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 120);
+scena.add(camera);
+const torcia = new THREE.SpotLight(0xffe6c0, 0, 48, 0.42, 0.5, 1.25);
+camera.add(torcia, torcia.target); torcia.position.set(0.2, -0.15, 0); torcia.target.position.set(0, 0, -5);
+
+// l'albero col ramo (nel gioco: un tronco vero del bosco + un ramo aggiunto dalla tua parte)
+const ALBERO = { x: 0, z: -14, r: 0.38 }, RAMO_Y = 3.3, RAMO_L = 1.5;
+const legno = new THREE.MeshLambertMaterial({ color: 0x5a4c40 });
+const tronco = new THREE.Mesh(new THREE.CylinderGeometry(ALBERO.r * 0.8, ALBERO.r, 10, 10), legno);
+tronco.position.set(ALBERO.x, 5, ALBERO.z); scena.add(tronco);
+const ramo = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.13, RAMO_L, 6), legno);
+ramo.rotation.x = Math.PI / 2 - 0.12; ramo.position.set(ALBERO.x, RAMO_Y - 0.12, ALBERO.z + ALBERO.r + RAMO_L / 2 - 0.1); scena.add(ramo);
+const chioma = new THREE.Mesh(new THREE.IcosahedronGeometry(2.6, 0), new THREE.MeshLambertMaterial({ color: 0x2f3a2a, flatShading: true }));
+chioma.position.set(ALBERO.x, 9.5, ALBERO.z); chioma.scale.y = 1.4; scena.add(chioma);
+// tu: un omino trasparente con la roncola, e il cerchio fin dove arriva il calcio (rosso = adesso, grigio = prima)
+const io = { x: 0, z: 0, yaw: Math.PI };
+const tu = new THREE.Mesh(new THREE.CapsuleGeometry(0.25, 1.2, 4, 8), new THREE.MeshLambertMaterial({ color: 0x8aa0c0, transparent: true, opacity: 0.55 }));
+tu.position.y = 0.85; scena.add(tu);
+function anello(r, c) { const m = new THREE.Mesh(new THREE.RingGeometry(r - 0.04, r, 64), new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide, transparent: true, opacity: 0.7 })); m.rotation.x = -Math.PI / 2; m.position.y = 0.02; scena.add(m); return m; }
+const anelloPrima = anello(1.9 + 0.75 * 3.2 * 0.4, 0x777777), anelloOra = anello(1.5, 0xd2452f);
+
+/* ── Bimba come nel gioco: altezza 2 m, clip senza lo spostamento avanti delle anche ── */
+const caricatore = new GLTFLoader(); caricatore.setMeshoptDecoder(MeshoptDecoder);
+const gltf = await caricatore.loadAsync('../modelli/bimba.glb?v=3');
+const b = { g: new THREE.Group(), x: 0, z: -3, y: 0, rot: 0, botta: 0, az: {}, corrente: null, nomeAz: '', stato: 'ferma', tS: 0 };
+{
+  const m = gltf.scene, bb = new THREE.Box3().setFromObject(m);
+  m.scale.setScalar(2 / (bb.max.y - bb.min.y));
+  m.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.material = new THREE.MeshLambertMaterial({ map: o.material.map, color: 0xb0aaa2 }); } });
+  b.corpo = m; b.g.add(m); scena.add(b.g);
+  b.mixer = new THREE.AnimationMixer(m);
+  for (const c of gltf.animations) {
+    const tr = c.tracks.find(t => /Hips\.position$/.test(t.name));
+    if (tr) { const v = tr.values, n = v.length / 3; for (let i = 0; i < n; i++) { v[i * 3] = v[0]; v[i * 3 + 2] = v[2]; } }
+    b.az[c.name] = b.mixer.clipAction(c);
+  }
+  m.traverse(o => { if (o.isBone && /Hips$/.test(o.name)) b.anche = o; });
+}
+// la recita del gioco, tale e quale
+function recita(nome, una = false, fade = 0.25, vel = 1) {
+  const a = b.az[nome]; if (!a) return null;
+  if (b.corrente === a && !una) { a.timeScale = vel; return a; }
+  a.reset(); a.setLoop(una ? THREE.LoopOnce : THREE.LoopRepeat, Infinity); a.clampWhenFinished = una; a.timeScale = vel;
+  a.play();
+  if (b.corrente && b.corrente !== a) b.corrente.crossFadeTo(a, fade, false);
+  b.corrente = a; b.nomeAz = nome;
+  return a;
+}
+const finita = () => !b.corrente || (b.corrente.loop === THREE.LoopOnce && b.corrente.time >= b.corrente.getClip().duration - 0.02);
+const fr = () => b.corrente ? b.corrente.time / b.corrente.getClip().duration : 1;
+// quanto sta in basso il sedere nella posa da seduta: serve per metterla sul ramo
+function quotaSedere() {
+  const a = b.az.seduta; b.mixer.stopAllAction(); a.reset().play(); b.mixer.update(0); b.g.position.set(0, 0, 0); b.g.updateMatrixWorld(true);
+  const v = new THREE.Vector3(); b.anche.getWorldPosition(v); a.stop(); b.corrente = null;
+  return v.y;
+}
+const SEDERE = quotaSedere() - 0.08;   // le anche stanno un filo sopra il ramo
+
+/* ── il canto: due prove CC0 da Freesound ── */
+const ascolto = new THREE.AudioListener(); camera.add(ascolto);
+const canto = new THREE.PositionalAudio(ascolto); canto.setRefDistance(5); canto.setRolloffFactor(1); canto.setLoop(true); canto.position.y = 1.6; b.g.add(canto);
+const CANTI = { a: '../../../prova/bimba-canto/canto-alucardsbride.mp3', b: '../../../prova/bimba-canto/canto-hush.mp3' };
+const bufCanti = {}; let cantoScelto = 'a';
+const caricaAudio = new THREE.AudioLoader();
+async function suona() {
+  if (ascolto.context.state !== 'running') await ascolto.context.resume();
+  bufCanti[cantoScelto] ??= await caricaAudio.loadAsync(CANTI[cantoScelto]);
+  if (canto.isPlaying) canto.stop();
+  canto.setBuffer(bufCanti[cantoScelto]); canto.setVolume(1); canto.play();
+}
+function zitta(dopo = 0) { if (!canto.isPlaying) return; if (!dopo) { canto.stop(); return; } const g = canto.gain.gain, ct = ascolto.context.currentTime; g.setValueAtTime(g.value, ct); g.linearRampToValueAtTime(0, ct + dopo); setTimeout(() => { if (canto.isPlaying) canto.stop(); canto.setVolume(1); }, dopo * 1000 + 50); }
+
+/* ── il cervello di Bimba (gli stessi numeri che andranno in gioco.js) ── */
+const N = {
+  giro: 1.6,          // rad/s: come adesso, così girandole intorno le arrivi alle spalle
+  giraDist: 2.9,      // a che distanza ti gira intorno saltellando
+  saltella: 2.4,      // m/s quando saltella verso di te / intorno
+  calcioDa: 2.3,      // comincia il calcio solo se è a meno di tanto (prima 3,3 m)
+  slancio: 1.6,       // m/s di slancio durante il calcio (prima 3,2)
+  colpo: 1.5,         // il piede ti prende entro 1,5 m e solo se sei davanti a lei (prima 1,9 m + lo slancio)
+  pausaCalci: [1.6, 2.6],   // tra un calcio e l'altro (prima 0,5-1 s)
+  stordita: 1.8,      // secondi stordita dopo un colpo alle spalle (prima si girava e ti calciava)
+  arretra: 1.5        // metri che arretra per la botta
+};
+const COLPO = { calcioAlto: 0.4, calcio: 0.4 };
+const verso = () => Math.atan2(io.x - b.x, io.z - b.z);
+const dist = () => Math.hypot(io.x - b.x, io.z - b.z) || 0.01;
+function giraMax(target, dt, vmax) { let d = target - b.rot; d = Math.atan2(Math.sin(d), Math.cos(d)); b.rot += Math.max(-vmax * dt, Math.min(vmax * dt, d)); }
+function passa(s) { b.stato = s; b.tS = tempoScena; }
+function muovi(dx, dz, dt, v) { const l = Math.hypot(dx, dz) || 1; b.x += dx / l * v * dt; b.z += dz / l * v * dt; }
+
+function sulRamo() {
+  b.x = ALBERO.x; b.z = ALBERO.z + ALBERO.r + 0.55; b.rot = 0; b.y = RAMO_Y - SEDERE;
+  b.botta = 0; recita('seduta', false, 0.01); passa('ramo'); suona();
+}
+function scende() {
+  // calcio volante giù dal ramo: un arco fino a 3,2 m davanti a te
+  const d = dist(), ux = (b.x - io.x) / d, uz = (b.z - io.z) / d;
+  b.salto = { x0: b.x, z0: b.z, y0: b.y, x1: io.x + ux * 3.2, z1: io.z + uz * 3.2 };
+  passa('scende'); recita('calcioVolante', true, 0.12); zitta(0.25);
+}
+function ferma() { passa('ferma'); recita('fermo', false, 0.3); b.prossimoVezzo = tempoScena + 2 + Math.random() * 3; }
+function lotta() { passa('lotta'); recita('saltella', false, 0.25); b.lato = Math.random() < 0.5 ? 1 : -1; b.prossimoCalcio = tempoScena + N.pausaCalci[0] + Math.random() * (N.pausaCalci[1] - N.pausaCalci[0]); }
+function calcia() { passa('calcio'); b.colpito = false; b.nCalcio = (b.nCalcio + 1 || 0) % 2; recita(b.nCalcio ? 'calcio' : 'calcioAlto', true, 0.12); }
+function colpitaDietro() {
+  // stordita: barcolla all'indietro, via da te, e per un attimo non si gira
+  const d = dist(); b.spinta = { x: (b.x - io.x) / d, z: (b.z - io.z) / d };
+  passa('stordita'); recita('fermo', false, 0.15, 0.35); b.botta = 1;
+}
+let colpi = 0, presa = 0;
+
+function aggiornaBimba(dt) {
+  const d = dist(), v = verso(), davanti = (Math.sin(b.rot) * (io.x - b.x) + Math.cos(b.rot) * (io.z - b.z)) / d;
+  b.botta = Math.max(0, b.botta - dt * (b.stato === 'stordita' ? 0.4 : 3));
+  if (b.stato === 'ramo') {
+    // canticchia seduta; se la illumini con la torcia scende
+    if (illuminata()) scende();
+  } else if (b.stato === 'scende') {
+    const k = Math.min(1, (tempoScena - b.tS) / 0.85), S = b.salto;
+    b.x = S.x0 + (S.x1 - S.x0) * k; b.z = S.z0 + (S.z1 - S.z0) * k;
+    b.y = S.y0 * (1 - k) * (1 - k) + Math.sin(k * Math.PI) * 0.6 * (1 - k);
+    b.rot = v;
+    if (k >= 1) { b.y = 0; if (finita()) ferma(); }
+  } else if (b.stato === 'ferma') {
+    // la posa a riposo; ogni tanto la piroetta (Ti segue) o il saltello (Minaccia)
+    giraMax(v, dt, 1.2);
+    if (b.nomeAz !== 'fermo' && finita()) recita('fermo', false, 0.3);
+    if (b.nomeAz === 'fermo' && tempoScena > b.prossimoVezzo) {
+      if (Math.random() < 0.5) recita('gironzola', true, 0.25); else recita('saltoBraccia', true, 0.2);
+      b.prossimoVezzo = tempoScena + 4 + Math.random() * 4;
+    }
+    if (modo === 'lotta' && tempoScena - b.tS > 1.5) lotta();
+  } else if (b.stato === 'lotta') {
+    // saltella: si avvicina fino a girarti intorno, poi a tratti ti punta e calcia
+    giraMax(v, dt, N.giro);
+    const ux = (io.x - b.x) / d, uz = (io.z - b.z) / d;
+    let mx = -uz * b.lato, mz = ux * b.lato;   // di lato, intorno a te
+    if (d > N.giraDist + 0.3) { mx = mx * 0.4 + ux; mz = mz * 0.4 + uz; } else if (d < N.giraDist - 0.4) { mx -= ux * 0.7; mz -= uz * 0.7; }
+    if (tempoScena > b.prossimoCalcio) { mx = ux; mz = uz; if (d < N.calcioDa && davanti > 0.8) calcia(); }
+    muovi(mx, mz, dt, N.saltella);
+    if (Math.random() < dt * 0.25) b.lato *= -1;
+  } else if (b.stato === 'calcio') {
+    giraMax(v, dt, N.giro);
+    if (fr() < COLPO[b.nomeAz] && d > 1.1) muovi(io.x - b.x, io.z - b.z, dt, N.slancio);
+    if (!b.colpito && fr() >= COLPO[b.nomeAz]) { b.colpito = true; if (d < N.colpo && davanti > 0.7) { presa++; lampo = 1; } }
+    if (finita()) lotta();   // dopo il calcio torna a saltellarti intorno, a distanza
+  } else if (b.stato === 'stordita') {
+    const k = (tempoScena - b.tS) / N.stordita, passo = N.arretra / N.stordita * 2 * Math.max(0, 1 - k);   // rallenta
+    b.x += b.spinta.x * passo * dt; b.z += b.spinta.z * passo * dt;
+    if (k >= 1) { b.botta = 0; ferma(); }
+  }
+  b.g.position.set(b.x, b.y, b.z);
+  const barcolla = b.stato === 'stordita' ? Math.sin((tempoScena - b.tS) * 7) * 0.12 * b.botta : 0;
+  b.g.rotation.set(-b.botta * 0.35, b.rot, barcolla, 'YXZ');
+}
+// la torcia la prende: accesa, lei dentro il cono e a tiro
+function illuminata() {
+  if (!torciaAccesa) return false;
+  const c = new THREE.Vector3(b.x, b.y + 1.2, b.z), o = camera.getWorldPosition(new THREE.Vector3()), dir = camera.getWorldDirection(new THREE.Vector3());
+  const verso = c.sub(o), d = verso.length();
+  return d < 26 && verso.normalize().dot(dir) > Math.cos(0.34);
+}
+
+/* ── i copioni delle scene ── */
+let tempoScena = 0, modo = 'ferma', occhi = false, torciaAccesa = false, lampo = 0;
+function metti(x, z) { b.x = x; b.z = z; b.y = 0; b.rot = verso(); b.botta = 0; }
+function vista(o) { occhi = o; document.body.classList.toggle('occhi', o); }
+function notte(on) {
+  scena.background.copy(on ? NOTTE : GIORNO); scena.fog.color.copy(on ? NOTTE : GIORNO);
+  scena.fog.near = on ? 4 : 16; scena.fog.far = on ? 30 : 45;
+  cielo.intensity = on ? 0.35 : 2.2; sole.intensity = on ? 0.05 : 1.4;
+}
+const SCENE = {
+  ramo: () => { modo = 'ferma'; zitta(); vista(true); notte(true); torciaAccesa = false; torcia.intensity = 0; io.yaw = 0.9; io.pitch = 0.12; sulRamo(); },
+  riposo: () => { modo = 'ferma'; zitta(); vista(false); notte(false); metti(0, -3); ferma(); b.prossimoVezzo = tempoScena + 1; },
+  lotta: () => { modo = 'lotta'; zitta(); vista(false); notte(false); metti(0, -5); lotta(); },
+  dietro: () => { modo = 'lotta'; zitta(); vista(false); notte(false); metti(0, -1.6); b.rot = Math.PI; colpitaDietro(); }
+};
+function scena_(n) { SCENE[n](); colpi = presa = 0; }
+
+/* ── pannello ── */
+const pannello = $('pannello');
+function bottone(testo, fn, rosso) { const e = document.createElement('button'); e.className = 'tasto' + (rosso ? ' rosso' : ''); e.textContent = testo; e.addEventListener('click', fn); pannello.append(e); return e; }
+function riga(t) { const d = document.createElement('div'); d.className = 'riga'; d.textContent = t; pannello.append(d); }
+let velocita = 1;
+function sceltaVelocita() {
+  const l = document.createElement('label'), s = document.createElement('select');
+  for (const [v, t] of [[1, '1×'], [0.5, '½×'], [0.25, '¼×']]) s.append(new Option(t, v));
+  s.value = String(velocita); s.addEventListener('change', () => { velocita = +s.value; }); l.append('velocità ', s); pannello.append(l);
+}
+let scheda = 'scena';
+function apri(s) {
+  scheda = s; pannello.textContent = ''; pannello.classList.remove('via');
+  for (const e of document.querySelectorAll('[data-s]')) e.classList.toggle('su', e.dataset.s === s);
+  document.body.classList.toggle('gioco', s === 'gioco');
+  if (s === 'scena') {
+    $('nota').innerHTML = '<b>Bimba</b>: le scene come le farebbe in partita. Trascina per girare la vista, rotella o due dita per lo zoom.';
+    riga('1 · sul ramo (coi tuoi occhi, di notte)');
+    bottone('Seduta sul ramo che canta', () => scena_('ramo'), true);
+    bottone('🔦 Accendi la torcia', () => { torciaAccesa = !torciaAccesa; torcia.intensity = torciaAccesa ? 120 : 0; });
+    bottone('👁 Da fuori / coi tuoi occhi', () => { vista(!occhi); notte(occhi); });
+    bottone('Canto A', () => { cantoScelto = 'a'; if (b.stato === 'ramo') suona(); });
+    bottone('Canto B', () => { cantoScelto = 'b'; if (b.stato === 'ramo') suona(); });
+    riga('2 · a riposo e in lotta (da fuori)');
+    bottone('A riposo', () => scena_('riposo'));
+    bottone('Lotta: saltella e calcia', () => scena_('lotta'), true);
+    bottone('Colpita alle spalle: stordita', () => scena_('dietro'));
+    sceltaVelocita();
+  } else if (s === 'clip') {
+    $('nota').innerHTML = '<b>Le clip di Bimba</b> una per una, coi nomi dei bottoni della demo di Papi.';
+    vista(false); notte(false); zitta(); modo = 'clip'; b.stato = 'clip'; metti(0, -3);
+    for (const [t, c, una, v] of [['Ferma', 'fermo'], ['Ti segue (piroetta)', 'gironzola', true], ['Minaccia (saltello)', 'saltoBraccia', true], ['Saltella', 'saltella'], ['Seduta', 'seduta'], ['Calcio volante', 'calcioVolante', true], ['Calcio alto', 'calcioAlto', true], ['Calcio', 'calcio', true]])
+      bottone(t, () => { b.stato = 'clip'; b.y = 0; recita(c, !!una, 0.2); if (una) b.corrente.reset().play(); });
+    sceltaVelocita();
+  } else {
+    zitta();
+    $('nota').innerHTML = '<b>Il gioco vero</b> con la Bimba nuova: premi Gioca e, quando sei nel bosco, premi <b>1</b> (o tocca il bottone). La roncola te la do io. Dopo la 7ª Polaroid succede da sola.';
+    if (!$('gioco').src) $('gioco').src = '../?veloce';
+    bottone('1 · Bimba sul ramo qui vicino', () => lancia(), true);
+    bottone('H · nascondi i bottoni', () => pannello.classList.add('via'));
+  }
+}
+function lancia() {
+  const w = $('gioco').contentWindow, c = w && w.__crevil;
+  if (!c || c.stato().fase !== 'gioco') { $('nota').innerHTML = '<b>Prima premi Gioca</b> e aspetta di essere nel bosco.'; return; }
+  if (c.stato().storia !== 'caccia' && c.stato().storia !== 'solo') c.salta('caccia');
+  c.papi.prossimo = c.tGioco() + 9999;
+  if (!c.io.roncola) c.dammiRoncola();
+  c.io.fogli = Math.max(7, c.io.fogli); c.bimba.morto = false; c.bimba.arriva = c.tGioco() + 0.3;
+}
+$('gioco').addEventListener('load', () => {
+  $('gioco').contentWindow.addEventListener('keydown', e => {
+    if (e.code === 'KeyH') pannello.classList.toggle('via');
+    if (e.code === 'Digit1') lancia();
+  });
+});
+for (const e of document.querySelectorAll('[data-s]')) e.addEventListener('click', () => apri(e.dataset.s));
+
+/* ── telecamera: da fuori gira intorno a Bimba; coi tuoi occhi guardi l'albero dal tuo posto ── */
+const vistaF = { az: 0.6, al: 0.22, d: innerWidth < 600 ? 13 : 9 };
+const punti = new Map();
+const tela = renderer.domElement;
+tela.addEventListener('pointerdown', e => { punti.set(e.pointerId, [e.clientX, e.clientY]); tela.setPointerCapture(e.pointerId); });
+tela.addEventListener('pointerup', e => punti.delete(e.pointerId));
+tela.addEventListener('pointercancel', e => punti.delete(e.pointerId));
+let dist0 = 0;
+tela.addEventListener('pointermove', e => {
+  const v = punti.get(e.pointerId); if (!v) return;
+  if (punti.size === 1) {
+    if (occhi) { io.yaw -= (e.clientX - v[0]) * 0.005; io.pitch = Math.max(-0.6, Math.min(0.9, (io.pitch || 0.12) - (e.clientY - v[1]) * 0.004)); }
+    else { vistaF.az -= (e.clientX - v[0]) * 0.008; vistaF.al = Math.max(-0.05, Math.min(1.3, vistaF.al + (e.clientY - v[1]) * 0.006)); }
+  } else if (punti.size === 2) {
+    const [p1, p2] = [...punti.values()], dd = Math.hypot(p1[0] - p2[0], p1[1] - p2[1]);
+    if (dist0) vistaF.d = Math.max(3, Math.min(30, vistaF.d * dist0 / dd)); dist0 = dd;
+  }
+  punti.set(e.pointerId, [e.clientX, e.clientY]);
+});
+tela.addEventListener('pointerup', () => { dist0 = 0; });
+tela.addEventListener('wheel', e => { vistaF.d = Math.max(3, Math.min(30, vistaF.d * (1 + Math.sign(e.deltaY) * 0.1))); }, { passive: true });
+// in lotta, il clic sulla scena è la roncola: se sei alle sue spalle la stordisci
+function roncolata() {
+  if (scheda !== 'scena' || b.stato === 'ramo' || b.stato === 'scende' || b.stato === 'stordita') return;
+  const d = dist(), dietro = (Math.sin(b.rot) * (io.x - b.x) + Math.cos(b.rot) * (io.z - b.z)) / d < -0.2;
+  if (d < 2.2 && dietro) { colpi++; colpitaDietro(); }
+}
+tela.addEventListener('dblclick', roncolata);
+
+function adatta() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
+addEventListener('resize', adatta); adatta();
+const orologio = new THREE.Clock();
+const NOMI = { fermo: 'Ferma', gironzola: 'Ti segue (piroetta)', saltoBraccia: 'Minaccia (saltello)', saltella: 'Saltella', seduta: 'Seduta', calcioVolante: 'Calcio volante', calcioAlto: 'Calcio alto', calcio: 'Calcio' };
+const STATI = { ramo: 'sul ramo: canta, aspetta la torcia', scende: 'scende dal ramo', ferma: 'a riposo', lotta: 'ti gira intorno', calcio: 'calcia', stordita: 'stordita, arretra', clip: '' };
+function giro() {
+  const dt = Math.min(0.05, orologio.getDelta()) * velocita;
+  tempoScena += dt;
+  if (b.stato !== 'clip') aggiornaBimba(dt); else { b.g.position.set(b.x, b.y, b.z); b.g.rotation.set(0, b.rot, 0); }
+  b.mixer.update(dt);
+  tu.position.set(io.x, 0.85, io.z); tu.visible = !occhi;
+  anelloOra.visible = anelloPrima.visible = !occhi && (b.stato === 'lotta' || b.stato === 'calcio' || b.stato === 'stordita' || b.stato === 'ferma') && scheda === 'scena';
+  if (occhi) {
+    camera.position.set(io.x, 1.65, io.z);
+    if (b.stato === 'scende' || (b.stato === 'ferma' && tempoScena - b.tS < 1)) { const ya = Math.atan2(-(b.x - io.x), -(b.z - io.z)); let dy = ya - io.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); io.yaw += dy * Math.min(1, dt * 6); io.pitch += (Math.atan2(b.y + 1.3 - 1.65, dist()) - io.pitch) * Math.min(1, dt * 4); }
+    camera.rotation.set(io.pitch ?? 0.12, io.yaw, 0, 'YXZ');
+  } else {
+    const suRamo = b.stato === 'ramo', cx = suRamo ? b.x : (b.x + io.x) / 2, cz = suRamo ? b.z : (b.z + io.z) / 2, cy = suRamo ? b.y + 1 : 1;
+    camera.position.set(cx + Math.sin(vistaF.az) * Math.cos(vistaF.al) * vistaF.d, cy + 0.2 + Math.sin(vistaF.al) * vistaF.d, cz + Math.cos(vistaF.az) * Math.cos(vistaF.al) * vistaF.d);
+    camera.lookAt(cx, cy, cz);
+  }
+  lampo = Math.max(0, lampo - dt * 2);
+  renderer.setClearColor(0x000000); scena.background.lerp(new THREE.Color(0x6a1010), lampo * 0.5);
+  $('ora').firstChild.textContent = NOMI[b.nomeAz] || '-';
+  $('ora2').textContent = (STATI[b.stato] || '') + (scheda === 'scena' && b.stato !== 'ramo' && b.stato !== 'scende' && modo === 'lotta' ? ` · calci a segno: ${presa} · doppio clic alle sue spalle = roncolata (${colpi})` : '');
+  renderer.render(scena, camera);
+  requestAnimationFrame(giro);
+}
+apri('scena'); scena_('riposo');
+window.demo = { b, io, N, scena_, apri, illuminata, SEDERE };
+giro();
+</script>
+</body>
+</html>
