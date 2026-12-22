@@ -4258,7 +4258,7 @@ function mostraMorte(titolo, frase, cattura = false) {
   $('morte-titolo').textContent = titolo;
   $('morte-frase').textContent = '«' + frase + '»';
   const pena = cattura && MODO !== 'incubo' && CATTURA.pena;
-  $('morte-pena').textContent = pena ? `+5 minuti al tempo (${mmss(Math.round(io.tempo))}). Si riparte dall'ultima Polaroid presa.` : cattura && MODO !== 'incubo' ? '+5 minuti al tempo.' : '';
+  $('morte-pena').textContent = pena ? `+5 minuti al tempo (${mmss(Math.round(io.tempo))}).` : cattura && MODO !== 'incubo' ? '+5 minuti al tempo.' : '';
   $('riprova').textContent = MODO === 'incubo' ? 'Ricomincia da capo' : "Riprova dall'ultimo checkpoint";
   document.body.classList.add('fuori'); mostra('morte', true);
   if (document.pointerLockElement) document.exitPointerLock();
