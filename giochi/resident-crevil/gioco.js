@@ -30,9 +30,9 @@ if (TOCCO) document.body.classList.add('tocco');
 // le indicazioni dei tasti seguono quello che stai usando: tastiera e mouse, controller o dita
 let INGRESSO = TOCCO ? 'tocco' : 'tastiera';
 const TASTI = {
-  // (Leo, 16/12) sul controller X è la scansione 5G quando il telefono è aperto: lì prendi e meni con RT
+  // (Leo, 16/12) sul controller X è la scansione 5G quando il telefono è aperto: lì prendi con RT. (22/12) La roncola solo con RT, mai con X
   prendi: { tastiera: 'E', pad: () => tel.aperto ? 'RT' : 'X', tocco: 'PRENDI' },
-  mena: { tastiera: 'clic o E', pad: () => tel.aperto ? 'RT' : 'X', tocco: 'COLPISCI' },
+  mena: { tastiera: 'clic o E', pad: 'RT', tocco: 'COLPISCI' },
   torcia: { tastiera: 'F', pad: 'RB', tocco: '🔦' },
   telefono: { tastiera: 'M', pad: 'Y', tocco: 'GPS' },
   zoom: { tastiera: 'Z', pad: 'LB', tocco: 'tocca' },
@@ -1853,10 +1853,10 @@ function cercaFoglio() {
   $('t-prendi').textContent = colpire ? 'COLPISCI' : 'PRENDI';
 }
 let powerVicino = null;
-function provaPrendere() {
+function provaPrendere(mena = true) {
   if (!foglioVicino) {
     if (powerVicino) { prendiPowerUp(powerVicino); powerVicino = null; }
-    else if (io.roncola) colpisci();
+    else if (io.roncola && mena) colpisci();
     return;
   }
   const f = foglioVicino; f.preso = true; f.m.visible = false; foglioVicino = null;
@@ -4090,6 +4090,8 @@ function chiudiPorta() {
 }
 
 /* ── la roncola: Guerrino te la dà al terzo foglio ── */
+// fin dove arriva la lama, in metri (Leo, 22/12: prima 2,9 e 3,9, "un reach un po' troppo ampio")
+const PORTATA = { figli: 2.1, papi: 3.3, legno: 1.3 };   // Papi: alla casa ti prende a 2,1 m, serve il tempo di menarlo
 let RONCOLA = null;   // il gesto, la scia e lo schermo che trema stanno in roncola.js
 function creaRoncolaMia(r) {
   const c = r.clone(true);
@@ -4170,7 +4172,7 @@ function suonaBotta(cosa) {
 }
 // il tronco che la lama trova davanti a te
 function troncoATiro() {
-  const av = avanti(); let best = null, bd = 1.5;
+  const av = avanti(); let best = null, bd = PORTATA.legno;
   tronchiVicini(io.x + av.x, io.z + av.z, 2.5, tr => {
     const dx = tr.x - io.x, dz = tr.z - io.z, lungo = dx * av.x + dz * av.z, lato = Math.abs(dx * av.z - dz * av.x), d = Math.hypot(dx, dz) - tr.r;
     if (!tr.basso && lungo > 0 && lato < tr.r + 0.35 && d < bd) { bd = d; best = tr; }
@@ -4195,8 +4197,8 @@ function aTiro(x, z, max) {
 }
 function colpoAndato() {
   const f = SCONTRO.chi;
-  if (f && f.g.visible && f.stato !== 'crolla' && aTiro(f.x, f.z, 2.9)) { return feriscoFiglio(f, tGioco); }
-  if (!papi.g.visible || !aTiro(papi.x, papi.z, 3.9)) {
+  if (f && f.g.visible && f.stato !== 'crolla' && aTiro(f.x, f.z, PORTATA.figli)) { return feriscoFiglio(f, tGioco); }
+  if (!papi.g.visible || !aTiro(papi.x, papi.z, PORTATA.papi)) {
     const tr = troncoATiro(); if (!tr) return null;
     const dx = io.x - tr.x, dz = io.z - tr.z, d = Math.hypot(dx, dz) || 1;
     scuoti(tr, 0.8); suonaBotta('legno');
@@ -5106,7 +5108,8 @@ function leggiPad(dt) {
       if (nuovo(0)) salta();
       if (nuovo(1)) accovacciati();
       if (nuovo(2) && tel.aperto) scansiona();
-      else if (nuovo(2) || nuovo(7)) provaPrendere();
+      else if (nuovo(2)) provaPrendere(false);   // X prende e basta: si mena solo con RT (Leo, 22/12)
+      if (nuovo(7)) provaPrendere();
       if (nuovo(3) || nuovo(8)) apriTelefono();
       if (nuovo(4) && tel.aperto) zoomTelefono();
       if (nuovo(13) || (nuovo(4) && !tel.aperto)) piantaStatuetta();

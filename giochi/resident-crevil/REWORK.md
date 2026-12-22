@@ -73,7 +73,7 @@ Da tarare giocando (Leo): numeri in testa al blocco "L'agguato" in `gioco.js`.
 ## Attacco con la roncola (22/12, `roncola.js`)
 
 - Il gesto sta in `roncola.js`: pose della mano (`POSE`), tempi (`TEMPI`: la botta arriva a 0,29 s, si rimena da 0,6 s), testa che accompagna (`TESTA`), fermo del mondo, tremito e strattone (`BOTTA`).
-- `colpoAndato()` in `gioco.js` dice cosa trova la lama: `carne`, `morte`, `legno` (tronco entro 1,5 m: schegge, l'albero trema, la lama si pianta) o niente. La portata non è cambiata (2,9 m i figli, 3,9 m Papi).
+- `colpoAndato()` in `gioco.js` dice cosa trova la lama: `carne`, `morte`, `legno` (tronco vicino: schegge, l'albero trema, la lama si pianta) o niente. Portata in `PORTATA`: 2,1 m i figli, 3,3 m Papi, 1,3 m i tronchi (prima 2,9 e 3,9). Sul controller si mena solo con RT: X prende e fa la scansione.
 - Suoni sul canale mixer `roncola`: `suonaBotta()` mette insieme i colpi di Leo; `sfx/fendente.mp3` è il fruscio.
 - La mano destra è disegnata da codice, segnaposto finché non c'è un modello.
 - Demo: `demo-roncola/` (il gioco vero con `PROVA.scena = 'roncola'`).
