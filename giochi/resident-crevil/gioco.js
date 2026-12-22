@@ -16,7 +16,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from './lib/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './lib/addons/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { ritargetta } from './animazioni-papi.js?v=2';
+import { ritargetta } from './animazioni-papi.js?v=3';
 import { PEZZI, GIRO, INIZIO_GIRO, CANALE_DIRETTA, caricaMix, lineare } from './mix.js?v=5';
 
 const VELOCE = /veloce/.test(location.search);
@@ -1289,7 +1289,7 @@ function aspettoPapi(dt) {
   papi.pres += Math.max(-passo, Math.min(passo, papi.presV - papi.pres));
   if (papi.pres <= 0 && papi.presV <= 0) { papi.g.visible = false; return; }
   const d = Math.hypot(io.x - papi.x, io.z - papi.z);
-  const luce = fase === 'morto' ? 0.75 : Math.max(0, Math.min(1, (10 - d) / 5));   // nella presa: il viso scuro
+  const luce = fase === 'morto' ? 1 : Math.max(0, Math.min(1, (10 - d) / 5));   // nella presa: il viso scuro
   const nebbia = (1 - Math.exp(-Math.pow(scena.fog.density * d, 2))) * 0.4;
   for (const m of papi.mat) {
     m.color.setHex(papi.tinta).multiplyScalar(luce * papi.pres);
@@ -4723,53 +4723,56 @@ function suddividiViso(geo, M, c, R, livelli) {
   return r;
 }
 const _testa = new THREE.Vector3(), _nero = new THREE.Color(0);
-// la presa (Leo, 17/11): il bosco sprofonda nel nero, la faccia si vede per un attimo mentre ti viene
-// addosso, poi tutto comincia ad avvitarsi in una spirale profonda che inghiotte la visuale
-// la bocca di Papi nella presa: la scena va in un'immagine, e quella si avvita e viene risucchiata verso la bocca,
-// che si apre (nera, la gola rossa in fondo, i denti sul bordo) finché non c'è altro
-const _mezzo = new THREE.Vector2(0.5, 0.47);
-const DIVORA = { rt: null, scena: null, cam: null, forza: { value: 0 }, bocca: { value: 0 }, t: { value: 0 }, centro: { value: new THREE.Vector2(0.5, 0.5) }, aspetto: { value: 1 } };
-function disegnaDivora() {
-  const sz = renderer.getDrawingBufferSize(new THREE.Vector2());
-  if (!DIVORA.rt) {
-    DIVORA.rt = new THREE.WebGLRenderTarget(sz.x, sz.y, { type: THREE.UnsignedByteType });
-    DIVORA.rt.texture.colorSpace = renderer.outputColorSpace;
-    DIVORA.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); DIVORA.scena = new THREE.Scene();
-    DIVORA.scena.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
-      uniforms: { tex: { value: DIVORA.rt.texture }, forza: DIVORA.forza, bocca: DIVORA.bocca, t: DIVORA.t, centro: DIVORA.centro, aspetto: DIVORA.aspetto },
-      vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
-      fragmentShader: `uniform sampler2D tex; uniform float forza, bocca, t, aspetto; uniform vec2 centro; varying vec2 vUv;
-        void main() {
-          vec2 d = vUv - centro; d.x *= aspetto;
-          float r = length(d);
-          // il vortice: gira di più vicino al centro, e tutto scivola dentro (si pesca più in fuori)
-          float a = forza * (1.5 + 5.5 * forza) * exp(-r * 2.2) + forza * forza * 1.2;
-          float c = cos(a), s = sin(a);
-          vec2 q = mat2(c, -s, s, c) * d * (1.0 + forza * 1.6 * exp(-r * 1.8));
-          q.x /= aspetto;
-          vec3 col = texture2D(tex, clamp(centro + q, 0.001, 0.999)).rgb;
-          col *= 1.0 - forza * 0.55 * smoothstep(0.2, 1.1, r);   // i bordi si fanno neri
-          // la bocca: il bordo è un anello di denti a punta che guardano dentro, e gira col vortice
-          float ang = atan(d.y, d.x) + a * 0.6;
-          float R = bocca * bocca * 1.7 * (1.0 + 0.07 * sin(ang * 3.0 + t * 2.3) + 0.04 * sin(ang * 5.0 - t * 3.1));   // non è un cerchio: palpita
-          float fila = ang * 13.0 / 6.2831853, k = floor(fila);
-          float lungo = 0.45 + 0.55 * fract(sin(k * 91.7) * 4375.85);   // denti storti, uno diverso dall'altro
-          float dente = 1.0 - abs(fract(fila) * 2.0 - 1.0);
-          float punta = R - (0.03 + 0.14 * R) * lungo * pow(dente, 2.2);
-          float labbro = smoothstep(R + 0.035, R, r);
-          vec3 denti = vec3(0.62, 0.56, 0.46) * (0.55 + 0.45 * smoothstep(punta, R, r));
-          vec3 gola = vec3(0.16, 0.01, 0.02) * smoothstep(0.0, R, r) * (0.75 + 0.25 * sin(t * 9.0));
-          vec3 dentro = mix(gola, denti, smoothstep(punta - 0.012, punta + 0.004, r));
-          col = mix(col * (1.0 - 0.7 * labbro * bocca), dentro, step(0.001, bocca) * smoothstep(R + 0.004, R - 0.006, r));
-          gl_FragColor = vec4(col, 1.0);
-        }`,
-      depthTest: false, depthWrite: false
-    })));
+// la presa (Leo, 17/11): il bosco sprofonda nel nero e la faccia ti viene addosso (i vermi qui sotto)
+// la presa (Leo, 22/12: niente spirale; qualcosa di orribile che si capisca, come il Babau pieno di vermi):
+// la faccia ti arriva addosso ben illuminata, poi dalla bocca gli esce un fiotto di vermi che ti viene
+// incontro e copre tutto lo schermo, finché è solo vermi che si contorcono, e poi il buio.
+// Sono disegnati su una tela piccola sopra il gioco, coi pixel grossi come il resto
+const VERMI = { cv: null, cx: null, lista: [], t: 0 };
+function vermi(T, k, bx, by, dt) {
+  if (!VERMI.cv) {
+    const cv = VERMI.cv = document.createElement('canvas');
+    cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;image-rendering:pixelated;';
+    canvas.after(cv); VERMI.cx = cv.getContext('2d');
   }
-  if (DIVORA.rt.width !== sz.x || DIVORA.rt.height !== sz.y) DIVORA.rt.setSize(sz.x, sz.y);
-  DIVORA.aspetto.value = sz.x / sz.y;
-  renderer.setRenderTarget(DIVORA.rt); renderer.render(scena, camera);
-  renderer.setRenderTarget(null); renderer.render(DIVORA.scena, DIVORA.cam);
+  const cv = VERMI.cv, c = VERMI.cx, H = 200, W = Math.round(H * innerWidth / innerHeight);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  c.clearRect(0, 0, W, H);
+  if (k <= 0) { VERMI.lista.length = 0; cv.style.display = 'none'; return; }
+  cv.style.display = '';
+  const L = VERMI.lista, ox = bx * W, oy = (1 - by) * H;
+  // ne escono sempre di più, sempre più grossi (ti vengono addosso)
+  const nasce = Math.min(60, (40 + 900 * k * k) * dt + Math.random());
+  for (let i = 0; i < nasce && L.length < 900; i++) {
+    const a = Math.random() * Math.PI * 2;
+    L.push({ x: ox + Math.cos(a) * 3, y: oy + Math.sin(a) * 2, a, v: 25 + Math.random() * 55, s: 0.6 + Math.random() * 0.8, f: 6 + Math.random() * 8, ph: Math.random() * 7, vita: 0,
+      tinta: ['#8f6f62', '#7c5a4f', '#a3806f', '#6c4c42', '#94705f', '#5e4038'][Math.random() * 6 | 0] });
+  }
+  // dietro, la gola: un buco scuro che si allarga dalla bocca
+  const g = c.createRadialGradient(ox, oy, 0, ox, oy, 10 + k * k * W);
+  g.addColorStop(0, 'rgba(8,0,0,' + Math.min(1, k * 1.6) + ')'); g.addColorStop(0.7, 'rgba(30,4,4,' + Math.min(0.9, k * 1.2) + ')'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  c.fillStyle = g; c.fillRect(0, 0, W, H);
+  c.lineCap = 'round'; c.lineJoin = 'round';
+  for (const w of L) {
+    w.vita += dt;
+    // striscia via dalla bocca ondeggiando, e cresce come se ti venisse in faccia
+    w.a += Math.sin(T * 3 + w.ph) * 1.2 * dt;
+    const cresce = 1 + w.vita * 3.2 * (0.5 + k);
+    w.x += Math.cos(w.a) * w.v * cresce * dt; w.y += Math.sin(w.a) * w.v * cresce * dt;
+    const lungo = 5 * w.s * cresce, spesso = Math.max(1.5, 3.2 * w.s * cresce);
+    const ca = Math.cos(w.a), sa = Math.sin(w.a);
+    c.beginPath();
+    for (let j = 0; j <= 7; j++) {
+      const u = j / 7, ond = Math.sin(T * w.f + w.ph - u * 6) * spesso * 0.9;
+      const px = w.x - ca * lungo * u * 3 - sa * ond, py = w.y - sa * lungo * u * 3 + ca * ond;
+      j ? c.lineTo(px, py) : c.moveTo(px, py);
+    }
+    c.strokeStyle = '#140606'; c.lineWidth = spesso + 1.4; c.stroke();
+    c.strokeStyle = w.tinta; c.lineWidth = spesso; c.stroke();
+    c.strokeStyle = 'rgba(230,200,180,.22)'; c.lineWidth = Math.max(0.5, spesso * 0.25); c.stroke();   // il lucido
+  }
+  // quelli usciti dallo schermo li butto
+  for (let i = L.length - 1; i >= 0; i--) if (L[i].x < -60 || L[i].x > W + 60 || L[i].y < -60 || L[i].y > H + 60) L.splice(i, 1);
 }
 function animaPresa(dt) {
   if (PRESA.t < 0) return;
@@ -4785,17 +4788,15 @@ function animaPresa(dt) {
   scena.fog.color.copy(NEBBIA).lerp(_nero, kN); scena.background = scena.fog.color;
   scena.fog.density = PRESA.neb0 + (0.45 - PRESA.neb0) * kN;
   torcia.intensity = PRESA.torcia0 * (1 - 0.9 * kN); alone.intensity = 0.1 * (1 - kN);
-  // lui: viene avanti senza mai fermarsi, fino a riempire tutto; dopo una manciata di fotogrammi
-  // in cui lo vedi in faccia, la faccia comincia ad avvitarsi, e la spirale cresce mentre ti inghiotte
-  const u = T - PRESA.giro * 0.5, DURATA = 1.75, sP = c01(u / DURATA);
-  // fino a dentro la faccia: alla fine non resta altro che la spirale
-  const dist = 0.06 + (PRESA.d0 - 0.06) * Math.pow(1 - sP, 1.45);
+  // lui: viene avanti fino a un palmo da te; dopo un momento
+  // in cui lo vedi bene in faccia, dalla bocca gli escono i vermi
+  const u = T - PRESA.giro * 0.5, DURATA = 2.6, sP = c01(u / DURATA);
+  // si ferma a un palmo: la faccia deve vedersi tutta (poi la coprono i vermi)
+  const dist = 0.42 + (PRESA.d0 - 0.42) * Math.pow(1 - c01(sP / 0.45), 1.6);
   if (camera.near !== 0.01) { camera.near = 0.01; camera.updateProjectionMatrix(); }
   // la bocca (Leo, 22/12: niente più triangoli che si spezzano): l'immagine gira e viene risucchiata verso la sua
   // bocca, che si spalanca coi denti e ti inghiotte. È un passaggio sullo schermo finito, vedi disegnaDivora
-  DIVORA.forza.value = Math.max(0.001, liscio(c01((sP - 0.12) / 0.7)));
-  DIVORA.bocca.value = liscio(c01((sP - 0.3) / 0.7));
-  DIVORA.t.value = T;
+
   const fx = -Math.sin(PRESA.yaw0 + PRESA.dy), fz = -Math.cos(PRESA.yaw0 + PRESA.dy);
   papi.rot = Math.atan2(-fx, -fz);
   papi.g.rotation.set(0, papi.rot, 0);
@@ -4808,25 +4809,22 @@ function animaPresa(dt) {
   }
   papi.x = papi.g.position.x; papi.z = papi.g.position.z;
   // una luce livida sul viso, che si vede bene
-  PRESA.luce.intensity = 5.5 * liscio(c01(u / 0.3));
-  // il centro del vortice: la faccia, in coordinate di vista
+  PRESA.luce.intensity = 9 * liscio(c01(u / 0.25));
   camera.updateMatrixWorld();
-  // il centro: la bocca, sullo schermo
+  // la bocca, sullo schermo: da lì escono i vermi
   if (papi.testa) {
     papi.testa.localToWorld(_testa.set(0, OCCHI[1] - 0.12, OCCHI[2] + 0.01)).project(camera);
-    // man mano che si spalanca, la bocca viene in mezzo allo schermo
-    const kb = DIVORA.bocca.value;
-    DIVORA.centro.value.set(Math.max(0.15, Math.min(0.85, _testa.x * 0.5 + 0.5)), Math.max(0.15, Math.min(0.85, _testa.y * 0.5 + 0.5))).lerp(_mezzo, kb);
+    vermi(T, liscio(c01((sP - 0.42) / 0.5)), Math.max(0.1, Math.min(0.9, _testa.x * 0.5 + 0.5)), Math.max(0.1, Math.min(0.9, _testa.y * 0.5 + 0.5)), dt);
   }
   if (papi.testaHD) papi.testaHD.visible = true;
-  // con la spirale comincia anche il buio, che arriva pieno quando lei ha inghiottito tutto
+  // quando i vermi hanno coperto tutto arriva il buio
   // (Leo, 17/11: fino alla schermata "Papi t'ha preso" senza stacchi)
-  if (!PRESA.fatto) { ui.buio.style.transition = 'none'; ui.buio.style.opacity = Math.pow(c01((sP - 0.7) / 0.3), 1.5); }
+  if (!PRESA.fatto) { ui.buio.style.transition = 'none'; ui.buio.style.opacity = Math.pow(c01((sP - 0.86) / 0.14), 1.5); }
   if (sP >= 1 && !PRESA.fatto) {
     PRESA.fatto = true;
     ui.buio.style.opacity = 1; void ui.buio.offsetWidth; ui.buio.style.transition = '';
     scena.background = NEBBIA;
-    setTimeout(() => { PRESA.t = -1; PRESA.luce.intensity = 0; DIVORA.forza.value = 0; DIVORA.bocca.value = 0; camera.near = 0.08; camera.updateProjectionMatrix(); if (papi.testaHD) papi.testaHD.visible = false; mostraMorte("Papi t'ha preso", pesca(BATTUTE.preso), true); }, 250);
+    setTimeout(() => { PRESA.t = -1; PRESA.luce.intensity = 0; vermi(0, 0, 0, 0, 0); camera.near = 0.08; camera.updateProjectionMatrix(); if (papi.testaHD) papi.testaHD.visible = false; mostraMorte("Papi t'ha preso", pesca(BATTUTE.preso), true); }, 250);
   }
 }
 function riprova() {
@@ -5256,7 +5254,7 @@ function ciclo() {
   const LB = HALF / NB;
   for (const b of BLOCCHI) b.visible = Math.hypot(Math.max(0, Math.abs(b.userData.cx - io.x) - LB), Math.max(0, Math.abs(b.userData.cz - io.z) - LB)) < (TOCCO ? 70 : 80);
   disegnaRiflesso();
-  if (DIVORA.forza.value > 0) disegnaDivora(); else renderer.render(scena, camera);
+  renderer.render(scena, camera);
   if (TEL3D.g.visible) { rendTel.render(scenaTel, camTel); telDisegnato = true; }
   else if (telDisegnato) { rendTel.clear(); telDisegnato = false; }
 }
