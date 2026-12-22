@@ -11,16 +11,8 @@ const MANICO = { y: 0.36, z: 0.15, a: 0.46, b: 0.32 };
 const CHIUSO = [[0.62, -0.46], [0.92, -0.36], [1.05, 0.02], [0.98, 0.5], [0.6, 0.74], [0.18, 0.7], [-0.06, 0.44]];
 const MORBIDO = [[0.62, -0.46], [0.95, -0.36], [1.1, 0.04], [1.06, 0.54], [0.72, 0.82], [0.3, 0.84], [0.0, 0.68]];
 
-export const PRESE = {
-  // pugno pieno, pollice sopra le dita
-  pugno: { inclina: 0, dita: [CHIUSO, CHIUSO, CHIUSO, CHIUSO], pollice: [[0.4, -0.85, -0.42], [0.72, -0.5, -0.16], [0.88, -0.14, 0.32], [0.66, 0.1, 0.84], [0.16, 0.2, 0.98]] },
-  // pollice disteso sul dorso del manico, verso la lama
-  pollice: { inclina: 0.12, dita: [CHIUSO, CHIUSO, CHIUSO, CHIUSO], pollice: [[0.45, -0.85, -0.42], [0.8, -0.58, -0.16], [1.12, -0.42, 0.1], [1.55, -0.33, 0.22], [2.0, -0.28, 0.24]] },
-  // il manico in diagonale nel palmo, dita più morbide
-  diagonale: { inclina: 0.5, dita: [MORBIDO, CHIUSO, CHIUSO, CHIUSO], pollice: [[0.45, -0.85, -0.42], [0.86, -0.42, -0.14], [1.1, 0.02, 0.36], [0.98, 0.42, 0.78], [0.62, 0.7, 1.02]] },
-  // indice disteso lungo il manico
-  indice: { inclina: 0.25, dita: [null, CHIUSO, CHIUSO, CHIUSO], indice: [[0.5, 0.62, -0.46], [0.66, 0.9, -0.28], [0.98, 1.02, 0.1], [1.45, 0.92, 0.42], [1.95, 0.8, 0.5]], pollice: [[0.45, -0.85, -0.42], [0.84, -0.5, -0.12], [1.0, -0.16, 0.4], [0.86, 0.1, 0.8], [0.4, 0.22, 0.95]] }
-};
+// la presa scelta da Leo fra quattro (22/12): il manico in diagonale nel palmo, indice più morbido e pollice che gli passa sopra
+const PRESA = { inclina: 0.5, dita: [MORBIDO, CHIUSO, CHIUSO, CHIUSO], pollice: [[0.45, -0.85, -0.42], [0.86, -0.42, -0.14], [1.1, 0.02, 0.36], [0.98, 0.42, 0.78], [0.62, 0.7, 1.02]] };
 
 // facce piatte illuminate come la mano del telefono, ma senza prendere la torcia (a un palmo verrebbe bianca)
 function shaderPelle(sh) {
@@ -33,8 +25,8 @@ function shaderPelle(sh) {
 	}`);
 }
 
-export function creaMano(THREE, modello, nome, ps1Shader) {
-  const P = PRESE[nome], V = a => new THREE.Vector3(...a), pezzi = {};
+export function creaMano(THREE, modello, ps1Shader) {
+  const P = PRESA, V = a => new THREE.Vector3(...a), pezzi = {};
   modello.traverse(o => { if (o.isMesh && /^HAND/.test(o.name)) pezzi[o.name] = o.geometry; });
   const pelle = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
   pelle.onBeforeCompile = sh => { shaderPelle(sh); ps1Shader?.(sh); };
@@ -66,7 +58,7 @@ export function creaMano(THREE, modello, nome, ps1Shader) {
   DITA.forEach((d, i) => {
     const x = 0.56 - i * 0.375, giu = i === 3 ? 0.9 : 1;
     // col manico in diagonale ogni dito lo trova più su o più giù
-    const linea = P.dita[i] ? P.dita[i].map(([y, z], k) => new THREE.Vector3(x + (k > 1 ? (y - MANICO.y) * tg * 0.25 : 0), (k < 1 ? y : y * giu + x * tg * Math.min(1, k / 2)), z)) : P.indice.map(V);
+    const linea = P.dita[i].map(([y, z], k) => new THREE.Vector3(x + (k > 1 ? (y - MANICO.y) * tg * 0.25 : 0), (k < 1 ? y : y * giu + x * tg * Math.min(1, k / 2)), z));
     tubo(pezzi[d], 9, linea, i === 3 ? 0.88 : 1);
   });
   tubo(pezzi.HAND_thumb, 11, P.pollice.map(V), 0.92);

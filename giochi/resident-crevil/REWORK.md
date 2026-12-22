@@ -75,6 +75,5 @@ Da tarare giocando (Leo): numeri in testa al blocco "L'agguato" in `gioco.js`.
 - Il gesto sta in `roncola.js`: pose della mano (`POSE`), tempi (`TEMPI`: la botta arriva a 0,29 s, si rimena da 0,6 s), testa che accompagna (`TESTA`), fermo del mondo, tremito e strattone (`BOTTA`).
 - `colpoAndato()` in `gioco.js` dice cosa trova la lama: `carne`, `morte`, `legno` (tronco vicino: schegge, l'albero trema, la lama si pianta) o niente. Portata in `PORTATA`: 2,1 m i figli, 3,3 m Papi, 1,3 m i tronchi (prima 2,9 e 3,9). Sul controller si mena solo con RT: X prende e fa la scansione.
 - Suoni sul canale mixer `roncola`: `suonaBotta()` mette insieme i colpi di Leo; `sfx/fendente.mp3` è il fruscio.
-- La mano destra è disegnata da codice, segnaposto finché non c'è un modello.
 - Demo: `demo-roncola/` (il gioco vero con `PROVA.scena = 'roncola'`).
-- **Mano destra (prove, 22/12)**: `mano-roncola.js` richiude la mano del telefono sul manico in quattro prese (`PRESE`); `demo-mani/` le mostra nel gioco vero. Nel gioco resta la mano provvisoria finché Leo non sceglie: poi si chiama `provaMano('<presa>')` quando il modello è carico.
+- **Mano destra**: `mano-roncola.js` richiude la mano del telefono sul manico, in diagonale nel palmo (scelta da Leo fra quattro prove, 22/12); il polso segue l'avambraccio.
