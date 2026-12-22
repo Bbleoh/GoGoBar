@@ -38,7 +38,6 @@ const TASTI = {
   telefono: { tastiera: 'M', pad: 'Y', tocco: 'GPS' },
   zoom: { tastiera: 'Z', pad: 'LB', tocco: 'tocca' },
   scansione: { tastiera: 'R', pad: 'X', tocco: '5G' },
-  statuetta: { tastiera: 'G', pad: 'LB', tocco: 'STATUA' },
 };
 const tasto = a => { const k = TASTI[a][INGRESSO]; return typeof k === 'function' ? k() : k; };
 function usaIngresso(chi) {
@@ -83,12 +82,6 @@ const BATTUTE = {
     "Mo' me so' stancato pure d'esse stanco.",
     "'St'albero me guarda storto da quarant'anni. Mo' je faccio vede' io.",
   ],
-  statuetta: [
-    "Me dai 'sto disegno? Tie', pìate 'sta statuetta mia. L'ho fatta io, de bronzo.",
-    "N'antro scarabocchio? Vabbè. Eccote n'antra statuetta. Somiglia, eh?",
-    "La foto a me, la statuetta a te. Piantala dove te pare, ma una vorta sola.",
-  ],
-  statuette: ["Tutte 'ste foto? Tie', ecco le statuette. Una pe' foto, so' onesto.", "Quanti! Pìate 'ste statuette, che io c'ho da menà."],
   pausa: ["Pausa. Er pugno ce l'ho, er fiato no.", "Mezzo minuto e ricomincio, eh.", "Me riposo, ma l'albero nun se ne va."],
   mena: ["Pija questa!", "E questa è pe' mi' cognato!", "Nun me guardà, cerca le foto!", "Quarant'anni che me guardi storto!", "Ahia. Vabbè, continuo.", "Er fiato nun ce l'ho, ma er pugno sì."],
   indietro: ["Daje, che c'hai le gambe de ricotta?", "Ahò, de qua!", "Nun me fa' tornà indietro.", "Sbrighete, che fa freddo."],
@@ -255,14 +248,12 @@ const pronto = Promise.all([
 ]).then(([bin, bosco, colori, osm, modello, roncola, modelloPapi, ...resto]) => {
   TEX_PS1.forEach((n, i) => { TEX[n] = texPs1(resto[i]); });
   costruisci(bin, bosco, colori, osm, modello, roncola, modelloPapi, [TEX.corteccia, TEX.fronde]);
-  const statue = promessa(gltf, 'modelli/statuetta.glb').then(creaStatuette, e => console.warn('statuetta non caricata', e));
   promessa(gltf, 'modelli/mano-telefono.glb').then(creaManoTelefono, e => console.warn('mano col telefono non caricata', e));
   promessa(gltf, 'modelli/papi-testa.glb').then(creaTestaPapi, e => console.warn('testa di Papi non caricata', e));
   // i figli di Papi arrivano dopo, mentre giochi già
   Promise.all([promessa(gltf, 'modelli/caro.glb?v=3'), promessa(gltf, 'modelli/bimba.glb?v=3')])
     .then(([c, b]) => { creaFiglio(caro, c); creaFiglio(bimba, b); })
     .catch(e => console.warn('figli di Papi non caricati', e));
-  return statue;   // le statuette servono già per chi riparte da un salvataggio
 });
 
 /* ════════ TERRENO ════════ */
@@ -1631,7 +1622,7 @@ function avviaLoop() {
 /* ════════ GIOCATORE ════════ */
 const io = {
   x: -75, z: 192, yaw: -Math.PI / 2, pitch: -0.05, fiato: 1, sfinito: false, batteria: 1, torcia: false,   // si parte a torcia spenta
-  passi: 0, dondolo: 0, fogli: 0, statuette: 0, scambiati: 0, check: { x: -75, z: 192 }, morti: 0, tempo: 0, vel: 0, alto: 0, vy: 0, botta: 0, recupera: false, giu: false, hGiu: 0, fiatoneFatto: false,
+  passi: 0, dondolo: 0, fogli: 0, check: { x: -75, z: 192 }, morti: 0, tempo: 0, vel: 0, alto: 0, vy: 0, botta: 0, recupera: false, giu: false, hGiu: 0, fiatoneFatto: false,
 };
 const tasti = {};
 const joy = { x: 0, y: 0, attivo: false, id: null, ox: 0, oy: 0 };
@@ -1649,7 +1640,6 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyF') cambiaTorcia();
   if (e.code === 'KeyE') provaPrendere();
   if (e.code === 'KeyM') apriTelefono();
-  if (e.code === 'KeyG') piantaStatuetta();
   if (e.code === 'KeyZ' && tel.aperto) zoomTelefono();
   if (e.code === 'KeyR' && !e.repeat) scansiona();
   if ((e.code === 'KeyC' || e.code === 'ControlLeft' || e.code === 'ControlRight') && !e.repeat && !io.volo) accovacciati();
@@ -1751,7 +1741,6 @@ $('t-torcia').addEventListener('touchstart', e => { e.preventDefault(); cambiaTo
 $('t-prendi').addEventListener('touchstart', e => { e.preventDefault(); provaPrendere(); });
 $('t-salta').addEventListener('touchstart', e => { e.preventDefault(); salta(); });
 $('t-giu').addEventListener('touchstart', e => { e.preventDefault(); accovacciati(); });
-$('t-statua').addEventListener('touchstart', e => { e.preventDefault(); piantaStatuetta(); });
 $('t-5g').addEventListener('touchstart', e => { e.preventDefault(); scansiona(); });
 if (DEV) {   // DEV: un bottone per volare anche dal telefono
   const b = document.createElement('button'); b.textContent = 'VOLA'; b.className = 'tondo';
@@ -1830,9 +1819,8 @@ function muoviGiocatore(dt) {
 }
 
 function aggiornaTorcia(dt, t) {
-  const carica = vicinoStatua();   // vicino a una statuetta il telefono non si scarica
-  if (io.torcia && !carica) io.batteria = Math.max(0, io.batteria - dt / (VELOCE ? 300 : 900));
-  if (tel.aperto && !carica) io.batteria = Math.max(0, io.batteria - dt / (VELOCE ? 600 : 2400));   // anche lo schermo acceso
+  if (io.torcia) io.batteria = Math.max(0, io.batteria - dt / (VELOCE ? 300 : 900));
+  if (tel.aperto) io.batteria = Math.max(0, io.batteria - dt / (VELOCE ? 600 : 2400));   // anche lo schermo acceso
   if (io.batteria <= 0 && (io.torcia || !io.morto)) { io.torcia = false; if (!io.morto) { io.morto = true; didascalia('Il telefono è morto. Niente torcia, niente GPS.', 5000); } }
   if (io.batteria > 0) io.morto = false;
   let k = io.torcia ? 0.35 + 0.65 * Math.min(1, io.batteria * 3) : 0;
@@ -2055,7 +2043,6 @@ function aggiornaStoria(dt, t) {
   if (guerrino.torna) tornaGuerrino(dt, t);
   else if (guerrino.mena) aggiornaMena(dt, t);
   const dGioc = Math.hypot(io.x - guerrino.x, io.z - guerrino.z);
-  if ((storia === 'solo' || storia === 'caccia') && dGioc < 4 && io.fogli > io.scambiati) scambiaConGuerrino();
   // te ne vai mentre ti spiega le cose (oltre 50 m): "vabbè, fa' come te pare", e va a menare l'albero in silenzio
   if (!guerrino.zitto && dGioc > 50 && (storia === 'intro' || storia === 'strada' || (storia === 'fonte' && guerrino.fase < 5))) {
     guerrino.zitto = true; coda.length = 0; parlando = null;
@@ -2165,10 +2152,10 @@ function aggiornaScossi(dt) {
 /* ════════ LA CACCIA: PAPI ════════
    Nasce lontano dove non lo vedi, si avvicina di soppiatto di tronco in tronco (l'agguato), poi carica:
    di corsa, e alla fine si lancia. Niente teletrasporti. Lo semini solo scappando lontano. Alla Fonticella Petri
-   e vicino alle statuette di Guerrino si arrende: si ferma, sbuffa e se ne va saltando (Leo, 17/11). */
+   si arrende: si ferma, sbuffa e se ne va saltando (Leo, 17/11). */
 let papiVoce = null, papiPassi = null, pugnoAudio = null, pugnoUmido = null;
 const SICURO = 14;   // metri intorno alla Fonticella dove Papi non mette piede
-function alSicuro(x = io.x, z = io.z) { return io.volo || Math.hypot(x - FONTE.x, z - FONTE.z) < SICURO || vicinoStatua(x, z); }
+function alSicuro(x = io.x, z = io.z) { return io.volo || Math.hypot(x - FONTE.x, z - FONTE.z) < SICURO; }
 function iniziaCaccia(t) {
   storia = 'caccia'; tCaccia = 0;
   didascalia('Tra gli alberi si muove qualcosa. Qualcosa di molto alto.', 5500);
@@ -2266,7 +2253,7 @@ function postoNascosto(dmin, dmax) {
     const a = base + Math.PI + (Math.random() - 0.5) * (k < 24 ? 2.4 : 4.8), d = dmin + Math.random() * (dmax - dmin);
     const x = io.x + Math.sin(a) * d, z = io.z + Math.cos(a) * d;
     if (Math.abs(x) > LIMITE - 3 || Math.abs(z) > LIMITE - 3) continue;
-    if (Math.hypot(x - FONTE.x, z - FONTE.z) < SICURO + 8 || vicinoStatua(x, z, 8) || distFosso(x, z) < 2 || vicinoCasa(x, z)) continue;
+    if (Math.hypot(x - FONTE.x, z - FONTE.z) < SICURO + 8 || distFosso(x, z) < 2 || vicinoCasa(x, z)) continue;
     if (inVista(x, z, 2) && !coperto(x, z)) continue;
     return { x, z };
   }
@@ -2357,12 +2344,12 @@ function trovaTronco(x, z) { let tr = null; tronchiVicini(x, z, 6, a => { if (!t
 // Con 10 fogli non ti insegue più: ti aspetta alla casa.
 const INTERESSE = [10, 15, 20, 25, 30, 40, 50, 60, 70, 80];
 const interesse = () => INTERESSE[Math.min(io.fogli, 9)];
-// alla Fonticella o vicino a una statuetta (o quando si è stufato): lascia perdere
+// alla Fonticella (o quando si è stufato): lascia perdere
 function arrendePapi(stufo = false) {
   papi.stato = 'arrende'; papi.tArr = 0; papi.saltoVia = false; papi.andatura = ''; papi.nervoso = 0; papi.tronco = null;
   papi.ritiro = true; papi.tRiprova = tGioco + 4 + Math.random() * 3;
   papiGiu(0.3); versoPapi('frasche', 0.8, 0.6);
-  if (!stufo && !dettoSicuro) { dettoSicuro = true; didascalia(vicinoStatua() ? 'Vicino alla statuetta di Guerrino, Papi lascia perdere.' : 'Alla Fonticella Petri, Papi lascia perdere.', 5000); }
+  if (!stufo && !dettoSicuro) { dettoSicuro = true; didascalia('Alla Fonticella Petri, Papi lascia perdere.', 5000); }
 }
 // muove Papi verso di te (o verso meta, o via) schivando i tronchi; ogni tanto fa tremare l'albero che sfiora.
 // Il tronco dietro cui vuole nascondersi non lo schiva, se no non ci arriva mai a ridosso
@@ -2438,7 +2425,7 @@ function copertura(mx, mz, dMira) {
     if (balzo > 20 || balzo < 2.5) return;
     const cos = (tx * ax + tz * az) / (d * al);
     if (cos < 0.25) return;   // resta dalla sua parte: non ti passa davanti per aggirarti
-    if (alSicuro(tr.x, tr.z) || vicinoStatua(tr.x, tr.z, 6) || vicinoCasa(tr.x, tr.z) || distFosso(tr.x, tr.z) < 2) return;
+    if (alSicuro(tr.x, tr.z) || vicinoCasa(tr.x, tr.z) || distFosso(tr.x, tr.z) < 2) return;
     const p = -Math.abs(d - dMira) + cos * 2.5 + tr.r * 4 + Math.random() * 1.5;
     if (p > punti) { punti = p; meglio = tr; }
   });
@@ -2661,7 +2648,7 @@ function aggiornaCaccia(dt, t) {
      calcia incassa senza fermarsi. Dopo due o tre calci si ferma a riprendere fiato: lì la meni.
      Sei colpi e crolla.
    - Durante lo scontro Papi non si avvicina (se c'è, se ne va). Se ti prendono vai giù e ti risvegli con meno
-     batteria; lo scontro continua. Alla Fonticella e vicino alle statuette non vengono: t'aspettano fuori.
+     batteria; lo scontro continua. Alla Fonticella non vengono: t'aspettano fuori.
    I modelli di Leo (modelli/caro.glb, bimba.glb) sono alleggeriti, con le texture di Leo. Caro è alto 1,40 m, Bimba 2 m.
    Caro non ha animazioni d'attacco: il windmill è la sua mossa di ballo; barcollare e crollare li faccio a mano. */
 const POSE_CARO = creaPoseCaro(THREE);
@@ -3879,85 +3866,6 @@ function prendiPowerUp(pu) {
   if (pu.tipo === 'drummini') { io.tDrummini = 120; didascalia('Pantofole: per due minuti fai meno rumore.', 4000); }
 }
 
-/* ════════ LE STATUETTE DI GUERRINO ════════
-   (Leo, 17/11) Ogni foglio che prendi lo puoi scambiare con Guerrino per una statuetta sua: lui in A-pose,
-   di metallo, su un piedistallo. La pianti a terra una volta sola e lì resta: fa un po' di luce e Papi non
-   s'avvicina, come alla Fonticella. Vicino alla statuetta il GPS prende sempre e il telefono non si scarica.
-   Lo scambio e la statuetta piantata sono i checkpoint (e il salvataggio). */
-const STATUA_R = 10;   // metri: la zona che protegge
-const STATUE = { modello: null, mat: null, piantate: [], luci: [], alone: null };
-function vicinoStatua(x = io.x, z = io.z, extra = 0) { return STATUE.piantate.some(s => Math.hypot(x - s.x, z - s.z) < STATUA_R + extra); }
-// due luci in tutto, che stanno sulle due statuette più vicine (così gli shader non cambiano mai)
-function creaLuciStatue() {
-  for (let i = 0; i < 2; i++) { const l = new THREE.PointLight(0xffc27a, 0, 9, 1.4); scena.add(l); STATUE.luci.push(l); }
-}
-// il riflesso del metallo: un cielo finto di notte con un paio di lumi caldi
-function texRiflesso() {
-  const cv = document.createElement('canvas'); cv.width = 128; cv.height = 64;
-  const g = cv.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 64);
-  gr.addColorStop(0, '#1c2433'); gr.addColorStop(0.45, '#56607a'); gr.addColorStop(0.52, '#2a2a24'); gr.addColorStop(1, '#0c0a08');
-  g.fillStyle = gr; g.fillRect(0, 0, 128, 64);
-  for (const [x, y, r, c] of [[30, 22, 7, '#ffd9a0'], [92, 26, 5, '#ffe8c0'], [64, 12, 9, '#9fb4d8']]) {
-    const rg = g.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, c); rg.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = rg; g.fillRect(x - r, y - r, r * 2, r * 2);
-  }
-  const t = new THREE.CanvasTexture(cv); t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
-function creaStatuette(m) {
-  STATUE.modello = m.scene;
-  STATUE.mat = ps1(new THREE.MeshStandardMaterial({ color: 0xc9a066, metalness: 1, roughness: 0.3, envMap: texRiflesso(), envMapIntensity: 1.1, emissive: 0x1e1406 }));
-  m.scene.traverse(o => { if (o.isMesh) { o.material = STATUE.mat; o.frustumCulled = true; } });
-  STATUE.alone = new THREE.SpriteMaterial({ map: texAlone(), color: 0xffc27a, transparent: true, opacity: 0.45, depthWrite: false, blending: THREE.AdditiveBlending });
-}
-function mettiStatua(x, z, rot) {
-  const g = new THREE.Group();
-  if (STATUE.modello) g.add(STATUE.modello.clone());
-  const al = new THREE.Sprite(STATUE.alone); al.scale.setScalar(1.1); al.position.y = 0.4; g.add(al);
-  g.position.set(x, quota(x, z), z); g.rotation.y = rot; g.scale.setScalar(1.4); scena.add(g);   // 80 cm col piedistallo
-  STATUE.piantate.push({ x, z, rot, g });
-}
-function togliStatue() { for (const s of STATUE.piantate) scena.remove(s.g); STATUE.piantate.length = 0; }
-function aggiornaStatue(t) {
-  // le luci sulle due più vicine, con un respiro lento
-  const vicine = STATUE.piantate.map(s => [Math.hypot(s.x - io.x, s.z - io.z), s]).sort((a, b) => a[0] - b[0]);
-  STATUE.luci.forEach((l, i) => {
-    const v = vicine[i];
-    if (!v || v[0] > 70) { l.intensity = 0; return; }
-    l.position.set(v[1].x, quota(v[1].x, v[1].z) + 1.3, v[1].z);
-    l.intensity = 2.2 + Math.sin(t * 1.3 + i) * 0.25;
-  });
-}
-function mostraStatuette() {
-  const el = $('statuette'); if (!el) return;
-  el.innerHTML = `Statuette <b>${io.statuette}</b>`;
-  mostra('statuette', io.statuette > 0);
-  mostra('t-statua', io.statuette > 0 && TOCCO && fase === 'gioco');
-}
-// Guerrino: ogni foglio che non gli hai ancora dato diventa una statuetta
-function scambiaConGuerrino() {
-  const da = io.fogli - io.scambiati;
-  if (da <= 0 || !guerrino.mena || storia === 'casa') return;
-  io.scambiati += da; io.statuette += da;
-  suono('colpo', 0.14, 1.5, 'foglio');
-  dici(da > 1 ? pesca(BATTUTE.statuette) : pesca(BATTUTE.statuetta));
-  setTimeout(() => didascalia(`${da > 1 ? da + ' statuette' : 'Una statuetta'} de Guerrino. ${tasto('statuetta')} per piantarla: lì Papi nun s'avvicina.`, 5000), 1200);
-  mostraStatuette();
-  checkpoint();
-}
-function piantaStatuetta() {
-  if (fase !== 'gioco' || io.statuette <= 0 || storia === 'casa' || dentroCasa()) return;
-  const av = avanti(), x = io.x + av.x * 1.3, z = io.z + av.z * 1.3;
-  if (distFosso(x, z) < 1.6 || sulPonte(x, z) !== null || Math.abs(x) > LIMITE - 2 || Math.abs(z) > LIMITE - 2) { didascalia('Qui no: cerca un pezzo di terra.', 2500); return; }
-  if (STATUE.piantate.some(s => Math.hypot(s.x - x, s.z - z) < 2)) { didascalia("Ce n'è già una qui.", 2500); return; }
-  io.statuette--;
-  mettiStatua(x, z, Math.atan2(io.x - x, io.z - z));
-  suono('colpo', 0.35, 0.7, 'foglio'); suono('frasche', 0.2, 1.4, 'foglio');
-  didascalia('Statuetta piantata. Qui Papi lascia perdere, il GPS prende e il telefono non si scarica.', 5000);
-  mostraStatuette();
-  checkpoint();
-}
-
 /* ════════ CHECKPOINT E SALVATAGGIO ════════
    Il checkpoint è una foto della partita: se muori ricominci da lì, se chiudi e rientri riparti da lì
    ("Continua" nel menu). Il tempo della run invece corre sempre: è il record. In Incubo chi muore
@@ -3971,10 +3879,8 @@ function checkpoint(x = io.x, z = io.z) {
   CHECK = {
     v: 1, modo: MODO, storia: storia === 'solo' ? 'solo' : 'caccia', attesa, tCaccia, x, z, yaw: io.yaw,
     batteria: io.batteria, fogli: io.fogli, tuttiFogli: !!io.tuttiFogli, roncola: !!io.roncola, aggeggio: !!io.aggeggio,
-    statuette: io.statuette, scambiati: io.scambiati,
     fogliPresi: FOGLI.map((f, i) => f.preso ? i : -1).filter(i => i >= 0),
     powerPresi: POWER.map((p, i) => p.preso ? i : -1).filter(i => i >= 0),
-    piantate: STATUE.piantate.map(s => [+s.x.toFixed(2), +s.z.toFixed(2), +s.rot.toFixed(2)]),
     casa: CASA.aperta, bossVita: BOSS.vita, caroMorto: caro.morto, bimbaMorta: bimba.morto,
     esplorato: nebbiaInTesto(),
     spaventi: { ...JUMP, quandoTorcia: -1, lontano: false },
@@ -3995,19 +3901,17 @@ function guerrinoAllAlbero(t) {
 function ripristina(S, t) {
   MODO = S.modo === 'incubo' ? 'incubo' : 'normale';
   Object.assign(io, { x: S.x, z: S.z, yaw: S.yaw, pitch: -0.05, batteria: S.batteria, fogli: S.fogli, tuttiFogli: S.tuttiFogli, roncola: S.roncola, aggeggio: S.aggeggio,
-    statuette: S.statuette, scambiati: S.scambiati, fiato: 1, sfinito: false, alto: 0, vy: 0, giu: false, tCorndog: 0, tDrummini: 0, check: { x: S.x, z: S.z } });
+    fiato: 1, sfinito: false, alto: 0, vy: 0, giu: false, tCorndog: 0, tDrummini: 0, check: { x: S.x, z: S.z } });
   FOGLI.forEach((f, i) => { f.preso = S.fogliPresi.includes(i); f.m.visible = !f.preso; });
   POWER.forEach((p, i) => { p.preso = S.powerPresi.includes(i); p.g.visible = !p.preso; });
   const [fv, pv] = S.visti5g || [[], []];
   FOGLI.forEach((f, i) => { f.visto5g = fv.includes(i); }); POWER.forEach((p, i) => { p.visto5g = pv.includes(i); });
   nebbiaDaTesto(S.esplorato); RETE.pronto = 0; RETE.onda = -1;
   Object.assign(JUMP, { torcia: false, quandoTorcia: -1, riflesso: false, guerrino: false, ritorni: 0, lontano: false, albero: false }, S.spaventi || {});
-  togliStatue(); for (const [x, z, rot] of S.piantate) mettiStatua(x, z, rot);
   ui.fogli.innerHTML = `Polaroid <b>${io.fogli}</b>/10`;
-  mostraStatuette();
   storia = S.storia; tStoria = 0; attesa = S.attesa; tCaccia = S.tCaccia;
   // i salvataggi di prima del 16/12: dal terzo foglio la roncola ce l'hai
-  if (io.fogli >= 3) { io.roncola = true; io.scambiati = Math.max(io.scambiati, 3); }
+  if (io.fogli >= 3) io.roncola = true;
   guerrinoAllAlbero(t);
   coda.length = 0; parlando = null;
   viaPapi(true); papi.stato = 'assente'; papi.prossimo = t + 30;
@@ -4154,7 +4058,6 @@ function sorpresaGuerrino() {
   fase = 'scena'; S.t = 0; S.yaw0 = io.yaw; S.pitch0 = io.pitch; S.botto = S.detto = S.dato = false; S.scossa = 0;
   apriTelefono(false); ui.foglioGrande.classList.add('nascosto');
   coda.length = 0; parlando = null;
-  io.scambiati = Math.max(io.scambiati, 3);   // i tre fogli se li prende lui
   guerrino.mena = false; guerrino.riposo = 0;
   const gx = io.x + Math.sin(io.yaw) * 1.05, gz = io.z + Math.cos(io.yaw) * 1.05;   // alle tue spalle
   posa(guerrino, gx, gz, Math.atan2(io.x - gx, io.z - gz));
@@ -4342,7 +4245,7 @@ function mostraMorte(titolo, frase, cattura = false) {
 }
 
 /* ── catturato (Leo, 16/12 e 22/12): chi ti prende, Papi, Caro o Bimba, ti rimanda all'ultimo checkpoint (l'ultima
-   Polaroid presa, scambio o statuetta) con cinque minuti in più sul tempo della classifica. Quello che hai preso
+   Polaroid presa) con cinque minuti in più sul tempo della classifica. Quello che hai preso
    resta tuo (anche i colpi dati a Papi nella casa). In Incubo si ricomincia da capo come prima ── */
 const PENA_CATTURA = 300;
 const CATTURA = { pena: false };
@@ -5032,7 +4935,7 @@ function animaPresa(dt) {
 function riprova() {
   if (MODO === 'incubo') { cancellaSalvataggio(); ui.buio.style.opacity = 1; location.reload(); return; }   // Incubo: da capo
   mostra('morte', false); document.body.classList.remove('fuori');
-  // si riparte dall'ultimo checkpoint (l'ultima Polaroid, lo scambio con Guerrino o l'ultima statuetta piantata)
+  // si riparte dall'ultimo checkpoint (l'ultima Polaroid)
   if (CHECK) ripristina(CHECK, tGioco);
   else { io.x = io.check.x; io.z = io.check.z; }
   io.fiato = 1; io.sfinito = false; io.pitch = -0.05;
@@ -5154,7 +5057,6 @@ function leggiPad(dt) {
       if (nuovo(7)) provaPrendere();
       if (nuovo(3) || nuovo(8)) apriTelefono();
       if (nuovo(4) && tel.aperto) zoomTelefono();
-      if (nuovo(13) || (nuovo(4) && !tel.aperto)) piantaStatuetta();
       if (nuovo(5)) cambiaTorcia();
       if (nuovo(9)) pausa(true);
       return;
@@ -5315,7 +5217,6 @@ function costruisci(bin, bosco, colori, osm, modello, roncola, modelloPapi, texA
   creaSottobosco(bosco);
   creaAcqua();
   creaPonti();
-  creaLuciStatue();
   creaCinghiale();
   creaFogli();
   creaPowerUp();
@@ -5396,7 +5297,6 @@ function avviaPartita(salvato) {
     fase = 'gioco'; tStoria = 0;
     avviaMusica();
     if (TOCCO) mostra('touch', true);
-    mostraStatuette();
     if (salvato) setTimeout(() => didascalia(`Si riparte dall'ultimo checkpoint. Tempo: ${mmss(Math.round(io.tempo))}.`, 4500), 800);
     else setTimeout(() => { if (!io.torcia && fase === 'gioco') didascalia(INGRESSO === 'tocco' ? 'Il tasto 🔦 accende la torcia.' : `Premi ${tasto('torcia')} per accendere la torcia.`, 6000); }, 9000);
     controllaOrizzontale();
@@ -5435,7 +5335,6 @@ function ciclo() {
     aggiornaBuio(dt);
     if (storia === 'solo' || storia === 'caccia' || storia === 'casa') io.tempo += dt;   // il tempo della run parte quando Guerrino se ne va
     if (CHECK && (tSalva -= dt) < 0) { tSalva = 5; scriviSalvataggio(); }   // il tempo corre anche se chiudi
-    aggiornaStatue(t);
     if (io.volo) vola(dt); else muoviGiocatore(dt);
     aggiornaTorcia(dt, t);
     aggiornaRete(dt, t);
