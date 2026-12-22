@@ -1558,23 +1558,36 @@ caricaCanzone('musica/intro-papi.mp3').then(b => {
   if (ascolto.context.state !== 'running') ascolto.context.resume?.()?.then?.(suonaIntro, () => {});   // se il browser lo permette parte subito
 }, e => console.warn('intro non caricata', e));
 
-const RADIO = { buf: null, chiesta: false, a: null, f: null, su: false, muta: false, ferma: 0 };
-const VOL_RADIO = 1.6;
+const RADIO = { buf: null, chiesta: false, a: null, f: null, lpD: null, su: false, muta: false, ferma: 0 };
+const VOL_RADIO = 1.4;
+// Leo (22/12): mono, da un punto solo (Caro), e che suoni davvero come una radiolina scassata
 function preparaRadio() {
   const ctx = ascolto.context, a = new THREE.PositionalAudio(ascolto);
-  a.setBuffer(RADIO.buf); a.setLoop(true); a.setDistanceModel('inverse'); a.setRefDistance(4); a.setRolloffFactor(1);
-  a.panner.panningModel = 'HRTF';
-  // la radietta: niente bassi, niente alti, un naso sui medi e un filo di saturazione
-  const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 480; hp.Q.value = 0.9;
-  const pk = ctx.createBiquadFilter(); pk.type = 'peaking'; pk.frequency.value = 1400; pk.Q.value = 1; pk.gain.value = 5;
-  const sat = ctx.createWaveShaper(), n = 1024, curva = new Float32Array(n);
-  for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; curva[i] = Math.tanh(2.2 * x) / Math.tanh(2.2); }
-  sat.curve = curva; sat.oversample = '2x';
-  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2900; lp.Q.value = 1.1;
+  a.setBuffer(RADIO.buf); a.setLoop(true); a.setDistanceModel('inverse'); a.setRefDistance(1.6); a.setRolloffFactor(1.3);
+  const pan = a.panner; pan.panningModel = 'HRTF'; pan.channelCount = 1; pan.channelCountMode = 'explicit';   // una sorgente puntiforme
+  const filtro = (tipo, hz, q, db = 0) => { const b = ctx.createBiquadFilter(); b.type = tipo; b.frequency.value = hz; b.Q.value = q; b.gain.value = db; return b; };
+  const mono = ctx.createGain(); mono.channelCount = 1; mono.channelCountMode = 'explicit'; mono.channelInterpretation = 'speakers';   // tutto a un canale
+  // l'altoparlantino: banda stretta 700 Hz - 2,6 kHz con le pendenze ripide, il naso sui medi
+  const hp1 = filtro('highpass', 700, 1.1), hp2 = filtro('highpass', 700, 0.8), naso = filtro('peaking', 1700, 1.4, 9), cassa = filtro('peaking', 950, 4, 5);
+  // distorto e a pochi gradini (come una radio da quattro soldi), poi di nuovo tagliato sopra
+  const sat = ctx.createWaveShaper(), n = 2048, curva = new Float32Array(n), gradini = 40;
+  for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1, y = Math.tanh(5 * x) / Math.tanh(5); curva[i] = Math.round(y * gradini) / gradini; }
+  sat.curve = curva; sat.oversample = 'none';
+  const lp1 = filtro('lowpass', 2600, 1.2), lp2 = filtro('lowpass', 2600, 0.8);
+  const lpD = filtro('lowpass', 2600, 0.7);   // da lontano arriva più ovattata (la muove aggiornaRadioCaro)
   const f = ctx.createGain(); f.gain.value = 0;   // le sfumate
-  a.setFilters([hp, pk, sat, lp, f]);
+  a.setFilters([mono, hp1, hp2, cassa, naso, sat, lp1, lp2, lpD, f]);
+  // fruscio e scoppiettii della radio, sempre sotto la canzone, dentro la stessa catena
+  const len = ctx.sampleRate * 3, b = ctx.createBuffer(1, len, ctx.sampleRate), d = b.getChannelData(0);
+  let pop = 0;
+  for (let i = 0; i < len; i++) {
+    if (Math.random() < 0.00025) pop = 0.5 + Math.random() * 0.5;
+    d[i] = (Math.random() * 2 - 1) * (0.05 + pop); pop *= 0.985;
+  }
+  const fr = ctx.createBufferSource(); fr.buffer = b; fr.loop = true;
+  const frG = ctx.createGain(); frG.gain.value = 0.35; fr.connect(frG); frG.connect(hp1); fr.start();
   a.position.set(0, caro.altezza * 0.85, 0); caro.g.add(a);
-  RADIO.a = a; RADIO.f = f;
+  RADIO.a = a; RADIO.f = f; RADIO.lpD = lpD;
 }
 function aggiornaRadioCaro() {
   const p = caro, ctx = ascolto.context, t = ctx.currentTime;
@@ -1602,6 +1615,7 @@ function aggiornaRadioCaro() {
     RADIO.su = false; RADIO.ferma = t + (lento ? 6 : 1.5);
   }
   if (!RADIO.su && RADIO.ferma && t > RADIO.ferma) { RADIO.ferma = 0; if (RADIO.a.isPlaying) RADIO.a.stop(); }
+  if (RADIO.su) { const dc = Math.hypot(io.x - p.x, io.z - p.z); RADIO.lpD.frequency.setTargetAtTime(Math.max(700, 2600 - Math.max(0, dc - 4) * 90), t, 0.2); }
 }
 
 for (const ev of ['pointerdown', 'keydown', 'touchstart']) addEventListener(ev, function primo() {
