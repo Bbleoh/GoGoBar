@@ -1,4 +1,5 @@
 colpi.mp3: colpi di roncola e pugni sull'albero registrati da Leo (GoGoBar).
 passi.mp3: oltre ai suoni Oculus Audio Pack (vedi LICENZA-oculus-audio-pack.txt) contiene passi e fruscii del Nature Sounds Pack fornito da Leo.
 tempesta.mp3, tuono1.mp3, tuono2.mp3: temporale e tuoni forniti da Leo (storm.wav, thunder.wav, thunder_2.wav), tagliati e convertiti; la tempesta e in loop con 4 s di dissolvenza incrociata.
+colpo.mp3 e stinger.mp3 (il colpo dei jumpscare): montati dai pugni di Leo (colpi.mp3) e da tuono2.mp3, scricchiolio.mp3 e frasche.mp3, abbassati di tono.
 fendente.mp3: il fruscio della roncola, ricavato dal vento di storm.wav (Leo) con un filtro (22/12/2026).

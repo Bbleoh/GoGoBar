@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resident Crevil · prova delle animazioni</title>
+<link rel="stylesheet" href="../../../risorse/css/tasti.css?v=1">
+<style>
+  html, body { margin: 0; height: 100%; background: #111; color: #f2ead6; font: 15px/1.35 system-ui, sans-serif; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  #schede { position: fixed; top: .5rem; left: 0; right: 0; display: flex; gap: .5rem; justify-content: center; flex-wrap: wrap; z-index: 3; }
+  #schede .tasto { min-height: 2.2rem; padding: .35rem .8rem; font-size: .78rem; }
+  #schede .tasto.su { background: #d2452f; color: #f2ead6; box-shadow: 3px 3px 0 #e4b33c; }
+  #nota { position: fixed; top: 3.3rem; left: .5rem; right: .5rem; text-align: center; font-size: .85rem; color: #ccc; pointer-events: none; z-index: 2; }
+  #nota b { color: #e4b33c; }
+  .etichetta { position: fixed; top: 6rem; width: 50%; text-align: center; font: 700 .8rem 'Courier New', monospace; text-transform: uppercase; letter-spacing: .05em; pointer-events: none; }
+  .etichetta span { display: block; font-weight: 400; color: #bbb; text-transform: none; }
+  #sx { left: 0; } #dx { right: 0; color: #e4b33c; }
+  .uno #sx { display: none; } .uno #dx { width: 100%; }
+  #pannello { position: fixed; left: 0; right: 0; bottom: 0; padding: .6rem; display: flex; flex-wrap: wrap; gap: .45rem; justify-content: center; align-items: center; background: linear-gradient(transparent, rgba(0,0,0,.88) 30%); max-height: 45vh; overflow-y: auto; z-index: 2; }
+  #pannello .tasto { min-height: 2.2rem; padding: .35rem .7rem; font-size: .74rem; }
+  #pannello .riga { flex-basis: 100%; text-align: center; font-size: .75rem; color: #aaa; text-transform: uppercase; letter-spacing: .08em; margin-top: .2rem; }
+  label { display: inline-flex; align-items: center; gap: .3rem; font-size: .82rem; }
+  #gioco { position: fixed; inset: 0; border: 0; width: 100%; height: 100%; display: none; background: #000; }
+  .gioco #gioco { display: block; } .gioco canvas, .gioco .etichetta { display: none; }
+  .gioco #pannello { background: rgba(0,0,0,.75); }
+  #pannello.via { display: none; }
+</style>
+</head>
+<body>
+<div id="schede">
+  <button class="tasto su" data-s="papi">Papi</button>
+  <button class="tasto" data-s="caro">Caro</button>
+  <button class="tasto" data-s="bimba">Bimba</button>
+  <button class="tasto" data-s="gioco">Jumpscare nel gioco</button>
+</div>
+<div id="nota"></div>
+<div class="etichetta" id="sx">Prima (com'è ora nel gioco)<span id="sxc">-</span></div>
+<div class="etichetta" id="dx">Adesso (animazioni nuove)<span id="dxc">-</span></div>
+<iframe id="gioco" title="Resident Crevil"></iframe>
+<div id="pannello"></div>
+<script type="importmap">{"imports":{"three":"../lib/three.module.min.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from '../lib/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from '../lib/addons/libs/meshopt_decoder.module.js';
+import { creaClipPapi, creaRegia } from '../animazioni-papi.js?v=3';
+
+const $ = id => document.getElementById(id);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+document.body.prepend(renderer.domElement);
+const scena = new THREE.Scene();
+scena.background = new THREE.Color(0x24262a); scena.fog = new THREE.Fog(0x24262a, 14, 40);
+scena.add(new THREE.HemisphereLight(0xc8ccd4, 0x302a24, 2.2));
+const sole = new THREE.DirectionalLight(0xffffff, 1.6); sole.position.set(3, 6, 4); scena.add(sole);
+const prato = new THREE.Mesh(new THREE.CircleGeometry(30, 48), new THREE.MeshLambertMaterial({ color: 0x3a3f33 }));
+prato.rotation.x = -Math.PI / 2; scena.add(prato);
+const griglia = new THREE.GridHelper(20, 20, 0x555a50, 0x444a40); griglia.position.y = 0.01; scena.add(griglia);
+const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
+
+const caricatore = new GLTFLoader(); caricatore.setMeshoptDecoder(MeshoptDecoder);
+// un personaggio come nel gioco: altezza, tinta, clip senza lo spostamento avanti delle anche
+async function personaggio(file, altezza, tinta, nuove = false) {
+  const g = await caricatore.loadAsync('../modelli/' + file);
+  if (nuove) g.animations.push(...creaClipPapi(THREE, g.scene, g.animations));
+  const m = g.scene; m.scale.setScalar(altezza / 1.9);
+  m.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.material = new THREE.MeshLambertMaterial({ map: o.material.map, color: tinta }); } });
+  m.visible = false; scena.add(m);
+  const p = { stato: 'aggira', az: {}, corrente: null, nomeAz: '', m, mixer: new THREE.AnimationMixer(m) };
+  for (const c of g.animations) {
+    const tr = c.tracks.find(t => /Hips\.position$/.test(t.name));
+    if (tr) { const v = tr.values, n = v.length / 3; for (let i = 0; i < n; i++) { v[i * 3] = v[0]; v[i * 3 + 2] = v[2]; } }
+    p.az[c.name] = p.mixer.clipAction(c);
+  }
+  return p;
+}
+// la recita del gioco, tale e quale
+function recita(p, nome, una = false, fade = 0.25) {
+  const a = p.az[nome]; if (!a) return null;
+  if (p.corrente === a && !una) return a;
+  a.reset(); a.setLoop(una ? THREE.LoopOnce : THREE.LoopRepeat, Infinity); a.clampWhenFinished = una; a.timeScale = 1;
+  a.play();
+  if (p.corrente && p.corrente !== a) p.corrente.crossFadeTo(a, fade, false);
+  p.corrente = a; p.nomeAz = nome;
+  return a;
+}
+// come nel gioco: recita e poi i ritocchi (fotogramma fermo, velocità)
+function fai(p, [nome, una, fade, ritocco]) {
+  const a = recita(p, nome, !!una, fade ?? 0.25);
+  if (a && ritocco) { if (ritocco.t != null) { a.time = ritocco.t; a.paused = true; } else a.paused = false; if (ritocco.v) a.timeScale = ritocco.v; }
+}
+
+const [vecchio, nuovo, caro, bimba] = await Promise.all([
+  personaggio('papi.glb?v=3', 4.6, 0x9a9690), personaggio('papi.glb?v=3', 4.6, 0x9a9690, true),
+  personaggio('caro.glb', 1.4, 0xb0aaa2), personaggio('bimba.glb', 2, 0xb0aaa2)
+]);
+nuovo.regia = creaRegia(THREE, nuovo, recita);
+recita(vecchio, 'gattona'); recita(nuovo, 'gattona');
+
+/* ── Papi: prima e adesso, con gli stessi comandi del gioco ── */
+const FADE = { gattona: 0.6, cammina: 0.6, corsa: 0.6, avanza: 0.6, scatto: 0.6 };
+function comandaPapi(c) {
+  if (c === 'fermo' || c === 'acquattato') {
+    const [n, f] = c === 'fermo' ? ['salto', 0] : ['urlo', 0.6];
+    const a = recita(vecchio, n, true, c === 'fermo' ? 0.35 : 0.3); if (a) { a.time = a.getClip().duration * f; a.paused = true; }
+  } else recita(vecchio, c, false, FADE[c]);
+  nuovo.regia.recita(c, false, c === 'fermo' ? 0.35 : c === 'acquattato' ? 0.3 : FADE[c]);
+}
+// quello che fa nel gioco quando ti si avvicina da lontano
+// la progressione man mano che si agita (Leo, 22/12): nell'ordine dei bottoni
+const AGITA = [[0, 'gattona'], [5, 'cammina'], [11, 'avanza'], [17, 'scatto'], [24, 'fermo']];
+const AGGUATO = [[0, 'gattona'], [3, 'fermo'], [5.5, 'gattona'], [8, 'fermo'], [9.5, 'cammina'], [11, 'gattona'], [13, 'cammina'], [19, 'fermo'], [23, 'gattona']];
+
+/* ── Caro e Bimba: le loro clip e i passaggi come li fa il gioco ── */
+// [clip, una volta, dissolvenza, ritocco] come nelle chiamate di gioco.js
+const MOSSE = {
+  caro: [
+    ['Sull\'albero (fermo)', ['girati', false, 0.01, { t: 0 }]],
+    ['Salta giù', ['windmill', false, 0.1, { v: 1.4 }]],
+    ['Balla 1', ['balla1', false, 0.25]], ['Balla 2', ['balla2', false, 0.25]], ['Balla 3', ['balla3', false, 0.25]],
+    ['Si butta a prenderti', ['guardaDietro', false, 0.08, { v: 2 }]],
+    ['Intontito', ['girati', false, 0.15, { t: 0.1 }]],
+    ['Girati (intera)', ['girati', false, 0.25]], ['Windmill (intera)', ['windmill', false, 0.25]], ['Guarda dietro (intera)', ['guardaDietro', false, 0.25]]
+  ],
+  bimba: [
+    ['Ti segue', ['gironzola', false, 0.01, { v: 0.75 }]], ['Ferma', ['fermo', false, 0.3]],
+    ['Minaccia', ['saltoBraccia', true, 0.2]], ['Saltella', ['saltella', false, 0.25]],
+    ['Calcio volante', ['calcioVolante', true, 0.12]], ['Calcio alto', ['calcioAlto', true, 0.12]], ['Calcio', ['calcio', true, 0.12]],
+    ['Giravolta (colpita alle spalle)', ['calcioLato', true, 0.1]], ['Seduta', ['seduta', false, 0.3]]
+  ]
+};
+// le sequenze come succedono in partita (tempi indicativi)
+const SEQUENZE = {
+  caro: [[0, 'Sull\'albero (fermo)'], [3, 'Salta giù'], [4.2, 'Balla 1'], [9, 'Balla 3'], [14, 'Si butta a prenderti'], [15, 'Intontito'], [17, 'Balla 2']],
+  bimba: [[0, 'Seduta'], [3, 'Ti segue'], [7, 'Ferma'], [9, 'Minaccia'], [11.5, 'Saltella'], [14, 'Ferma'], [15, 'Calcio volante'], [17, 'Ferma'], [19, 'Giravolta (colpita alle spalle)'], [21, 'Ferma']]
+};
+const mossa = (chi, n) => { const m = MOSSE[chi].find(m => m[0] === n); if (m) fai(chi === 'caro' ? caro : bimba, m[1]); };
+fai(caro, MOSSE.caro[2][1]); fai(bimba, MOSSE.bimba[1][1]);
+
+/* ── Jumpscare: dentro il gioco vero, coi comandi di prova di gioco.js. Ogni tasto prima spegne tutto il resto
+   (Papi, Caro, Bimba, eventi, gli altri jumpscare) e poi prepara solo la sua scena, nel punto giusto ── */
+const JUMPSCARE = [
+  ['Papi ti prende', c => { davanti(c, 3); c.mostraPapi(); c.papiInPiedi(0.1); setTimeout(() => c.preso(), 700); }],
+  // come nel gioco: appena lo vedi bene si sfalda
+  ['Papi si disgrega', c => { davanti(c, 9); c.mostraPapi(); c.papiInPiedi(0.1); Object.assign(c.SPETTRO, { tipo: 'torcia', tVisto: 0, tFermo: 0 }); c.papi.stato = 'apparizione'; }],
+  ['Papi alle spalle (girati)', c => { c.preparaApparizione('spalle'); }],
+  ['Papi nella torcia', c => { c.io.roncola = true; c.io.fogli = Math.max(3, c.io.fogli);   // con la roncola già data: se no al terzo foglio arriva Guerrino
+    if (!c.io.torcia) c.cambiaTorcia(); c.JUMP.torcia = false; c.JUMP.quandoTorcia = c.tGioco() + 1; }],
+  // ogni volta da un lato diverso della vasca (o vacci tu a piedi: vale da qualunque lato)
+  ['Riflesso nella Fonticella', c => { c.JUMP.riflesso = false; const [lx, lz] = LATI[lato++ % LATI.length]; vicinoFonte(c, lx, lz); c.io.pitch = -0.9; }],
+  // a 24 m davanti alla vasca, dove Papi è seduto al posto di Guerrino: avvicinati
+  ['Papi al posto di Guerrino', c => { c.JUMP.guerrino = false; c.JUMP.ritorni = 2; vicinoFonte(c, 0, 24); c.io.pitch = -0.05; }],
+  ['Caro dall\'albero', c => { roncola(c); c.caro.morto = false; const tr = c.alberoPerCaro(); if (tr) { c.nasceSullAlbero(tr, c.tGioco()); setTimeout(() => { c.guarda(c.caro.x, c.caro.z); c.io.pitch = 0.25; }, 200); } }],
+  ['Caro che balla', (c, w) => { roncola(c); c.caro.morto = false; c.caro.prossimo = c.tGioco(); conCaso(w, 0.9, () => c.caro.stato !== 'assente', () => c.guarda(c.caro.x, c.caro.z)); }],
+  ['Colpisci Caro', c => { if (c.caro.stato !== 'assente') c.feriscoFiglio(c.caro); }, true],
+  ['Arriva Bimba', c => { c.bimba.morto = false; c.bimba.arriva = c.tGioco() + 0.3; aspetta(() => c.bimba.stato !== 'assente', () => c.guarda(c.bimba.x, c.bimba.z)); }],
+  ['Ruggito di Bimba', c => { if (c.bimba.stato !== 'assente') c.ruggisce(); }, true],
+  ['Bimba ti stende', c => c.stendimi(), true],
+  ['Colpisci Bimba', c => { if (c.bimba.stato !== 'assente') c.feriscoFiglio(c.bimba); }, true]
+];
+// spegne tutto quello che può succedere da solo
+function pulisci(c) {
+  if (c.stato().storia !== 'caccia') c.salta('caccia');
+  const p = c.papi;
+  if (p.stato !== 'assente' && p.stato !== 'preso') { p.stato = 'assente'; p.g.visible = false; p.pres = p.presV = 0; }
+  for (const f of [c.caro, c.bimba]) { if (f.stato !== 'assente') { f.stato = 'assente'; f.g.visible = false; } f.morto = true; f.prossimo = 1e9; }
+  c.bimba.arriva = 0; c.SCONTRO.chi = null;
+  Object.assign(c.JUMP, { torcia: true, riflesso: true, guerrino: true, albero: true, quandoTorcia: -1 });
+  c.SPETTRO.attesa = -1;
+  if (c.FINTO.fase) { c.FINTO.fase = ''; c.guerrino.nascosto = false; }
+  c.EV.prossimo = 1e12;
+  c.io.batteria = 1;
+  // alla Fonticella (zona sicura) i figli e Papi non vengono: si riparte da dove comincia la partita
+  if (c.alSicuro()) { c.io.x = -75; c.io.z = 192; }
+  tieni(c);
+}
+// finché sei nella scheda: niente eventi, Papi non parte da solo, la batteria resta piena
+function tieni(c) { c.io.batteria = 1; c.EV.prossimo = 1e12; c.papi.prossimo = c.tGioco() + 1e6; }
+setInterval(() => {
+  if (scheda !== 'gioco') return;
+  const w = $('gioco').contentWindow, c = w && w.__crevil;
+  if (c && c.io && c.stato().fase === 'gioco') tieni(c);
+}, 300);
+function aspetta(ok, poi, n = 40) { if (ok()) poi(); else if (n > 0) setTimeout(() => aspetta(ok, poi, n - 1), 100); }
+// per un attimo il caso del gioco dà sempre lo stesso numero (Caro sceglie se nascere sull'albero o no)
+function conCaso(w, v, ok, poi) {
+  const r = w.Math.random; w.Math.random = () => v;
+  setTimeout(() => { w.Math.random = r; }, 250);
+  aspetta(ok, poi);
+}
+// i tasti dentro il gioco (al computer il mouse è catturato dal gioco e non arriva ai bottoni): 1-9, 0, J, K, L
+const TASTI = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'J', 'K', 'L'];
+function lancia(i) {
+  const w = $('gioco').contentWindow, c = w && w.__crevil;
+  if (!c || !['gioco', 'scena'].includes(c.stato().fase)) { $('nota').innerHTML = '<b>Prima premi Gioca</b> e aspetta di essere nel bosco (se sei in pausa, riprendi).'; return; }
+  const [, fn, continua] = JUMPSCARE[i];
+  try { if (!continua) pulisci(c); fn(c, w); } catch (e) { console.warn(e); }
+}
+$('gioco').addEventListener('load', () => {
+  $('gioco').contentWindow.addEventListener('keydown', e => {
+    if (e.code === 'KeyH') { pannello.classList.toggle('via'); return; }
+    const i = TASTI.indexOf(e.code.replace(/^(Digit|Key)/, ''));
+    if (i >= 0 && JUMPSCARE[i]) lancia(i);
+  });
+});
+// i lati della vasca (metri dal centro: di lato, davanti), e un punto lì vicino girato verso la vasca
+const LATI = [[0, 1.1], [1.55, 0], [-1.55, 0], [1.4, 0.9], [-1.3, 0.9]];   // dietro c'è il muretto: da lì l'acqua non si vede
+let lato = 0;
+function vicinoFonte(c, lx, lz) {
+  const F = c.FONTE, co = Math.cos(F.rot), si = Math.sin(F.rot);
+  c.io.x = F.x + lx * co + lz * si; c.io.z = F.z - lx * si + lz * co; c.guarda(F.x, F.z);
+}
+function roncola(c) { if (!c.io.roncola) c.dammiRoncola(); }
+// mette Papi a d metri davanti a te, girato verso di te
+function davanti(c, d) {
+  const io = c.io, x = io.x - Math.sin(io.yaw) * d, z = io.z - Math.cos(io.yaw) * d;
+  c.papi.stato = 'finto'; c.posa(c.papi, x, z, 0);   // 'finto' senza scena: sta fermo lì c.papi.rot = Math.atan2(io.x - x, io.z - z); c.disegna(c.papi);
+}
+
+/* ── le schede ── */
+let scheda = 'papi', copione = null, tCopione = 0, chiCopione = null, tempo = 1, soloNuove = false;
+const pannello = $('pannello');
+function bottone(testo, fn, rosso) { const b = document.createElement('button'); b.className = 'tasto' + (rosso ? ' rosso' : ''); b.textContent = testo; b.addEventListener('click', fn); pannello.append(b); return b; }
+function riga(t) { const d = document.createElement('div'); d.className = 'riga'; d.textContent = t; pannello.append(d); }
+function spunta(testo, fn, on = false) {
+  const l = document.createElement('label'), i = document.createElement('input');
+  i.type = 'checkbox'; i.checked = on; i.addEventListener('change', () => fn(i.checked)); l.append(i, ' ' + testo); pannello.append(l);
+}
+function velocita() {
+  const l = document.createElement('label'), s = document.createElement('select');
+  for (const [v, t] of [[1, '1×'], [0.5, '½×'], [0.25, '¼×']]) s.append(new Option(t, v));
+  s.value = String(tempo); s.addEventListener('change', () => { tempo = +s.value; });
+  l.append('velocità ', s); pannello.append(l);
+}
+function apri(s) {
+  scheda = s; copione = null; pannello.textContent = ''; pannello.classList.remove('via');
+  for (const b of document.querySelectorAll('[data-s]')) b.classList.toggle('su', b.dataset.s === s);
+  document.body.classList.toggle('gioco', s === 'gioco');
+  document.body.classList.toggle('uno', s !== 'papi' || soloNuove);
+  for (const p of [vecchio, nuovo, caro, bimba]) p.m.visible = false;
+  if (s === 'papi') {
+    vecchio.m.visible = !soloNuove; nuovo.m.visible = true; nuovo.m.position.x = soloNuove ? 0 : 2.2; vecchio.m.position.x = -2.2;
+    $('nota').innerHTML = '<b>Papi</b>: a sinistra com\'è ora, a destra le animazioni nuove (senza la corsa curva: al suo posto lo scatto). Trascina per girare, rotella o due dita per lo zoom.';
+    for (const [t, c] of [['A quattro zampe', 'gattona'], ['Fermo', 'fermo'], ['Accovacciato', 'acquattato'], ['Cammina', 'cammina'], ['Avanza', 'avanza'], ['Scatto', 'scatto']]) bottone(t, () => { copione = null; comandaPapi(c); });
+    bottone('Agguato da lontano', () => { copione = AGGUATO.slice(); tCopione = 0; chiCopione = 'papi'; }, true);
+    bottone('Si agita sempre di più', () => { copione = AGITA.slice(); tCopione = 0; chiCopione = 'papi'; nuovo.stato = vecchio.stato = 'aggira'; }, true);
+    riga('una volta sola (uguali prima e adesso)');
+    for (const [t, c] of [['Tuffo', 'salto'], ['Salto con l\'urlo', 'urlo'], ['Crollo', 'crollo'], ['Guardia (boss)', 'guardia'], ['Striscia', 'striscia']]) bottone(t, () => { copione = null; const una = c !== 'guardia' && c !== 'striscia'; recita(vecchio, c, una, 0.15); nuovo.regia.recita(c, una, 0.15); });
+    spunta('di fretta (carica)', on => { vecchio.stato = nuovo.stato = on ? 'carica' : 'aggira'; }, nuovo.stato === 'carica');
+    spunta('solo le nuove', on => { soloNuove = on; apri('papi'); }, soloNuove);
+    velocita();
+  } else if (s === 'caro' || s === 'bimba') {
+    const p = s === 'caro' ? caro : bimba; p.m.visible = true; p.m.position.x = 0;
+    $('nota').innerHTML = s === 'caro'
+      ? '<b>Caro</b> (1,40 m): le sue clip, con i passaggi che fa il gioco. Il tronco, il balzo a parabola e il ragdoll ci sono solo nel gioco: scheda Jumpscare.'
+      : '<b>Bimba</b> (2 m): le sue clip, con i passaggi che fa il gioco. Il ruggito e la botta che ti stende: scheda Jumpscare.';
+    for (const [t] of MOSSE[s]) bottone(t, () => { copione = null; mossa(s, t); });
+    bottone('Come in partita', () => { copione = SEQUENZE[s].slice(); tCopione = 0; chiCopione = s; }, true);
+    velocita();
+  } else {
+    $('nota').innerHTML = '<b>Il gioco vero</b>: premi Gioca e, quando sei nel bosco, premi il <b>tasto</b> del jumpscare (al computer il mouse resta nel gioco; dal telefono tocca il bottone). Per i figli la roncola te la do io.';
+    if (!$('gioco').src) $('gioco').src = '../?veloce';
+    JUMPSCARE.forEach(([t], i) => bottone(TASTI[i] + ' · ' + t, () => lancia(i)));
+    bottone('H · nascondi i bottoni', () => pannello.classList.add('via'), true);
+  }
+}
+for (const b of document.querySelectorAll('[data-s]')) b.addEventListener('click', () => apri(b.dataset.s));
+apri('papi');
+
+/* ── la telecamera: trascina per girare, rotella o pizzico per lo zoom ── */
+const vista = { az: 0.3, al: 0.18, d: innerWidth < 600 ? 24 : 16 };
+const punti = new Map(); let dist0 = 0;
+const tela = renderer.domElement;
+tela.addEventListener('pointerdown', e => { punti.set(e.pointerId, [e.clientX, e.clientY]); tela.setPointerCapture(e.pointerId); });
+tela.addEventListener('pointerup', e => punti.delete(e.pointerId));
+tela.addEventListener('pointercancel', e => punti.delete(e.pointerId));
+tela.addEventListener('pointermove', e => {
+  const v = punti.get(e.pointerId); if (!v) return;
+  if (punti.size === 1) { vista.az -= (e.clientX - v[0]) * 0.008; vista.al = Math.max(-0.05, Math.min(1.3, vista.al + (e.clientY - v[1]) * 0.006)); }
+  punti.set(e.pointerId, [e.clientX, e.clientY]);
+  if (punti.size === 2) { const [a, b] = [...punti.values()], dd = Math.hypot(a[0] - b[0], a[1] - b[1]); if (dist0) vista.d = Math.max(3, Math.min(35, vista.d * dist0 / dd)); dist0 = dd; } else dist0 = 0;
+});
+tela.addEventListener('wheel', e => { e.preventDefault(); vista.d = Math.max(3, Math.min(35, vista.d * Math.exp(e.deltaY * 0.001))); }, { passive: false });
+
+function misura() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+addEventListener('resize', misura); misura();
+const orologio = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(0.1, orologio.getDelta()) * tempo;
+  if (scheda === 'gioco') return;
+  if (copione && chiCopione === scheda) {
+    tCopione += dt;
+    while (copione.length && copione[0][0] <= tCopione) { const c = copione.shift()[1]; if (scheda === 'papi') comandaPapi(c); else mossa(scheda, c); }
+    if (!copione.length) copione = null;
+  }
+  nuovo.regia.aggiorna(dt);
+  for (const p of [vecchio, nuovo, caro, bimba]) if (p.m.visible) p.mixer.update(dt);
+  if (scheda === 'papi') { $('sxc').textContent = vecchio.nomeAz; $('dxc').textContent = nuovo.nomeAz + (nuovo.regia.inTransizione ? ' (passaggio)' : ''); }
+  else $('dxc').textContent = (scheda === 'caro' ? caro : bimba).nomeAz;
+  $('dx').firstChild.textContent = scheda === 'papi' ? 'Adesso (animazioni nuove)' : scheda === 'caro' ? 'Caro' : 'Bimba';
+  // i figli sono piccoli: la telecamera si avvicina
+  const k = scheda === 'papi' ? 1 : (scheda === 'caro' ? 0.45 : 0.6), alto = scheda === 'papi' ? 1.8 : 0.75;
+  camera.position.set(Math.sin(vista.az) * Math.cos(vista.al) * vista.d * k, alto + 0.2 + Math.sin(vista.al) * vista.d * k, Math.cos(vista.az) * Math.cos(vista.al) * vista.d * k);
+  camera.lookAt(0, alto, 0);
+  renderer.render(scena, camera);
+});
+window.demo = { vecchio, nuovo, caro, bimba, comandaPapi, apri };
+</script>
+</body>
+</html>
