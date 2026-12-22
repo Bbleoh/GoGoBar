@@ -64,3 +64,8 @@ Da tarare giocando (Leo): numeri in testa al blocco "L'agguato" in `gioco.js`.
 - **Ragdoll**: Verlet su 15 punti dello scheletro Mixamo (`RAG_PUNTI`, `RAG_LACCI`), le ossa seguono i punti. **Gore**: `schizza` (cubetti che restano per terra), `pozza`, gocce a schermo `#sangue`.
 - **Ruggito**: `sfx/ruggito.mp3` sintetizzato (strumenti/ruggito.py nella cartella del progetto), CC0, canale mixer `ruggito`.
 - Testi provvisori da far riscrivere a Leo: `PRESO_FRASI`, "Davanti non le fai niente. Girale alle spalle.", didascalia dopo la cattura.
+- Testi provvisori da far riscrivere a Leo: `PRESO_FRASI`, "Davanti non le fai niente. Girale alle spalle.", didascalia alla Fonticella.
+
+## Regia della tensione (Leo, 22/12)
+
+"Ti insegue costantemente": prima le pause dopo una fuga erano 8-26 s. Ora `REGIA` (director alla Left 4 Dead + menace gauge di Alien Isolation): tensione che sale mentre c'è, se ne va al picco o dopo `PRESENZA`, poi vuoto di `QUIETE` secondi con i segni nella seconda metà. Da tarare giocando: le due tabelle e i numeri in `tensioneSale`.
