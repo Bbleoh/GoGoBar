@@ -42,6 +42,7 @@ Horror 3D in prima persona di notte nei boschi di Capricchia (vicino ad Amatrice
 - **Meccaniche:** telefono come torcia, batteria, telefono nella mano sinistra con mappa (GPS sempre attivo, carta che si scopre camminando) e scansione 5G da fermo, piano del rework in `giochi/resident-crevil/REWORK.md`, statuette che fanno da zone sicure e checkpoint, salvataggio in `localStorage` `residentcrevil.partita`. Difficoltà Normale e Incubo (Incubo ha la sua classifica e azzera alla morte).
 - **Firebase:** `residentcrevil/classifica` e `residentcrevil/classificaIncubo` (tempo, più basso è meglio).
 - **Audio:** colonna sonora di Leo (10 stem in loop sincronizzati, ognuno con il suo trigger). I volumi si regolano con `mixer.html`: Leo fa il mix lì e incolla in chat "Mix di Resident Crevil: {...}", e quei numeri vanno in `def` dentro `mix.js` (`CANALI`). Preferisci questo a cambiare volumi a orecchio.
+- **Canzoni (22/12):** `musica/intro-papi.mp3` suona nel menu e si stacca a "Gioca"; `musica/morte-sul-greppo.mp3` esce da Caro come una radio (filtrata, posizionale) finché c'è, e sfuma in ~4 s quando muore (`aggiornaRadioCaro`). Lo stem `distanza` (casa di Papi) parte solo entro 50 m dalla casa.
 - **Modelli:** GLB alleggeriti con gltfpack. Non mettere le clip di un export Rodin sulla mesh di un altro: gli scheletri sono diversi.
 - **Debug:** `window.__crevil` (`PROVA.congela`, `PROVA.tempo`, `stato()`, `caccia()`, ...), `?veloce` accorcia le attese.
 - Leo decide la direzione un pezzo alla volta: costruisci solo quello che chiede.
