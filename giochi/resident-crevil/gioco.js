@@ -2641,7 +2641,7 @@ function postoDavanti(dmin, dmax) {
 // la roncola lo prende (Bimba da tutti i lati, Leo 22/12: solo alle spalle era ingiocabile)
 function feriscoFiglio(p, t) {
   const d = Math.hypot(io.x - p.x, io.z - p.z) || 1;
-  if (p === bimba && (p.stato === 'ramo' || p.stato === 'scende' || p.stato === 'stordita')) return;   // sul ramo non ci arrivi; stordita la lasci stare
+  if (p === bimba && (p.stato === 'ramo' || p.stato === 'guarda' || p.stato === 'scende' || p.stato === 'stordita')) return;   // sul ramo non ci arrivi; stordita la lasci stare
   suono('ron' + (Math.random() * 12 | 0), 0.9, 1.05, 'colpi');
   p.vita--; p.botta = 1;
   sanguina(p, d, p.vita <= 0 ? 1 : 0.5);
@@ -2803,7 +2803,8 @@ const BIMBA = {
   stordita: 1.8,        // secondi stordita dopo una roncolata (prima si girava di scatto e calciava)
   arretra: 1.5,         // metri che arretra per la botta
   ramoY: 3.3,           // altezza del ramo
-  torcia: 30            // fin dove la torcia la "prende"
+  torcia: 30,           // fin dove la torcia la "prende"
+  attesa: 1.1           // secondi tra la torcia e il salto: intanto gira la testa a guardarti
 };
 const BIMBA_GIRO = BIMBA.giro;
 // passaggi morbidi (Leo, 22/12): la clip dopo parte in dissolvenza un po' prima che finisca quella da una volta sola
@@ -2901,12 +2902,17 @@ function aggiornaBimba(dt, t) {
   if (p.stato === 'ramo') {
     // canticchia seduta e aspetta: guardarla non basta, la deve prendere la torcia (a telefono morto, se le passi sotto)
     cantaBimba(p);
-    if (!fuori && (illuminata(p) || (io.morto && d < 6))) {
+    if (!fuori && (illuminata(p) || (io.morto && d < 6))) { passa(p, 'guarda', t); p.posa = 'guarda'; }
+    } else if (d > 60 && !inVista(p.x, p.z, p.y + 1)) { viaFiglio(p, t, 0); p.arriva = t + 3; }   // sei andato via: ti aspetta su un altro albero
+  } else if (p.stato === 'guarda') {
+    // la torcia l'ha presa: smette di cantare, gira la testa verso di te e dopo un secondo salta
+    if (t - p.tS > 0.15) zittaCanto(p, 0.4);
+    if (t - p.tS > BIMBA.attesa) {
       const ux = (p.x - io.x) / d, uz = (p.z - io.z) / d, dove = Math.min(3.2, d - 0.8);
       p.salto = { x0: p.x, z0: p.z, y0: p.y, x1: io.x + ux * dove, z1: io.z + uz * dove };
-      passa(p, 'scende', t); recita(p, 'calcioVolante', true, 0.3); zittaCanto(p, 0.25);
+      passa(p, 'scende', t); p.posa = null; recita(p, 'calcioVolante', true, 0.3);
       suono('frasche', 0.8, 1.3, 'papiVersi'); if (p.albero) scuoti(p.albero, 0.7);
-    } else if (d > 60 && !inVista(p.x, p.z, p.y + 1)) { viaFiglio(p, t, 0); p.arriva = t + 3; }   // sei andato via: ti aspetta su un altro albero
+    }
   } else if (p.stato === 'scende') {
     // il calcio volante giù dal ramo, ad arco, fino a tre metri davanti a te
     const k = Math.min(1, (t - p.tS) / 0.85), S = p.salto;
@@ -3032,6 +3038,11 @@ function posaFiglio(p, t) {
     // la testa si gira a guardarti da sopra la spalla
     const dx = io.x - p.x, dz = io.z - p.z, a = Math.atan2(dx, dz) - p.rot;
     ruotaOsso(O.Neck, SU, Math.max(-1.3, Math.min(1.3, Math.atan2(Math.sin(a), Math.cos(a)))) * liscia((t - p.tS) / 2));
+  } else if (p.posa === 'guarda') {
+    // Bimba sul ramo, illuminata: il corpo resta seduto, si gira solo la testa (collo e testa a metà) a guardarti
+    const dx = io.x - p.x, dz = io.z - p.z, a = Math.atan2(dx, dz) - p.rot, w = liscia((t - p.tS) / 0.45);
+    const g = Math.max(-1.6, Math.min(1.6, Math.atan2(Math.sin(a), Math.cos(a)))) * w;
+    ruotaOsso(O.Neck, SU, g * 0.45); ruotaOsso(O.Head, SU, g * 0.55);
   } else if (p.posa === 'mira' || p.posa === 'presa') {
     // le braccia tese verso di te: ti vuole prendere
     const w = p.posa === 'mira' ? liscia((t - p.tS) / 0.3) : 1;

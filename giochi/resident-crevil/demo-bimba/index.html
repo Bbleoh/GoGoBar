@@ -92,7 +92,7 @@ const b = { g: new THREE.Group(), x: 0, z: -3, y: 0, rot: 0, botta: 0, az: {}, c
     if (tr) { const v = tr.values, n = v.length / 3; for (let i = 0; i < n; i++) { v[i * 3] = v[0]; v[i * 3 + 2] = v[2]; } }
     b.az[c.name] = b.mixer.clipAction(c);
   }
-  m.traverse(o => { if (o.isBone && /Hips$/.test(o.name)) b.anche = o; });
+  m.traverse(o => { if (o.isBone && /Hips$/.test(o.name)) b.anche = o; if (o.isBone && /Neck$/.test(o.name)) b.collo = o; if (o.isBone && /Head$/.test(o.name)) b.testa = o; });
 }
 // la recita del gioco, tale e quale
 function recita(nome, una = false, fade = 0.25, vel = 1) {
@@ -127,8 +127,8 @@ async function suona() {
   if (canto.isPlaying) canto.stop();
   canto.setBuffer(bufCanti[cantoScelto]); canto.setVolume(1); canto.play();
 }
-const RUGGITI = { A: '../../../prova/bimba-ruggito/ruggito-nemean.mp3', B: '../../../prova/bimba-ruggito/ruggito-goji.mp3', C: '../../../prova/bimba-ruggito/ruggito-cloverfield.mp3', 'di adesso': '../sfx/ruggito.mp3' };
-const bufRuggiti = {}; let ruggitoScelto = 'A';
+const RUGGITI = { D: '../../../prova/bimba-ruggito/ruggito-didgeridoo.mp3', E: '../../../prova/bimba-ruggito/ruggito-quadraslayer.mp3', F: '../../../prova/bimba-ruggito/ruggito-zerokingfull.mp3', 'di adesso': '../sfx/ruggito.mp3' };
+const bufRuggiti = {}; let ruggitoScelto = 'D';
 const voce = new THREE.PositionalAudio(ascolto); voce.setRefDistance(9); voce.position.y = 1.7; b.g.add(voce);
 async function rugge(vol = 1, rate = 1) {
   if (ascolto.context.state !== 'running') await ascolto.context.resume();
@@ -161,11 +161,24 @@ function sulRamo() {
   b.x = ALBERO.x; b.z = ALBERO.z + ALBERO.r + 0.55; b.y = RAMO_Y - SEDERE; b.rot = Math.PI / 2;   // di lato sul ramo
   b.botta = 0; recita('seduta', false, 0.01); passa('ramo'); suona();
 }
+// gira un osso intorno all'asse verticale del mondo (come ruotaOsso del gioco)
+const _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), SU = new THREE.Vector3(0, 1, 0);
+function ruotaOsso(o, ang) {
+  if (!o || !ang) return;
+  _q1.setFromAxisAngle(SU, ang); o.getWorldQuaternion(_q2); _q1.multiply(_q2);
+  o.parent.getWorldQuaternion(_q2); o.quaternion.copy(_q2.invert().multiply(_q1)); o.updateMatrixWorld(true);
+}
+const liscia = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+function giraTesta() {
+  b.g.updateMatrixWorld(true);
+  const a = verso() - b.rot, w = liscia((tempoScena - b.tS) / 0.45), g = Math.max(-1.6, Math.min(1.6, Math.atan2(Math.sin(a), Math.cos(a)))) * w;
+  ruotaOsso(b.collo, g * 0.45); ruotaOsso(b.testa, g * 0.55);
+}
 function scende() {
   // calcio volante giù dal ramo: un arco fino a 3,2 m davanti a te
   const d = dist(), ux = (b.x - io.x) / d, uz = (b.z - io.z) / d;
   b.salto = { x0: b.x, z0: b.z, y0: b.y, x1: io.x + ux * 3.2, z1: io.z + uz * 3.2 };
-  passa('scende'); recita('calcioVolante', true, 0.3); zitta(0.25);
+  passa('scende'); recita('calcioVolante', true, 0.3);
 }
 function ferma() { passa('ferma'); recita('fermo', false, 0.45); b.prossimoVezzo = tempoScena + 2 + Math.random() * 3; }
 function lotta() { passa('lotta'); recita('saltella', false, 0.4); b.lato = Math.random() < 0.5 ? 1 : -1; b.prossimoCalcio = tempoScena + N.pausaCalci[0] + Math.random() * (N.pausaCalci[1] - N.pausaCalci[0]); }
@@ -182,7 +195,11 @@ function aggiornaBimba(dt) {
   b.botta = Math.max(0, b.botta - dt * (b.stato === 'stordita' ? 0.4 : 3));
   if (b.stato === 'ramo') {
     // canticchia seduta; se la illumini con la torcia scende
-    if (illuminata()) scende();
+    if (illuminata()) passa('guarda');
+  } else if (b.stato === 'guarda') {
+    // la torcia l'ha presa: resta seduta, gira solo la testa verso di te, e dopo un secondo salta
+    if (tempoScena - b.tS > 0.15) zitta(0.4);
+    if (tempoScena - b.tS > 1.1) scende();
   } else if (b.stato === 'scende') {
     const k = Math.min(1, (tempoScena - b.tS) / 0.85), S = b.salto;
     b.x = S.x0 + (S.x1 - S.x0) * k; b.z = S.z0 + (S.z1 - S.z0) * k;
@@ -334,12 +351,13 @@ function adatta() { renderer.setSize(innerWidth, innerHeight, false); camera.asp
 addEventListener('resize', adatta); adatta();
 const orologio = new THREE.Clock();
 const NOMI = { fermo: 'Ferma', gironzola: 'Ti segue (piroetta)', saltoBraccia: 'Minaccia (saltello)', saltella: 'Saltella', seduta: 'Seduta', calcioVolante: 'Calcio volante', calcioAlto: 'Calcio alto', calcio: 'Calcio' };
-const STATI = { ramo: 'sul ramo: canta, aspetta la torcia', scende: 'scende dal ramo', ferma: 'a riposo', lotta: 'ti gira intorno', calcio: 'calcia', stordita: 'stordita, arretra', clip: '' };
+const STATI = { ramo: 'sul ramo: canta, aspetta la torcia', guarda: 'illuminata: gira la testa e ti guarda', scende: 'scende dal ramo', ferma: 'a riposo', lotta: 'ti gira intorno', calcio: 'calcia', stordita: 'stordita, arretra', clip: '' };
 function giro() {
   const dt = Math.min(0.05, orologio.getDelta()) * velocita;
   tempoScena += dt;
   if (b.stato !== 'clip') aggiornaBimba(dt); else { b.g.position.set(b.x, b.y, b.z); b.g.rotation.set(0, b.rot, 0); }
   b.mixer.update(dt);
+  if (b.stato === 'guarda') giraTesta();
   tu.position.set(io.x, 0.85, io.z); tu.visible = !occhi;
   anelloOra.visible = anelloPrima.visible = !occhi && (b.stato === 'lotta' || b.stato === 'calcio' || b.stato === 'stordita' || b.stato === 'ferma') && scheda === 'scena';
   if (occhi) {
