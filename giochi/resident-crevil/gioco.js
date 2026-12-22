@@ -16,7 +16,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from './lib/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './lib/addons/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
-import { PEZZI, GIRO, INIZIO_GIRO, CANALE_DIRETTA, caricaMix, lineare } from './mix.js?v=5';
+import { PEZZI, GIRO, INIZIO_GIRO, CANALE_DIRETTA, caricaMix, lineare } from './mix.js?v=6';
 
 const VELOCE = /veloce/.test(location.search);
 const DEV = /[?&]dev\b/.test(location.search);   // modalità dev provvisoria (Leo, 17/11): con ?dev, V per volare
@@ -1338,6 +1338,8 @@ function applicaMix() {
   if (MUS.bus) MUS.bus.gain.value = mixG('musica') * IMPOSTA.musica;
   try { if (EV.pioggia) EV.pioggia.g.gain.setTargetAtTime(EV.pioggia.vol * mixG('temporale'), ascolto.context.currentTime, 0.1); } catch (e) {}   // il temporale in diretta dal mixer
   for (const n in MUS.pezzi) MUS.pezzi[n].ob = -1;   // al prossimo giro riprendono il volume nuovo
+  if (INTRO.s) INTRO.g.gain.setTargetAtTime(volumeIntro(), ascolto.context.currentTime, 0.05);
+  if (RADIO.a) RADIO.a.setVolume(VOL_RADIO * mixG('radioCaro'));
 }
 // il mixer aperto in un'altra scheda manda il mix in diretta
 try {
@@ -1449,7 +1451,7 @@ function blip() {
      papi-in-vista   finché Papi è nell'inquadratura
      fiato           mentre recuperi il fiato
      torcia          finché la torcia è accesa
-     distanza        sale man mano che ti allontani da Capricchia
+     distanza        vicino alla casa di Papi: comincia a 50 m dalla casa e sale fino a 10 m
    Nei file il giro ha 0,25 s di coda prima e 0,25 s di testa dopo: una finestra lunga un giro si chiude
    senza scatto ovunque cada, anche col ritardo che aggiunge l'mp3. */
 const MUS = {
@@ -1503,7 +1505,7 @@ function aggiornaMusica(dt) {
   const vicino = storia === 'casa' ? 1 : ce ? lim((45 - Math.hypot(io.x - papi.x, io.z - papi.z)) / 15) : 0;
   ob.fiato = lim((1 - io.fiato) * 1.3) * vicino;
   ob.torcia = io.torcia ? 1 : 0;
-  ob.distanza = lim((380 - Math.hypot(io.x - CASA.x, io.z - CASA.z)) / 330);   // più ti avvicini alla casa di Papi, più sale (pieno a 50 m)
+  ob.distanza = lim((50 - Math.hypot(io.x - CASA.x, io.z - CASA.z)) / 40);   // solo nel raggio di 50 m dalla casa di Papi, pieno a 10 m (Leo, 22/12)
   const ora = ascolto.context.currentTime;
   for (const n in MUS.pezzi) {
     const pz = MUS.pezzi[n], v = ob[n] || 0;
@@ -1516,7 +1518,7 @@ function aggiornaMusica(dt) {
 // nella lobby suona già la notte: parte al primo clic o tasto (prima il browser non lascia partire l'audio)
 function ambienteLobby() {
   if (!ambiente) return false;
-  ascolto.context.resume?.();
+  ascolto.context.resume?.()?.then?.(suonaIntro, () => {});
   if (!ambiente.isPlaying) { sfumaDentro(); ambiente.play(); }
   return true;
 }
@@ -1525,6 +1527,83 @@ function sfumaDentro() {
   const g = ascolto.gain.gain, t = ascolto.context.currentTime;
   g.cancelScheduledValues(t); g.setValueAtTime(0, t); g.linearRampToValueAtTime(mixG('generale') * IMPOSTA.volume, t + 0.6);
 }
+
+/* ════════ LE CANZONI DI LEO (22/12) ════════
+   "Papi" è l'intro: suona nel menu da quando apri il gioco (o dal primo clic, se il browser non lascia
+   partire l'audio da solo) e si stacca appena entri in partita.
+   "Morte sul greppo" esce da Caro come da una radietta: filtrata, direzionale, più forte man mano che
+   gli vai vicino. È lei che ti dice che sta aggrappato a un albero lì intorno; quando lo ammazzi sfuma. */
+function caricaCanzone(file) {
+  return fetch(file).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+    .then(d => new Promise((ok, ko) => { const pr = ascolto.context.decodeAudioData(d, ok, ko); if (pr && pr.catch) pr.catch(ko); }));
+}
+const INTRO = { buf: null, s: null, g: null, via: false };
+const volumeIntro = () => mixG('introPapi') * IMPOSTA.musica;
+function suonaIntro() {
+  const ctx = ascolto.context;
+  if (INTRO.via || INTRO.s || !INTRO.buf || ctx.state !== 'running' || fase !== 'menu') return;
+  INTRO.g = ctx.createGain(); INTRO.g.connect(ascolto.getInput());
+  INTRO.g.gain.setValueAtTime(0, ctx.currentTime); INTRO.g.gain.linearRampToValueAtTime(volumeIntro(), ctx.currentTime + 1);
+  INTRO.s = ctx.createBufferSource(); INTRO.s.buffer = INTRO.buf; INTRO.s.loop = true; INTRO.s.connect(INTRO.g); INTRO.s.start();
+}
+function staccaIntro() {
+  INTRO.via = true;
+  if (!INTRO.s) return;
+  const t = ascolto.context.currentTime, g = INTRO.g.gain;
+  g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + 0.35);   // staccata, ma senza scatto nelle casse
+  INTRO.s.stop(t + 0.4); INTRO.s = null;
+}
+caricaCanzone('musica/intro-papi.mp3').then(b => {
+  INTRO.buf = b; suonaIntro();
+  if (ascolto.context.state !== 'running') ascolto.context.resume?.()?.then?.(suonaIntro, () => {});   // se il browser lo permette parte subito
+}, e => console.warn('intro non caricata', e));
+
+const RADIO = { buf: null, chiesta: false, a: null, f: null, su: false, muta: false, ferma: 0 };
+const VOL_RADIO = 1.6;
+function preparaRadio() {
+  const ctx = ascolto.context, a = new THREE.PositionalAudio(ascolto);
+  a.setBuffer(RADIO.buf); a.setLoop(true); a.setDistanceModel('inverse'); a.setRefDistance(4); a.setRolloffFactor(1);
+  a.panner.panningModel = 'HRTF';
+  // la radietta: niente bassi, niente alti, un naso sui medi e un filo di saturazione
+  const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 480; hp.Q.value = 0.9;
+  const pk = ctx.createBiquadFilter(); pk.type = 'peaking'; pk.frequency.value = 1400; pk.Q.value = 1; pk.gain.value = 5;
+  const sat = ctx.createWaveShaper(), n = 1024, curva = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; curva[i] = Math.tanh(2.2 * x) / Math.tanh(2.2); }
+  sat.curve = curva; sat.oversample = '2x';
+  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2900; lp.Q.value = 1.1;
+  const f = ctx.createGain(); f.gain.value = 0;   // le sfumate
+  a.setFilters([hp, pk, sat, lp, f]);
+  a.position.set(0, caro.altezza * 0.85, 0); caro.g.add(a);
+  RADIO.a = a; RADIO.f = f;
+}
+function aggiornaRadioCaro() {
+  const p = caro, ctx = ascolto.context, t = ctx.currentTime;
+  if (io.roncola && !RADIO.chiesta) {   // Caro arriva solo dopo la roncola: la scarico lì
+    RADIO.chiesta = true;
+    caricaCanzone('musica/morte-sul-greppo.mp3').then(b => { RADIO.buf = b; }, e => console.warn('radio di Caro non caricata', e));
+  }
+  if (!RADIO.buf) return;
+  if (fase === 'pausa') {   // in pausa si zittisce e basta: poi riprende da dov'era
+    if (RADIO.su && !RADIO.muta) { RADIO.muta = true; RADIO.f.gain.setTargetAtTime(0, t, 0.05); }
+    return;
+  }
+  if (RADIO.muta) { RADIO.muta = false; if (RADIO.su) RADIO.f.gain.setTargetAtTime(1, t, 0.1); }
+  const c = (fase === 'gioco' || fase === 'scena' || fase === 'steso') && p.g.visible && !p.morto && p.stato !== 'assente' && p.stato !== 'crolla';
+  if (c && !RADIO.su) {
+    if (!RADIO.a) preparaRadio();
+    RADIO.a.setVolume(VOL_RADIO * mixG('radioCaro'));
+    if (!RADIO.a.isPlaying) RADIO.a.play();   // ogni Caro nuovo la fa ripartire da capo
+    RADIO.f.gain.cancelScheduledValues(t); RADIO.f.gain.setTargetAtTime(1, t, 0.25);
+    RADIO.su = true; RADIO.ferma = 0;
+  } else if (!c && RADIO.su) {
+    // ammazzato: sfuma piano (circa 4 s); sparito o hai preso tu: sfuma svelta
+    const lento = p.morto || p.stato === 'crolla';
+    RADIO.f.gain.cancelScheduledValues(t); RADIO.f.gain.setTargetAtTime(0, t, lento ? 1.1 : 0.25);
+    RADIO.su = false; RADIO.ferma = t + (lento ? 6 : 1.5);
+  }
+  if (!RADIO.su && RADIO.ferma && t > RADIO.ferma) { RADIO.ferma = 0; if (RADIO.a.isPlaying) RADIO.a.stop(); }
+}
+
 for (const ev of ['pointerdown', 'keydown', 'touchstart']) addEventListener(ev, function primo() {
   if (fase !== 'menu' && !document.body.classList.contains('lobby')) return;
   if (ambienteLobby()) for (const e of ['pointerdown', 'keydown', 'touchstart']) removeEventListener(e, primo, true);
@@ -5059,7 +5138,7 @@ function costruisci(bin, bosco, colori, osm, modello, roncola, modelloPapi, texA
   mostra('caricamento', false); mostra('menu', true);
   document.body.classList.remove('carica'); document.body.classList.add('fuori', 'lobby');
   disegnaClassifica($('classifica-menu'));
-  window.__crevil = { REGIA, quiete, sottoPonte: () => PONTE_SOTTO && PONTI.indexOf(PONTE_SOTTO), JUMP, SFARFALLA, RIFLESSO, FINTO, sceltaInfestata, prendi: i => { foglioVicino = FOGLI[i]; provaPrendere(); }, papiVede, disgregaPapi: () => disgregaPapi(tGioco), preparaApparizione, vedoPapi, lineaLibera, DISGREGA, SPETTRO, nascostoQui, cambiaVolo, buf, CESPUGLI, preso, caro, bimba, stendimi: () => stendimi(tGioco), SCONTRO, sorpresaGuerrino, corrente: (x, z) => corrente(x, z), OCCHI, PRESA, PROVA, quota, EV, lanciaEvento: c => lanciaEvento(c, tGioco), GREPPO, cadi, suoloIo, MODO: () => MODO, PONTI, FOGLI_ANCORE, PROFILI, sulPonte, RONCOLA, guarda: (x, z) => { io.yaw = Math.atan2(-(x - io.x), -(z - io.z)); }, info: () => renderer.info.render, io, guerrino, papi, recita, posa, disegna, scena, camera, renderer, salta: s => { storia = s; tStoria = 0; }, caccia: () => { iniziaCaccia(tGioco); papi.prossimo = 0; }, tel, apriTelefono, scansiona, RETE, NEBBIA_MAPPA, TEL3D, CASA, BOSS, POWER, cambiaTorcia, colpisci, entraCasa: () => entraCasa(tGioco), dammiRoncola, BUIO, pad, apriPannello, chiudiPannello, toccaSchermo, disegnaSfondo, MIX, sfondo: o => { preparaSfondo(SFONDO.bosco, o); return SFONDO.base.toDataURL(); }, FONTE, FOGLI, MUS, cinghiale, tronchiVicini, statico: v => { staticoOb = v; }, lanciaCinghiale: () => lanciaCinghiale(tGioco), papiInPiedi, mostraPapi, PAPI_FERMO, suSentiero, distFosso, alSicuro, FOSSI, stato: () => ({ storia, scontro: SCONTRO.chi?.nome, caro: caro.stato + ' ' + caro.vita, bimba: bimba.stato + ' ' + bimba.vita, boss: BOSS.stato, vita: BOSS.vita, roncola: !!io.roncola, fase, attesa, livello, staticoV, faseG: guerrino.fase, az: guerrino.nomeAz, papi: papi.stato, vis: papi.vis, pres: papi.pres, visto: papi.visto, dPapi: Math.round(Math.hypot(io.x - papi.x, io.z - papi.z)), mus: Object.fromEntries(Object.entries(MUS.pezzi).map(([n, z]) => [n, z.pronto ? +z.ob.toFixed(2) : 'carico'])) }) };
+  window.__crevil = { INTRO, RADIO, REGIA, quiete, sottoPonte: () => PONTE_SOTTO && PONTI.indexOf(PONTE_SOTTO), JUMP, SFARFALLA, RIFLESSO, FINTO, sceltaInfestata, prendi: i => { foglioVicino = FOGLI[i]; provaPrendere(); }, papiVede, disgregaPapi: () => disgregaPapi(tGioco), preparaApparizione, vedoPapi, lineaLibera, DISGREGA, SPETTRO, nascostoQui, cambiaVolo, buf, CESPUGLI, preso, caro, bimba, stendimi: () => stendimi(tGioco), SCONTRO, sorpresaGuerrino, corrente: (x, z) => corrente(x, z), OCCHI, PRESA, PROVA, quota, EV, lanciaEvento: c => lanciaEvento(c, tGioco), GREPPO, cadi, suoloIo, MODO: () => MODO, PONTI, FOGLI_ANCORE, PROFILI, sulPonte, RONCOLA, guarda: (x, z) => { io.yaw = Math.atan2(-(x - io.x), -(z - io.z)); }, info: () => renderer.info.render, io, guerrino, papi, recita, posa, disegna, scena, camera, renderer, salta: s => { storia = s; tStoria = 0; }, caccia: () => { iniziaCaccia(tGioco); papi.prossimo = 0; }, tel, apriTelefono, scansiona, RETE, NEBBIA_MAPPA, TEL3D, CASA, BOSS, POWER, cambiaTorcia, colpisci, entraCasa: () => entraCasa(tGioco), dammiRoncola, BUIO, pad, apriPannello, chiudiPannello, toccaSchermo, disegnaSfondo, MIX, sfondo: o => { preparaSfondo(SFONDO.bosco, o); return SFONDO.base.toDataURL(); }, FONTE, FOGLI, MUS, cinghiale, tronchiVicini, statico: v => { staticoOb = v; }, lanciaCinghiale: () => lanciaCinghiale(tGioco), papiInPiedi, mostraPapi, PAPI_FERMO, suSentiero, distFosso, alSicuro, FOSSI, stato: () => ({ storia, scontro: SCONTRO.chi?.nome, caro: caro.stato + ' ' + caro.vita, bimba: bimba.stato + ' ' + bimba.vita, boss: BOSS.stato, vita: BOSS.vita, roncola: !!io.roncola, fase, attesa, livello, staticoV, faseG: guerrino.fase, az: guerrino.nomeAz, papi: papi.stato, vis: papi.vis, pres: papi.pres, visto: papi.visto, dPapi: Math.round(Math.hypot(io.x - papi.x, io.z - papi.z)), mus: Object.fromEntries(Object.entries(MUS.pezzi).map(([n, z]) => [n, z.pronto ? +z.ob.toFixed(2) : 'carico'])) }) };
   Object.assign(window.__crevil, { nasceSullAlbero, alberoPerCaro, ruggisce: () => ruggisce(bimba, tGioco), feriscoFiglio: p => feriscoFiglio(p, tGioco), CATTURA, GORE, tGioco: () => tGioco, riprova });
 }
 pronto.catch(e => { console.error(e); $('prog-testo').textContent = 'Il bosco non si carica: ricarica la pagina.'; });
@@ -5107,6 +5186,7 @@ function disegnaLobby(dt, t) {
 function avviaPartita(salvato) {
   if (LOBBY.tuffo >= 0 || fase !== 'menu') return;
   mostra('menu', false); mostra('pannello', false); fuocoPad(null);
+  staccaIntro();
   ascolto.context.resume?.(); if (!ambiente || !ambiente.isPlaying) sfumaDentro(); avviaLoop(); caricaTempesta();
   if (salvato) { ripristina(salvato, tGioco); io.tempo = salvato.tempo || 0; io.morti = salvato.morti || 0; mostraModo(); }
   else cancellaSalvataggio();
@@ -5174,7 +5254,7 @@ function ciclo() {
   if (fase === 'steso') animaSteso(dt);
   if (fase === 'scena') { animaSorpresa(dt); aggiornaDialogo(dt); }
   if (fase === 'gioco' || fase === 'morto' || fase === 'steso' || fase === 'scena') { disegnaStatico(dt); animaGuerrino(dt); animaPapi(dt); animaFigli(dt); if (fase === 'morto') animaPresa(dt); aspettoPapi(dt); aggiornaVistaPapi(dt); if (fase === 'gioco') aggiornaApparizione(dt, tGioco); aggiornaDisgrega(dt); aggiornaScossi(dt); }
-  if (fase !== 'menu') aggiornaMusica(dt);
+  if (fase !== 'menu') { aggiornaMusica(dt); aggiornaRadioCaro(); }
   animaTelefono(dt);
   // accendi solo i pezzi di bosco vicini
   // oltre gli 80 m la nebbia copre tutto: conta il punto del blocco più vicino a me
