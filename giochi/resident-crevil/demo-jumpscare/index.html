@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Resident Crevil · jumpscare</title>
+<!-- Clip in loop dei jumpscare, riprese dal gioco vero fotogramma per fotogramma: servono a Leo per decidere i tempi.
+     I secondi segnati in 'tacche' sono i momenti chiave di ogni clip (dal registro della ripresa). -->
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #050606; color: #d8d4c8; font: 15px/1.3 'Courier New', monospace; }
+  body { display: grid; grid-template: 1fr / minmax(190px, 250px) 1fr; height: 100dvh; }
+  nav { overflow: auto; padding: 1rem .6rem; border-right: 1px solid #1d211f; }
+  nav button { display: flex; justify-content: space-between; gap: .6rem; width: 100%; padding: .7rem; text-align: left; }
+  nav span { color: #77756c; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; min-height: 44px; }
+  button:hover { background: #121513; } button[aria-pressed=true] { background: #6d1414; color: #fff; } button[aria-pressed=true] span { color: #e2b5b5; }
+  :focus-visible { outline: 2px solid #7dff70; outline-offset: -2px; }
+  main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  video { flex: 1; min-height: 0; width: 100%; object-fit: contain; background: #000; display: block; image-rendering: pixelated; cursor: pointer; }
+  #sotto { padding: .5rem .8rem .7rem; }
+  #linea { position: relative; height: 44px; touch-action: none; cursor: pointer; }
+  #linea::before { content: ''; position: absolute; left: 0; right: 0; top: 21px; height: 2px; background: #333a36; }
+  #linea i { position: absolute; top: 12px; width: 2px; height: 20px; background: #c33; }
+  #testa { position: absolute; top: 6px; width: 3px; margin-left: -1px; height: 32px; background: #7dff70; }
+  #riga { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem; }
+  #riga button { padding: 0 .8rem; } #ora { font-size: 1.5rem; min-width: 6.5rem; color: #fff; font-variant-numeric: tabular-nums; margin-right: auto; }
+  @media (max-width: 700px) {
+    body { grid-template: auto 1fr / 1fr; }
+    main { order: -1; } nav { border: 0; border-top: 1px solid #1d211f; padding: .3rem; } video { flex: none; height: auto; aspect-ratio: 16/9; }
+  }
+</style>
+</head>
+<body>
+<nav id="lista"></nav>
+<main>
+  <video id="v" loop muted playsinline></video>
+  <div id="sotto">
+    <div id="linea"><div id="testa"></div></div>
+    <div id="riga">
+      <div id="ora">0,00</div>
+      <button id="audio" aria-pressed="false">audio</button>
+      <button id="meno" aria-label="un fotogramma indietro">◀</button><button id="vai" aria-label="pausa">❚❚</button><button id="piu" aria-label="un fotogramma avanti">▶</button>
+      <button data-v="1" aria-pressed="true">1×</button><button data-v="0.5">½×</button><button data-v="0.25">¼×</button>
+    </div>
+  </div>
+</main>
+<script>
+(function () {
+  const CLIP = /*CLIP*/[]/*FINE*/;
+  const $ = id => document.getElementById(id), v = $('v'), num = s => s.toFixed(2).replace('.', ',');
+  let ora = -1, vel = 1;
+  const V = '?v=1';
+  CLIP.forEach((c, i) => {
+    const b = document.createElement('button'); b.append(c.nome); const s = document.createElement('span'); s.textContent = c.durata.toFixed(1).replace('.', ',') + 's'; b.append(s);
+    b.addEventListener('click', () => apri(i)); $('lista').append(b);
+  });
+  function apri(i) {
+    if (i === ora) { v.currentTime = 0; v.play(); return; }
+    ora = i; const c = CLIP[i];
+    [...$('lista').children].forEach((b, k) => b.setAttribute('aria-pressed', k === i));
+    v.src = 'clip/' + c.file + '.mp4' + V; v.playbackRate = v.defaultPlaybackRate = vel; v.play().catch(() => {});
+    $('linea').querySelectorAll('i').forEach(t => t.remove());
+    for (const t of c.tacche) { const e = document.createElement('i'); e.style.left = t / c.durata * 100 + '%'; $('linea').append(e); }
+    history.replaceState(history.state, '', '#' + c.file);
+  }
+  const salta = s => { v.currentTime = Math.max(0, Math.min((v.duration || 1) - 0.001, s)); };
+  const passo = n => { v.pause(); salta((Math.round(v.currentTime * 30 - 0.5) + n + 0.5) / 30); };   // a metà fotogramma: niente arrotondamenti
+  const pausa = () => { v.paused ? v.play() : v.pause(); };
+  $('vai').addEventListener('click', pausa); v.addEventListener('click', pausa);
+  $('meno').addEventListener('click', () => passo(-1)); $('piu').addEventListener('click', () => passo(1));
+  $('audio').addEventListener('click', () => { v.muted = !v.muted; $('audio').setAttribute('aria-pressed', !v.muted); });
+  document.querySelectorAll('[data-v]').forEach(b => b.addEventListener('click', () => { vel = +b.dataset.v; v.playbackRate = v.defaultPlaybackRate = vel; document.querySelectorAll('[data-v]').forEach(x => x.setAttribute('aria-pressed', x === b)); }));
+  const L = $('linea'), cerca = e => { const r = L.getBoundingClientRect(); salta((e.clientX - r.left) / r.width * (v.duration || 1)); };
+  L.addEventListener('pointerdown', e => { L.setPointerCapture(e.pointerId); v.pause(); cerca(e); });
+  L.addEventListener('pointermove', e => { if (L.hasPointerCapture(e.pointerId)) cerca(e); });
+  addEventListener('keydown', e => {
+    if (e.code === 'Space') { e.preventDefault(); pausa(); } else if (e.code === 'ArrowLeft') passo(-1); else if (e.code === 'ArrowRight') passo(1);
+    else if (e.code === 'ArrowDown') { e.preventDefault(); apri((ora + 1) % CLIP.length); } else if (e.code === 'ArrowUp') { e.preventDefault(); apri((ora + CLIP.length - 1) % CLIP.length); }
+  });
+  (function giro() {
+    requestAnimationFrame(giro);
+    $('testa').style.left = v.currentTime / (v.duration || 1) * 100 + '%'; $('ora').textContent = num(v.currentTime); $('vai').textContent = v.paused ? '►' : '❚❚';
+  })();
+  apri(Math.max(0, CLIP.findIndex(c => '#' + c.file === location.hash)));
+})();
+</script>
+</body>
+</html>

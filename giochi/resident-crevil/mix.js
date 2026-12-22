@@ -18,6 +18,7 @@ export const CANALI = [
   { id: 'voce', nome: 'Voce (lettere)', gruppo: 'Guerrino', def: -10.5, prova: { blip: true } },
   { id: 'papiPassi', nome: 'Passi di Papi', gruppo: 'Papi', def: -12, prova: { nastro: 'passi', caselle: [5, 6, 7, 8, 9], vol: 0.8, rate: 0.52 } },
   { id: 'papiVersi', nome: 'Frasche e rami', gruppo: 'Papi', def: -21, prova: { file: 'sfx/scricchiolio.mp3', vol: 0.8, rate: 0.75 } },
+  { id: 'jumpscare', nome: 'Jumpscare', gruppo: 'Papi', def: -3, prova: { file: 'sfx/stinger.mp3', vol: 1 } },
   { id: 'statico', nome: 'Statico', gruppo: 'Papi', def: -24, prova: { rumore: true, vol: 0.2 } },
   { id: 'ruggito', nome: 'Ruggito di Bimba', gruppo: 'Figli', def: -4, prova: { file: 'sfx/ruggito.mp3', vol: 1 } },
   { id: 'canto', nome: 'Canto di Bimba (sul ramo)', gruppo: 'Figli', def: -6, prova: { file: 'sfx/canto-bimba.mp3', vol: 1 } },
