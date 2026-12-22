@@ -23,6 +23,8 @@ export const CANALI = [
   { id: 'temporale', nome: 'Temporale (pioggia e vento)', gruppo: 'Eventi', def: -6, prova: { file: 'sfx/tempesta.mp3', loop: true, vol: 0.9 } },
   { id: 'tuoni', nome: 'Tuoni', gruppo: 'Eventi', def: -6, prova: { file: ['sfx/tuono1.mp3', 'sfx/tuono2.mp3'], vol: 0.8 } },
   { id: 'squillo', nome: 'Telefono che squilla', gruppo: 'Eventi', def: -6 },
+  { id: 'introPapi', nome: 'Intro "Papi" (menu)', gruppo: 'Canzoni', def: -6, prova: { file: 'musica/intro-papi.mp3', loop: true, vol: 1 } },
+  { id: 'radioCaro', nome: 'Radio di Caro ("Morte sul greppo")', gruppo: 'Canzoni', def: 0, prova: { file: 'musica/morte-sul-greppo.mp3', loop: true, vol: 1 } },
   { id: 'cinghiale', nome: 'Cinghiale', gruppo: 'Eventi', def: -7.5, prova: { nastro: 'passi', caselle: [33, 34, 35, 33, 34, 35, 22], vol: 0.9, ogni: 0.09 } },
   { id: 'musica', nome: 'Colonna (tutta)', gruppo: 'Colonna sonora', def: -0.5 },
   { id: 'mus-foglio1', nome: 'Foglio 1', gruppo: 'Colonna sonora', def: -7.5, prova: { pezzo: 'foglio1' } },
