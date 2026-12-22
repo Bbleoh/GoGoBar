@@ -41,6 +41,7 @@ import { MeshoptDecoder } from '../lib/addons/libs/meshopt_decoder.module.js';
 import { creaPoseCaro, SALTO, voloCaro } from '../animazioni-caro.js?v=1';
 
 const $ = id => document.getElementById(id);
+const liscia = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(2, devicePixelRatio));
 document.body.prepend(renderer.domElement);
@@ -135,14 +136,15 @@ function aggiorna(dt) {
       else if (caro.auto === 'lontano' || caro.auto === 'giro') balla(caro.nome === 'balla2' ? 'balla3' : 'balla2');
     }
   } else if (s === 'mira') {
-    // scende nella posa d'inizio del windmill e trema: è il preavviso. Non ti viene addosso: gira sul posto
+    // scende nella posa d'inizio del windmill e resta lì un attimo: è il preavviso. Non ti viene addosso: gira sul posto
     gira(6);
-    if (k > 0.65) { passa('presa'); recita('windmill', false, 0.1, { v: 1.2 }); }
+    if (k > 0.65) { passa('presa'); recita('windmill', false, 0.1); }
   } else if (s === 'presa') {
-    if (k > 1.6) balla(caro.auto === 'lontano' ? 'balla2' : 'balla1');
+    // parte piano e prende velocità; smette a fine giro, dove è di nuovo raccolto
+    const a = caro.corrente; a.timeScale = 1.2 * liscia(k / 0.35);
+    if (k > 1.5 && (a.time % a.getClip().duration < 0.06 || k > 2.6)) balla(caro.auto === 'lontano' ? 'balla2' : 'balla1');
   }
   corpo.position.set(caro.x, caro.y, caro.z); corpo.rotation.set(0, caro.rot, 0);
-  if (s === 'mira' && k > 0.4 && caro.corrente) caro.corrente.time = 0.02 + 0.02 * Math.sin(k * 60);   // il tremito
 }
 function posa(dt) {
   corpo.updateMatrixWorld(true);
@@ -259,7 +261,7 @@ renderer.setAnimationLoop(() => {
   passo(dt);
   renderer.render(scena, camera);
 });
-window.demo = { scena, tronco, caro, O, passo, apri, sullAlbero, saltaGiu, balla, windmill, vista, camera, render: () => renderer.render(scena, camera), ferma: () => renderer.setAnimationLoop(null) };
+window.demo = { g, az, scena, tronco, caro, O, passo, apri, sullAlbero, saltaGiu, balla, windmill, vista, camera, render: () => renderer.render(scena, camera), ferma: () => renderer.setAnimationLoop(null) };
 </script>
 </body>
 </html>

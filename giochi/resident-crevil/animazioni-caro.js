@@ -67,8 +67,8 @@ export function creaPoseCaro(THREE) {
   }
   // abbracciato al tronco come un koala: braccia e gambe larghe che lo stringono
   const KOALA = {
-    Arm: [0.62, 0.72, 0.12], ForeArm: [0.72, -0.68, 0.05], Hand: [0.3, -0.95, 0],
-    UpLeg: [0.72, 0.6, -0.05], Leg: [0.6, -0.55, -0.55], Foot: [0.5, -0.8, -0.2]
+    Arm: [0.5, 0.84, 0.14], ForeArm: [0.88, -0.3, 0.08], Hand: [0.75, -0.6, 0.05],
+    UpLeg: [0.45, 0.88, -0.1], Leg: [0.3, 0.12, -0.95], Foot: [0.75, -0.35, -0.3]
   };
   // raccolto contro il tronco, pronto a spingere
   const CARICA = {

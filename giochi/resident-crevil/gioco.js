@@ -2779,7 +2779,7 @@ function aggiornaCaro(dt, t) {
     if (p.stato === 'balla') { if (d > 5) muoviFuori(p, io.x - p.x, io.z - p.z, dt, Math.min(3.6, 0.9 + (d - 5) * 0.8)); }
     else if (d > 3.6) muoviFuori(p, io.x - p.x, io.z - p.z, dt, Math.min(4.4, 1.2 + (d - 3.6) * 1.5));
     if (d < CARO_TROPPO && !fuori && t - p.tS > 0.4) {
-      // s'abbassa nella posa d'inizio del windmill (dissolvenza lunga, così scende e non scatta) e trema: è il preavviso
+      // s'abbassa nella posa d'inizio del windmill (dissolvenza lunga, così scende e non scatta) e resta lì un attimo: è il preavviso
       passa(p, 'mira', t); p.posa = null;
       const a = recita(p, 'windmill', false, 0.4); if (a) { a.paused = true; a.time = 0.02; }
       versoFiglio(p, 'scricchiolio', 0.9, 1.6);
@@ -2788,16 +2788,18 @@ function aggiornaCaro(dt, t) {
     else if (t > p.fine) ballaCaro(t, p.stato === 'beffa' ? 'balla1' : p.nomeAz === 'balla2' ? 'balla3' : 'balla2');
   } else if (p.stato === 'mira') {
     giraVerso(verso, dt, 6, p);
-    if (t - p.tS > 0.4 && p.corrente) p.corrente.time = 0.02 + 0.02 * Math.sin((t - p.tS) * 60);   // il tremito
     if (t - p.tS > 0.65) {
       passa(p, 'presa', t);
-      const a = recita(p, 'windmill', false, 0.1); if (a) { a.paused = false; a.timeScale = 1.2; }
+      const a = recita(p, 'windmill', false, 0.1); if (a) { a.paused = false; a.timeScale = 0; }
       versoFiglio(p, 'frasche', 0.7, 1.7);
     }
   } else if (p.stato === 'presa') {
     // il windmill sul posto: le gambe che girano ti prendono se gli stai sotto
-    if (d < CARO_GAMBE && fase === 'gioco') { stendimi(t, p); return; }
-    if (t - p.tS > 1.6) { const a = recita(p, 'balla1', false, 0.7); if (a) { a.paused = false; a.timeScale = 1; } passa(p, 'beffa', t); p.fine = t + 2.5 + Math.random(); }
+    // (Leo, 22/12: "fa uno scattino") parte piano e prende velocità, e smette solo a fine giro, dove è di nuovo raccolto
+    const k = t - p.tS, a = p.corrente;
+    if (a) a.timeScale = 1.2 * liscia(k / 0.35);
+    if (d < CARO_GAMBE && fase === 'gioco' && k > 0.2) { stendimi(t, p); return; }
+    if (k > 1.5 && (!a || a.time % a.getClip().duration < 0.06 || k > 2.6)) { const a = recita(p, 'balla1', false, 0.7); if (a) { a.paused = false; a.timeScale = 1; } passa(p, 'beffa', t); p.fine = t + 2.5 + Math.random(); }
   }
   if (p.stato !== 'assente') disegnaF(p);
 }
