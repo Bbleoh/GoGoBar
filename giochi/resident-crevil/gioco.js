@@ -18,7 +18,7 @@ import { MeshoptDecoder } from './lib/addons/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
 import { creaPoseCaro, SALTO, voloCaro } from './animazioni-caro.js?v=2';
 import { creaGore } from './gore.js?v=1';
-import { PEZZI, GIRO, INIZIO_GIRO, CANALE_DIRETTA, caricaMix, lineare } from './mix.js?v=8';
+import { PEZZI, GIRO, INIZIO_GIRO, CANALE_DIRETTA, caricaMix, lineare } from './mix.js?v=9';
 
 const VELOCE = /veloce/.test(location.search);
 const DEV = /[?&]dev\b/.test(location.search);   // modalità dev provvisoria (Leo, 17/11): con ?dev, V per volare

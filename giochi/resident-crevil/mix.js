@@ -20,7 +20,7 @@ export const CANALI = [
   { id: 'papiVersi', nome: 'Frasche e rami', gruppo: 'Papi', def: -21, prova: { file: 'sfx/scricchiolio.mp3', vol: 0.8, rate: 0.75 } },
   { id: 'statico', nome: 'Statico', gruppo: 'Papi', def: -24, prova: { rumore: true, vol: 0.2 } },
   { id: 'ruggito', nome: 'Ruggito di Bimba', gruppo: 'Figli', def: -4, prova: { file: 'sfx/ruggito.mp3', vol: 1 } },
-  { id: 'gore', nome: 'Sangue e carne', gruppo: 'Figli', def: -7, prova: { file: 'sfx/gore-lama.mp3', vol: 1 } },
+  { id: 'gore', nome: 'Sangue e carne', gruppo: 'Figli', def: -17, prova: { file: 'sfx/gore-lama.mp3', vol: 1 } },
   { id: 'canto', nome: 'Canto di Bimba (sul ramo)', gruppo: 'Figli', def: -6, prova: { file: 'sfx/canto-bimba.mp3', vol: 1 } },
   { id: 'temporale', nome: 'Temporale (pioggia e vento)', gruppo: 'Eventi', def: -6, prova: { file: 'sfx/tempesta.mp3', loop: true, vol: 0.9 } },
   { id: 'tuoni', nome: 'Tuoni', gruppo: 'Eventi', def: -6, prova: { file: ['sfx/tuono1.mp3', 'sfx/tuono2.mp3'], vol: 0.8 } },
