@@ -1285,7 +1285,7 @@ function aspettoPapi(dt) {
   papi.pres += Math.max(-passo, Math.min(passo, papi.presV - papi.pres));
   if (papi.pres <= 0 && papi.presV <= 0) { papi.g.visible = false; return; }
   const d = Math.hypot(io.x - papi.x, io.z - papi.z);
-  const luce = fase === 'morto' ? 1 : papi.buio ? (SPETTRO.tipo === 'albero' ? 0.8 : 0) : Math.max(0, Math.min(1, (10 - d) / 5));   // nella presa: il viso scuro
+  const luce = fase === 'morto' ? 1 : papi.buio ? 0 : Math.max(0, Math.min(1, (10 - d) / 5));   // nella presa: il viso scuro
   const nebbia = (1 - Math.exp(-Math.pow(scena.fog.density * d, 2))) * 0.4;
   for (const m of papi.mat) {
     m.color.setHex(papi.tinta).multiplyScalar(luce * papi.pres);
@@ -1896,7 +1896,7 @@ function provaPrendere(mena = true) {
   io.tFoglio = tGioco;
   // i jumpscare: la Polaroid infestata (lui nella foto, e poi oltre il tronco), se no alla prima ti si mette alle spalle
   const infestata = f.n === sceltaInfestata() && !JUMP.albero;
-  carta.style.backgroundImage = infestata ? 'url(texture/ps1/polaroid-papi.png?v=2)' : '';
+  carta.style.backgroundImage = infestata ? 'url(texture/ps1/polaroid-papi.png?v=3)' : '';
   carta.style.backgroundSize = infestata ? '100% 100%' : '';
   if (infestata) carta.style.backgroundPosition = '0 0';
   if (infestata) { if (escePapiDallaFoto()) JUMP.albero = true; }
@@ -4662,13 +4662,15 @@ function coperture(x, z) {
 /* la Polaroid infestata: lui esce dalla foto (Leo, 22/12). La figura nella foto è Papi vero, stessa posa, disegnato dal
    gioco (strumenti: vedi REWORK.md). Appena prendi la foto si sceglie dove sta lui nel bosco, e la foto ti si avvicina
    finché la figura stampata combacia con lui, occhi su occhi e a grandezza vera; poi la foto svanisce e lui resta */
-const FOTO = { occhi: [22.5 / 88, 19.5 / 106], metri: 8.45, largo: 0, da: 1.15, a: 2.25, via: 0.7 };   // occhi nella carta (0-1), larghezza della carta in metri di bosco
+const FOTO = { occhi: [60.5 / 88, 17.5 / 106], metri: 8.45, largo: 0, da: 1.15, a: 2.25, via: 0.7 };   // occhi nella carta (0-1), larghezza della carta in metri di bosco
 const _of = new THREE.Vector3();
 function postoFoto() {
   const av = avanti(), base = Math.atan2(av.x, av.z);
-  for (let k = 0; k < 160; k++) {
-    // di lato al tronco, abbastanza lontano da starci tutto; nessun tronco davanti, né alla testa né ai fianchi
-    const a = base + (k % 2 ? 1 : -1) * (0.2 + (k / 160) * 0.4 + Math.random() * 0.05), d = (k < 110 ? 8.5 : 6.5) + Math.random() * 3.5;
+  // fuori dal cerchio della torcia ma dentro lo schermo (Leo, 22/12); prima a destra, come nella foto
+  const bordo = Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect) - 0.14, da = Math.min(0.5, bordo * 0.85), a1 = Math.min(0.66, bordo);
+  for (let k = 0; k < 240; k++) {
+    // abbastanza lontano da starci tutto; nessun tronco davanti, né alla testa né ai fianchi
+    const a = base + (k % 160 < 110 ? -1 : 1) * (da + Math.random() * Math.max(0, a1 - da)), d = (k < 160 ? 9 : 7) + Math.random() * 3.5;
     const x = io.x + Math.sin(a) * d, z = io.z + Math.cos(a) * d, y = quota(x, z), lx = Math.cos(a) * 0.6, lz = -Math.sin(a) * 0.6;
     if (!postoLibero(x, z) || Math.abs(y - quota(io.x, io.z)) > 1.6) continue;
     if (lineaLibera(x, y + 3.8, z) && lineaLibera(x, y + 1.2, z) && lineaLibera(x + lx, y + 2, z + lz) && lineaLibera(x - lx, y + 2, z - lz)) return { x, z };
@@ -4691,6 +4693,8 @@ function davantiAlleFronde(si) {
   const metti = o => { o.onBeforeRender = si ? () => gl.depthRange(0, 0.02) : () => {}; o.onAfterRender = si ? () => gl.depthRange(0, 1) : () => {}; };
   papi.corpo.traverse(o => { if (o.isMesh) metti(o); }); papi.occhi.forEach(metti);
   if (DISGREGA.punti) metti(DISGREGA.punti);
+  // le tue mani restano davanti a lui
+  if (RONCOLA.g) RONCOLA.g.traverse(o => { if (o.isMesh) { o.onBeforeRender = si ? () => gl.depthRange(0, 0.001) : () => {}; o.onAfterRender = si ? () => gl.depthRange(0, 1) : () => {}; } });
 }
 function fotoViva(dt) {
   const T = SPETTRO.foto += dt, c = ui.foglioGrande.firstElementChild, li = (a, b) => { const x = Math.max(0, Math.min(1, (T - a) / (b - a))); return x * x * (3 - 2 * x); };
@@ -4722,13 +4726,13 @@ const TEMPI_APPARIZIONE = { spalle: [0.05, 1.3], torcia: [0, 0.55], albero: [0.5
 function finitoSpavento(t) { if (storia === 'caccia') papi.prossimo = Math.max(papi.prossimo, t + 30); }
 function aggiornaApparizione(dt, t) {
   aggiornaSfarfallio(dt, t);
-  // uscito dalla foto: nel buio pesto una luce fioca gli sta davanti, quanto basta a riconoscere la stessa sagoma
+  // uscito dalla foto è un'ombra: un chiarore appena dietro di lui, sul bosco, la stacca dal buio
   const dallaFoto = SPETTRO.tipo === 'albero' && papi.g.visible && (papi.stato === 'apparizione' || (papi.stato === 'disgrega' && !!DISGREGA.dopo));
   if (PRESA.t < 0) {
-    PRESA.luce.intensity = dallaFoto ? 11 : 0;
+    PRESA.luce.intensity = dallaFoto ? 13 : 0;
     if (dallaFoto) {
       const l = Math.hypot(io.x - papi.x, io.z - papi.z) || 1;
-      PRESA.luce.position.copy(camera.worldToLocal(_vl.set(papi.x + (io.x - papi.x) / l * 2.4, papi.g.position.y + 3.9, papi.z + (io.z - papi.z) / l * 2.4)));
+      PRESA.luce.position.copy(camera.worldToLocal(_vl.set(papi.x - (io.x - papi.x) / l * 1.5, papi.g.position.y + 2.6, papi.z - (io.z - papi.z) / l * 1.5)));
     }
   }
   davantiAlleFronde(dallaFoto);

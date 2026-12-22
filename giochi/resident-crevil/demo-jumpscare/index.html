@@ -49,10 +49,10 @@
 </main>
 <script>
 (function () {
-  const CLIP = /*CLIP*/[{"file": "presa", "nome": "Papi ti prende", "durata": 3.67, "tacche": [1.6, 2.1]}, {"file": "presaDietro", "nome": "Papi ti prende, di spalle", "durata": 3.9, "tacche": [1.73, 2.23]}, {"file": "spalle", "nome": "La prima Polaroid", "durata": 8.5, "tacche": [1.27, 5.27, 7.47]}, {"file": "albero", "nome": "La Polaroid infestata", "durata": 7.5, "tacche": [0.7, 5.67]}, {"file": "torcia", "nome": "La torcia", "durata": 6.0, "tacche": [2.5, 3.13, 5.33]}, {"file": "riflesso", "nome": "Il riflesso", "durata": 10.0, "tacche": [1.0, 5.93]}, {"file": "guerrino", "nome": "Papi al posto di Guerrino", "durata": 10.5, "tacche": [3.73, 5.93, 6.03]}]/*FINE*/;
+  const CLIP = /*CLIP*/[{"file": "albero", "nome": "La Polaroid infestata", "durata": 7.5, "tacche": [0.7, 5.67]}]/*FINE*/;
   const $ = id => document.getElementById(id), v = $('v'), num = s => s.toFixed(2).replace('.', ',');
   let ora = -1, vel = 1;
-  const V = '?v=2';
+  const V = '?v=3';
   CLIP.forEach((c, i) => {
     const b = document.createElement('button'); b.append(c.nome); const s = document.createElement('span'); s.textContent = c.durata.toFixed(1).replace('.', ',') + 's'; b.append(s);
     b.addEventListener('click', () => apri(i)); $('lista').append(b);
