@@ -158,7 +158,7 @@ function passa(s) { b.stato = s; b.tS = tempoScena; }
 function muovi(dx, dz, dt, v) { const l = Math.hypot(dx, dz) || 1; b.x += dx / l * v * dt; b.z += dz / l * v * dt; }
 
 function sulRamo() {
-  b.x = ALBERO.x; b.z = ALBERO.z + ALBERO.r + 0.55; b.rot = Math.PI / 2;   // di lato sul ramo b.y = RAMO_Y - SEDERE;
+  b.x = ALBERO.x; b.z = ALBERO.z + ALBERO.r + 0.55; b.y = RAMO_Y - SEDERE; b.rot = Math.PI / 2;   // di lato sul ramo
   b.botta = 0; recita('seduta', false, 0.01); passa('ramo'); suona();
 }
 function scende() {
@@ -326,7 +326,7 @@ tela.addEventListener('wheel', e => { vistaF.d = Math.max(3, Math.min(30, vistaF
 function roncolata() {
   if (scheda !== 'scena' || b.stato === 'ramo' || b.stato === 'scende' || b.stato === 'stordita') return;
   const d = dist();
-  if (d < 2.9) { colpi++; colpitaDietro(); rugge(0.45, 1.5); }
+  if (d < 3.4) { colpi++; colpitaDietro(); rugge(0.45, 1.5); }
 }
 tela.addEventListener('dblclick', roncolata);
 
