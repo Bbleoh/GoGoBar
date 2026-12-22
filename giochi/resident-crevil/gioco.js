@@ -17,7 +17,8 @@ import { GLTFLoader } from './lib/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './lib/addons/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
 import { creaPoseCaro, SALTO, voloCaro } from './animazioni-caro.js?v=2';
-import { creaRoncola } from './roncola.js?v=1';
+import { creaRoncola } from './roncola.js?v=3';
+import { creaMano } from './mano-roncola.js?v=2';
 import { creaGore } from './gore.js?v=1';
 import { PEZZI, GIRO, INIZIO_GIRO, CANALE_DIRETTA, caricaMix, lineare } from './mix.js?v=10';
 
@@ -3443,7 +3444,7 @@ function creaManoTelefono(m) {
   for (const o of TEL3D.g.children) o.visible = false;
   m.scene.scale.setScalar(0.045);   // il suo telefono è largo 1,75: così fa 8 cm
   TEL3D.g.add(m.scene);
-  TEL3D.pelle = pelle; TEL3D.plastica = plastica; TEL3D.leo = true;
+  TEL3D.pelle = pelle; TEL3D.plastica = plastica; TEL3D.leo = true; TEL3D.modello = m.scene; montaMano();
   scenaTel.add(new THREE.HemisphereLight(0xffffff, 0x50443c, 1.0));
   const d = new THREE.DirectionalLight(0xffffff, 0.85); d.position.set(0.4, 1, 0.8); scenaTel.add(d);
 }
@@ -4020,8 +4021,10 @@ let RONCOLA = null;   // il gesto, la scia e lo schermo che trema stanno in ronc
 function creaRoncolaMia(r) {
   const c = r.clone(true);
   c.traverse(o => { if (o.isMesh) { o.material = new THREE.MeshBasicMaterial({ map: o.material.map, color: 0x77736b }); o.frustumCulled = false; } });
-  RONCOLA = creaRoncola(THREE, c, camera);
+  RONCOLA = creaRoncola(THREE, c, camera); montaMano();
 }
+// la mano destra è quella del telefono, richiusa sul manico (mano-roncola.js): si monta quando ci sono tutt'e due
+function montaMano() { if (TEL3D.modello && RONCOLA && !RONCOLA.mano) RONCOLA.metti(creaMano(THREE, TEL3D.modello, ps1Shader)); }
 function dammiRoncola() {
   io.roncola = true;
   if (guerrino.roncola) guerrino.roncola.visible = false;
@@ -4083,6 +4086,7 @@ function animaRoncola(dt, vero) {
   if (!io.roncola) return;
   if (RONCOLA.prenota && RONCOLA.t < 0) { RONCOLA.prenota = false; colpisci(); }
   RONCOLA.aggiorna(dt, vero, Math.sin(io.dondolo) * 0.012 * Math.min(1, io.vel), colpoAndato);
+  if (RONCOLA.mano && TEL3D.pelle) RONCOLA.mano.pelle.color.copy(TEL3D.pelle.color);   // stessa luce della sinistra
   RONCOLA.scuoti();
 }
 // la botta: più suoni di Leo uno sull'altro (la roncola, un pugno basso, il tonfo) e il controller che vibra

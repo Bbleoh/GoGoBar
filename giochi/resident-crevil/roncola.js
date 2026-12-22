@@ -37,17 +37,9 @@ export function creaRoncola(THREE, modello, camera) {
   const giro = new THREE.Group(); giro.add(modello); giro.rotation.set(Math.PI, Math.PI / 2, 0); giro.scale.setScalar(SCALA);
   const g = new THREE.Group(); g.add(giro); g.visible = false; camera.add(g);
 
-  // la mano destra e l'avambraccio, dello stesso grigio carne e a facce piatte come la sinistra col telefono
-  const pelle = [0x4a413a, 0x3d352f, 0x2f2924].map(c => new THREE.MeshBasicMaterial({ color: c }));
-  const pugno = new THREE.Group(); pugno.position.set(-0.02, 0.012, 0); g.add(pugno);
-  for (let i = 0; i < 4; i++) {
-    const d = new THREE.Mesh(new THREE.TorusGeometry(0.025 - (i === 0 ? 0.002 : 0), 0.0105, 5, 8, 4.3), pelle[i % 2]);
-    d.rotation.set(Math.PI / 2, 0, -2.1); d.position.y = -0.031 + i * 0.0195; pugno.add(d);
-  }
-  const pollice = new THREE.Mesh(new THREE.CapsuleGeometry(0.0105, 0.036, 2, 6), pelle[0]); pollice.position.set(0.004, 0.044, 0.027); pollice.rotation.set(0.25, 0, -1.15); pugno.add(pollice);
-  const palmo = new THREE.Mesh(new THREE.SphereGeometry(0.036, 7, 5), pelle[1]); palmo.scale.set(0.75, 1.15, 0.95); palmo.position.set(-0.026, -0.002, 0.008); pugno.add(palmo);
-  const braccio = new THREE.Mesh(new THREE.CylinderGeometry(0.027, 0.046, 1, 8, 1), pelle[2]); braccio.frustumCulled = false; camera.add(braccio);
-  const SPALLA = new THREE.Vector3(0.36, -0.62, -0.02), polso = new THREE.Vector3(), SU = new THREE.Vector3(0, 1, 0);
+  const SPALLA = new THREE.Vector3(0.36, -0.62, -0.02);
+  // la mano (mano-roncola.js): arriva quando il suo modello è carico
+  let mano = null; const verso = new THREE.Vector3(), qm = new THREE.Quaternion();
 
   // la scia: una striscia fra la punta e il collo della lama, che sbiadisce
   let piena = false;
@@ -115,9 +107,11 @@ export function creaRoncola(THREE, modello, camera) {
     g.position.copy(m); g.position.y += passo;
     // la lama vibra nella mano
     qe.setFromEuler(e.set(Math.sin(T * 97) * s * 1.6, 0, Math.sin(T * 83 + 1) * s * 1.6)); g.quaternion.copy(q).multiply(qe);
-    polso.set(-0.048, 0.006, 0.012).applyQuaternion(g.quaternion).add(g.position);
-    v.copy(polso).sub(SPALLA); const l = v.length();
-    braccio.position.copy(SPALLA).addScaledVector(v, 0.5); braccio.scale.set(1, l, 1); braccio.quaternion.setFromUnitVectors(SU, v.divideScalar(l)); braccio.visible = g.visible;
+    if (mano) {
+      // il gomito sta dalla parte opposta al filo, tirato verso la spalla: così il polso si piega poco
+      v.copy(SPALLA).sub(g.position).normalize(); verso.set(-1, 0, 0).applyQuaternion(g.quaternion).addScaledVector(v, 0.8);
+      mano.braccio(verso.applyQuaternion(qm.copy(g.quaternion).invert()));
+    }
   };
   // da chiamare dopo che il gioco ha messo la camera: ci somma la testa, lo strattone e il tremito
   R.scuoti = () => {
@@ -127,6 +121,7 @@ export function creaRoncola(THREE, modello, camera) {
     camera.rotation.z += testa[2] + b * 0.9 + s * 0.8 * Math.sin(T * 57 + 3);
     camera.translateZ(-testa[3]); camera.translateY(s * 0.5 * Math.sin(T * 89));
   };
+  R.metti = m => { mano = R.mano = m; g.add(m.g); };
   posa(0);
   return R;
 }
