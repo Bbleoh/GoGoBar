@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resident Crevil · prova di Caro</title>
+<link rel="stylesheet" href="../../../risorse/css/tasti.css?v=1">
+<style>
+  html, body { margin: 0; height: 100%; background: #111; color: #f2ead6; font: 15px/1.35 system-ui, sans-serif; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  #schede { position: fixed; top: .5rem; left: 0; right: 0; display: flex; gap: .5rem; justify-content: center; flex-wrap: wrap; z-index: 3; }
+  #schede .tasto { min-height: 2.2rem; padding: .35rem .8rem; font-size: .78rem; }
+  #schede .tasto.su { background: #d2452f; color: #f2ead6; box-shadow: 3px 3px 0 #e4b33c; }
+  #nota { position: fixed; top: 3.3rem; left: .5rem; right: .5rem; text-align: center; font-size: .85rem; color: #ccc; pointer-events: none; z-index: 2; }
+  #nota b { color: #e4b33c; }
+  #cosa { position: fixed; top: 6.2rem; left: 0; right: 0; text-align: center; font: 700 .85rem 'Courier New', monospace; color: #e4b33c; text-transform: uppercase; pointer-events: none; }
+  #pannello { position: fixed; left: 0; right: 0; bottom: 0; padding: .6rem; display: flex; flex-wrap: wrap; gap: .45rem; justify-content: center; align-items: center; background: linear-gradient(transparent, rgba(0,0,0,.88) 30%); max-height: 45vh; overflow-y: auto; z-index: 2; }
+  #pannello .tasto { min-height: 2.2rem; padding: .35rem .7rem; font-size: .74rem; }
+  #pannello .riga { flex-basis: 100%; text-align: center; font-size: .75rem; color: #aaa; text-transform: uppercase; letter-spacing: .08em; margin-top: .2rem; }
+  label { display: inline-flex; align-items: center; gap: .3rem; font-size: .82rem; }
+  #gioco { position: fixed; inset: 0; border: 0; width: 100%; height: 100%; display: none; background: #000; }
+  .gioco #gioco { display: block; } .gioco canvas, .gioco #cosa { display: none; }
+  .gioco #pannello { background: rgba(0,0,0,.75); }
+  #pannello.via { display: none; }
+</style>
+</head>
+<body>
+<div id="schede">
+  <button class="tasto su" data-s="prova">Caro da vicino</button>
+  <button class="tasto" data-s="gioco">Caro nel gioco</button>
+</div>
+<div id="nota"></div>
+<div id="cosa"></div>
+<iframe id="gioco" title="Resident Crevil"></iframe>
+<div id="pannello"></div>
+<script type="importmap">{"imports":{"three":"../lib/three.module.min.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from '../lib/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from '../lib/addons/libs/meshopt_decoder.module.js';
+import { creaPoseCaro, SALTO, voloCaro } from '../animazioni-caro.js?v=1';
+
+const $ = id => document.getElementById(id);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+document.body.prepend(renderer.domElement);
+const scena = new THREE.Scene();
+scena.background = new THREE.Color(0x24262a); scena.fog = new THREE.Fog(0x24262a, 16, 45);
+scena.add(new THREE.HemisphereLight(0xc8ccd4, 0x302a24, 2.2));
+const sole = new THREE.DirectionalLight(0xffffff, 1.6); sole.position.set(3, 6, 4); scena.add(sole);
+const prato = new THREE.Mesh(new THREE.CircleGeometry(30, 48), new THREE.MeshLambertMaterial({ color: 0x3a3f33 }));
+prato.rotation.x = -Math.PI / 2; scena.add(prato);
+const griglia = new THREE.GridHelper(20, 20, 0x555a50, 0x444a40); griglia.position.y = 0.01; scena.add(griglia);
+// il tronco, come quelli del bosco
+const R_TRONCO = 0.32;
+const tronco = new THREE.Mesh(new THREE.CylinderGeometry(R_TRONCO * 0.8, R_TRONCO * 1.15, 9, 14), new THREE.MeshLambertMaterial({ color: 0x4a3d30 }));
+tronco.position.y = 4.5; scena.add(tronco);
+const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
+
+const caricatore = new GLTFLoader(); caricatore.setMeshoptDecoder(MeshoptDecoder);
+const g = await caricatore.loadAsync('../modelli/caro.glb?v=3');
+const m = g.scene; m.scale.setScalar(1.4 / 1.9);
+m.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.material = new THREE.MeshLambertMaterial({ map: o.material.map, color: 0xb0aaa2 }); } });
+const corpo = new THREE.Group(); corpo.add(m); scena.add(corpo);
+const mixer = new THREE.AnimationMixer(m), az = {};
+for (const c of g.animations) {
+  const tr = c.tracks.find(t => /Hips\.position$/.test(t.name));
+  if (tr) { const v = tr.values, n = v.length / 3; for (let i = 0; i < n; i++) { v[i * 3] = v[0]; v[i * 3 + 2] = v[2]; } }
+  az[c.name] = mixer.clipAction(c);
+}
+const O = {}; m.traverse(o => { if (o.isBone) O[o.name.replace(/^mixamorig:?/, '')] = o; });
+const POSE = creaPoseCaro(THREE);
+
+// Caro: dove sta e cosa fa. Stati come nel gioco: albero, salta, balla (idle 2/3), beffa (balla 1), mira, presa (windmill), intontito
+const caro = { x: 0, z: 0, y: 0, rot: 0, stato: 'balla', tS: 0, corrente: null, nome: '', testa: {}, salto: null };
+let tempo = 0, vel = 1;
+function recita(nome, una = false, fade = 0.25, ritocco) {
+  const a = az[nome]; if (!a) return null;
+  if (caro.corrente !== a || una) {
+    a.reset(); a.setLoop(una ? THREE.LoopOnce : THREE.LoopRepeat, Infinity); a.clampWhenFinished = una; a.timeScale = 1; a.play();
+    if (caro.corrente && caro.corrente !== a) caro.corrente.crossFadeTo(a, fade, false);
+    caro.corrente = a; caro.nome = nome;
+  }
+  a.paused = false; a.timeScale = 1;
+  if (ritocco?.t != null) { a.time = ritocco.t; a.paused = true; }
+  if (ritocco?.v) a.timeScale = ritocco.v;
+  return a;
+}
+function passa(s) { caro.stato = s; caro.tS = tempo; }
+// tu: dove sta la telecamera, a terra
+const tu = () => new THREE.Vector3(camera.position.x, 0, camera.position.z);
+function mettiCamera() { camera.position.set(Math.sin(vista.az) * vista.d, 1.6 + Math.sin(vista.al) * vista.d, Math.cos(vista.az) * vista.d); }
+const occhi = () => camera.position.clone();
+const verso = () => Math.atan2(camera.position.x - caro.x, camera.position.z - caro.z);
+const assi = () => { const F = new THREE.Vector3(Math.sin(caro.rot), 0, Math.cos(caro.rot)); return { F, SX: new THREE.Vector3(F.z, 0, -F.x), SU: new THREE.Vector3(0, 1, 0) }; };
+
+/* ── le mosse ── */
+function sullAlbero() {
+  // di fianco al tronco rispetto a te: lo vedi di profilo, abbracciato, con la testa girata a guardarti
+  const p = tu(), dx = p.x, dz = p.z, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d;
+  const lx = -uz * 0.85 + ux * 0.5, lz = ux * 0.85 + uz * 0.5, l = Math.hypot(lx, lz);
+  caro.x = lx / l * (R_TRONCO + 0.24); caro.z = lz / l * (R_TRONCO + 0.24); caro.y = 2.9; caro.rot = Math.atan2(-lx, -lz);
+  caro.testa.yaw = caro.testa.pitch = 0; passa('albero'); recita('girati', false, 0.01, { t: 0 });
+}
+function saltaGiu() {
+  if (caro.stato !== 'albero') sullAlbero();
+  const p = tu(), d = Math.hypot(p.x - caro.x, p.z - caro.z) || 1, dove = Math.min(2.6, d - 0.5);
+  caro.salto = { x0: caro.x, z0: caro.z, y0: caro.y, x1: p.x + (caro.x - p.x) / d * dove, z1: p.z + (caro.z - p.z) / d * dove, r0: caro.rot };
+  passa('salta');
+}
+function balla(n) { passa(n === 'balla1' ? 'beffa' : 'balla'); caro.y = 0; recita(n, false, 0.35); caro.fine = tempo + (n === 'balla1' ? 2.6 : 4.5) + Math.random() * 1.5; }
+function windmill() { caro.y = 0; passa('mira'); recita('windmill', false, 0.3, { t: 0 }); }
+const MOSSE = [
+  ['Sull\'albero (koala)', sullAlbero], ['Salta giù', saltaGiu],
+  ['Balla 2 (idle)', () => balla('balla2')], ['Balla 3 (idle)', () => balla('balla3')],
+  ['Balla 1 (ti prende in giro)', () => balla('balla1')], ['Windmill (attacco)', windmill]
+];
+// in partita: sull'albero finché non ti avvicini, poi giù; da lontano balla 2 e 3, da vicino balla 1 e windmill
+const PARTITA = [[0, sullAlbero], [4, saltaGiu], [12, () => { caro.auto = 'vicino'; }], [28, () => { caro.auto = 'lontano'; }]];
+
+/* ── cosa fa, fotogramma per fotogramma (lo stesso giro del gioco) ── */
+function aggiorna(dt) {
+  const s = caro.stato, k = tempo - caro.tS, p = tu(), d = Math.hypot(p.x - caro.x, p.z - caro.z) || 0.01, v = verso();
+  const gira = (vmax) => { let a = v - caro.rot; a = Math.atan2(Math.sin(a), Math.cos(a)); caro.rot += Math.max(-vmax * dt, Math.min(vmax * dt, a)); };
+  if (s === 'salta') {
+    const S = caro.salto, w = voloCaro(k, S.y0);
+    caro.x = S.x0 + (S.x1 - S.x0) * w.f; caro.z = S.z0 + (S.z1 - S.z0) * w.f; caro.y = w.y;
+    if (k > SALTO.stacco) gira(9);
+    if (k >= SALTO.atterra && caro.nome !== 'balla2') recita('balla2', false, 0.5);
+    if (k >= SALTO.su) { passa('balla'); caro.fine = tempo + 3.5; }
+  } else if (s === 'balla' || s === 'beffa') {
+    gira(4);
+    if (tempo > caro.fine) {
+      if (caro.auto === 'vicino') { if (s === 'beffa') windmill(); else balla('balla1'); }
+      else if (caro.auto === 'lontano' || caro.auto === 'giro') balla(caro.nome === 'balla2' ? 'balla3' : 'balla2');
+    }
+  } else if (s === 'mira') {
+    // s'abbassa nella posa del windmill e trema: è il preavviso
+    gira(8);
+    if (k > 0.55) { passa('presa'); caro.dir = [Math.sin(caro.rot), Math.cos(caro.rot)]; caro.da = [caro.x, caro.z]; recita('windmill', false, 0.08, { v: 1.35 }); }
+  } else if (s === 'presa') {
+    // si butta verso di te girando le gambe; nella prova poi torna al suo posto
+    const q = Math.min(1, k / 0.75), l = Math.sin(q * Math.PI) * 4.2;
+    caro.x = caro.da[0] + caro.dir[0] * l; caro.z = caro.da[1] + caro.dir[1] * l;
+    if (k > 0.75) { caro.x = caro.da[0]; caro.z = caro.da[1]; passa('intontito'); recita('girati', false, 0.15, { t: 0.1 }); }
+  } else if (s === 'intontito') {
+    gira(1.5);
+    if (k > 1.1) balla(caro.auto === 'lontano' ? 'balla2' : 'balla1');
+  }
+  corpo.position.set(caro.x, caro.y, caro.z); corpo.rotation.set(0, caro.rot, 0);
+  if (s === 'mira' && caro.corrente) caro.corrente.time = 0.02 * Math.sin(k * 60);   // il tremito
+}
+function posa(dt) {
+  corpo.updateMatrixWorld(true);
+  const A = assi(), k = tempo - caro.tS;
+  if (caro.stato === 'albero') POSE.koala(O, A, k, dt, caro.testa, occhi());
+  else if (caro.stato === 'salta') {
+    // in volo si gira verso di te: gli assi seguono il corpo
+    POSE.salta(O, A, k, dt, caro.testa, occhi());
+  }
+}
+
+/* ── i tasti ── */
+let scheda = 'prova', copione = null, tCopione = 0;
+const pannello = $('pannello');
+function bottone(testo, fn, rosso) { const b = document.createElement('button'); b.className = 'tasto' + (rosso ? ' rosso' : ''); b.textContent = testo; b.addEventListener('click', fn); pannello.append(b); return b; }
+function riga(t) { const d = document.createElement('div'); d.className = 'riga'; d.textContent = t; pannello.append(d); }
+function velocita() {
+  const l = document.createElement('label'), s = document.createElement('select');
+  for (const [v, t] of [[1, '1×'], [0.5, '½×'], [0.25, '¼×']]) s.append(new Option(t, v));
+  s.value = String(vel); s.addEventListener('change', () => { vel = +s.value; });
+  l.append('velocità ', s); pannello.append(l);
+}
+
+/* ── nel gioco vero: i comandi di prova di gioco.js ── */
+const NEL_GIOCO = [
+  ['Caro sull\'albero (davanti a te)', c => {
+    roncola(c); const tr = c.alberoPerCaro(true) || c.alberoPerCaro();
+    if (!tr) { c.didascalia('Nessun albero buono qui intorno: spostati un po\''); return; }
+    // ti giro verso di lui, così lo vedi lassù (accendi la torcia: tasto F o il bottone)
+    c.nasceSullAlbero(tr, c.tGioco()); c.guarda(c.caro.x, c.caro.z); c.io.pitch = Math.atan2(c.caro.y + 0.7 - 1.6, Math.hypot(c.caro.x - c.io.x, c.caro.z - c.io.z));
+    if (!c.io.torcia) c.cambiaTorcia();
+  }],
+  ['Caro che balla', c => { roncola(c); c.caro.morto = false; c.caro.prossimo = c.tGioco() + 0.3; c.caroSubito(); }],
+  ['Colpisci Caro', c => { if (c.caro.stato !== 'assente') c.feriscoFiglio(c.caro); }]
+];
+const TASTI = ['1', '2', '3'];
+function roncola(c) { if (!c.io.roncola) c.dammiRoncola(); }
+function lancia(i) {
+  const w = $('gioco').contentWindow, c = w && w.__crevil;
+  if (!c || c.stato().fase !== 'gioco') { $('nota').innerHTML = '<b>Prima premi Gioca</b> e aspetta di essere nel bosco (se sei in pausa, riprendi).'; return; }
+  if (c.stato().storia !== 'caccia' && c.stato().storia !== 'solo') c.salta('caccia');
+  c.papi.prossimo = c.tGioco() + 9999;
+  try { NEL_GIOCO[i][1](c); } catch (e) { console.warn(e); }
+}
+$('gioco').addEventListener('load', () => {
+  $('gioco').contentWindow.addEventListener('keydown', e => {
+    if (e.code === 'KeyH') { pannello.classList.toggle('via'); return; }
+    const i = TASTI.indexOf(e.code.replace(/^(Digit|Key)/, ''));
+    if (i >= 0) lancia(i);
+  });
+});
+
+function apri(s) {
+  scheda = s; copione = null; pannello.textContent = ''; pannello.classList.remove('via');
+  for (const b of document.querySelectorAll('[data-s]')) b.classList.toggle('su', b.dataset.s === s);
+  document.body.classList.toggle('gioco', s === 'gioco');
+  if (s === 'prova') {
+    $('nota').innerHTML = '<b>Caro</b> (1,40 m). Tu sei la telecamera: trascina per girargli intorno, rotella o due dita per lo zoom. Sull\'albero la testa ti segue. Nel gioco salta giù quando gli arrivi a 6,5 m.';
+    for (const [t, f] of MOSSE) bottone(t, () => { copione = null; caro.auto = null; f(); });
+    bottone('Come in partita', () => { copione = PARTITA.slice(); tCopione = 0; caro.auto = 'lontano'; }, true);
+    riga('in partita: da lontano balla 2 e 3, quando ti avvicini balla 1 e windmill');
+    velocita();
+  } else {
+    $('nota').innerHTML = '<b>Il gioco vero</b>: premi Gioca e, quando sei nel bosco, premi il <b>tasto</b> (al computer il mouse resta nel gioco; dal telefono tocca il bottone). La roncola te la do io.';
+    if (!$('gioco').src) $('gioco').src = '../?veloce';
+    NEL_GIOCO.forEach(([t], i) => bottone(TASTI[i] + ' · ' + t, () => lancia(i)));
+    bottone('H · nascondi i bottoni', () => pannello.classList.add('via'), true);
+  }
+}
+for (const b of document.querySelectorAll('[data-s]')) b.addEventListener('click', () => apri(b.dataset.s));
+apri('prova');
+
+/* ── la telecamera ── */
+const vista = { az: 0.5, al: 0.12, d: innerWidth < 600 ? 8 : 6 };
+const punti = new Map(); let dist0 = 0;
+const tela = renderer.domElement;
+tela.addEventListener('pointerdown', e => { punti.set(e.pointerId, [e.clientX, e.clientY]); tela.setPointerCapture(e.pointerId); });
+tela.addEventListener('pointerup', e => punti.delete(e.pointerId));
+tela.addEventListener('pointercancel', e => punti.delete(e.pointerId));
+tela.addEventListener('pointermove', e => {
+  const v = punti.get(e.pointerId); if (!v) return;
+  if (punti.size === 1) { vista.az -= (e.clientX - v[0]) * 0.008; vista.al = Math.max(-0.05, Math.min(1.2, vista.al + (e.clientY - v[1]) * 0.006)); }
+  punti.set(e.pointerId, [e.clientX, e.clientY]);
+  if (punti.size === 2) { const [a, b] = [...punti.values()], dd = Math.hypot(a[0] - b[0], a[1] - b[1]); if (dist0) vista.d = Math.max(3, Math.min(20, vista.d * dist0 / dd)); dist0 = dd; } else dist0 = 0;
+});
+tela.addEventListener('wheel', e => { e.preventDefault(); vista.d = Math.max(3, Math.min(20, vista.d * Math.exp(e.deltaY * 0.001))); }, { passive: false });
+mettiCamera(); sullAlbero();
+function misura() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+addEventListener('resize', misura); misura();
+
+const orologio = new THREE.Clock(), guardo = new THREE.Vector3();
+function passo(dt) {
+  tempo += dt;
+  if (copione) {
+    tCopione += dt;
+    while (copione.length && copione[0][0] <= tCopione) copione.shift()[1]();
+    if (!copione.length) copione = null;
+  }
+  // la telecamera è "te": ad altezza d'occhi, intorno al tronco
+  mettiCamera();
+  guardo.lerp(new THREE.Vector3(caro.x, caro.y + 0.75, caro.z), Math.min(1, dt * 4)); if (!guardo.inizio) { guardo.inizio = 1; guardo.set(caro.x, caro.y + 0.75, caro.z); }
+  camera.lookAt(guardo);
+  aggiorna(dt);
+  POSE.ripristina(O, caro.testa);
+  mixer.update(dt);
+  posa(dt);
+  $('cosa').textContent = { albero: 'sull\'albero', salta: 'salta giù', balla: caro.nome === 'balla3' ? 'balla 3' : 'balla 2', beffa: 'balla 1 (ti prende in giro)', mira: 'windmill: preavviso', presa: 'windmill: attacco', intontito: 'intontito' }[caro.stato] || caro.stato;
+}
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(0.1, orologio.getDelta()) * vel;
+  if (scheda === 'gioco') return;
+  passo(dt);
+  renderer.render(scena, camera);
+});
+window.demo = { scena, tronco, caro, O, passo, apri, sullAlbero, saltaGiu, balla, windmill, vista, camera, render: () => renderer.render(scena, camera), ferma: () => renderer.setAnimationLoop(null) };
+</script>
+</body>
+</html>

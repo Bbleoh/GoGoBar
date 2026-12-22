@@ -16,6 +16,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from './lib/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './lib/addons/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
+import { creaPoseCaro, SALTO, voloCaro } from './animazioni-caro.js?v=1';
 import { PEZZI, GIRO, INIZIO_GIRO, CANALE_DIRETTA, caricaMix, lineare } from './mix.js?v=5';
 
 const VELOCE = /veloce/.test(location.search);
@@ -558,7 +559,7 @@ function creaBosco(bosco, osm, fogliPos, texAlberi) {
         qq.setFromAxisAngle(su, t[4]); sc.set(t[3], t[3] * (0.9 + (i % 5) * 0.06), t[3]);
         v.set(t[0], quota(t[0], t[1]) - 0.15, t[1]);
         m4.compose(v, qq, sc); for (const im of ims) im.setMatrixAt(i, m4);
-        if (tipo < 3) aggiungiTronco({ x: t[0], z: t[1], r: (tipo === 1 ? 0.22 : 0.28) * t[3] + 0.05, mesh: ims, i, s: t[3], sy: sc.y, rot: t[4], y: v.y });
+        if (tipo < 3) aggiungiTronco({ x: t[0], z: t[1], r: (tipo === 1 ? 0.22 : 0.28) * t[3] + 0.05, mesh: ims, tipo, i, s: t[3], sy: sc.y, rot: t[4], y: v.y });
       });
       for (const im of ims) { im.computeBoundingSphere(); g.add(im); }
     });
@@ -2569,10 +2570,10 @@ function aggiornaCaccia(dt, t) {
      batteria; lo scontro continua. Alla Fonticella e vicino alle statuette non vengono: t'aspettano fuori.
    I modelli di Leo (modelli/caro.glb, bimba.glb) sono alleggeriti, con le texture di Leo. Caro è alto 1,40 m, Bimba 2 m.
    Caro non ha animazioni d'attacco: il windmill è la sua mossa di ballo; barcollare e crollare li faccio a mano. */
-const caro = { nome: 'Caro', g: new THREE.Group(), x: 0, z: 0, y: 0, rot: 0, vel: 0, tinta: 0x77716a, altezza: 1.4, scala: 1, stato: 'assente', prossimo: 0, ballo: 0, VITA: 1, vita: 1, morto: false, botta: 0, giu: 0, peso: 1 };
+const POSE_CARO = creaPoseCaro(THREE);
+const caro = { testa: {}, nome: 'Caro', g: new THREE.Group(), x: 0, z: 0, y: 0, rot: 0, vel: 0, tinta: 0x77716a, altezza: 1.4, scala: 1, stato: 'assente', prossimo: 0, ballo: 0, VITA: 1, vita: 1, morto: false, botta: 0, giu: 0, peso: 1 };
 const bimba = { nome: 'Bimba', g: new THREE.Group(), x: 0, z: 0, y: 0, rot: 0, vel: 0, tinta: 0x77716a, altezza: 2.0, scala: 1, stato: 'assente', arriva: 0, VITA: 3, vita: 3, morto: false, botta: 0, giu: 0, peso: 0.55 };
 const SCONTRO = { chi: null };
-const BALLI = ['balla1', 'balla2', 'balla3'];
 const CALCI = ['calcioVolante', 'calcioAlto', 'calcioLato', 'calcio'];
 const COLPO_CALCIO = { calcioVolante: 0.32, calcioAlto: 0.4, calcioLato: 0.42, calcio: 0.4 };   // quando il piede arriva
 function creaFiglio(p, modello) {
@@ -2698,25 +2699,32 @@ function passoFiglio(p, vol, rate) {
 /* ── CARO (Leo, 16/12): a volte ti aspetta aggrappato a un albero e ti salta davanti (non addosso);
    ti balla davanti coi balletti suoi, poi prova a prenderti. Una roncolata e va giù come un sacco ── */
 // un tronco grosso a 13-22 m, di preferenza dalla parte dove vai, che adesso non vedi
-function alberoPerCaro() {
+// davanti = per la pagina di prova: un tronco che vedi, a 10-16 m, così lo vedi lassù
+function alberoPerCaro(davanti = false) {
   const av = avanti(), base = Math.atan2(av.x, av.z);
   let best = null, bv = -Infinity;
   tronchiVicini(io.x, io.z, 22, tr => {
-    if (tr.basso || tr.r < 0.18) return;
+    // niente abeti (tipo 2): coi rami fin da un metro e mezzo, lassù non lo vedresti
+    if (tr.basso || tr.r < 0.18 || tr.tipo === 2 || !tr.mesh) return;
     const dx = tr.x - io.x, dz = tr.z - io.z, d = Math.hypot(dx, dz);
-    if (d < 13 || d > 22 || alSicuro(tr.x, tr.z) || vicinoCasa(tr.x, tr.z) || inVista(tr.x, tr.z, 3.4)) return;
+    if (davanti ? (d < 10 || d > 16 || !inVista(tr.x, tr.z, 3.4)) : (d < 13 || d > 22 || inVista(tr.x, tr.z, 3.4))) return;
+    if (alSicuro(tr.x, tr.z) || vicinoCasa(tr.x, tr.z)) return;
     let da = Math.atan2(dx, dz) - base; da = Math.abs(Math.atan2(Math.sin(da), Math.cos(da)));
-    const v = -da + tr.r + Math.random() * 0.6;
+    const v = -da + tr.r + Math.random() * 0.6 + (tr.tipo === 1 ? 0.5 : 0);   // meglio il faggio: tronco nudo fino in alto
     if (v > bv) { bv = v; best = tr; }
   });
   return best;
 }
 function nasceSullAlbero(tr, t) {
-  const p = caro, dx = io.x - tr.x, dz = io.z - tr.z, d = Math.hypot(dx, dz) || 1;
-  // dalla tua parte del tronco, abbracciato, a tre metri d'altezza, con la faccia sulla corteccia
-  nasceFiglio(p, { x: tr.x + dx / d * (tr.r + 0.22), z: tr.z + dz / d * (tr.r + 0.22) }, t);
-  p.albero = tr; p.rot = Math.atan2(-dx, -dz); p.y = 2.6 + Math.random() * 0.8;
-  passa(p, 'albero', t); p.posa = 'albero';
+  const p = caro, dx = io.x - tr.x, dz = io.z - tr.z, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d;
+  // (Leo, 22/12) come un koala: abbracciato al tronco con braccia e gambe larghe, sul fianco del tronco rispetto
+  // a te (lo vedi di profilo) e con la testa girata a guardarti. Tre metri buoni d'altezza
+  const lato = Math.random() < 0.5 ? 1 : -1, lx = -uz * 0.85 * lato + ux * 0.5, lz = ux * 0.85 * lato + uz * 0.5, l = Math.hypot(lx, lz);
+  nasceFiglio(p, { x: tr.x + lx / l * (tr.r + 0.24), z: tr.z + lz / l * (tr.r + 0.24) }, t);
+  p.albero = tr; p.rot = Math.atan2(-lx, -lz);
+  // sotto la chioma: il faggio è nudo fino a sei metri, la latifoglia ha i rami da tre e mezzo
+  p.y = Math.max(1.9, Math.min(2.6 + Math.random() * 0.8, tr.tipo === 1 ? 4 : 3.6 * (tr.sy || 1) - 1.5));
+  passa(p, 'albero', t); p.posa = 'koala'; p.testa.yaw = p.testa.pitch = 0;
   const a = recita(p, 'girati', false, 0.01); if (a) { a.paused = true; a.time = 0; }
   disegnaF(p);
 }
@@ -2737,70 +2745,76 @@ function aggiornaCaro(dt, t) {
   if (!figliInGioco()) return;
   const d = Math.hypot(io.x - p.x, io.z - p.z) || 0.01, verso = guardaVerso(io.x, io.z, p), fuori = alSicuro();
   if (p.stato === 'albero') {
-    // aspetta che passi: quando sei vicino (o lo vedi bene) si stacca e ti piomba davanti
-    if (!fuori && (d < 7.5 || (d < 12 && inVista(p.x, p.z, p.y + 0.8)))) {
+    // aspetta che passi e ti guarda (anche se l'hai visto: resta lì a fissarti); quando sei vicino si stacca e ti piomba davanti
+    if (!fuori && d < 6.5) {
       const ux = (p.x - io.x) / d, uz = (p.z - io.z) / d, dove = Math.min(2.6, d - 0.5);
       p.salto = { x0: p.x, z0: p.z, y0: p.y, x1: io.x + ux * dove, z1: io.z + uz * dove };
-      passa(p, 'salta', t); p.posa = null; p.rot = verso;
-      const a = recita(p, 'windmill', false, 0.1); if (a) { a.paused = false; a.timeScale = 1.4; }
-      suono('frasche', 0.8, 1.2, 'papiVersi'); if (p.albero) scuoti(p.albero, 1);
+      passa(p, 'salta', t); p.posa = 'salto';
     } else if (d > 45 && !inVista(p.x, p.z, p.y)) viaFiglio(p, t, 25);
   } else if (p.stato === 'salta') {
-    // un balzo a parabola giù dall'albero, fino a un paio di metri davanti a te
-    const k = Math.min(1, (t - p.tS) / 0.7), S = p.salto;
-    p.x = S.x0 + (S.x1 - S.x0) * k; p.z = S.z0 + (S.z1 - S.z0) * k;
-    p.y = S.y0 * (1 - k) + Math.sin(k * Math.PI) * 1.1;
-    giraVerso(verso, dt, 8, p);
-    if (k >= 1) {
-      p.y = 0; suono('giuS', 0.9, 0.85, 'salto');
+    // (Leo, 22/12) un salto vero: si raccoglie, spinge sul tronco, vola girandosi verso di te, atterra accovacciato
+    const k = t - p.tS, S = p.salto, w = voloCaro(k, S.y0);
+    p.x = S.x0 + (S.x1 - S.x0) * w.f; p.z = S.z0 + (S.z1 - S.z0) * w.f; p.y = w.y;
+    if (k > SALTO.carica && !p.spinto) { p.spinto = true; suono('frasche', 0.8, 1.2, 'papiVersi'); if (p.albero) scuoti(p.albero, 1); }
+    if (k > SALTO.stacco) giraVerso(verso, dt, 9, p);
+    if (k >= SALTO.atterra && !p.atterrato) {
+      p.atterrato = true; suono('giuS', 0.9, 0.85, 'salto');
+      const a = recita(p, 'balla2', false, 0.5); if (a) { a.paused = false; a.timeScale = 1; }
       if (!p.presentato) { p.presentato = true; didascalia("È Caro. Stavolta non scappa: finiscilo con la roncola.", 5000); }
-      ballaCaro(t);
     }
+    if (k >= SALTO.su) { p.spinto = p.atterrato = false; p.posa = null; ballaCaro(t, 'balla2'); }
   } else if (p.stato === 'avanza') {
     // ti viene incontro ballando, piano
     giraVerso(muoviFuori(p, io.x - p.x, io.z - p.z, dt, 1.6), dt, 4, p);
-    if (d < 4 && !fuori) {
+    if (d < 6 && !fuori) {
       if (!p.presentato) { p.presentato = true; didascalia("È Caro. Stavolta non scappa: finiscilo con la roncola.", 5000); }
       ballaCaro(t);
     }
-  } else if (p.stato === 'balla') {
-    // ti balla davanti a due metri e mezzo; se ti allontani ti segue, se ti avvicini fa un passo indietro
+  } else if (p.stato === 'balla' || p.stato === 'beffa') {
+    // (Leo, 22/12) da lontano balla 2 e balla 3 (il suo idle) e ti si avvicina piano; quando gli sei vicino
+    // balla 1 per prenderti in giro, poi il windmill per attaccarti, e così via alternati
     giraVerso(verso, dt, 5, p);
-    if (d > 3.3) muoviFuori(p, io.x - p.x, io.z - p.z, dt, Math.min(4.4, 1.4 + (d - 3.3) * 1.5));
+    if (p.stato === 'balla') { if (d > 5) muoviFuori(p, io.x - p.x, io.z - p.z, dt, Math.min(3.6, 0.9 + (d - 5) * 0.8)); }
+    else if (d > 3.3) muoviFuori(p, io.x - p.x, io.z - p.z, dt, Math.min(4.4, 1.4 + (d - 3.3) * 1.5));
     else if (d < 2) muoviFuori(p, p.x - io.x, p.z - io.z, dt, 1.2);
-    if (t > p.fine && !fuori && d < 4.5) {
-      passa(p, 'mira', t); p.posa = 'mira';
-      if (p.corrente) p.corrente.paused = true;
-      versoFiglio(p, 'scricchiolio', 0.9, 1.6);
+    if (p.stato === 'balla' && d < CARO_VICINO && !fuori && t - p.tS > 1) ballaCaro(t, 'balla1');
+    else if (t > p.fine) {
+      if (p.stato === 'beffa' && d < 4.5 && !fuori) {
+        // s'abbassa nella posa d'inizio del windmill e trema: è il preavviso (spostati di lato)
+        passa(p, 'mira', t); p.posa = null;
+        const a = recita(p, 'windmill', false, 0.3); if (a) { a.paused = true; a.time = 0; }
+        versoFiglio(p, 'scricchiolio', 0.9, 1.6);
+      } else ballaCaro(t, d < CARO_VICINO ? 'balla1' : p.nomeAz === 'balla2' ? 'balla3' : 'balla2');
     }
   } else if (p.stato === 'mira') {
-    // s'inchioda, si abbassa e ti punta: è il preavviso. Poi si butta dove stavi
     giraVerso(verso, dt, 8, p);
+    if (p.corrente) p.corrente.time = 0.02 + 0.02 * Math.sin((t - p.tS) * 60);   // il tremito
     if (t - p.tS > 0.55) {
-      passa(p, 'presa', t); p.posa = 'presa'; p.dir = [(io.x - p.x) / d, (io.z - p.z) / d];
-      const a = recita(p, 'guardaDietro', false, 0.08); if (a) { a.paused = false; a.timeScale = 2; }
+      passa(p, 'presa', t); p.dir = [(io.x - p.x) / d, (io.z - p.z) / d];
+      const a = recita(p, 'windmill', false, 0.08); if (a) { a.paused = false; a.timeScale = 1.35; }
       versoFiglio(p, 'frasche', 0.7, 1.7);
     }
   } else if (p.stato === 'presa') {
+    // si butta dove stavi girando le gambe: il windmill è il suo attacco
     p.rot = muoviFuori(p, p.dir[0], p.dir[1], dt, 6.5);
     if (d < 1.05 && fase === 'gioco') { stendimi(t, p); return; }
-    if (t - p.tS > 0.7) { passa(p, 'intontito', t); p.posa = null; const a = recita(p, 'girati', false, 0.15); if (a) { a.paused = true; a.time = 0.1; } }
+    if (t - p.tS > 0.7) { passa(p, 'intontito', t); const a = recita(p, 'girati', false, 0.15); if (a) { a.paused = true; a.time = 0.1; } }
   } else if (p.stato === 'intontito') {
     giraVerso(verso, dt, 1.5, p);
-    if (t - p.tS > 1.1) ballaCaro(t);
+    if (t - p.tS > 1.1) ballaCaro(t, d < CARO_VICINO ? 'balla1' : 'balla2');
   }
   if (p.stato !== 'assente') disegnaF(p);
 }
+const CARO_VICINO = 5;   // più vicino di così: balla 1 e windmill
 function avanzaCaro(t) {
-  const p = caro; passa(p, 'avanza', t);
-  p.ballo = (p.ballo + 1 + (Math.random() * (BALLI.length - 1) | 0)) % BALLI.length;   // mai la stessa mossa della volta prima
-  const a = recita(p, BALLI[p.ballo], false, 0.3); if (a) a.paused = false;
+  const p = caro; passa(p, 'avanza', t); p.posa = null;
+  const a = recita(p, Math.random() < 0.5 ? 'balla2' : 'balla3', false, 0.3); if (a) a.paused = false;
 }
-function ballaCaro(t) {
-  const p = caro; passa(p, 'balla', t); p.posa = null;
-  p.ballo = (p.ballo + 1 + (Math.random() * (BALLI.length - 1) | 0)) % BALLI.length;
-  p.fine = t + 2.2 + Math.random() * 2;
-  const a = recita(p, BALLI[p.ballo], false, 0.25); if (a) { a.paused = false; a.timeScale = 1; }
+// balla2 e balla3 = idle, da lontano; balla1 = ti prende in giro, da vicino, e dopo attacca
+function ballaCaro(t, nome = 'balla2') {
+  const p = caro; passa(p, nome === 'balla1' ? 'beffa' : 'balla', t); p.posa = null;
+  p.fine = t + (nome === 'balla1' ? 2.2 + Math.random() * 1.3 : 4 + Math.random() * 2.5);
+  const a = recita(p, nome, false, 0.35); if (a) { a.paused = false; a.timeScale = 1; }
 }
 
 /* ── BIMBA (Leo, 16/12): dopo la 7ª Polaroid senti passi pesanti alle spalle; ti giri e lei ruggisce
@@ -2906,10 +2920,17 @@ function ruotaOsso(o, asse, ang) {
   _qa.setFromAxisAngle(asse, ang); o.getWorldQuaternion(_qb); quatMondo(o, _qa.multiply(_qb));
 }
 const liscia = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
-function posaFiglio(p, t) {
+function posaFiglio(p, t, dt = 1 / 60) {
   if (!p.posa) return;
   const O = ossa(p); p.g.updateMatrixWorld(true);
   const F = _vd.set(Math.sin(p.rot), 0, Math.cos(p.rot)).clone(), SX = new THREE.Vector3(F.z, 0, -F.x);   // avanti e la sua sinistra
+  // Caro sull'albero e nel salto giù: le pose stanno in animazioni-caro.js (le stesse della pagina di prova)
+  if (p.posa === 'koala' || p.posa === 'salto') {
+    const A = { F, SX, SU }, occhi = camera.getWorldPosition(new THREE.Vector3());
+    if (p.posa === 'koala') POSE_CARO.koala(O, A, t - p.tS, dt, p.testa, occhi);
+    else POSE_CARO.salta(O, A, t - p.tS, dt, p.testa, occhi);
+    return;
+  }
   const dir = (...c) => { const v = new THREE.Vector3(); for (let i = 0; i < c.length; i += 2) v.addScaledVector(c[i], c[i + 1]); return v; };
   if (p.posa === 'albero') {
     // abbracciato al tronco: braccia avanti e un po' in su, gambe che stringono
@@ -3105,8 +3126,9 @@ function animaFigli(dt) {
     if (p.rag) { aggiornaRagdoll(p, dt); continue; }
     const a = p.corrente;
     if (a && p.nomeAz === 'guardaDietro' && p.stato !== 'presa') a.timeScale = Math.min(2.2, Math.max(0.5, p.vel / (p.v0.guardaDietro || 1.3)));
+    if (p === caro) POSE_CARO.ripristina(ossa(p), p.testa);
     p.mixer.update(dt);
-    posaFiglio(p, tGioco);
+    posaFiglio(p, tGioco, dt);
   }
   aggiornaGore(dt);
 }
@@ -5060,7 +5082,7 @@ function costruisci(bin, bosco, colori, osm, modello, roncola, modelloPapi, texA
   document.body.classList.remove('carica'); document.body.classList.add('fuori', 'lobby');
   disegnaClassifica($('classifica-menu'));
   window.__crevil = { REGIA, quiete, sottoPonte: () => PONTE_SOTTO && PONTI.indexOf(PONTE_SOTTO), JUMP, SFARFALLA, RIFLESSO, FINTO, sceltaInfestata, prendi: i => { foglioVicino = FOGLI[i]; provaPrendere(); }, papiVede, disgregaPapi: () => disgregaPapi(tGioco), preparaApparizione, vedoPapi, lineaLibera, DISGREGA, SPETTRO, nascostoQui, cambiaVolo, buf, CESPUGLI, preso, caro, bimba, stendimi: () => stendimi(tGioco), SCONTRO, sorpresaGuerrino, corrente: (x, z) => corrente(x, z), OCCHI, PRESA, PROVA, quota, EV, lanciaEvento: c => lanciaEvento(c, tGioco), GREPPO, cadi, suoloIo, MODO: () => MODO, PONTI, FOGLI_ANCORE, PROFILI, sulPonte, RONCOLA, guarda: (x, z) => { io.yaw = Math.atan2(-(x - io.x), -(z - io.z)); }, info: () => renderer.info.render, io, guerrino, papi, recita, posa, disegna, scena, camera, renderer, salta: s => { storia = s; tStoria = 0; }, caccia: () => { iniziaCaccia(tGioco); papi.prossimo = 0; }, tel, apriTelefono, scansiona, RETE, NEBBIA_MAPPA, TEL3D, CASA, BOSS, POWER, cambiaTorcia, colpisci, entraCasa: () => entraCasa(tGioco), dammiRoncola, BUIO, pad, apriPannello, chiudiPannello, toccaSchermo, disegnaSfondo, MIX, sfondo: o => { preparaSfondo(SFONDO.bosco, o); return SFONDO.base.toDataURL(); }, FONTE, FOGLI, MUS, cinghiale, tronchiVicini, statico: v => { staticoOb = v; }, lanciaCinghiale: () => lanciaCinghiale(tGioco), papiInPiedi, mostraPapi, PAPI_FERMO, suSentiero, distFosso, alSicuro, FOSSI, stato: () => ({ storia, scontro: SCONTRO.chi?.nome, caro: caro.stato + ' ' + caro.vita, bimba: bimba.stato + ' ' + bimba.vita, boss: BOSS.stato, vita: BOSS.vita, roncola: !!io.roncola, fase, attesa, livello, staticoV, faseG: guerrino.fase, az: guerrino.nomeAz, papi: papi.stato, vis: papi.vis, pres: papi.pres, visto: papi.visto, dPapi: Math.round(Math.hypot(io.x - papi.x, io.z - papi.z)), mus: Object.fromEntries(Object.entries(MUS.pezzi).map(([n, z]) => [n, z.pronto ? +z.ob.toFixed(2) : 'carico'])) }) };
-  Object.assign(window.__crevil, { nasceSullAlbero, alberoPerCaro, ruggisce: () => ruggisce(bimba, tGioco), feriscoFiglio: p => feriscoFiglio(p, tGioco), CATTURA, GORE, tGioco: () => tGioco, riprova });
+  Object.assign(window.__crevil, { didascalia, caroSubito: () => { caro.prossimo = 0; if (caro.stato === 'assente' && !caro.morto) { const q = postoNascosto(10, 14) || { x: io.x - Math.sin(io.yaw) * 10, z: io.z - Math.cos(io.yaw) * 10 }; nasceFiglio(caro, q, tGioco); avanzaCaro(tGioco); } }, nasceSullAlbero, alberoPerCaro, ruggisce: () => ruggisce(bimba, tGioco), feriscoFiglio: p => feriscoFiglio(p, tGioco), CATTURA, GORE, tGioco: () => tGioco, riprova });
 }
 pronto.catch(e => { console.error(e); $('prog-testo').textContent = 'Il bosco non si carica: ricarica la pagina.'; });
 
