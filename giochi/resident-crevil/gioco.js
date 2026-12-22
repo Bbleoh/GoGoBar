@@ -1559,7 +1559,7 @@ caricaCanzone('musica/intro-papi.mp3').then(b => {
 }, e => console.warn('intro non caricata', e));
 
 const RADIO = { buf: null, chiesta: false, a: null, f: null, lpD: null, su: false, muta: false, ferma: 0 };
-const VOL_RADIO = 1.4;
+const VOL_RADIO = 0.38;   // la catena picca a +2,4 dB: così vicino a Caro picca a -6 dB (Leo)
 // Leo (22/12): mono, da un punto solo (Caro), e che suoni davvero come una radiolina scassata
 function preparaRadio() {
   const ctx = ascolto.context, a = new THREE.PositionalAudio(ascolto);
@@ -1567,8 +1567,8 @@ function preparaRadio() {
   const pan = a.panner; pan.panningModel = 'HRTF'; pan.channelCount = 1; pan.channelCountMode = 'explicit';   // una sorgente puntiforme
   const filtro = (tipo, hz, q, db = 0) => { const b = ctx.createBiquadFilter(); b.type = tipo; b.frequency.value = hz; b.Q.value = q; b.gain.value = db; return b; };
   const mono = ctx.createGain(); mono.channelCount = 1; mono.channelCountMode = 'explicit'; mono.channelInterpretation = 'speakers';   // tutto a un canale
-  // l'altoparlantino: banda stretta 700 Hz - 2,6 kHz con le pendenze ripide, il naso sui medi
-  const hp1 = filtro('highpass', 700, 1.1), hp2 = filtro('highpass', 700, 0.8), naso = filtro('peaking', 1700, 1.4, 9), cassa = filtro('peaking', 950, 4, 5);
+  // l'altoparlantino: banda stretta 700 Hz - 2,6 kHz con le pendenze ripide, un naso leggero sui medi
+  const hp1 = filtro('highpass', 700, 1.1), hp2 = filtro('highpass', 700, 0.8), naso = filtro('peaking', 1300, 1, 3), cassa = filtro('peaking', 900, 2, 2.5), dip = filtro('peaking', 2100, 1.4, -5);   // medie meno fastidiose (Leo)
   // distorto e a pochi gradini (come una radio da quattro soldi), poi di nuovo tagliato sopra
   const sat = ctx.createWaveShaper(), n = 2048, curva = new Float32Array(n), gradini = 40;
   for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1, y = Math.tanh(5 * x) / Math.tanh(5); curva[i] = Math.round(y * gradini) / gradini; }
@@ -1576,7 +1576,7 @@ function preparaRadio() {
   const lp1 = filtro('lowpass', 2600, 1.2), lp2 = filtro('lowpass', 2600, 0.8);
   const lpD = filtro('lowpass', 2600, 0.7);   // da lontano arriva più ovattata (la muove aggiornaRadioCaro)
   const f = ctx.createGain(); f.gain.value = 0;   // le sfumate
-  a.setFilters([mono, hp1, hp2, cassa, naso, sat, lp1, lp2, lpD, f]);
+  a.setFilters([mono, hp1, hp2, cassa, naso, sat, dip, lp1, lp2, lpD, f]);
   // fruscio e scoppiettii della radio, sempre sotto la canzone, dentro la stessa catena
   const len = ctx.sampleRate * 3, b = ctx.createBuffer(1, len, ctx.sampleRate), d = b.getChannelData(0);
   let pop = 0;
