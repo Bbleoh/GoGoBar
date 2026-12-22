@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resident Crevil · prova del gore</title>
+<link rel="stylesheet" href="../../../risorse/css/tasti.css?v=1">
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  #gioco { position: fixed; inset: 0; border: 0; width: 100%; height: 100%; }
+  #tasti { position: fixed; bottom: .5rem; left: 0; right: 0; display: none; gap: .5rem; justify-content: center; flex-wrap: wrap; z-index: 3; }
+  #tasti .tasto { min-height: 2.2rem; padding: .35rem .8rem; font-size: .78rem; }
+</style>
+</head>
+<body>
+<iframe id="gioco" title="Resident Crevil" src="../?veloce"></iframe>
+<div id="tasti">
+  <button class="tasto" data-t="1">1 · Caro</button>
+  <button class="tasto" data-t="2">2 · Bimba</button>
+  <button class="tasto" data-t="3">3 · Rallentatore</button>
+</div>
+<script>
+// Il gioco vero, ma c'è solo Caro (o Bimba) davanti a te e la roncola è già in mano (provaGore in gioco.js)
+(function () {
+  var telaio = document.getElementById('gioco'), pronto = false;
+  function gioco() { return telaio.contentWindow && telaio.contentWindow.__crevil; }
+  function tasto(n) {
+    var c = gioco(); if (!c || !pronto || c.stato().fase !== 'gioco') return;
+    if (n === '1') c.provaGore('caro');
+    if (n === '2') c.provaGore('bimba');
+    if (n === '3') c.PROVA.tempo = c.PROVA.tempo === 1 ? 0.2 : 1;
+  }
+  telaio.addEventListener('load', function () {
+    telaio.contentWindow.addEventListener('keydown', function (e) { tasto(e.code.replace('Digit', '')); });
+  });
+  document.querySelectorAll('[data-t]').forEach(function (b) { b.addEventListener('click', function () { tasto(b.dataset.t); telaio.focus(); }); });
+  setInterval(function () {
+    var c = gioco(); if (!c || pronto || c.stato().fase !== 'gioco') return;
+    pronto = true;
+    c.guerrino.g.visible = false; c.guerrino.zitto = true; c.io.roncola = true;
+    c.io.x = -60; c.io.z = 100; c.io.pitch = -0.1;
+    if (!c.io.torcia) c.cambiaTorcia();
+    document.getElementById('tasti').style.display = 'flex';
+    setTimeout(function () { tasto('1'); }, 1800);
+  }, 200);
+})();
+</script>
+</body>
+</html>

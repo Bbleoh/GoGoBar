@@ -17,7 +17,8 @@ import { GLTFLoader } from './lib/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './lib/addons/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
 import { creaPoseCaro, SALTO, voloCaro } from './animazioni-caro.js?v=2';
-import { PEZZI, GIRO, INIZIO_GIRO, CANALE_DIRETTA, caricaMix, lineare } from './mix.js?v=7';
+import { creaGore } from './gore.js?v=1';
+import { PEZZI, GIRO, INIZIO_GIRO, CANALE_DIRETTA, caricaMix, lineare } from './mix.js?v=9';
 
 const VELOCE = /veloce/.test(location.search);
 const DEV = /[?&]dev\b/.test(location.search);   // modalità dev provvisoria (Leo, 17/11): con ?dev, V per volare
@@ -231,7 +232,7 @@ caricaFile.setResponseType('arraybuffer');
 
 // texture da PS1 (Kenney e Poly Haven, CC0): vedi texture/LICENZA.txt
 const TEX_PS1 = ['erba', 'terra', 'roccia', 'ciottoli', 'acqua', 'tetto', 'muro', 'corteccia', 'fronde', 'polaroid'], TEX = {};
-const SUONI = ['notte', 'fosso', 'colpo', 'foglio', 'fiatone', 'scricchiolio', 'frasche', 'passi', 'colpi', 'ruggito', 'canto-bimba'];
+const SUONI = ['notte', 'fosso', 'colpo', 'foglio', 'fiatone', 'scricchiolio', 'frasche', 'passi', 'colpi', 'ruggito', 'canto-bimba', 'gore-lama', 'gore-carne', 'gore-spruzzo', 'gore-splatter'];
 const buf = {};
 
 const pronto = Promise.all([
@@ -2704,6 +2705,7 @@ function iniziaScontro(p, t) {
 }
 function nasceFiglio(p, q, t) {
   if (p.rag) viaFiglio(p, t, 0);
+  gore().pulisciCorpo(p.g);   // pronto prima della botta: niente scatto sul primo colpo
   p.x = q.x; p.z = q.z; p.y = 0; p.rot = guardaVerso(io.x, io.z, p); p.botta = p.giu = 0; p.posa = null;
   p.g.visible = true; disegnaF(p); iniziaScontro(p, t);
 }
@@ -2735,8 +2737,7 @@ function crollaF(p, t) {
   ragdoll(p, new THREE.Vector3((p.x - io.x) / d * 3.6 * p.peso, 2.2 * p.peso, (p.z - io.z) / d * 3.6 * p.peso));
   suono('colpo', 0.8, 0.6, 'papiVersi');
   papi.prossimo = Math.max(papi.prossimo, t + (VELOCE ? 10 : 40));
-  setTimeout(() => didascalia(`${p.nome} non si rialza.`, 4000), 900);
-  setTimeout(() => { if (p.rag) pozza(p.rag.punti.Spine2.p.x, p.rag.punti.Spine2.p.z, 0.55 + 0.4 * (1 - p.peso)); }, 1200);
+  setTimeout(() => { if (p.rag) gore().pozza(p.rag.punti.Spine2.p.x, p.rag.punti.Spine2.p.z, 0.85 + 0.25 * (1 - p.peso)); }, 1200);
   checkpoint();
 }
 // per terra: resta lì finché non te ne vai
@@ -3250,53 +3251,33 @@ function aggiornaRagdoll(p, dt) {
   }
 }
 
-/* ── GORE: schizzi di sangue che cadono e restano per terra, una pozza che si allarga, qualche goccia sullo schermo ── */
-const GORE = { n: 220, i: 0, parti: [], mesh: null, pozze: [] };
-const _o3 = new THREE.Object3D();
-function creaGore() {
-  const mat = ps1(new THREE.MeshLambertMaterial({ color: 0x5c0507 }));
-  GORE.mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.045, 0.045, 0.045), mat, GORE.n);
-  GORE.mesh.frustumCulled = false; GORE.mesh.count = 0;
-  GORE.matPozza = ps1(new THREE.MeshLambertMaterial({ color: 0x3a0204, polygonOffset: true, polygonOffsetFactor: -2 }));
-  scena.add(GORE.mesh);
-}
-function schizza(x, y, z, dx, dz, n, forza) {
-  if (!GORE.mesh) creaGore();
-  for (let k = 0; k < n; k++) {
-    const i = GORE.i++ % GORE.n, a = Math.atan2(dx, dz) + (Math.random() - 0.5) * 1.6, v = forza * (0.4 + Math.random() * 0.8);
-    GORE.parti[i] = { x, y, z, vx: Math.sin(a) * v, vy: 0.8 + Math.random() * 2.6 * forza / 3, vz: Math.cos(a) * v, giu: false, s: 0.6 + Math.random() * 1.2, t: 0 };
-  }
-  GORE.mesh.count = Math.min(GORE.n, GORE.i);
-}
-function pozza(x, z, r) {
-  if (!GORE.mesh) creaGore();
-  const m = new THREE.Mesh(new THREE.CircleGeometry(1, 9), GORE.matPozza);
-  m.rotation.x = -Math.PI / 2; m.position.set(x, suoloIo(x, z) + 0.035, z); m.scale.setScalar(0.01);
-  scena.add(m); GORE.pozze.push({ m, r, t: 0 });
-  if (GORE.pozze.length > 4) { const v = GORE.pozze.shift(); scena.remove(v.m); v.m.geometry.dispose(); }
-}
-function aggiornaGore(dt) {
-  if (!GORE.mesh || !GORE.mesh.count) return;
-  for (let i = 0; i < GORE.mesh.count; i++) {
-    const q = GORE.parti[i]; if (!q) continue;
-    if (!q.giu) {
-      q.vy -= 9.8 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; q.t += dt;
-      const s = suoloIo(q.x, q.z) + 0.012;
-      if (q.y < s) { q.y = s; q.giu = true; }
-      _o3.position.set(q.x, q.y, q.z); _o3.scale.setScalar(q.s); _o3.rotation.set(q.t * 9, q.t * 7, 0);
-    } else { _o3.position.set(q.x, q.y, q.z); _o3.rotation.set(0, q.s * 5, 0); _o3.scale.set(q.s * 2.2, 0.12, q.s * 2.2); }   // goccia schiacciata per terra
-    _o3.updateMatrix(); GORE.mesh.setMatrixAt(i, _o3.matrix);
-  }
-  GORE.mesh.instanceMatrix.needsUpdate = true;
-  for (const v of GORE.pozze) if (v.t < 5) { v.t += dt; v.m.scale.setScalar(v.r * Math.sqrt(Math.min(1, v.t / 5))); }
-}
-// la roncola entra: sangue che schizza via da te dal petto, e da vicino qualche goccia ti arriva in faccia
+/* ── GORE (Leo, 22/12): il sangue sta in gore.js; qui da dove esce e che rumore fa ── */
+let GORE = null;
+const gore = () => GORE || (GORE = creaGore(THREE, { scena, suolo: suoloIo, tronchi: tronchiVicini, ps1 }));
 function sanguina(p, d, forza) {
-  const O = ossa(p); const v = (O.Spine2 || O.Hips).getWorldPosition(new THREE.Vector3());
-  const dx = (p.x - io.x) / d, dz = (p.z - io.z) / d;
-  schizza(v.x, v.y, v.z, dx, dz, Math.round(26 + 30 * forza), 2.2 + 1.8 * forza);
-  schizza(v.x, v.y, v.z, -dx, -dz, 8, 1.4);   // un po' anche verso di te
-  if (d < 3) { const s = $('sangue'); if (s) { s.style.transition = 'none'; s.style.opacity = (0.55 + 0.35 * forza).toFixed(2); void s.offsetWidth; s.style.transition = 'opacity 2.2s ease-in'; s.style.opacity = 0; } }
+  const O = ossa(p), v = (O.Spine2 || O.Hips).getWorldPosition(new THREE.Vector3());
+  const dx = (p.x - io.x) / d, dz = (p.z - io.z) / d, k = 0.94 + Math.random() * 0.12;
+  gore().inzuppa(p.g, v, (forza < 1 ? 0.17 : 0.33) * Math.sqrt(p.altezza / 1.4));
+  if (forza < 1) { gore().colpo(v, dx, dz, d); suono('gore-carne', 0.9, k, 'gore'); suono('gore-spruzzo', 0.6, k, 'gore'); return; }
+  gore().morte(v, dx, dz, d, () => p.rag ? p.rag.punti.Spine2.p : p.g.visible ? v : null);
+  suono('gore-lama', 1, k, 'gore'); suono('gore-carne', 1, k * 0.8, 'gore'); suono('gore-spruzzo', 0.8, k * 0.9, 'gore');
+  setTimeout(() => suono('gore-splatter', 0.9, k * 0.95, 'gore'), 220);
+}
+// il corpo tocca terra: un tonfo bagnato, una volta sola
+function tonfoGore(p) {
+  const R = p.rag; if (!R || R.tonfo || R.t < 0.15) return;
+  const q = R.punti.Spine2.p; if (q.y - suoloIo(q.x, q.z) > 0.2) return;
+  R.tonfo = true; suono('gore-carne', 0.8, 0.62, 'gore');
+  gore().schizza(q.x, q.y + 0.05, q.z, 0, 1, 40, 1.5, undefined, 1.1, 6.28);
+}
+// per la demo (demo-gore/): Caro o Bimba fermi davanti a te, basta una roncolata
+function provaGore(chi) {
+  const p = chi === 'bimba' ? bimba : caro, av = avanti();
+  PROVA.scena = 'gore'; if (storia !== 'solo' && storia !== 'caccia') { storia = 'caccia'; tStoria = 0; }
+  viaPapi(true); papi.stato = 'assente'; papi.prossimo = tGioco + 1e6; if (!io.roncola) dammiRoncola();
+  viaFiglio(caro, tGioco, 0); viaFiglio(bimba, tGioco, 0); gore().pulisci();
+  p.morto = false; nasceFiglio(p, { x: io.x + av.x * 2.3, z: io.z + av.z * 2.3 }, tGioco);
+  p.vita = chi === 'bimba' ? 3 : 1; passa(p, 'prova', tGioco); recita(p, p === caro ? 'balla2' : 'fermo', false, 0.01);
 }
 
 // t'hanno preso (Caro o Bimba): vai giù, buio, e si riparte dall'ultimo checkpoint con cinque minuti in più
@@ -3328,14 +3309,14 @@ function animaFigli(dt) {
   for (const p of [caro, bimba]) {
     if (!p.mixer || !p.g.visible) continue;
     if (Math.hypot(p.x - io.x, p.z - io.z) > 70) continue;
-    if (p.rag) { aggiornaRagdoll(p, dt); continue; }
+    if (p.rag) { aggiornaRagdoll(p, dt); tonfoGore(p); continue; }
     const a = p.corrente;
     if (a && p.nomeAz === 'guardaDietro' && p.stato !== 'presa') a.timeScale = Math.min(2.2, Math.max(0.5, p.vel / (p.v0.guardaDietro || 1.3)));
     if (p === caro) POSE_CARO.ripristina(ossa(p), p.testa);
     p.mixer.update(dt);
     posaFiglio(p, tGioco, dt);
   }
-  aggiornaGore(dt);
+  if (GORE) GORE.aggiorna(dt);
 }
 
 /* ── statico a schermo: sale svelto, scende in dissolvenza; al centro resta una finestra (vedi stile.css) ── */
@@ -5201,7 +5182,7 @@ function costruisci(bin, bosco, colori, osm, modello, roncola, modelloPapi, texA
   document.body.classList.remove('carica'); document.body.classList.add('fuori', 'lobby');
   disegnaClassifica($('classifica-menu'));
   window.__crevil = { INTRO, RADIO, REGIA, quiete, sottoPonte: () => PONTE_SOTTO && PONTI.indexOf(PONTE_SOTTO), JUMP, SFARFALLA, RIFLESSO, FINTO, sceltaInfestata, prendi: i => { foglioVicino = FOGLI[i]; provaPrendere(); }, papiVede, disgregaPapi: () => disgregaPapi(tGioco), preparaApparizione, vedoPapi, lineaLibera, DISGREGA, SPETTRO, nascostoQui, cambiaVolo, buf, CESPUGLI, preso, caro, bimba, stendimi: () => stendimi(tGioco), SCONTRO, sorpresaGuerrino, corrente: (x, z) => corrente(x, z), OCCHI, PRESA, PROVA, quota, EV, lanciaEvento: c => lanciaEvento(c, tGioco), GREPPO, cadi, suoloIo, MODO: () => MODO, PONTI, FOGLI_ANCORE, PROFILI, sulPonte, RONCOLA, guarda: (x, z) => { io.yaw = Math.atan2(-(x - io.x), -(z - io.z)); }, info: () => renderer.info.render, io, guerrino, papi, recita, posa, disegna, scena, camera, renderer, salta: s => { storia = s; tStoria = 0; }, caccia: () => { iniziaCaccia(tGioco); papi.prossimo = 0; }, tel, apriTelefono, scansiona, RETE, NEBBIA_MAPPA, TEL3D, CASA, BOSS, POWER, cambiaTorcia, colpisci, entraCasa: () => entraCasa(tGioco), dammiRoncola, BUIO, pad, apriPannello, chiudiPannello, toccaSchermo, disegnaSfondo, MIX, sfondo: o => { preparaSfondo(SFONDO.bosco, o); return SFONDO.base.toDataURL(); }, FONTE, FOGLI, MUS, cinghiale, tronchiVicini, statico: v => { staticoOb = v; }, lanciaCinghiale: () => lanciaCinghiale(tGioco), papiInPiedi, mostraPapi, PAPI_FERMO, suSentiero, distFosso, alSicuro, FOSSI, stato: () => ({ storia, scontro: SCONTRO.chi?.nome, caro: caro.stato + ' ' + caro.vita, bimba: bimba.stato + ' ' + bimba.vita, boss: BOSS.stato, vita: BOSS.vita, roncola: !!io.roncola, fase, attesa, livello, staticoV, faseG: guerrino.fase, az: guerrino.nomeAz, papi: papi.stato, vis: papi.vis, pres: papi.pres, visto: papi.visto, dPapi: Math.round(Math.hypot(io.x - papi.x, io.z - papi.z)), mus: Object.fromEntries(Object.entries(MUS.pezzi).map(([n, z]) => [n, z.pronto ? +z.ob.toFixed(2) : 'carico'])) }) };
-  Object.assign(window.__crevil, { didascalia, caroSubito: () => { caro.prossimo = 0; if (caro.stato === 'assente' && !caro.morto) { const q = postoNascosto(10, 14) || { x: io.x - Math.sin(io.yaw) * 10, z: io.z - Math.cos(io.yaw) * 10 }; nasceFiglio(caro, q, tGioco); avanzaCaro(tGioco); } }, BIMBA, RAMO, provaBimba: () => provaBimba(tGioco), illuminata: () => illuminata(bimba), nasceSullAlbero, alberoPerCaro, ruggisce: () => ruggisce(bimba, tGioco), feriscoFiglio: p => feriscoFiglio(p, tGioco), CATTURA, GORE, tGioco: () => tGioco, riprova });
+  Object.assign(window.__crevil, { didascalia, caroSubito: () => { caro.prossimo = 0; if (caro.stato === 'assente' && !caro.morto) { const q = postoNascosto(10, 14) || { x: io.x - Math.sin(io.yaw) * 10, z: io.z - Math.cos(io.yaw) * 10 }; nasceFiglio(caro, q, tGioco); avanzaCaro(tGioco); } }, BIMBA, RAMO, provaBimba: () => provaBimba(tGioco), illuminata: () => illuminata(bimba), nasceSullAlbero, alberoPerCaro, ruggisce: () => ruggisce(bimba, tGioco), feriscoFiglio: p => feriscoFiglio(p, tGioco), CATTURA, gore, provaGore, tGioco: () => tGioco, riprova });
 }
 pronto.catch(e => { console.error(e); $('prog-testo').textContent = 'Il bosco non si carica: ricarica la pagina.'; });
 
@@ -5302,7 +5283,7 @@ function ciclo() {
     aggiornaTorcia(dt, t);
     aggiornaRete(dt, t);
     // PROVA.scena (le demo): succede solo la scena scelta, niente Papi, eventi o altri figli, e la torcia non si scarica
-    if (PROVA.scena) { io.batteria = 1; io.morto = false; if (PROVA.scena === 'bimba') aggiornaBimba(dt, t); if (PROVA.scena === 'caro') aggiornaCaro(dt, t); }
+    if (PROVA.scena) { io.batteria = 1; io.morto = false; if (PROVA.scena === 'bimba') aggiornaBimba(dt, t); if (PROVA.scena === 'caro') aggiornaCaro(dt, t); if (PROVA.scena === 'gore' && bimba.stato === 'stordita' && t - bimba.tS > 0.8) { passa(bimba, 'prova', t); recita(bimba, 'fermo', false, 0.3); } }
     else if (!PROVA.congela) { aggiornaStoria(dt, t); aggiornaProgressione(t); aggiornaCaro(dt, t); aggiornaBimba(dt, t); }
     if (!PROVA.scena) { aggiornaCinghiale(dt, t); if (storia !== 'casa') aggiornaEventi(dt, t); }
     aggiornaDialogo(dt);
