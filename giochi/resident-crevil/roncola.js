@@ -49,6 +49,9 @@ export function creaRoncola(THREE, modello, camera) {
   const braccio = new THREE.Mesh(new THREE.CylinderGeometry(0.027, 0.046, 1, 8, 1), pelle[2]); braccio.frustumCulled = false; camera.add(braccio);
   const SPALLA = new THREE.Vector3(0.36, -0.62, -0.02), polso = new THREE.Vector3(), SU = new THREE.Vector3(0, 1, 0);
 
+  // la mano vera (mano-roncola.js): prende il posto di quella provvisoria
+  let mano = null; const verso = new THREE.Vector3(), qm = new THREE.Quaternion();
+
   // la scia: una striscia fra la punta e il collo della lama, che sbiadisce
   let piena = false;
   const N = 12, storia = [], pos = new Float32Array(N * 6), col = new Float32Array(N * 6), idx = [];
@@ -117,7 +120,12 @@ export function creaRoncola(THREE, modello, camera) {
     qe.setFromEuler(e.set(Math.sin(T * 97) * s * 1.6, 0, Math.sin(T * 83 + 1) * s * 1.6)); g.quaternion.copy(q).multiply(qe);
     polso.set(-0.048, 0.006, 0.012).applyQuaternion(g.quaternion).add(g.position);
     v.copy(polso).sub(SPALLA); const l = v.length();
-    braccio.position.copy(SPALLA).addScaledVector(v, 0.5); braccio.scale.set(1, l, 1); braccio.quaternion.setFromUnitVectors(SU, v.divideScalar(l)); braccio.visible = g.visible;
+    braccio.position.copy(SPALLA).addScaledVector(v, 0.5); braccio.scale.set(1, l, 1); braccio.quaternion.setFromUnitVectors(SU, v.divideScalar(l)); braccio.visible = g.visible && !mano;
+    if (mano) {
+      // il gomito sta dalla parte opposta al filo, tirato verso la spalla: così il polso si piega poco
+      v.copy(SPALLA).sub(g.position).normalize(); verso.set(-1, 0, 0).applyQuaternion(g.quaternion).addScaledVector(v, 0.8);
+      mano.braccio(verso.applyQuaternion(qm.copy(g.quaternion).invert()));
+    }
   };
   // da chiamare dopo che il gioco ha messo la camera: ci somma la testa, lo strattone e il tremito
   R.scuoti = () => {
@@ -127,6 +135,7 @@ export function creaRoncola(THREE, modello, camera) {
     camera.rotation.z += testa[2] + b * 0.9 + s * 0.8 * Math.sin(T * 57 + 3);
     camera.translateZ(-testa[3]); camera.translateY(s * 0.5 * Math.sin(T * 89));
   };
+  R.metti = m => { if (mano) g.remove(mano.g); mano = R.mano = m; pugno.visible = false; g.add(m.g); };
   posa(0);
   return R;
 }

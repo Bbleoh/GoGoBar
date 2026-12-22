@@ -77,3 +77,4 @@ Da tarare giocando (Leo): numeri in testa al blocco "L'agguato" in `gioco.js`.
 - Suoni sul canale mixer `roncola`: `suonaBotta()` mette insieme i colpi di Leo; `sfx/fendente.mp3` è il fruscio.
 - La mano destra è disegnata da codice, segnaposto finché non c'è un modello.
 - Demo: `demo-roncola/` (il gioco vero con `PROVA.scena = 'roncola'`).
+- **Mano destra (prove, 22/12)**: `mano-roncola.js` richiude la mano del telefono sul manico in quattro prese (`PRESE`); `demo-mani/` le mostra nel gioco vero. Nel gioco resta la mano provvisoria finché Leo non sceglie: poi si chiama `provaMano('<presa>')` quando il modello è carico.
