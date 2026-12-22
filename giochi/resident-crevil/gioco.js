@@ -3108,7 +3108,7 @@ function corrente(x, z) {
 /* ════════ TELEFONO: APP MAPPA, GPS E 5G ════════
    (Leo, 16/12) Il GPS prende sempre: la mappa sa sempre dove sei. La carta però si scopre camminando
    (nebbia alla Age of Empires: grigia dove non sei mai stato, la scia resta). Il 5G è un'altra cosa:
-   prende solo da fermo, e da fermo puoi fare una scansione di 50 m di raggio (100 di diametro, Leo 17/12) intorno a te che segna per
+   prende solo da fermo, e da fermo puoi fare una scansione di 100 m di raggio (200 di diametro, Leo 22/12) intorno a te che segna per
    sempre sulla mappa i fogli e gli upgrade che ci stanno. Poi un minuto di attesa. */
 const tel = { aperto: false, ux: io.x, uz: io.z, zoom: 0, mappa: null, tDis: 0, paese: [0, 0] };
 // Il telefono in mano: un parallelepipedo nero con lo schermo acceso e la mano che lo tiene.
@@ -3324,7 +3324,7 @@ function nebbiaDaTesto(t) {
 
 // Il 5G: prende solo da fermo (l'aggeggio de Vito lo fa prendere anche camminando e dimezza l'attesa).
 const RETE = { pronto: 0, fermoDa: 0, onda: -1, ox: 0, oz: 0, tasto5g: false };
-const SCAN_RAGGIO = 50, SCAN_ATTESA = 60, FERMO_5G = 0.8;   // metri, secondi, secondi fermo prima che prenda
+const SCAN_RAGGIO = 100, SCAN_ATTESA = 60, FERMO_5G = 0.8;   // metri, secondi, secondi fermo prima che prenda
 function cinqueG() { return io.batteria > 0 && (RETE.fermoDa >= FERMO_5G || !!io.aggeggio); }
 function attesa5G(t = tGioco) { return Math.max(0, RETE.pronto - t); }
 function scansiona(t = tGioco) {
@@ -3477,7 +3477,7 @@ function disegnaTelefono(t) {
     g.fillStyle = '#e2574a'; g.strokeStyle = '#efeadb'; g.lineWidth = 1.5;
     g.beginPath(); g.moveTo(sx(p.x), sy(p.z) - 4 * u); g.lineTo(sx(p.x) + 4 * u, sy(p.z)); g.lineTo(sx(p.x), sy(p.z) + 4 * u); g.lineTo(sx(p.x) - 4 * u, sy(p.z)); g.closePath(); g.fill(); g.stroke();
   }
-  // l'onda della scansione: un cerchio che si allarga fino ai 50 m di raggio
+  // l'onda della scansione: un cerchio che si allarga fino ai 100 m di raggio
   if (RETE.onda >= 0) {
     const k = Math.min(1, RETE.onda / 0.8), r = SCAN_RAGGIO * k / campo * S;
     g.strokeStyle = `rgba(114,213,144,${1 - RETE.onda / 1.4})`; g.lineWidth = 2;
