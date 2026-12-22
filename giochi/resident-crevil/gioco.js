@@ -1797,6 +1797,8 @@ function provaPrendere() {
   if (infestata) carta.style.backgroundPosition = '0 0';
   if (infestata) { if (preparaApparizione('albero', f.albero)) JUMP.albero = true; }
   else if (io.fogli === 1) preparaApparizione();
+  // ogni Polaroid presa è un checkpoint (Leo, 22/12): se ti prendono riparti da qui
+  if (storia === 'solo' || storia === 'caccia') checkpoint();
 }
 // le tappe dei fogli (Leo, 16/12): al 3° Guerrino ti dà la roncola, al 7° entro due minuti arriva Bimba
 function aggiornaProgressione(t) {
@@ -3071,7 +3073,7 @@ function sanguina(p, d, forza) {
   if (d < 3) { const s = $('sangue'); if (s) { s.style.transition = 'none'; s.style.opacity = (0.55 + 0.35 * forza).toFixed(2); void s.offsetWidth; s.style.transition = 'opacity 2.2s ease-in'; s.style.opacity = 0; } }
 }
 
-// t'hanno preso (Caro o Bimba): vai giù, buio, e si riparte dalla Fonticella con cinque minuti in più
+// t'hanno preso (Caro o Bimba): vai giù, buio, e si riparte dall'ultimo checkpoint con cinque minuti in più
 const STESO = { t: -1 };
 const PRESO_FRASI = { Caro: ['Caro balla meglio de te. E corre pure.'], Bimba: ['Bimba nun se gira de spalle pe\' gentilezza.'] };   // provvisorie: le riscrive Leo
 function stendimi(t, chi = bimba) {
@@ -4057,27 +4059,29 @@ function cadi() {
 function mostraMorte(titolo, frase, cattura = false) {
   $('morte-titolo').textContent = titolo;
   $('morte-frase').textContent = '«' + frase + '»';
-  const pena = cattura && MODO !== 'incubo' && CATTURA.fonte;
-  $('morte-pena').textContent = pena ? `+5 minuti al tempo (${mmss(Math.round(io.tempo))}). Si riparte dalla Fonticella Petri.` : cattura && MODO !== 'incubo' ? '+5 minuti al tempo.' : '';
-  $('riprova').textContent = MODO === 'incubo' ? 'Ricomincia da capo' : pena ? 'Riparti dalla Fonticella' : "Riprova dall'ultimo checkpoint";
+  const pena = cattura && MODO !== 'incubo' && CATTURA.pena;
+  $('morte-pena').textContent = pena ? `+5 minuti al tempo (${mmss(Math.round(io.tempo))}). Si riparte dall'ultima Polaroid presa.` : cattura && MODO !== 'incubo' ? '+5 minuti al tempo.' : '';
+  $('riprova').textContent = MODO === 'incubo' ? 'Ricomincia da capo' : "Riprova dall'ultimo checkpoint";
   document.body.classList.add('fuori'); mostra('morte', true);
   if (document.pointerLockElement) document.exitPointerLock();
 }
 
-/* ── catturato (Leo, 16/12): chi ti prende, Papi, Caro o Bimba, ti rimanda alla Fonticella Petri con cinque minuti
-   in più sul tempo della classifica. Quello che hai preso resta tuo (anche i colpi dati a Papi nella casa).
-   In Incubo si ricomincia da capo come prima ── */
+/* ── catturato (Leo, 16/12 e 22/12): chi ti prende, Papi, Caro o Bimba, ti rimanda all'ultimo checkpoint (l'ultima
+   Polaroid presa, scambio o statuetta) con cinque minuti in più sul tempo della classifica. Quello che hai preso
+   resta tuo (anche i colpi dati a Papi nella casa). In Incubo si ricomincia da capo come prima ── */
 const PENA_CATTURA = 300;
-const CATTURA = { fonte: false };
+const CATTURA = { pena: false };
 function catturato() {
-  CATTURA.fonte = false;
+  CATTURA.pena = false;
   if (MODO === 'incubo') return;
   io.tempo += PENA_CATTURA;
-  // il nuovo checkpoint è la Fonticella, con le Polaroid e tutto il resto di adesso
-  const [x, z] = daFonte(0.9, 3.4), yaw0 = io.yaw;
-  io.yaw = Math.atan2(-(x - FONTE.x), -(z - FONTE.z));   // le spalle alla vasca, verso il bosco
+  // stesso posto dell'ultimo checkpoint, con le Polaroid e tutto il resto di adesso (senza, la Fonticella)
+  const yaw0 = io.yaw;
+  let x, z;
+  if (CHECK) { x = CHECK.x; z = CHECK.z; io.yaw = CHECK.yaw; }
+  else { [x, z] = daFonte(0.9, 3.4); io.yaw = Math.atan2(-(x - FONTE.x), -(z - FONTE.z)); }
   checkpoint(x, z); io.yaw = yaw0;
-  CATTURA.fonte = true;
+  CATTURA.pena = true;
 }
 
 /* ════════ NORMALE / INCUBO ════════ */
@@ -4753,7 +4757,7 @@ function animaPresa(dt) {
 function riprova() {
   if (MODO === 'incubo') { cancellaSalvataggio(); ui.buio.style.opacity = 1; location.reload(); return; }   // Incubo: da capo
   mostra('morte', false); document.body.classList.remove('fuori');
-  // si riparte dall'ultimo checkpoint (lo scambio con Guerrino o l'ultima statuetta piantata)
+  // si riparte dall'ultimo checkpoint (l'ultima Polaroid, lo scambio con Guerrino o l'ultima statuetta piantata)
   if (CHECK) ripristina(CHECK, tGioco);
   else { io.x = io.check.x; io.z = io.check.z; }
   io.fiato = 1; io.sfinito = false; io.pitch = -0.05;
@@ -4765,7 +4769,7 @@ function riprova() {
   scriviSalvataggio();
   ui.buio.style.opacity = 0;
   fase = 'gioco';
-  if (CATTURA.fonte) { CATTURA.fonte = false; didascalia(`Fonticella Petri. Tempo: ${mmss(Math.round(io.tempo))}, cinque minuti persi.`, 5000); }
+  if (CATTURA.pena) { CATTURA.pena = false; didascalia(`Tempo: ${mmss(Math.round(io.tempo))}, cinque minuti persi.`, 5000); }
   if (!TOCCO) canvas.requestPointerLock?.();
 }
 function vittoria() {
