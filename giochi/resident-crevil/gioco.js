@@ -2352,10 +2352,10 @@ function segniQuiete(t) {
   REGIA.punto.position.set(posto.x, quota(posto.x, posto.z) + 1.5, posto.z);
   const r = Math.random(), v = REGIA.voce;
   if (r < 0.35) { const tr = trovaTronco(posto.x, posto.z); if (tr) scuoti(tr, 0.8); }
-  const nome = r < 0.55 ? 'scricchiolio' : r < 0.8 ? 'frasche' : 'sc' + (1 + (Math.random() * 5 | 0));
+  const nome = r < 0.65 ? 'frasche' : 'sc' + (1 + (Math.random() * 5 | 0));
   if (!buf[nome]) return;
   if (v.isPlaying) v.stop();
-  v.setBuffer(buf[nome]); v.setPlaybackRate(nome[0] === 's' && nome[1] === 'c' ? 0.5 : 0.75 + Math.random() * 0.2);
+  v.setBuffer(buf[nome]); v.setPlaybackRate(nome !== 'frasche' ? 0.5 : 0.75 + Math.random() * 0.2);
   v.setVolume((0.35 + (1 - resta) * 0.4) * mixG('papiVersi')); v.play();
 }
 function trovaTronco(x, z) { let tr = null; tronchiVicini(x, z, 6, a => { if (!tr && a.mesh && !a.basso) tr = a; }); return tr; }
@@ -4110,7 +4110,7 @@ function animaRoncola(dt, vero) {
 function suonaBotta(cosa) {
   const n = Math.random() * 12 | 0, morte = cosa === 'morte';
   if (cosa === 'legno') { suono('ron' + n, 1, 0.9 + Math.random() * 0.1, 'roncola'); suono('pug' + n, 0.5, 0.7, 'roncola'); }
-  else { suono('ron' + n, 0.75, 0.8, 'roncola'); suono('pug' + n, 1, morte ? 0.5 : 0.62, 'roncola'); suono('colpo', morte ? 1 : 0.7, 0.5, 'roncola'); if (morte) suono('scricchiolio', 0.5, 2.1, 'roncola'); }
+  else { suono('ron' + n, 0.75, 0.8, 'roncola'); suono('pug' + n, 1, morte ? 0.5 : 0.62, 'roncola'); suono('colpo', morte ? 1 : 0.7, 0.5, 'roncola'); }
   if (TOCCO) navigator.vibrate?.(morte ? 90 : 45);
   else if (pad.attivo) for (const p of navigator.getGamepads?.() || []) p?.vibrationActuator?.playEffect?.('dual-rumble', { duration: morte ? 260 : 160, strongMagnitude: 1, weakMagnitude: 0.6 })?.catch?.(() => {});
 }
