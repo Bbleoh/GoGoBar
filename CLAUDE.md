@@ -61,7 +61,8 @@ Leo vuole limitare l'uso. Valgono sempre:
 6. **Account e nomi.** L'account è globale sul sito, niente ospiti e niente omonimi nei giochi (`GoGoAccount.nomeLibero`). Le classifiche sono indicizzate per nome tramite `GoGoAccount.chiave(nome)`.
 7. **Footer senza link GitHub.**
 8. **Suoni:** reali/foley con licenza CC0 o CC BY (licenze in file `LICENZA*.txt` nella cartella `sfx/`), mai 8-bit. Mai inventare asset sostitutivi senza dirlo: meglio un segnaposto chiaro.
-9. **Corri Marf: non limitare mai i controlli del giocatore**, neanche durante il boss. Gli exploit si risolvono col design degli attacchi.
+9. **Mai didascalici (regola categorica di Leo).** In giochi e sito niente scritte, didascalie o messaggi che spiegano quello che il giocatore o l'utente capisce da solo. Esempio bocciato: "Si riparte dall'ultima Polaroid" sulla schermata di morte di Resident Crevil. Nel dubbio non aggiungere la scritta, o chiedi a Leo.
+10. **Corri Marf: non limitare mai i controlli del giocatore**, neanche durante il boss. Gli exploit si risolvono col design degli attacchi.
 
 ## Segreti e cosa NON committare
 
