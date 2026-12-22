@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Papi · prova delle animazioni</title>
+<link rel="stylesheet" href="../../../risorse/css/tasti.css?v=1">
+<style>
+  html, body { margin: 0; height: 100%; background: #111; color: #f2ead6; font: 15px/1.35 system-ui, sans-serif; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  #pannello { position: fixed; left: 0; right: 0; bottom: 0; padding: .7rem; display: flex; flex-wrap: wrap; gap: .55rem; justify-content: center; background: linear-gradient(transparent, rgba(0,0,0,.85) 35%); }
+  #pannello .tasto { min-height: 2.4rem; padding: .4rem .8rem; font-size: .8rem; }
+  #titolo { position: fixed; top: .6rem; left: 0; right: 0; text-align: center; pointer-events: none; }
+  #titolo b { color: #e4b33c; }
+  .etichetta { position: fixed; top: 3.6rem; width: 50%; text-align: center; font: 700 .85rem 'Courier New', monospace; text-transform: uppercase; letter-spacing: .05em; pointer-events: none; }
+  .etichetta span { display: block; font-weight: 400; color: #bbb; text-transform: none; }
+  #sx { left: 0; } #dx { right: 0; color: #e4b33c; }
+  .solo #sx { display: none; } .solo #dx { width: 100%; }
+  label { display: inline-flex; align-items: center; gap: .3rem; font-size: .85rem; }
+</style>
+</head>
+<body>
+<div id="titolo"><b>Papi</b>: prova delle animazioni nuove. Trascina per girare, rotella o due dita per lo zoom.</div>
+<div class="etichetta" id="sx">Prima (com'è ora nel gioco)<span id="sxc">-</span></div>
+<div class="etichetta" id="dx">Adesso (animazioni nuove)<span id="dxc">-</span></div>
+<div id="pannello">
+  <button class="tasto" data-c="gattona">A quattro zampe</button>
+  <button class="tasto" data-c="fermo">Fermo</button>
+  <button class="tasto" data-c="acquattato">Accovacciato</button>
+  <button class="tasto" data-c="cammina">Cammina</button>
+  <button class="tasto" data-c="corsa">Corsa</button>
+  <button class="tasto rosso" id="agguato">Agguato da lontano</button>
+  <label><input type="checkbox" id="fretta"> di fretta (carica)</label>
+  <label><input type="checkbox" id="solo"> solo le nuove</label>
+</div>
+<script type="importmap">{"imports":{"three":"../lib/three.module.min.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from '../lib/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from '../lib/addons/libs/meshopt_decoder.module.js';
+import { creaClipPapi, creaRegia } from '../animazioni-papi.js?v=1';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+document.body.prepend(renderer.domElement);
+const scena = new THREE.Scene();
+scena.background = new THREE.Color(0x24262a); scena.fog = new THREE.Fog(0x24262a, 14, 40);
+scena.add(new THREE.HemisphereLight(0xc8ccd4, 0x302a24, 2.2));
+const sole = new THREE.DirectionalLight(0xffffff, 1.6); sole.position.set(3, 6, 4); scena.add(sole);
+const prato = new THREE.Mesh(new THREE.CircleGeometry(30, 48), new THREE.MeshLambertMaterial({ color: 0x3a3f33 }));
+prato.rotation.x = -Math.PI / 2; scena.add(prato);
+const griglia = new THREE.GridHelper(20, 20, 0x555a50, 0x444a40); griglia.position.y = 0.01; scena.add(griglia);
+const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
+
+const caricatore = new GLTFLoader(); caricatore.setMeshoptDecoder(MeshoptDecoder);
+const SCALA = 4.6 / 1.9;   // come nel gioco
+// un Papi: il modello con le clip (senza lo spostamento avanti delle anche, come nel gioco)
+async function nuovoPapi(x, nuove) {
+  const g = await caricatore.loadAsync('../modelli/papi.glb?v=3');
+  if (nuove) g.animations.push(...creaClipPapi(THREE, g.scene, g.animations));
+  const m = g.scene; m.scale.setScalar(SCALA); m.position.x = x;
+  m.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.material = new THREE.MeshLambertMaterial({ map: o.material.map, color: 0x9a9690 }); } });
+  scena.add(m);
+  const p = { stato: 'aggira', az: {}, corrente: null, nomeAz: '', m, mixer: new THREE.AnimationMixer(m) };
+  for (const c of g.animations) {
+    const tr = c.tracks.find(t => /Hips\.position$/.test(t.name));
+    if (tr) { const v = tr.values, n = v.length / 3; for (let i = 0; i < n; i++) { v[i * 3] = v[0]; v[i * 3 + 2] = v[2]; } }
+    p.az[c.name] = p.mixer.clipAction(c);
+  }
+  return p;
+}
+// la recita del gioco, tale e quale
+function recita(p, nome, una = false, fade = 0.25) {
+  const a = p.az[nome]; if (!a) return null;
+  if (p.corrente === a && !una) return a;
+  a.reset(); a.setLoop(una ? THREE.LoopOnce : THREE.LoopRepeat, Infinity); a.clampWhenFinished = una; a.timeScale = 1;
+  a.play();
+  if (p.corrente && p.corrente !== a) p.corrente.crossFadeTo(a, fade, false);
+  p.corrente = a; p.nomeAz = nome;
+  return a;
+}
+const [vecchio, nuovo] = await Promise.all([nuovoPapi(-2.2, false), nuovoPapi(2.2, true)]);
+nuovo.regia = creaRegia(THREE, nuovo, recita);
+recita(vecchio, 'gattona'); recita(nuovo, 'gattona');
+
+// i comandi, mandati a tutti e due come li manda il gioco
+const FADE = { gattona: 0.6, cammina: 0.6, corsa: 0.6 };
+function comanda(c) {
+  // prima: fermo = un fotogramma del salto, giù = un fotogramma dell'urlo
+  if (c === 'fermo' || c === 'acquattato') {
+    const [n, f] = c === 'fermo' ? ['salto', 0] : ['urlo', 0.6];
+    const a = recita(vecchio, n, true, c === 'fermo' ? 0.35 : 0.3); if (a) { a.time = a.getClip().duration * f; a.paused = true; }
+  } else recita(vecchio, c, false, FADE[c]);
+  nuovo.regia.recita(c, false, c === 'fermo' ? 0.35 : c === 'acquattato' ? 0.3 : FADE[c]);
+}
+let copione = null, tCopione = 0;
+for (const b of document.querySelectorAll('[data-c]')) b.addEventListener('click', () => { copione = null; comanda(b.dataset.c); });
+// quello che succede nel gioco quando ti si avvicina da lontano: gattona, si ferma dietro un tronco, riparte,
+// a metà strada cammina, si ferma, torna a terra
+const AGGUATO = [[0, 'gattona'], [3, 'fermo'], [5.5, 'gattona'], [8, 'fermo'], [9.5, 'cammina'], [11, 'gattona'], [13, 'cammina'], [19, 'fermo'], [23, 'gattona']];
+document.getElementById('agguato').addEventListener('click', () => { copione = AGGUATO.slice(); tCopione = 0; });
+document.getElementById('fretta').addEventListener('change', e => { vecchio.stato = nuovo.stato = e.target.checked ? 'carica' : 'aggira'; });
+document.getElementById('solo').addEventListener('change', e => { document.body.classList.toggle('solo', e.target.checked); vecchio.m.visible = !e.target.checked; nuovo.m.position.x = e.target.checked ? 0 : 2.2; });
+
+// la telecamera: trascina per girare, rotella o pizzico per lo zoom
+const vista = { az: 0.3, al: 0.18, d: innerWidth < 600 ? 24 : 16 };
+const punti = new Map(); let dist0 = 0;
+renderer.domElement.addEventListener('pointerdown', e => { punti.set(e.pointerId, [e.clientX, e.clientY]); renderer.domElement.setPointerCapture(e.pointerId); });
+renderer.domElement.addEventListener('pointerup', e => punti.delete(e.pointerId));
+renderer.domElement.addEventListener('pointercancel', e => punti.delete(e.pointerId));
+renderer.domElement.addEventListener('pointermove', e => {
+  const v = punti.get(e.pointerId); if (!v) return;
+  if (punti.size === 1) { vista.az -= (e.clientX - v[0]) * 0.008; vista.al = Math.max(-0.05, Math.min(1.3, vista.al + (e.clientY - v[1]) * 0.006)); }
+  punti.set(e.pointerId, [e.clientX, e.clientY]);
+  if (punti.size === 2) { const [a, b] = [...punti.values()], dd = Math.hypot(a[0] - b[0], a[1] - b[1]); if (dist0) vista.d = Math.max(5, Math.min(35, vista.d * dist0 / dd)); dist0 = dd; } else dist0 = 0;
+});
+renderer.domElement.addEventListener('wheel', e => { e.preventDefault(); vista.d = Math.max(5, Math.min(35, vista.d * Math.exp(e.deltaY * 0.001))); }, { passive: false });
+
+function misura() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+addEventListener('resize', misura); misura();
+const sxc = document.getElementById('sxc'), dxc = document.getElementById('dxc');
+const orologio = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(0.1, orologio.getDelta());
+  if (copione) { tCopione += dt; while (copione.length && copione[0][0] <= tCopione) comanda(copione.shift()[1]); if (!copione.length) copione = null; }
+  nuovo.regia.aggiorna(dt);
+  vecchio.mixer.update(dt); nuovo.mixer.update(dt);
+  sxc.textContent = vecchio.nomeAz; dxc.textContent = nuovo.nomeAz + (nuovo.regia.inTransizione ? ' (passaggio)' : '');
+  camera.position.set(Math.sin(vista.az) * Math.cos(vista.al) * vista.d, 2 + Math.sin(vista.al) * vista.d, Math.cos(vista.az) * Math.cos(vista.al) * vista.d);
+  camera.lookAt(0, 1.8, 0);
+  renderer.render(scena, camera);
+});
+window.demo = { vecchio, nuovo, comanda };
+</script>
+</body>
+</html>
