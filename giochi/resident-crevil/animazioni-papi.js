@@ -18,6 +18,8 @@ const FINE = { salto: 0, crollo: 0, urlo: 2 };
 const FERMO = ['appostato', 'acquattato', 'fermo'];
 // la transizione da un livello a quello accanto
 const PASSO = { '0>1': 'terraSu', '1>2': 'bassoSu', '2>1': 'bassoGiu', '1>0': 'terraGiu' };
+// camminata e corsa scambiate (Leo, 22/12): quando cammina usa la clip curva, quando corre quella dritta
+const SCAMBIO = { cammina: 'corsa', corsa: 'cammina' };
 const TENUTA = 3.5;            // secondi minimi in un livello prima di cambiarlo di nuovo (se non ha fretta)
 const SVELTO = 2.2;            // le transizioni quando ha fretta (carica, fuga)
 // stati in cui va tutto com'era: scene, boss, presa
@@ -194,6 +196,7 @@ export function creaRegia(THREE, papi, recita) {
         return avvia(nome, una, fade);
       }
       if (nome === 'fermo') nome = FERMO[R.livello];
+      nome = SCAMBIO[nome] || nome;
       if (nome in FINE || !(nome in LIVELLO)) return avvia(nome, una, fade);
       const L = LIVELLO[nome];
       if (R.passo) {
