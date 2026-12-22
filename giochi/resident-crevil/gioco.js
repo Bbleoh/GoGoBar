@@ -77,14 +77,13 @@ const BATTUTE = {
   seduto: [
     "Me metto a sede' un attimo sulla Fonticella.",
     "Tu intanto va' a cercà le foto attaccate agli alberi. So' dieci. Trovali tutti prima che arriva l'altra bestia.",
-    "Sur telefono c'hai la mappa. Er GPS pija sempre, ma pe' trovà le foto fermate e usa er 5G.",   // battuta provvisoria (16/12): la meccanica è cambiata, Leo la riscrive
   ],
   sfogo: [
     "Mo' me so' stancato pure d'esse stanco.",
     "'St'albero me guarda storto da quarant'anni. Mo' je faccio vede' io.",
   ],
   statuetta: [
-    "Me dai 'sto disegno? Tie', pìate 'sta statuetta mia. L'ho fatta io, de bronzo. Piantala in terra, che quello nun s'avvicina.",
+    "Me dai 'sto disegno? Tie', pìate 'sta statuetta mia. L'ho fatta io, de bronzo.",
     "N'antro scarabocchio? Vabbè. Eccote n'antra statuetta. Somiglia, eh?",
     "La foto a me, la statuetta a te. Piantala dove te pare, ma una vorta sola.",
   ],
