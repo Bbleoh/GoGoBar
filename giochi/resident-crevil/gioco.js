@@ -18,7 +18,10 @@ import { MeshoptDecoder } from './lib/addons/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
 import { ritargetta } from './animazioni-papi.js?v=3';
 import { creaPoseCaro, SALTO, voloCaro } from './animazioni-caro.js?v=2';
-import { PEZZI, GIRO, INIZIO_GIRO, CANALE_DIRETTA, caricaMix, lineare } from './mix.js?v=8';
+import { creaRoncola } from './roncola.js?v=3';
+import { creaMano } from './mano-roncola.js?v=2';
+import { creaGore } from './gore.js?v=1';
+import { PEZZI, GIRO, INIZIO_GIRO, CANALE_DIRETTA, caricaMix, lineare } from './mix.js?v=11';
 
 const VELOCE = /veloce/.test(location.search);
 const DEV = /[?&]dev\b/.test(location.search);   // modalità dev provvisoria (Leo, 17/11): con ?dev, V per volare
@@ -31,14 +34,13 @@ if (TOCCO) document.body.classList.add('tocco');
 // le indicazioni dei tasti seguono quello che stai usando: tastiera e mouse, controller o dita
 let INGRESSO = TOCCO ? 'tocco' : 'tastiera';
 const TASTI = {
-  // (Leo, 16/12) sul controller X è la scansione 5G quando il telefono è aperto: lì prendi e meni con RT
+  // (Leo, 16/12) sul controller X è la scansione 5G quando il telefono è aperto: lì prendi con RT. (22/12) La roncola solo con RT, mai con X
   prendi: { tastiera: 'E', pad: () => tel.aperto ? 'RT' : 'X', tocco: 'PRENDI' },
-  mena: { tastiera: 'clic o E', pad: () => tel.aperto ? 'RT' : 'X', tocco: 'COLPISCI' },
+  mena: { tastiera: 'clic o E', pad: 'RT', tocco: 'COLPISCI' },
   torcia: { tastiera: 'F', pad: 'RB', tocco: '🔦' },
   telefono: { tastiera: 'M', pad: 'Y', tocco: 'GPS' },
   zoom: { tastiera: 'Z', pad: 'LB', tocco: 'tocca' },
   scansione: { tastiera: 'R', pad: 'X', tocco: '5G' },
-  statuetta: { tastiera: 'G', pad: 'LB', tocco: 'STATUA' },
 };
 const tasto = a => { const k = TASTI[a][INGRESSO]; return typeof k === 'function' ? k() : k; };
 function usaIngresso(chi) {
@@ -83,12 +85,6 @@ const BATTUTE = {
     "Mo' me so' stancato pure d'esse stanco.",
     "'St'albero me guarda storto da quarant'anni. Mo' je faccio vede' io.",
   ],
-  statuetta: [
-    "Me dai 'sto disegno? Tie', pìate 'sta statuetta mia. L'ho fatta io, de bronzo.",
-    "N'antro scarabocchio? Vabbè. Eccote n'antra statuetta. Somiglia, eh?",
-    "La foto a me, la statuetta a te. Piantala dove te pare, ma una vorta sola.",
-  ],
-  statuette: ["Tutte 'ste foto? Tie', ecco le statuette. Una pe' foto, so' onesto.", "Quanti! Pìate 'ste statuette, che io c'ho da menà."],
   pausa: ["Pausa. Er pugno ce l'ho, er fiato no.", "Mezzo minuto e ricomincio, eh.", "Me riposo, ma l'albero nun se ne va."],
   mena: ["Pija questa!", "E questa è pe' mi' cognato!", "Nun me guardà, cerca le foto!", "Quarant'anni che me guardi storto!", "Ahia. Vabbè, continuo.", "Er fiato nun ce l'ho, ma er pugno sì."],
   indietro: ["Daje, che c'hai le gambe de ricotta?", "Ahò, de qua!", "Nun me fa' tornà indietro.", "Sbrighete, che fa freddo."],
@@ -239,7 +235,7 @@ caricaFile.setResponseType('arraybuffer');
 
 // texture da PS1 (Kenney e Poly Haven, CC0): vedi texture/LICENZA.txt
 const TEX_PS1 = ['erba', 'terra', 'roccia', 'ciottoli', 'acqua', 'tetto', 'muro', 'corteccia', 'fronde', 'polaroid'], TEX = {};
-const SUONI = ['notte', 'fosso', 'colpo', 'stinger', 'foglio', 'fiatone', 'scricchiolio', 'frasche', 'passi', 'colpi', 'ruggito', 'canto-bimba'];
+const SUONI = ['notte', 'fosso', 'colpo', 'stinger', 'foglio', 'fiatone', 'scricchiolio', 'frasche', 'passi', 'colpi', 'ruggito', 'canto-bimba', 'gore-lama', 'gore-carne', 'gore-spruzzo', 'gore-splatter', 'fendente'];
 const buf = {};
 
 const pronto = Promise.all([
@@ -255,14 +251,12 @@ const pronto = Promise.all([
 ]).then(([bin, bosco, colori, osm, modello, roncola, modelloPapi, ...resto]) => {
   TEX_PS1.forEach((n, i) => { TEX[n] = texPs1(resto[i]); });
   costruisci(bin, bosco, colori, osm, modello, roncola, modelloPapi, [TEX.corteccia, TEX.fronde]);
-  const statue = promessa(gltf, 'modelli/statuetta.glb').then(creaStatuette, e => console.warn('statuetta non caricata', e));
   promessa(gltf, 'modelli/mano-telefono.glb').then(creaManoTelefono, e => console.warn('mano col telefono non caricata', e));
   promessa(gltf, 'modelli/papi-testa.glb').then(creaTestaPapi, e => console.warn('testa di Papi non caricata', e));
   // i figli di Papi arrivano dopo, mentre giochi già
   Promise.all([promessa(gltf, 'modelli/caro.glb?v=3'), promessa(gltf, 'modelli/bimba.glb?v=3')])
     .then(([c, b]) => { creaFiglio(caro, c); creaFiglio(bimba, b); })
     .catch(e => console.warn('figli di Papi non caricati', e));
-  return statue;   // le statuette servono già per chi riparte da un salvataggio
 });
 
 /* ════════ TERRENO ════════ */
@@ -1434,6 +1428,7 @@ function taglia(b, nomi, casella, lung) {
 function tagliaPassi() {
   taglia(buf.passi, NASTRO.map(n => n), 1.2, 1.16);
   taglia(buf.colpi, Array.from({ length: 24 }, (_, k) => (k < 12 ? 'ron' : 'pug') + (k % 12)), 1.7, 1.66);
+  taglia(buf.fendente, ['fen0', 'fen1', 'fen2'], 0.6, 0.58);
 }
 // dove metti i piedi: sentiero, acqua (guadi il fosso) o sottobosco
 function suolo() { return sulPonte(io.x, io.z) !== null ? 'sentiero' : distFosso(io.x, io.z) < 1.1 ? 'acqua' : suSentiero(io.x, io.z) ? 'sentiero' : 'sottobosco'; }
@@ -1646,7 +1641,7 @@ function avviaLoop() {
 /* ════════ GIOCATORE ════════ */
 const io = {
   x: -75, z: 192, yaw: -Math.PI / 2, pitch: -0.05, fiato: 1, sfinito: false, batteria: 1, torcia: false,   // si parte a torcia spenta
-  passi: 0, dondolo: 0, fogli: 0, statuette: 0, scambiati: 0, check: { x: -75, z: 192 }, morti: 0, tempo: 0, vel: 0, alto: 0, vy: 0, botta: 0, recupera: false, giu: false, hGiu: 0, fiatoneFatto: false,
+  passi: 0, dondolo: 0, fogli: 0, check: { x: -75, z: 192 }, morti: 0, tempo: 0, vel: 0, alto: 0, vy: 0, botta: 0, recupera: false, giu: false, hGiu: 0, fiatoneFatto: false,
 };
 const tasti = {};
 const joy = { x: 0, y: 0, attivo: false, id: null, ox: 0, oy: 0 };
@@ -1664,7 +1659,6 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyF') cambiaTorcia();
   if (e.code === 'KeyE') provaPrendere();
   if (e.code === 'KeyM') apriTelefono();
-  if (e.code === 'KeyG') piantaStatuetta();
   if (e.code === 'KeyZ' && tel.aperto) zoomTelefono();
   if (e.code === 'KeyR' && !e.repeat) scansiona();
   if ((e.code === 'KeyC' || e.code === 'ControlLeft' || e.code === 'ControlRight') && !e.repeat && !io.volo) accovacciati();
@@ -1766,7 +1760,6 @@ $('t-torcia').addEventListener('touchstart', e => { e.preventDefault(); cambiaTo
 $('t-prendi').addEventListener('touchstart', e => { e.preventDefault(); provaPrendere(); });
 $('t-salta').addEventListener('touchstart', e => { e.preventDefault(); salta(); });
 $('t-giu').addEventListener('touchstart', e => { e.preventDefault(); accovacciati(); });
-$('t-statua').addEventListener('touchstart', e => { e.preventDefault(); piantaStatuetta(); });
 $('t-5g').addEventListener('touchstart', e => { e.preventDefault(); scansiona(); });
 if (DEV) {   // DEV: un bottone per volare anche dal telefono
   const b = document.createElement('button'); b.textContent = 'VOLA'; b.className = 'tondo';
@@ -1845,9 +1838,8 @@ function muoviGiocatore(dt) {
 }
 
 function aggiornaTorcia(dt, t) {
-  const carica = vicinoStatua();   // vicino a una statuetta il telefono non si scarica
-  if (io.torcia && !carica) io.batteria = Math.max(0, io.batteria - dt / (VELOCE ? 300 : 900));
-  if (tel.aperto && !carica) io.batteria = Math.max(0, io.batteria - dt / (VELOCE ? 600 : 2400));   // anche lo schermo acceso
+  if (io.torcia) io.batteria = Math.max(0, io.batteria - dt / (VELOCE ? 300 : 900));
+  if (tel.aperto) io.batteria = Math.max(0, io.batteria - dt / (VELOCE ? 600 : 2400));   // anche lo schermo acceso
   if (io.batteria <= 0 && (io.torcia || !io.morto)) { io.torcia = false; if (!io.morto) { io.morto = true; didascalia('Il telefono è morto. Niente torcia, niente GPS.', 5000); } }
   if (io.batteria > 0) io.morto = false;
   let k = io.torcia ? 0.35 + 0.65 * Math.min(1, io.batteria * 3) : 0;
@@ -1882,10 +1874,10 @@ function cercaFoglio() {
   $('t-prendi').textContent = colpire ? 'COLPISCI' : 'PRENDI';
 }
 let powerVicino = null;
-function provaPrendere() {
+function provaPrendere(mena = true) {
   if (!foglioVicino) {
     if (powerVicino) { prendiPowerUp(powerVicino); powerVicino = null; }
-    else if (io.roncola) colpisci();
+    else if (io.roncola && mena) colpisci();
     return;
   }
   const f = foglioVicino; f.preso = true; f.m.visible = false; foglioVicino = null;
@@ -2070,7 +2062,6 @@ function aggiornaStoria(dt, t) {
   if (guerrino.torna) tornaGuerrino(dt, t);
   else if (guerrino.mena) aggiornaMena(dt, t);
   const dGioc = Math.hypot(io.x - guerrino.x, io.z - guerrino.z);
-  if ((storia === 'solo' || storia === 'caccia') && dGioc < 4 && io.fogli > io.scambiati) scambiaConGuerrino();
   // te ne vai mentre ti spiega le cose (oltre 50 m): "vabbè, fa' come te pare", e va a menare l'albero in silenzio
   if (!guerrino.zitto && dGioc > 50 && (storia === 'intro' || storia === 'strada' || (storia === 'fonte' && guerrino.fase < 5))) {
     guerrino.zitto = true; coda.length = 0; parlando = null;
@@ -2180,10 +2171,10 @@ function aggiornaScossi(dt) {
 /* ════════ LA CACCIA: PAPI ════════
    Nasce lontano dove non lo vedi, si avvicina di soppiatto di tronco in tronco (l'agguato), poi carica:
    di corsa, e alla fine si lancia. Niente teletrasporti. Lo semini solo scappando lontano. Alla Fonticella Petri
-   e vicino alle statuette di Guerrino si arrende: si ferma, sbuffa e se ne va saltando (Leo, 17/11). */
+   si arrende: si ferma, sbuffa e se ne va saltando (Leo, 17/11). */
 let papiVoce = null, papiPassi = null, pugnoAudio = null, pugnoUmido = null;
 const SICURO = 14;   // metri intorno alla Fonticella dove Papi non mette piede
-function alSicuro(x = io.x, z = io.z) { return io.volo || Math.hypot(x - FONTE.x, z - FONTE.z) < SICURO || vicinoStatua(x, z); }
+function alSicuro(x = io.x, z = io.z) { return io.volo || Math.hypot(x - FONTE.x, z - FONTE.z) < SICURO; }
 function iniziaCaccia(t) {
   storia = 'caccia'; tCaccia = 0;
   didascalia('Tra gli alberi si muove qualcosa. Qualcosa di molto alto.', 5500);
@@ -2281,7 +2272,7 @@ function postoNascosto(dmin, dmax) {
     const a = base + Math.PI + (Math.random() - 0.5) * (k < 24 ? 2.4 : 4.8), d = dmin + Math.random() * (dmax - dmin);
     const x = io.x + Math.sin(a) * d, z = io.z + Math.cos(a) * d;
     if (Math.abs(x) > LIMITE - 3 || Math.abs(z) > LIMITE - 3) continue;
-    if (Math.hypot(x - FONTE.x, z - FONTE.z) < SICURO + 8 || vicinoStatua(x, z, 8) || distFosso(x, z) < 2 || vicinoCasa(x, z)) continue;
+    if (Math.hypot(x - FONTE.x, z - FONTE.z) < SICURO + 8 || distFosso(x, z) < 2 || vicinoCasa(x, z)) continue;
     if (inVista(x, z, 2) && !coperto(x, z)) continue;
     return { x, z };
   }
@@ -2372,12 +2363,12 @@ function trovaTronco(x, z) { let tr = null; tronchiVicini(x, z, 6, a => { if (!t
 // Con 10 fogli non ti insegue più: ti aspetta alla casa.
 const INTERESSE = [10, 15, 20, 25, 30, 40, 50, 60, 70, 80];
 const interesse = () => INTERESSE[Math.min(io.fogli, 9)];
-// alla Fonticella o vicino a una statuetta (o quando si è stufato): lascia perdere
+// alla Fonticella (o quando si è stufato): lascia perdere
 function arrendePapi(stufo = false) {
   papi.stato = 'arrende'; papi.tArr = 0; papi.saltoVia = false; papi.andatura = ''; papi.nervoso = 0; papi.tronco = null;
   papi.ritiro = true; papi.tRiprova = tGioco + 4 + Math.random() * 3;
   papiGiu(0.3); versoPapi('frasche', 0.8, 0.6);
-  if (!stufo && !dettoSicuro) { dettoSicuro = true; didascalia(vicinoStatua() ? 'Vicino alla statuetta di Guerrino, Papi lascia perdere.' : 'Alla Fonticella Petri, Papi lascia perdere.', 5000); }
+  if (!stufo && !dettoSicuro) { dettoSicuro = true; didascalia('Alla Fonticella Petri, Papi lascia perdere.', 5000); }
 }
 // muove Papi verso di te (o verso meta, o via) schivando i tronchi; ogni tanto fa tremare l'albero che sfiora.
 // Il tronco dietro cui vuole nascondersi non lo schiva, se no non ci arriva mai a ridosso
@@ -2453,7 +2444,7 @@ function copertura(mx, mz, dMira) {
     if (balzo > 20 || balzo < 2.5) return;
     const cos = (tx * ax + tz * az) / (d * al);
     if (cos < 0.25) return;   // resta dalla sua parte: non ti passa davanti per aggirarti
-    if (alSicuro(tr.x, tr.z) || vicinoStatua(tr.x, tr.z, 6) || vicinoCasa(tr.x, tr.z) || distFosso(tr.x, tr.z) < 2) return;
+    if (alSicuro(tr.x, tr.z) || vicinoCasa(tr.x, tr.z) || distFosso(tr.x, tr.z) < 2) return;
     const p = -Math.abs(d - dMira) + cos * 2.5 + tr.r * 4 + Math.random() * 1.5;
     if (p > punti) { punti = p; meglio = tr; }
   });
@@ -2678,7 +2669,7 @@ function aggiornaCaccia(dt, t) {
      calcia incassa senza fermarsi. Dopo due o tre calci si ferma a riprendere fiato: lì la meni.
      Sei colpi e crolla.
    - Durante lo scontro Papi non si avvicina (se c'è, se ne va). Se ti prendono vai giù e ti risvegli con meno
-     batteria; lo scontro continua. Alla Fonticella e vicino alle statuette non vengono: t'aspettano fuori.
+     batteria; lo scontro continua. Alla Fonticella non vengono: t'aspettano fuori.
    I modelli di Leo (modelli/caro.glb, bimba.glb) sono alleggeriti, con le texture di Leo. Caro è alto 1,40 m, Bimba 2 m.
    Caro non ha animazioni d'attacco: il windmill è la sua mossa di ballo; barcollare e crollare li faccio a mano. */
 const POSE_CARO = creaPoseCaro(THREE);
@@ -2736,6 +2727,7 @@ function iniziaScontro(p, t) {
 }
 function nasceFiglio(p, q, t) {
   if (p.rag) viaFiglio(p, t, 0);
+  gore().pulisciCorpo(p.g);   // pronto prima della botta: niente scatto sul primo colpo
   p.x = q.x; p.z = q.z; p.y = 0; p.rot = guardaVerso(io.x, io.z, p); p.botta = p.giu = 0; p.posa = null;
   p.g.visible = true; disegnaF(p); iniziaScontro(p, t);
 }
@@ -2753,22 +2745,23 @@ function postoDavanti(dmin, dmax) {
 // la roncola lo prende (Bimba da tutti i lati, Leo 22/12: solo alle spalle era ingiocabile)
 function feriscoFiglio(p, t) {
   const d = Math.hypot(io.x - p.x, io.z - p.z) || 1;
-  if (p === bimba && (p.stato === 'ramo' || p.stato === 'guarda' || p.stato === 'scende' || p.stato === 'stordita')) return;   // sul ramo non ci arrivi; stordita la lasci stare
-  suono('ron' + (Math.random() * 12 | 0), 0.9, 1.05, 'colpi');
+  if (p === bimba && (p.stato === 'ramo' || p.stato === 'guarda' || p.stato === 'scende' || p.stato === 'stordita')) return null;   // sul ramo non ci arrivi; stordita la lasci stare
   p.vita--; p.botta = 1;
   sanguina(p, d, p.vita <= 0 ? 1 : 0.5);
-  if (p.vita <= 0) { crollaF(p, t); return; }
-  if (p === bimba) { stordisci(p, t); return; }
+  const cosa = p.vita <= 0 ? 'morte' : 'carne'; suonaBotta(cosa);
+  if (p.vita <= 0) crollaF(p, t); else if (p === bimba) stordisci(p, t);
+  return cosa;
 }
 function crollaF(p, t) {
   passa(p, 'crolla', t); p.morto = true; SCONTRO.chi = null; p.posa = null;
   // la botta lo butta via da te: lo scheletro va per conto suo (ragdoll)
   const d = Math.hypot(p.x - io.x, p.z - io.z) || 1;
-  ragdoll(p, new THREE.Vector3((p.x - io.x) / d * 3.6 * p.peso, 2.2 * p.peso, (p.z - io.z) / d * 3.6 * p.peso));
+  // e di lato, dalla parte dove va la lama (da destra a sinistra)
+  const nx = (p.x - io.x) / d, nz = (p.z - io.z) / d;
+  ragdoll(p, new THREE.Vector3((nx * 3.8 + nz * 2.6) * p.peso, 2.4 * p.peso, (nz * 3.8 - nx * 2.6) * p.peso));
   suono('colpo', 0.8, 0.6, 'papiVersi');
   papi.prossimo = Math.max(papi.prossimo, t + (VELOCE ? 10 : 40));
-  setTimeout(() => didascalia(`${p.nome} non si rialza.`, 4000), 900);
-  setTimeout(() => { if (p.rag) pozza(p.rag.punti.Spine2.p.x, p.rag.punti.Spine2.p.z, 0.55 + 0.4 * (1 - p.peso)); }, 1200);
+  setTimeout(() => { if (p.rag) gore().pozza(p.rag.punti.Spine2.p.x, p.rag.punti.Spine2.p.z, 0.85 + 0.25 * (1 - p.peso)); }, 1200);
   checkpoint();
 }
 // per terra: resta lì finché non te ne vai
@@ -2872,7 +2865,7 @@ function aggiornaCaro(dt, t) {
     giraVerso(muoviFuori(p, dx / l - dz / l * s, dz / l + dx / l * s, dt, CARO_CORSA), dt, 7, p);
     if (t > p.fine) ballaCaro(t, 'balla1');
   } else if (p.stato === 'beffa') {
-    // balla 1: ti prende in giro e ti aspetta. È il momento per menarlo (fra CARO_TROPPO e la portata della roncola, 2,9 m);
+    // balla 1: ti prende in giro e ti aspetta. È il momento per menarlo (fra CARO_TROPPO e la portata della roncola, 2,1 m);
     // se gli vai troppo sotto parte il windmill per attaccarti
     giraVerso(verso, dt, 5, p);
     if (d < CARO_TROPPO && !fuori && t - p.tS > 0.3) {
@@ -2900,8 +2893,8 @@ function aggiornaCaro(dt, t) {
 }
 const CARO_FUGA = 6;      // più vicino di così: scappa
 const CARO_CORSA = 5.6;   // m/s, tu corri a 5,1
-const CARO_TROPPO = 2.1;  // più vicino di così: windmill
-const CARO_GAMBE = 1.6;   // le gambe del windmill arrivano fin qui
+const CARO_TROPPO = 1.4;  // più vicino di così: windmill
+const CARO_GAMBE = 1.5;   // le gambe del windmill arrivano fin qui
 function avanzaCaro(t) {
   const p = caro; passa(p, 'avanza', t); p.posa = null;
   const a = recita(p, Math.random() < 0.5 ? 'balla2' : 'balla3', false, 0.3); if (a) a.paused = false;
@@ -3282,53 +3275,33 @@ function aggiornaRagdoll(p, dt) {
   }
 }
 
-/* ── GORE: schizzi di sangue che cadono e restano per terra, una pozza che si allarga, qualche goccia sullo schermo ── */
-const GORE = { n: 220, i: 0, parti: [], mesh: null, pozze: [] };
-const _o3 = new THREE.Object3D();
-function creaGore() {
-  const mat = ps1(new THREE.MeshLambertMaterial({ color: 0x5c0507 }));
-  GORE.mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.045, 0.045, 0.045), mat, GORE.n);
-  GORE.mesh.frustumCulled = false; GORE.mesh.count = 0;
-  GORE.matPozza = ps1(new THREE.MeshLambertMaterial({ color: 0x3a0204, polygonOffset: true, polygonOffsetFactor: -2 }));
-  scena.add(GORE.mesh);
-}
-function schizza(x, y, z, dx, dz, n, forza) {
-  if (!GORE.mesh) creaGore();
-  for (let k = 0; k < n; k++) {
-    const i = GORE.i++ % GORE.n, a = Math.atan2(dx, dz) + (Math.random() - 0.5) * 1.6, v = forza * (0.4 + Math.random() * 0.8);
-    GORE.parti[i] = { x, y, z, vx: Math.sin(a) * v, vy: 0.8 + Math.random() * 2.6 * forza / 3, vz: Math.cos(a) * v, giu: false, s: 0.6 + Math.random() * 1.2, t: 0 };
-  }
-  GORE.mesh.count = Math.min(GORE.n, GORE.i);
-}
-function pozza(x, z, r) {
-  if (!GORE.mesh) creaGore();
-  const m = new THREE.Mesh(new THREE.CircleGeometry(1, 9), GORE.matPozza);
-  m.rotation.x = -Math.PI / 2; m.position.set(x, suoloIo(x, z) + 0.035, z); m.scale.setScalar(0.01);
-  scena.add(m); GORE.pozze.push({ m, r, t: 0 });
-  if (GORE.pozze.length > 4) { const v = GORE.pozze.shift(); scena.remove(v.m); v.m.geometry.dispose(); }
-}
-function aggiornaGore(dt) {
-  if (!GORE.mesh || !GORE.mesh.count) return;
-  for (let i = 0; i < GORE.mesh.count; i++) {
-    const q = GORE.parti[i]; if (!q) continue;
-    if (!q.giu) {
-      q.vy -= 9.8 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; q.t += dt;
-      const s = suoloIo(q.x, q.z) + 0.012;
-      if (q.y < s) { q.y = s; q.giu = true; }
-      _o3.position.set(q.x, q.y, q.z); _o3.scale.setScalar(q.s); _o3.rotation.set(q.t * 9, q.t * 7, 0);
-    } else { _o3.position.set(q.x, q.y, q.z); _o3.rotation.set(0, q.s * 5, 0); _o3.scale.set(q.s * 2.2, 0.12, q.s * 2.2); }   // goccia schiacciata per terra
-    _o3.updateMatrix(); GORE.mesh.setMatrixAt(i, _o3.matrix);
-  }
-  GORE.mesh.instanceMatrix.needsUpdate = true;
-  for (const v of GORE.pozze) if (v.t < 5) { v.t += dt; v.m.scale.setScalar(v.r * Math.sqrt(Math.min(1, v.t / 5))); }
-}
-// la roncola entra: sangue che schizza via da te dal petto, e da vicino qualche goccia ti arriva in faccia
+/* ── GORE (Leo, 22/12): il sangue sta in gore.js; qui da dove esce e che rumore fa ── */
+let GORE = null;
+const gore = () => GORE || (GORE = creaGore(THREE, { scena, suolo: suoloIo, tronchi: tronchiVicini, ps1 }));
 function sanguina(p, d, forza) {
-  const O = ossa(p); const v = (O.Spine2 || O.Hips).getWorldPosition(new THREE.Vector3());
-  const dx = (p.x - io.x) / d, dz = (p.z - io.z) / d;
-  schizza(v.x, v.y, v.z, dx, dz, Math.round(26 + 30 * forza), 2.2 + 1.8 * forza);
-  schizza(v.x, v.y, v.z, -dx, -dz, 8, 1.4);   // un po' anche verso di te
-  if (d < 3) { const s = $('sangue'); if (s) { s.style.transition = 'none'; s.style.opacity = (0.55 + 0.35 * forza).toFixed(2); void s.offsetWidth; s.style.transition = 'opacity 2.2s ease-in'; s.style.opacity = 0; } }
+  const O = ossa(p), v = (O.Spine2 || O.Hips).getWorldPosition(new THREE.Vector3());
+  const dx = (p.x - io.x) / d, dz = (p.z - io.z) / d, k = 0.94 + Math.random() * 0.12;
+  gore().inzuppa(p.g, v, (forza < 1 ? 0.17 : 0.33) * Math.sqrt(p.altezza / 1.4));
+  if (forza < 1) { gore().colpo(v, dx, dz, d); suono('gore-carne', 0.9, k, 'gore'); suono('gore-spruzzo', 0.6, k, 'gore'); return; }
+  gore().morte(v, dx, dz, d, () => p.rag ? p.rag.punti.Spine2.p : p.g.visible ? v : null);
+  suono('gore-lama', 1, k, 'gore'); suono('gore-carne', 1, k * 0.8, 'gore'); suono('gore-spruzzo', 0.8, k * 0.9, 'gore');
+  setTimeout(() => suono('gore-splatter', 0.9, k * 0.95, 'gore'), 220);
+}
+// il corpo tocca terra: un tonfo bagnato, una volta sola
+function tonfoGore(p) {
+  const R = p.rag; if (!R || R.tonfo || R.t < 0.15) return;
+  const q = R.punti.Spine2.p; if (q.y - suoloIo(q.x, q.z) > 0.2) return;
+  R.tonfo = true; suono('gore-carne', 0.8, 0.62, 'gore');
+  gore().schizza(q.x, q.y + 0.05, q.z, 0, 1, 40, 1.5, undefined, 1.1, 6.28);
+}
+// per la demo (demo-gore/): Caro o Bimba fermi davanti a te, basta una roncolata
+function provaGore(chi) {
+  const p = chi === 'bimba' ? bimba : caro, av = avanti();
+  PROVA.scena = 'gore'; if (storia !== 'solo' && storia !== 'caccia') { storia = 'caccia'; tStoria = 0; }
+  viaPapi(true); papi.stato = 'assente'; papi.prossimo = tGioco + 1e6; if (!io.roncola) dammiRoncola();
+  viaFiglio(caro, tGioco, 0); viaFiglio(bimba, tGioco, 0); gore().pulisci();
+  p.morto = false; nasceFiglio(p, { x: io.x + av.x * 1.9, z: io.z + av.z * 1.9 }, tGioco);
+  p.vita = chi === 'bimba' ? 3 : 1; passa(p, 'prova', tGioco); recita(p, p === caro ? 'balla2' : 'fermo', false, 0.01);
 }
 
 // t'hanno preso (Caro o Bimba): vai giù, buio, e si riparte dall'ultimo checkpoint con cinque minuti in più
@@ -3360,14 +3333,14 @@ function animaFigli(dt) {
   for (const p of [caro, bimba]) {
     if (!p.mixer || !p.g.visible) continue;
     if (Math.hypot(p.x - io.x, p.z - io.z) > 70) continue;
-    if (p.rag) { aggiornaRagdoll(p, dt); continue; }
+    if (p.rag) { aggiornaRagdoll(p, dt); tonfoGore(p); continue; }
     const a = p.corrente;
     if (a && p.nomeAz === 'guardaDietro' && p.stato !== 'presa') a.timeScale = Math.min(2.2, Math.max(0.5, p.vel / (p.v0.guardaDietro || 1.3)));
     if (p === caro) POSE_CARO.ripristina(ossa(p), p.testa);
     p.mixer.update(dt);
     posaFiglio(p, tGioco, dt);
   }
-  aggiornaGore(dt);
+  if (GORE) GORE.aggiorna(dt);
 }
 
 /* ── statico a schermo: sale svelto, scende in dissolvenza; al centro resta una finestra (vedi stile.css) ── */
@@ -3490,7 +3463,7 @@ function creaManoTelefono(m) {
   for (const o of TEL3D.g.children) o.visible = false;
   m.scene.scale.setScalar(0.045);   // il suo telefono è largo 1,75: così fa 8 cm
   TEL3D.g.add(m.scene);
-  TEL3D.pelle = pelle; TEL3D.plastica = plastica; TEL3D.leo = true;
+  TEL3D.pelle = pelle; TEL3D.plastica = plastica; TEL3D.leo = true; TEL3D.modello = m.scene; montaMano();
   scenaTel.add(new THREE.HemisphereLight(0xffffff, 0x50443c, 1.0));
   const d = new THREE.DirectionalLight(0xffffff, 0.85); d.position.set(0.4, 1, 0.8); scenaTel.add(d);
 }
@@ -3891,85 +3864,6 @@ function prendiPowerUp(pu) {
   if (pu.tipo === 'drummini') { io.tDrummini = 120; didascalia('Pantofole: per due minuti fai meno rumore.', 4000); }
 }
 
-/* ════════ LE STATUETTE DI GUERRINO ════════
-   (Leo, 17/11) Ogni foglio che prendi lo puoi scambiare con Guerrino per una statuetta sua: lui in A-pose,
-   di metallo, su un piedistallo. La pianti a terra una volta sola e lì resta: fa un po' di luce e Papi non
-   s'avvicina, come alla Fonticella. Vicino alla statuetta il GPS prende sempre e il telefono non si scarica.
-   Lo scambio e la statuetta piantata sono i checkpoint (e il salvataggio). */
-const STATUA_R = 10;   // metri: la zona che protegge
-const STATUE = { modello: null, mat: null, piantate: [], luci: [], alone: null };
-function vicinoStatua(x = io.x, z = io.z, extra = 0) { return STATUE.piantate.some(s => Math.hypot(x - s.x, z - s.z) < STATUA_R + extra); }
-// due luci in tutto, che stanno sulle due statuette più vicine (così gli shader non cambiano mai)
-function creaLuciStatue() {
-  for (let i = 0; i < 2; i++) { const l = new THREE.PointLight(0xffc27a, 0, 9, 1.4); scena.add(l); STATUE.luci.push(l); }
-}
-// il riflesso del metallo: un cielo finto di notte con un paio di lumi caldi
-function texRiflesso() {
-  const cv = document.createElement('canvas'); cv.width = 128; cv.height = 64;
-  const g = cv.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 64);
-  gr.addColorStop(0, '#1c2433'); gr.addColorStop(0.45, '#56607a'); gr.addColorStop(0.52, '#2a2a24'); gr.addColorStop(1, '#0c0a08');
-  g.fillStyle = gr; g.fillRect(0, 0, 128, 64);
-  for (const [x, y, r, c] of [[30, 22, 7, '#ffd9a0'], [92, 26, 5, '#ffe8c0'], [64, 12, 9, '#9fb4d8']]) {
-    const rg = g.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, c); rg.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = rg; g.fillRect(x - r, y - r, r * 2, r * 2);
-  }
-  const t = new THREE.CanvasTexture(cv); t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
-function creaStatuette(m) {
-  STATUE.modello = m.scene;
-  STATUE.mat = ps1(new THREE.MeshStandardMaterial({ color: 0xc9a066, metalness: 1, roughness: 0.3, envMap: texRiflesso(), envMapIntensity: 1.1, emissive: 0x1e1406 }));
-  m.scene.traverse(o => { if (o.isMesh) { o.material = STATUE.mat; o.frustumCulled = true; } });
-  STATUE.alone = new THREE.SpriteMaterial({ map: texAlone(), color: 0xffc27a, transparent: true, opacity: 0.45, depthWrite: false, blending: THREE.AdditiveBlending });
-}
-function mettiStatua(x, z, rot) {
-  const g = new THREE.Group();
-  if (STATUE.modello) g.add(STATUE.modello.clone());
-  const al = new THREE.Sprite(STATUE.alone); al.scale.setScalar(1.1); al.position.y = 0.4; g.add(al);
-  g.position.set(x, quota(x, z), z); g.rotation.y = rot; g.scale.setScalar(1.4); scena.add(g);   // 80 cm col piedistallo
-  STATUE.piantate.push({ x, z, rot, g });
-}
-function togliStatue() { for (const s of STATUE.piantate) scena.remove(s.g); STATUE.piantate.length = 0; }
-function aggiornaStatue(t) {
-  // le luci sulle due più vicine, con un respiro lento
-  const vicine = STATUE.piantate.map(s => [Math.hypot(s.x - io.x, s.z - io.z), s]).sort((a, b) => a[0] - b[0]);
-  STATUE.luci.forEach((l, i) => {
-    const v = vicine[i];
-    if (!v || v[0] > 70) { l.intensity = 0; return; }
-    l.position.set(v[1].x, quota(v[1].x, v[1].z) + 1.3, v[1].z);
-    l.intensity = 2.2 + Math.sin(t * 1.3 + i) * 0.25;
-  });
-}
-function mostraStatuette() {
-  const el = $('statuette'); if (!el) return;
-  el.innerHTML = `Statuette <b>${io.statuette}</b>`;
-  mostra('statuette', io.statuette > 0);
-  mostra('t-statua', io.statuette > 0 && TOCCO && fase === 'gioco');
-}
-// Guerrino: ogni foglio che non gli hai ancora dato diventa una statuetta
-function scambiaConGuerrino() {
-  const da = io.fogli - io.scambiati;
-  if (da <= 0 || !guerrino.mena || storia === 'casa') return;
-  io.scambiati += da; io.statuette += da;
-  suono('colpo', 0.14, 1.5, 'foglio');
-  dici(da > 1 ? pesca(BATTUTE.statuette) : pesca(BATTUTE.statuetta));
-  setTimeout(() => didascalia(`${da > 1 ? da + ' statuette' : 'Una statuetta'} de Guerrino. ${tasto('statuetta')} per piantarla: lì Papi nun s'avvicina.`, 5000), 1200);
-  mostraStatuette();
-  checkpoint();
-}
-function piantaStatuetta() {
-  if (fase !== 'gioco' || io.statuette <= 0 || storia === 'casa' || dentroCasa()) return;
-  const av = avanti(), x = io.x + av.x * 1.3, z = io.z + av.z * 1.3;
-  if (distFosso(x, z) < 1.6 || sulPonte(x, z) !== null || Math.abs(x) > LIMITE - 2 || Math.abs(z) > LIMITE - 2) { didascalia('Qui no: cerca un pezzo di terra.', 2500); return; }
-  if (STATUE.piantate.some(s => Math.hypot(s.x - x, s.z - z) < 2)) { didascalia("Ce n'è già una qui.", 2500); return; }
-  io.statuette--;
-  mettiStatua(x, z, Math.atan2(io.x - x, io.z - z));
-  suono('colpo', 0.35, 0.7, 'foglio'); suono('frasche', 0.2, 1.4, 'foglio');
-  didascalia('Statuetta piantata. Qui Papi lascia perdere, il GPS prende e il telefono non si scarica.', 5000);
-  mostraStatuette();
-  checkpoint();
-}
-
 /* ════════ CHECKPOINT E SALVATAGGIO ════════
    Il checkpoint è una foto della partita: se muori ricominci da lì, se chiudi e rientri riparti da lì
    ("Continua" nel menu). Il tempo della run invece corre sempre: è il record. In Incubo chi muore
@@ -3983,10 +3877,8 @@ function checkpoint(x = io.x, z = io.z) {
   CHECK = {
     v: 1, modo: MODO, storia: storia === 'solo' ? 'solo' : 'caccia', attesa, tCaccia, x, z, yaw: io.yaw,
     batteria: io.batteria, fogli: io.fogli, tuttiFogli: !!io.tuttiFogli, roncola: !!io.roncola, aggeggio: !!io.aggeggio,
-    statuette: io.statuette, scambiati: io.scambiati,
     fogliPresi: FOGLI.map((f, i) => f.preso ? i : -1).filter(i => i >= 0),
     powerPresi: POWER.map((p, i) => p.preso ? i : -1).filter(i => i >= 0),
-    piantate: STATUE.piantate.map(s => [+s.x.toFixed(2), +s.z.toFixed(2), +s.rot.toFixed(2)]),
     casa: CASA.aperta, bossVita: BOSS.vita, caroMorto: caro.morto, bimbaMorta: bimba.morto,
     esplorato: nebbiaInTesto(),
     spaventi: { ...JUMP, quandoTorcia: -1, lontano: false },
@@ -4007,19 +3899,17 @@ function guerrinoAllAlbero(t) {
 function ripristina(S, t) {
   MODO = S.modo === 'incubo' ? 'incubo' : 'normale';
   Object.assign(io, { x: S.x, z: S.z, yaw: S.yaw, pitch: -0.05, batteria: S.batteria, fogli: S.fogli, tuttiFogli: S.tuttiFogli, roncola: S.roncola, aggeggio: S.aggeggio,
-    statuette: S.statuette, scambiati: S.scambiati, fiato: 1, sfinito: false, alto: 0, vy: 0, giu: false, tCorndog: 0, tDrummini: 0, check: { x: S.x, z: S.z } });
+    fiato: 1, sfinito: false, alto: 0, vy: 0, giu: false, tCorndog: 0, tDrummini: 0, check: { x: S.x, z: S.z } });
   FOGLI.forEach((f, i) => { f.preso = S.fogliPresi.includes(i); f.m.visible = !f.preso; });
   POWER.forEach((p, i) => { p.preso = S.powerPresi.includes(i); p.g.visible = !p.preso; });
   const [fv, pv] = S.visti5g || [[], []];
   FOGLI.forEach((f, i) => { f.visto5g = fv.includes(i); }); POWER.forEach((p, i) => { p.visto5g = pv.includes(i); });
   nebbiaDaTesto(S.esplorato); RETE.pronto = 0; RETE.onda = -1;
   Object.assign(JUMP, { torcia: false, quandoTorcia: -1, riflesso: false, guerrino: false, ritorni: 0, lontano: false, albero: false }, S.spaventi || {});
-  togliStatue(); for (const [x, z, rot] of S.piantate) mettiStatua(x, z, rot);
   ui.fogli.innerHTML = `Polaroid <b>${io.fogli}</b>/10`;
-  mostraStatuette();
   storia = S.storia; tStoria = 0; attesa = S.attesa; tCaccia = S.tCaccia;
   // i salvataggi di prima del 16/12: dal terzo foglio la roncola ce l'hai
-  if (io.fogli >= 3) { io.roncola = true; io.scambiati = Math.max(io.scambiati, 3); }
+  if (io.fogli >= 3) io.roncola = true;
   guerrinoAllAlbero(t);
   coda.length = 0; parlando = null;
   viaPapi(true); papi.stato = 'assente'; papi.prossimo = t + 30;
@@ -4144,16 +4034,16 @@ function chiudiPorta() {
 }
 
 /* ── la roncola: Guerrino te la dà al terzo foglio ── */
-const RONCOLA = { g: null, t: -1, colpito: false, y0: 0 };
+// fin dove arriva la lama, in metri (Leo, 22/12: prima 2,9 e 3,9, "un reach un po' troppo ampio")
+const PORTATA = { figli: 2.1, papi: 3.3, legno: 1.3 };   // Papi: alla casa ti prende a 2,1 m, serve il tempo di menarlo
+let RONCOLA = null;   // il gesto, la scia e lo schermo che trema stanno in roncola.js
 function creaRoncolaMia(r) {
   const c = r.clone(true);
   c.traverse(o => { if (o.isMesh) { o.material = new THREE.MeshBasicMaterial({ map: o.material.map, color: 0x77736b }); o.frustumCulled = false; } });
-  c.position.set(0, -1.65, 0);
-  const giro = new THREE.Group(); giro.add(c); giro.rotation.set(Math.PI, Math.PI / 2, 0); giro.scale.setScalar(0.16);
-  const g = new THREE.Group(); g.add(giro);
-  g.position.set(0.3, -0.3, -0.46); g.rotation.set(0, 0, -0.35); g.visible = false; camera.add(g);
-  RONCOLA.g = g; RONCOLA.y0 = g.position.y;
+  RONCOLA = creaRoncola(THREE, c, camera); montaMano();
 }
+// la mano destra è quella del telefono, richiusa sul manico (mano-roncola.js): si monta quando ci sono tutt'e due
+function montaMano() { if (TEL3D.modello && RONCOLA && !RONCOLA.mano) RONCOLA.metti(creaMano(THREE, TEL3D.modello, ps1Shader)); }
 function dammiRoncola() {
   io.roncola = true;
   if (guerrino.roncola) guerrino.roncola.visible = false;
@@ -4168,7 +4058,6 @@ function sorpresaGuerrino() {
   fase = 'scena'; S.t = 0; S.yaw0 = io.yaw; S.pitch0 = io.pitch; S.botto = S.detto = S.dato = false; S.scossa = 0;
   apriTelefono(false); ui.foglioGrande.classList.add('nascosto');
   coda.length = 0; parlando = null;
-  io.scambiati = Math.max(io.scambiati, 3);   // i tre fogli se li prende lui
   guerrino.mena = false; guerrino.riposo = 0;
   const gx = io.x + Math.sin(io.yaw) * 1.05, gz = io.z + Math.cos(io.yaw) * 1.05;   // alle tue spalle
   posa(guerrino, gx, gz, Math.atan2(io.x - gx, io.z - gz));
@@ -4207,22 +4096,45 @@ function tornaGuerrino(dt, t) {
   if (arrivato || (Math.hypot(io.x - guerrino.x, io.z - guerrino.z) > 20 && !inVista(guerrino.x, guerrino.z))) { guerrino.torna = false; guerrinoAllAlbero(t); }
 }
 function colpisci() {
-  if (!io.roncola || RONCOLA.t >= 0 || fase !== 'gioco') return;
-  RONCOLA.t = 0; RONCOLA.colpito = false;
-  suono('frasche', 0.16, 2.0, 'colpi');
+  if (!io.roncola || !RONCOLA || fase !== 'gioco' || !RONCOLA.colpisci()) return;
+  suono('fen' + (Math.random() * 3 | 0), 0.8, 0.9 + Math.random() * 0.15, 'roncola');
 }
-function animaRoncola(dt) {
-  const r = RONCOLA.g; if (!r) return;
-  r.visible = !!io.roncola;   // nella destra: il telefono sta nella sinistra (Leo, 16/12)
-  let a = 0;
-  if (RONCOLA.t >= 0) {
-    const k = RONCOLA.t += dt;
-    a = k < 0.12 ? -k / 0.12 * 0.6 : k < 0.28 ? -0.6 + (k - 0.12) / 0.16 * 2.2 : Math.max(0, 1.6 - (k - 0.28) / 0.32 * 1.6);
-    if (k > 0.2 && !RONCOLA.colpito) { RONCOLA.colpito = true; colpoAndato(); }
-    if (k > 0.6) RONCOLA.t = -1;
-  }
-  r.rotation.x = -a;
-  r.position.y = RONCOLA.y0 + Math.sin(io.dondolo) * 0.012 * Math.min(1, io.vel);
+function animaRoncola(dt, vero) {
+  if (!RONCOLA) return;
+  RONCOLA.g.visible = !!io.roncola;   // nella destra: il telefono sta nella sinistra (Leo, 16/12)
+  if (!io.roncola) return;
+  if (RONCOLA.prenota && RONCOLA.t < 0) { RONCOLA.prenota = false; colpisci(); }
+  RONCOLA.aggiorna(dt, vero, Math.sin(io.dondolo) * 0.012 * Math.min(1, io.vel), colpoAndato);
+  if (RONCOLA.mano && TEL3D.pelle) RONCOLA.mano.pelle.color.copy(TEL3D.pelle.color);   // stessa luce della sinistra
+  RONCOLA.scuoti();
+}
+// la botta: più suoni di Leo uno sull'altro (la roncola, un pugno basso, il tonfo) e il controller che vibra
+function suonaBotta(cosa) {
+  const n = Math.random() * 12 | 0, morte = cosa === 'morte';
+  if (cosa === 'legno') { suono('ron' + n, 1, 0.9 + Math.random() * 0.1, 'roncola'); suono('pug' + n, 0.5, 0.7, 'roncola'); }
+  else { suono('ron' + n, 0.75, 0.8, 'roncola'); suono('pug' + n, 1, morte ? 0.5 : 0.62, 'roncola'); suono('colpo', morte ? 1 : 0.7, 0.5, 'roncola'); if (morte) suono('scricchiolio', 0.5, 2.1, 'roncola'); }
+  if (TOCCO) navigator.vibrate?.(morte ? 90 : 45);
+  else if (pad.attivo) for (const p of navigator.getGamepads?.() || []) p?.vibrationActuator?.playEffect?.('dual-rumble', { duration: morte ? 260 : 160, strongMagnitude: 1, weakMagnitude: 0.6 })?.catch?.(() => {});
+}
+// il tronco che la lama trova davanti a te
+function troncoATiro() {
+  const av = avanti(); let best = null, bd = PORTATA.legno;
+  tronchiVicini(io.x + av.x, io.z + av.z, 2.5, tr => {
+    const dx = tr.x - io.x, dz = tr.z - io.z, lungo = dx * av.x + dz * av.z, lato = Math.abs(dx * av.z - dz * av.x), d = Math.hypot(dx, dz) - tr.r;
+    if (!tr.basso && lungo > 0 && lato < tr.r + 0.35 && d < bd) { bd = d; best = tr; }
+  });
+  return best;
+}
+// per la demo (demo-roncola/): Caro che balla fermo davanti a te; due roncolate, va giù, e dopo un po' ne arriva un altro
+function provaRoncola(dt, t) {
+  const p = caro; if (!p.mixer) return;
+  if (PROVA.albero) { if (p.stato !== 'assente') viaFiglio(p, t, 0); return; }   // solo tu e un tronco
+  p.botta = Math.max(0, p.botta - dt * 3);
+  if (p.stato === 'crolla' ? t - p.tS > 3.5 : p.stato !== 'prova' || Math.hypot(io.x - p.x, io.z - p.z) > 9) {
+    const av = avanti(); p.morto = false;
+    nasceFiglio(p, { x: io.x + av.x * 1.9, z: io.z + av.z * 1.9 }, t);
+    p.vita = 2; passa(p, 'prova', t); recita(p, 'balla2', false, 0.01);
+  } else if (p.stato === 'prova') p.rot = guardaVerso(io.x, io.z, p);
 }
 // davanti a te e a portata di roncola?
 function aTiro(x, z, max) {
@@ -4231,16 +4143,24 @@ function aTiro(x, z, max) {
 }
 function colpoAndato() {
   const f = SCONTRO.chi;
-  if (f && f.g.visible && f.stato !== 'crolla' && aTiro(f.x, f.z, 2.9)) { feriscoFiglio(f, tGioco); return; }
-  if (!papi.g.visible || !aTiro(papi.x, papi.z, 3.9)) return;
-  suono('ron' + (Math.random() * 12 | 0), 0.9, 0.85, 'colpi');
+  if (f && f.g.visible && f.stato !== 'crolla' && aTiro(f.x, f.z, PORTATA.figli)) { return feriscoFiglio(f, tGioco); }
+  if (!papi.g.visible || !aTiro(papi.x, papi.z, PORTATA.papi)) {
+    const tr = troncoATiro(); if (!tr) return null;
+    const dx = io.x - tr.x, dz = io.z - tr.z, d = Math.hypot(dx, dz) || 1;
+    scuoti(tr, 0.8); suonaBotta('legno');
+    gore().schizza(tr.x + dx / d * (tr.r + 0.05), suoloIo(io.x, io.z) + 1.5, tr.z + dz / d * (tr.r + 0.05), dx, dz, 16, 1.2, 0x3a2614, 0.35);   // schegge
+    return 'legno';
+  }
   if (storia === 'casa') {
-    if (BOSS.stato === 'morto') return;
+    if (BOSS.stato === 'morto') return null;
     BOSS.vita--; BOSS.t = 0; staticoOb = 0.8;
     versoPapi('scricchiolio', 1, 0.5 + Math.random() * 0.2);
     if (BOSS.vita <= 0) { BOSS.stato = 'morto'; const c = recita(papi, 'crollo', true, 0.1); if (c) c.timeScale = 1.2; didascalia('Papi crolla. La ninna nanna si ferma.', 5000); }
     else { BOSS.stato = 'colpito'; const c = recita(papi, 'crollo', true, 0.1); if (c) c.timeScale = 1.3; didascalia(['Ancora.', "Non s'arrende.", 'Barcolla.', 'Un altro.'][4 - BOSS.vita] || '', 1800); }
   } else if (papi.stato !== 'assente') { arrendePapi(true); papi.pausaVia = 20; papi.tRiprova = tGioco + 8; }   // fuori: lo scacci verso casa sua, e per un po' non torna
+  else return null;
+  const cosa = storia === 'casa' && BOSS.vita <= 0 ? 'morte' : 'carne';
+  suonaBotta(cosa); return cosa;
 }
 
 /* ── il boss: Papi in fondo alla sala. Ti guarda, poi ti viene addosso a quattro zampe, sempre più
@@ -4326,7 +4246,7 @@ function mostraMorte(titolo, frase, cattura = false) {
 }
 
 /* ── catturato (Leo, 16/12 e 22/12): chi ti prende, Papi, Caro o Bimba, ti rimanda all'ultimo checkpoint (l'ultima
-   Polaroid presa, scambio o statuetta) con cinque minuti in più sul tempo della classifica. Quello che hai preso
+   Polaroid presa) con cinque minuti in più sul tempo della classifica. Quello che hai preso
    resta tuo (anche i colpi dati a Papi nella casa). In Incubo si ricomincia da capo come prima ── */
 const PENA_CATTURA = 300;
 const CATTURA = { pena: false };
@@ -5103,7 +5023,7 @@ function animaPresa(dt) {
 function riprova() {
   if (MODO === 'incubo') { cancellaSalvataggio(); ui.buio.style.opacity = 1; location.reload(); return; }   // Incubo: da capo
   mostra('morte', false); document.body.classList.remove('fuori');
-  // si riparte dall'ultimo checkpoint (l'ultima Polaroid, lo scambio con Guerrino o l'ultima statuetta piantata)
+  // si riparte dall'ultimo checkpoint (l'ultima Polaroid)
   if (CHECK) ripristina(CHECK, tGioco);
   else { io.x = io.check.x; io.z = io.check.z; }
   io.fiato = 1; io.sfinito = false; io.pitch = -0.05;
@@ -5221,10 +5141,10 @@ function leggiPad(dt) {
       if (nuovo(0)) salta();
       if (nuovo(1)) accovacciati();
       if (nuovo(2) && tel.aperto) scansiona();
-      else if (nuovo(2) || nuovo(7)) provaPrendere();
+      else if (nuovo(2)) provaPrendere(false);   // X prende e basta: si mena solo con RT (Leo, 22/12)
+      if (nuovo(7)) provaPrendere();
       if (nuovo(3) || nuovo(8)) apriTelefono();
       if (nuovo(4) && tel.aperto) zoomTelefono();
-      if (nuovo(13) || (nuovo(4) && !tel.aperto)) piantaStatuetta();
       if (nuovo(5)) cambiaTorcia();
       if (nuovo(9)) pausa(true);
       return;
@@ -5385,7 +5305,6 @@ function costruisci(bin, bosco, colori, osm, modello, roncola, modelloPapi, texA
   creaSottobosco(bosco);
   creaAcqua();
   creaPonti();
-  creaLuciStatue();
   creaCinghiale();
   creaFogli();
   creaPowerUp();
@@ -5406,7 +5325,8 @@ function costruisci(bin, bosco, colori, osm, modello, roncola, modelloPapi, texA
   document.body.classList.remove('carica'); document.body.classList.add('fuori', 'lobby');
   disegnaClassifica($('classifica-menu'));
   window.__crevil = { INTRO, RADIO, REGIA, quiete, sottoPonte: () => PONTE_SOTTO && PONTI.indexOf(PONTE_SOTTO), JUMP, SFARFALLA, RIFLESSO, FINTO, sceltaInfestata, prendi: i => { foglioVicino = FOGLI[i]; provaPrendere(); }, papiVede, disgregaPapi: () => disgregaPapi(tGioco), preparaApparizione, vedoPapi, lineaLibera, DISGREGA, SPETTRO, VOLTO, zitto: () => { coda.length = 0; parlando = null; }, nascostoQui, cambiaVolo, buf, CESPUGLI, preso, caro, bimba, stendimi: () => stendimi(tGioco), SCONTRO, sorpresaGuerrino, corrente: (x, z) => corrente(x, z), OCCHI, PRESA, PROVA, quota, EV, lanciaEvento: c => lanciaEvento(c, tGioco), GREPPO, cadi, suoloIo, MODO: () => MODO, PONTI, FOGLI_ANCORE, PROFILI, sulPonte, RONCOLA, guarda: (x, z) => { io.yaw = Math.atan2(-(x - io.x), -(z - io.z)); }, info: () => renderer.info.render, io, guerrino, papi, recita, posa, disegna, scena, camera, renderer, salta: s => { storia = s; tStoria = 0; }, caccia: () => { iniziaCaccia(tGioco); papi.prossimo = 0; }, tel, apriTelefono, scansiona, RETE, NEBBIA_MAPPA, TEL3D, CASA, BOSS, POWER, cambiaTorcia, colpisci, entraCasa: () => entraCasa(tGioco), dammiRoncola, BUIO, pad, apriPannello, chiudiPannello, toccaSchermo, disegnaSfondo, MIX, sfondo: o => { preparaSfondo(SFONDO.bosco, o); return SFONDO.base.toDataURL(); }, FONTE, FOGLI, MUS, cinghiale, tronchiVicini, statico: v => { staticoOb = v; }, lanciaCinghiale: () => lanciaCinghiale(tGioco), papiInPiedi, mostraPapi, PAPI_FERMO, suSentiero, distFosso, alSicuro, FOSSI, stato: () => ({ storia, scontro: SCONTRO.chi?.nome, caro: caro.stato + ' ' + caro.vita, bimba: bimba.stato + ' ' + bimba.vita, boss: BOSS.stato, vita: BOSS.vita, roncola: !!io.roncola, fase, attesa, livello, staticoV, faseG: guerrino.fase, az: guerrino.nomeAz, papi: papi.stato, vis: papi.vis, pres: papi.pres, visto: papi.visto, dPapi: Math.round(Math.hypot(io.x - papi.x, io.z - papi.z)), mus: Object.fromEntries(Object.entries(MUS.pezzi).map(([n, z]) => [n, z.pronto ? +z.ob.toFixed(2) : 'carico'])) }) };
-  Object.assign(window.__crevil, { didascalia, caroSubito: () => { caro.prossimo = 0; if (caro.stato === 'assente' && !caro.morto) { const q = postoNascosto(10, 14) || { x: io.x - Math.sin(io.yaw) * 10, z: io.z - Math.cos(io.yaw) * 10 }; nasceFiglio(caro, q, tGioco); avanzaCaro(tGioco); } }, BIMBA, RAMO, provaBimba: () => provaBimba(tGioco), illuminata: () => illuminata(bimba), nasceSullAlbero, alberoPerCaro, ruggisce: () => ruggisce(bimba, tGioco), feriscoFiglio: p => feriscoFiglio(p, tGioco), CATTURA, GORE, tGioco: () => tGioco, riprova });
+  Object.assign(window.__crevil, { didascalia, caroSubito: () => { caro.prossimo = 0; if (caro.stato === 'assente' && !caro.morto) { const q = postoNascosto(10, 14) || { x: io.x - Math.sin(io.yaw) * 10, z: io.z - Math.cos(io.yaw) * 10 }; nasceFiglio(caro, q, tGioco); avanzaCaro(tGioco); } }, BIMBA, RAMO, provaBimba: () => provaBimba(tGioco), illuminata: () => illuminata(bimba), nasceSullAlbero, alberoPerCaro, ruggisce: () => ruggisce(bimba, tGioco), feriscoFiglio: p => feriscoFiglio(p, tGioco), CATTURA, gore, provaGore, tGioco: () => tGioco, riprova });
+  Object.assign(window.__crevil, { RONCOLA, tGioco: () => tGioco, nasceFiglio, feriscoFiglio: p => feriscoFiglio(p, tGioco) });
 }
 pronto.catch(e => { console.error(e); $('prog-testo').textContent = 'Il bosco non si carica: ricarica la pagina.'; });
 
@@ -5465,7 +5385,6 @@ function avviaPartita(salvato) {
     fase = 'gioco'; tStoria = 0;
     avviaMusica();
     if (TOCCO) mostra('touch', true);
-    mostraStatuette();
     if (salvato) setTimeout(() => didascalia(`Si riparte dall'ultimo checkpoint. Tempo: ${mmss(Math.round(io.tempo))}.`, 4500), 800);
     else setTimeout(() => { if (!io.torcia && fase === 'gioco') didascalia(INGRESSO === 'tocco' ? 'Il tasto 🔦 accende la torcia.' : `Premi ${tasto('torcia')} per accendere la torcia.`, 6000); }, 9000);
     controllaOrizzontale();
@@ -5496,20 +5415,19 @@ aggiornaSchermoIntero();
 let tFosso = 0, tSalva = 5;
 function ciclo() {
   requestAnimationFrame(ciclo);
-  const dt = Math.min(0.05, orologio.getDelta()) * PROVA.tempo, t = (tGioco += dt);
+  const vero = Math.min(0.05, orologio.getDelta()) * PROVA.tempo, dt = vero * (RONCOLA ? RONCOLA.tempo(vero) : 1), t = (tGioco += dt);   // sulla botta della roncola il mondo si pianta un attimo
   if (!Q) return;
-  leggiPad(dt / PROVA.tempo);
+  leggiPad(vero / PROVA.tempo);
   if (document.body.classList.contains('lobby')) { disegnaLobby(dt, t); return; }   // nel menu: la mappa dall'alto
   if (fase === 'gioco') {
     aggiornaBuio(dt);
     if (storia === 'solo' || storia === 'caccia' || storia === 'casa') io.tempo += dt;   // il tempo della run parte quando Guerrino se ne va
     if (CHECK && (tSalva -= dt) < 0) { tSalva = 5; scriviSalvataggio(); }   // il tempo corre anche se chiudi
-    aggiornaStatue(t);
     if (io.volo) vola(dt); else muoviGiocatore(dt);
     aggiornaTorcia(dt, t);
     aggiornaRete(dt, t);
     // PROVA.scena (le demo): succede solo la scena scelta, niente Papi, eventi o altri figli, e la torcia non si scarica
-    if (PROVA.scena) { io.batteria = 1; io.morto = false; if (PROVA.scena === 'bimba') aggiornaBimba(dt, t); if (PROVA.scena === 'caro') aggiornaCaro(dt, t); }
+    if (PROVA.scena) { io.batteria = 1; io.morto = false; if (PROVA.scena === 'bimba') aggiornaBimba(dt, t); if (PROVA.scena === 'caro') aggiornaCaro(dt, t); if (PROVA.scena === 'roncola') provaRoncola(dt, t); if (PROVA.scena === 'gore' && bimba.stato === 'stordita' && t - bimba.tS > 0.8) { passa(bimba, 'prova', t); recita(bimba, 'fermo', false, 0.3); } }
     else if (!PROVA.congela) { aggiornaStoria(dt, t); aggiornaProgressione(t); aggiornaCaro(dt, t); aggiornaBimba(dt, t); }
     if (!PROVA.scena) { aggiornaCinghiale(dt, t); if (storia !== 'casa') aggiornaEventi(dt, t); }
     aggiornaDialogo(dt);
@@ -5517,7 +5435,7 @@ function ciclo() {
     if ((tFosso -= dt) < 0) { tFosso = 0.5; if (fosso) fosso.setVolume(Math.max(0, 1 - distFosso(io.x, io.z) / 45) * 0.6 * mixG('fosso')); }
   }
   if (FONTE.acqua) FONTE.acqua.offset.y = -t * 0.12;
-  if (fase === 'gioco') { animaPowerUp(t); animaRoncola(dt); aggiornaEffetti(dt); }
+  if (fase === 'gioco') { animaPowerUp(t); animaRoncola(dt, vero); aggiornaEffetti(dt); }
   if (acquaFossi) acquaFossi.offset.y = -t * 0.55;
   if (fase === 'steso') animaSteso(dt);
   if (fase === 'scena') { animaSorpresa(dt); aggiornaDialogo(dt); }

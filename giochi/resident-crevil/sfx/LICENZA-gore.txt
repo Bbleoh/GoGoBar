@@ -1,0 +1,15 @@
+Suoni del gore, tutti da Freesound:
+
+gore-lama.mp3      "Gut Rip (Bladed)" di magnuswaker
+                   https://freesound.org/people/magnuswaker/sounds/522168/
+gore-carne.mp3     "Pound of Flesh 2" di magnuswaker
+                   https://freesound.org/people/magnuswaker/sounds/528263/
+gore-spruzzo.mp3   "Pound of Flesh 3" di magnuswaker
+                   https://freesound.org/people/magnuswaker/sounds/530117/
+gore-splatter.mp3  "Splatter - body falling apart" di Aegersum
+                   https://freesound.org/people/Aegersum/sounds/344904/
+
+Convertiti in mono, tolto il silenzio in testa e pareggiati i volumi.
+
+Licenza: Creative Commons Zero, CC0 1.0 Universal (pubblico dominio)
+http://creativecommons.org/publicdomain/zero/1.0/

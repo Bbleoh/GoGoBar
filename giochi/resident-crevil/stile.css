@@ -17,8 +17,6 @@ body.carica #hud, body.fuori #hud { display: none; }
 .hud-sx { display: flex; flex-direction: column; gap: 6px; font-family: var(--mono); font-size: 13px; text-shadow: 0 1px 3px #000; }
 #fogli { font-family: var(--scritta); font-size: 20px; letter-spacing: .05em; }
 #fogli b { color: #fff; }
-#statuette { font-family: var(--scritta); font-size: 15px; letter-spacing: .05em; color: #d9b77e; }
-#statuette b { color: #ffe2b0; }
 .barra { display: flex; align-items: center; gap: 6px; opacity: .85; }
 .barra span { width: 18px; font-size: 13px; }
 .barra i { display: block; width: 110px; height: 6px; background: rgba(255,255,255,.12); border-radius: 3px; overflow: hidden; }
@@ -58,7 +56,6 @@ body.tocco #dialogo p { font-size: 15px; }
 #t-mappa { position: fixed; right: calc(max(24px, env(safe-area-inset-right)) + 156px); bottom: max(36px, env(safe-area-inset-bottom)); width: 52px; height: 52px; font-size: 12px; letter-spacing: .06em; }
 #t-giu { position: fixed; right: calc(max(24px, env(safe-area-inset-right)) + 156px); bottom: calc(max(36px, env(safe-area-inset-bottom)) + 66px); width: 52px; height: 52px; font-size: 11px; }
 #t-5g { position: fixed; right: calc(max(24px, env(safe-area-inset-right)) + 220px); bottom: max(36px, env(safe-area-inset-bottom)); width: 52px; height: 52px; font-size: 13px; background: rgba(114,213,144,.22); }
-#t-statua { position: fixed; right: calc(max(24px, env(safe-area-inset-right)) + 156px); bottom: calc(max(36px, env(safe-area-inset-bottom)) + 132px); width: 52px; height: 52px; font-size: 10px; background: rgba(217,183,126,.25); }
 #t-salta { position: fixed; right: calc(max(24px, env(safe-area-inset-right)) + 92px); bottom: calc(max(36px, env(safe-area-inset-bottom)) + 66px); width: 52px; height: 52px; font-size: 10px; letter-spacing: .04em; }
 
 /* schermate */
@@ -146,13 +143,6 @@ body.in-tocco .per-tastiera, body.in-tocco .per-pad { display: none; }
 .voce.modo.incubo b { color: #d9483b; }
 /* il lampo del temporale */
 #lampo { position: fixed; inset: 0; background: #c9d2e6; opacity: 0; pointer-events: none; mix-blend-mode: screen; }
-/* gocce di sangue sullo schermo quando la roncola entra da vicino */
-#sangue { position: fixed; inset: 0; pointer-events: none; opacity: 0; z-index: 2;
-  background:
-    radial-gradient(circle at 18% 72%, rgba(90,4,6,.9) 0 2.2%, transparent 2.6%),
-    radial-gradient(circle at 22% 66%, rgba(90,4,6,.85) 0 .9%, transparent 1.2%),
-    radial-gradient(circle at 80% 30%, rgba(90,4,6,.9) 0 1.6%, transparent 2%),
-    radial-gradient(circle at 76% 36%, rgba(90,4,6,.8) 0 .7%, transparent 1%),
-    radial-gradient(circle at 63% 80%, rgba(90,4,6,.85) 0 1.1%, transparent 1.4%),
-    radial-gradient(circle at 34% 22%, rgba(90,4,6,.75) 0 .6%, transparent .9%); }
+/* il sangue che ti arriva in faccia: lo disegna gore.js */
+#sangue { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; z-index: 2; image-rendering: pixelated; }
 #morte-pena { color: #c9a24a; margin-top: -.4em; }
