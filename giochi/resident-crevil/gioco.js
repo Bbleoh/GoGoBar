@@ -16,6 +16,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from './lib/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './lib/addons/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
+import { ritargetta } from './animazioni-papi.js?v=2';
 import { PEZZI, GIRO, INIZIO_GIRO, CANALE_DIRETTA, caricaMix, lineare } from './mix.js?v=5';
 
 const VELOCE = /veloce/.test(location.search);
@@ -1218,6 +1219,9 @@ function creaGuerrino(modello, roncola) {
   m.traverse(o => { if (o.isMesh) o.material.onBeforeCompile = sh => { ps1Shader(sh); shaderSfalda(sh, MATERIALIZZA, true); }; });
 }
 function creaPapi(modello) {
+  // la seduta di Guerrino sullo scheletro di Papi, per quando si finge lui sulla vasca (Leo, 22/12)
+  const stanco = guerrino.az && guerrino.az.stanco;
+  if (stanco) try { const c = ritargetta(THREE, guerrino.corpo, stanco.getClip(), modello.scene, 'seduto'); if (c) modello.animations.push(c); } catch (e) { console.warn(e); }
   preparaPersonaggio(papi, modello);
   for (const m of papi.mat) { m.fog = false; m.onBeforeCompile = sh => shaderPapi(sh, 0.3); }   // la nebbia gliela metto io: vedi aspettoPapi
   papi.g.visible = false;
@@ -4550,11 +4554,22 @@ function preparaRiflesso() {
   });
   RIFLESSO.velo.visible = false;
 }
+// quanto sei lontano dal bordo della vasca (2,2 × 1 m), e il punto d'acqua più vicino a te
+function inVasca() {
+  const c = Math.cos(FONTE.rot), s = Math.sin(FONTE.rot), dx = io.x - FONTE.x, dz = io.z - FONTE.z;
+  return [dx * c - dz * s, dx * s + dz * c];
+}
+function dallaVasca() { const [lx, lz] = inVasca(); return Math.hypot(Math.max(0, Math.abs(lx) - 1.1), Math.max(0, Math.abs(lz) - 0.5)); }
+function acquaVicina() {
+  const [lx, lz] = inVasca(), [x, z] = daFonte(Math.max(-0.95, Math.min(0.95, lx)), Math.max(-0.35, Math.min(0.35, lz)));
+  return [x, z];
+}
 function aggiornaRiflesso(dt, t) {
   if (RIFLESSO.t < 0) {
     if (JUMP.riflesso || fase !== 'gioco' || !FONTE.velo || (storia !== 'fonte' && storia !== 'solo' && storia !== 'caccia')) return;
-    if (Math.hypot(io.x - FONTE.x, io.z - FONTE.z) > 1.7 || io.pitch > -0.5 || papi.stato !== 'assente' || !papi.corpo) return;
-    _vl.set(FONTE.x, FONTE.yAcqua, FONTE.z).project(camera);
+    // da qualunque lato della vasca (Leo, 22/12): conta quanto sei vicino al bordo, non al centro
+    if (dallaVasca() > 1.05 || io.pitch > -0.5 || papi.stato !== 'assente' || !papi.corpo) return;
+    const [ax, az] = acquaVicina(); _vl.set(ax, FONTE.yAcqua, az).project(camera);
     if (_vl.z > 1 || Math.abs(_vl.x) > 0.6 || Math.abs(_vl.y) > 0.8) return;
     // ti sei affacciato: lui è chino sulla vasca dall'altra parte, e lo vedi solo nell'acqua
     preparaRiflesso();
@@ -4570,7 +4585,7 @@ function aggiornaRiflesso(dt, t) {
   }
   RIFLESSO.t += dt;
   if (papi.stato !== 'riflesso') { RIFLESSO.t = -1; RIFLESSO.velo.visible = false; RIFLESSO.forza.value = 0; return; }
-  const via = RIFLESSO.t > 3.2 || io.pitch > -0.3 || Math.hypot(io.x - FONTE.x, io.z - FONTE.z) > 2.5;   // alzi la testa (o ti giri): non c'è
+  const via = RIFLESSO.t > 3.2 || io.pitch > -0.3 || dallaVasca() > 1.8;   // alzi la testa (o ti giri): non c'è
   RIFLESSO.forza.value = via ? Math.max(0, RIFLESSO.forza.value - dt * 4) : Math.min(0.85, RIFLESSO.t / 1.0 * 0.85);
   if (via && RIFLESSO.forza.value <= 0) {
     RIFLESSO.t = -1; RIFLESSO.velo.visible = false; papi.g.visible = false; papi.stato = 'assente'; papi.pres = papi.presV = 0;
@@ -4613,16 +4628,18 @@ function aggiornaGuerrinoFinto(dt, t) {
   }
   if (!FINTO.fase) {
     if (JUMP.guerrino || JUMP.ritorni < 2 || !guerrino.mixer || dF < 22 || dF > 30 || papi.stato !== 'assente' || SCONTRO.chi || coda.length || parlando) return;
-    // Papi prende il posto di Guerrino, di spalle a te; Guerrino sparisce (e smette di menare: non si deve sentire)
+    // Papi prende il posto di Guerrino: seduto sulla vasca come lui, grande come lui, con la sua stessa seduta
+    // (Leo, 22/12). Guerrino sparisce (e smette di menare: non si deve sentire)
     JUMP.guerrino = true; FINTO.fase = 'papi'; FINTO.t = 0; FINTO.mena = guerrino.mena;
     guerrino.nascosto = true; guerrino.mena = false;
-    posa(papi, guerrino.x, guerrino.z, 0); papi.rot = guardaVerso(io.x, io.z, papi) + Math.PI; disegna(papi);
+    posa(papi, SEDILE[0], SEDILE[1], 0); papi.rot = FONTE.rot; disegna(papi);
     papi.g.visible = true; papi.pres = papi.presV = 1; papi.andatura = ''; papi.stato = 'finto';
-    papiGiu(0.01);
+    if (papi.az.seduto) { papi.corpo.scale.setScalar(guerrino.scala); recita(papi, 'seduto', false, 0.01); papi.g.position.y = quota(FONTE.x, FONTE.z); }
+    else papiGiu(0.01);
     return;
   }
   FINTO.t += dt;
-  if (FINTO.fase === 'papi' && papi.stato !== 'finto') { FINTO.fase = ''; guerrino.nascosto = false; guerrino.mena = FINTO.mena; return; }   // interrotto (morte, presa)
+  if (FINTO.fase === 'papi' && papi.stato !== 'finto') { FINTO.fase = ''; papi.corpo.scale.setScalar(papi.scala); guerrino.nascosto = false; guerrino.mena = FINTO.mena; return; }   // interrotto (morte, presa)
   const d = Math.hypot(io.x - papi.x, io.z - papi.z);
   if (FINTO.fase === 'papi') {
     if ((d < 8 && papi.visLibera > 0) || FINTO.t > 90) {
@@ -4631,15 +4648,17 @@ function aggiornaGuerrinoFinto(dt, t) {
       guerrino.x = papi.x; guerrino.z = papi.z; guerrino.rot = papi.rot; disegna(guerrino);
       MATERIALIZZA.base.value.set(guerrino.x, quota(guerrino.x, guerrino.z), guerrino.z); MATERIALIZZA.prog.value = 0;
       guerrino.nascosto = false;
-      disgregaPapi(t, () => finitoSpavento(t));
+      // anche lui seduto sulla vasca, dov'era Papi
+      if (papi.az.seduto) { recita(guerrino, 'stanco', false, 0.01); guerrino.rot = FONTE.rot; disegna(guerrino); guerrino.g.position.y = quota(FONTE.x, FONTE.z); }
+      disgregaPapi(t, () => { papi.corpo.scale.setScalar(papi.scala); finitoSpavento(t); });
       DISGREGA.vento.value.set(0, 1, 0);   // qui la polvere sale, non va via di lato
     }
   } else if (FINTO.fase === 'morph') {
     MATERIALIZZA.prog.value = Math.min(1, Math.max(0, (FINTO.t - 0.5) / 1.6));
     if (FINTO.t > 2.3) { FINTO.fase = 'parla'; FINTO.t = 0; MATERIALIZZA.prog.value = 1; dici('Hai gli occhi strani, gli occhi di chi ha accettato la morte.', 5200); }
   } else if (FINTO.fase === 'parla') {
-    giraVerso(guardaVerso(io.x, io.z), dt, 3); disegna(guerrino);
-    if (FINTO.t > 6) { FINTO.fase = ''; guerrino.mena = FINTO.mena; guerrino.prossimo = t + 1; }
+    if (!papi.az.seduto) { giraVerso(guardaVerso(io.x, io.z), dt, 3); disegna(guerrino); }
+    if (FINTO.t > 6) { FINTO.fase = ''; guerrino.mena = FINTO.mena; guerrino.prossimo = t + 1; if (papi.az.seduto) recita(guerrino, 'cammina', false, 0.6); }
   }
 }
 // il codice della disgregazione (lo stesso per Papi che si disfa e per Guerrino che si rifà, al contrario)
@@ -4706,6 +4725,52 @@ function suddividiViso(geo, M, c, R, livelli) {
 const _testa = new THREE.Vector3(), _nero = new THREE.Color(0);
 // la presa (Leo, 17/11): il bosco sprofonda nel nero, la faccia si vede per un attimo mentre ti viene
 // addosso, poi tutto comincia ad avvitarsi in una spirale profonda che inghiotte la visuale
+// la bocca di Papi nella presa: la scena va in un'immagine, e quella si avvita e viene risucchiata verso la bocca,
+// che si apre (nera, la gola rossa in fondo, i denti sul bordo) finché non c'è altro
+const _mezzo = new THREE.Vector2(0.5, 0.47);
+const DIVORA = { rt: null, scena: null, cam: null, forza: { value: 0 }, bocca: { value: 0 }, t: { value: 0 }, centro: { value: new THREE.Vector2(0.5, 0.5) }, aspetto: { value: 1 } };
+function disegnaDivora() {
+  const sz = renderer.getDrawingBufferSize(new THREE.Vector2());
+  if (!DIVORA.rt) {
+    DIVORA.rt = new THREE.WebGLRenderTarget(sz.x, sz.y, { type: THREE.UnsignedByteType });
+    DIVORA.rt.texture.colorSpace = renderer.outputColorSpace;
+    DIVORA.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); DIVORA.scena = new THREE.Scene();
+    DIVORA.scena.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+      uniforms: { tex: { value: DIVORA.rt.texture }, forza: DIVORA.forza, bocca: DIVORA.bocca, t: DIVORA.t, centro: DIVORA.centro, aspetto: DIVORA.aspetto },
+      vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      fragmentShader: `uniform sampler2D tex; uniform float forza, bocca, t, aspetto; uniform vec2 centro; varying vec2 vUv;
+        void main() {
+          vec2 d = vUv - centro; d.x *= aspetto;
+          float r = length(d);
+          // il vortice: gira di più vicino al centro, e tutto scivola dentro (si pesca più in fuori)
+          float a = forza * (1.5 + 5.5 * forza) * exp(-r * 2.2) + forza * forza * 1.2;
+          float c = cos(a), s = sin(a);
+          vec2 q = mat2(c, -s, s, c) * d * (1.0 + forza * 1.6 * exp(-r * 1.8));
+          q.x /= aspetto;
+          vec3 col = texture2D(tex, clamp(centro + q, 0.001, 0.999)).rgb;
+          col *= 1.0 - forza * 0.55 * smoothstep(0.2, 1.1, r);   // i bordi si fanno neri
+          // la bocca: il bordo è un anello di denti a punta che guardano dentro, e gira col vortice
+          float ang = atan(d.y, d.x) + a * 0.6;
+          float R = bocca * bocca * 1.7 * (1.0 + 0.07 * sin(ang * 3.0 + t * 2.3) + 0.04 * sin(ang * 5.0 - t * 3.1));   // non è un cerchio: palpita
+          float fila = ang * 13.0 / 6.2831853, k = floor(fila);
+          float lungo = 0.45 + 0.55 * fract(sin(k * 91.7) * 4375.85);   // denti storti, uno diverso dall'altro
+          float dente = 1.0 - abs(fract(fila) * 2.0 - 1.0);
+          float punta = R - (0.03 + 0.14 * R) * lungo * pow(dente, 2.2);
+          float labbro = smoothstep(R + 0.035, R, r);
+          vec3 denti = vec3(0.62, 0.56, 0.46) * (0.55 + 0.45 * smoothstep(punta, R, r));
+          vec3 gola = vec3(0.16, 0.01, 0.02) * smoothstep(0.0, R, r) * (0.75 + 0.25 * sin(t * 9.0));
+          vec3 dentro = mix(gola, denti, smoothstep(punta - 0.012, punta + 0.004, r));
+          col = mix(col * (1.0 - 0.7 * labbro * bocca), dentro, step(0.001, bocca) * smoothstep(R + 0.004, R - 0.006, r));
+          gl_FragColor = vec4(col, 1.0);
+        }`,
+      depthTest: false, depthWrite: false
+    })));
+  }
+  if (DIVORA.rt.width !== sz.x || DIVORA.rt.height !== sz.y) DIVORA.rt.setSize(sz.x, sz.y);
+  DIVORA.aspetto.value = sz.x / sz.y;
+  renderer.setRenderTarget(DIVORA.rt); renderer.render(scena, camera);
+  renderer.setRenderTarget(null); renderer.render(DIVORA.scena, DIVORA.cam);
+}
 function animaPresa(dt) {
   if (PRESA.t < 0) return;
   const T = PRESA.t += dt, liscio = x => x * x * (3 - 2 * x), c01 = x => Math.max(0, Math.min(1, x));
@@ -4726,7 +4791,11 @@ function animaPresa(dt) {
   // fino a dentro la faccia: alla fine non resta altro che la spirale
   const dist = 0.06 + (PRESA.d0 - 0.06) * Math.pow(1 - sP, 1.45);
   if (camera.near !== 0.01) { camera.near = 0.01; camera.updateProjectionMatrix(); }
-  VORTICE.forza.value = Math.pow(liscio(c01((sP - 0.24) / 0.66)), 1.15);
+  // la bocca (Leo, 22/12: niente più triangoli che si spezzano): l'immagine gira e viene risucchiata verso la sua
+  // bocca, che si spalanca coi denti e ti inghiotte. È un passaggio sullo schermo finito, vedi disegnaDivora
+  DIVORA.forza.value = Math.max(0.001, liscio(c01((sP - 0.12) / 0.7)));
+  DIVORA.bocca.value = liscio(c01((sP - 0.3) / 0.7));
+  DIVORA.t.value = T;
   const fx = -Math.sin(PRESA.yaw0 + PRESA.dy), fz = -Math.cos(PRESA.yaw0 + PRESA.dy);
   papi.rot = Math.atan2(-fx, -fz);
   papi.g.rotation.set(0, papi.rot, 0);
@@ -4742,16 +4811,22 @@ function animaPresa(dt) {
   PRESA.luce.intensity = 5.5 * liscio(c01(u / 0.3));
   // il centro del vortice: la faccia, in coordinate di vista
   camera.updateMatrixWorld();
-  VORTICE.centro.value.set(camera.position.x + fx * dist, camera.position.y, camera.position.z + fz * dist).applyMatrix4(camera.matrixWorldInverse);
+  // il centro: la bocca, sullo schermo
+  if (papi.testa) {
+    papi.testa.localToWorld(_testa.set(0, OCCHI[1] - 0.12, OCCHI[2] + 0.01)).project(camera);
+    // man mano che si spalanca, la bocca viene in mezzo allo schermo
+    const kb = DIVORA.bocca.value;
+    DIVORA.centro.value.set(Math.max(0.15, Math.min(0.85, _testa.x * 0.5 + 0.5)), Math.max(0.15, Math.min(0.85, _testa.y * 0.5 + 0.5))).lerp(_mezzo, kb);
+  }
   if (papi.testaHD) papi.testaHD.visible = true;
   // con la spirale comincia anche il buio, che arriva pieno quando lei ha inghiottito tutto
   // (Leo, 17/11: fino alla schermata "Papi t'ha preso" senza stacchi)
-  if (!PRESA.fatto) { ui.buio.style.transition = 'none'; ui.buio.style.opacity = Math.pow(c01((sP - 0.24) / 0.76), 1.5); }
+  if (!PRESA.fatto) { ui.buio.style.transition = 'none'; ui.buio.style.opacity = Math.pow(c01((sP - 0.7) / 0.3), 1.5); }
   if (sP >= 1 && !PRESA.fatto) {
     PRESA.fatto = true;
     ui.buio.style.opacity = 1; void ui.buio.offsetWidth; ui.buio.style.transition = '';
     scena.background = NEBBIA;
-    setTimeout(() => { PRESA.t = -1; PRESA.luce.intensity = 0; VORTICE.forza.value = 0; camera.near = 0.08; camera.updateProjectionMatrix(); if (papi.testaHD) papi.testaHD.visible = false; mostraMorte("Papi t'ha preso", pesca(BATTUTE.preso), true); }, 250);
+    setTimeout(() => { PRESA.t = -1; PRESA.luce.intensity = 0; DIVORA.forza.value = 0; DIVORA.bocca.value = 0; camera.near = 0.08; camera.updateProjectionMatrix(); if (papi.testaHD) papi.testaHD.visible = false; mostraMorte("Papi t'ha preso", pesca(BATTUTE.preso), true); }, 250);
   }
 }
 function riprova() {
@@ -5181,7 +5256,7 @@ function ciclo() {
   const LB = HALF / NB;
   for (const b of BLOCCHI) b.visible = Math.hypot(Math.max(0, Math.abs(b.userData.cx - io.x) - LB), Math.max(0, Math.abs(b.userData.cz - io.z) - LB)) < (TOCCO ? 70 : 80);
   disegnaRiflesso();
-  renderer.render(scena, camera);
+  if (DIVORA.forza.value > 0) disegnaDivora(); else renderer.render(scena, camera);
   if (TEL3D.g.visible) { rendTel.render(scenaTel, camTel); telDisegnato = true; }
   else if (telDisegnato) { rendTel.clear(); telDisegnato = false; }
 }

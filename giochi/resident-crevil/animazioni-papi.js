@@ -236,3 +236,56 @@ export function creaRegia(THREE, papi, recita) {
     }
   };
 }
+
+/* ── una clip di un altro personaggio sullo scheletro di Papi (Leo, 22/12: Papi seduto sulla vasca con la
+   seduta di Guerrino). Gli scheletri di Rodin hanno gli stessi nomi ma pose di riposo diverse: per ogni osso
+   prendo di quanto ruota nel mondo rispetto al suo riposo e applico la stessa rotazione al riposo di Papi ── */
+export function ritargetta(THREE, sorgente, clip, destinazione, nome) {
+  const pelle = r => { let s = null; r.traverse(o => { if (o.isSkinnedMesh && !s) s = o; }); return s; };
+  const ps = pelle(sorgente), pd = pelle(destinazione);
+  if (!ps || !pd) return null;
+  // la rotazione di riposo di ogni osso, nello spazio della mesh (dalle bind inverse)
+  const riposo = sk => {
+    const m = {}, M = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3();
+    sk.bones.forEach((b, i) => { M.copy(sk.boneInverses[i]).invert().decompose(p, q, s); m[b.name] = q.clone(); });
+    return m;
+  };
+  const Rs = riposo(ps.skeleton), Rd = riposo(pd.skeleton);
+  const ossaD = pd.skeleton.bones.filter(b => Rs[b.name]);
+  const ossoS = {}; for (const b of ps.skeleton.bones) ossoS[b.name] = b;
+  const ancaS = ossoS.Hips, ancaD = ossaD.find(b => b.name === 'Hips');
+  const hS = ancaS.position.y, hD = ancaD ? ancaD.position.y : hS;
+  const mixer = new THREE.AnimationMixer(sorgente), az = mixer.clipAction(clip); az.play();
+  const FPS = 20, n = Math.max(2, Math.round(clip.duration * FPS)), tempi = [], valori = {}, anca = [];
+  for (const b of ossaD) valori[b.name] = [];
+  const inv = new THREE.Matrix4(), M = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3();
+  const mondoD = {}, d = new THREE.Quaternion(), qp = new THREE.Quaternion();
+  for (let f = 0; f <= n; f++) {
+    const t = f / n * clip.duration; tempi.push(t);
+    mixer.setTime(t); sorgente.updateMatrixWorld(true);
+    inv.copy(ps.matrixWorld).invert();
+    for (const b of ossaD) {
+      // quanto ruota l'osso della sorgente rispetto al riposo, nello spazio della mesh
+      M.multiplyMatrices(inv, ossoS[b.name].matrixWorld).decompose(p, q, s);
+      d.copy(q).multiply(qp.copy(Rs[b.name]).invert());
+      mondoD[b.name] = d.clone().multiply(Rd[b.name]);
+    }
+    for (const b of ossaD) {
+      // e da mondo a locale, rispetto al padre (anche lui già girato)
+      const padre = b.parent && mondoD[b.parent.name];
+      const loc = padre ? qp.copy(padre).invert().multiply(mondoD[b.name]) : mondoD[b.name].clone();
+      if (!padre && b.parent) {   // il padre non è un osso (l'Armature): la sua rotazione resta quella del file
+        const qa = new THREE.Quaternion(); b.parent.getWorldQuaternion(qa);
+        const qm = new THREE.Quaternion(); pd.getWorldQuaternion(qm);
+        loc.premultiply(qa.invert().multiply(qm));
+      }
+      valori[b.name].push(...loc.toArray());
+    }
+    const ps0 = ancaS.position;
+    anca.push(ps0.x * hD / hS, ps0.y * hD / hS, ps0.z * hD / hS);
+  }
+  az.stop(); mixer.uncacheRoot(sorgente);
+  const tracce = ossaD.map(b => new THREE.QuaternionKeyframeTrack(b.name + '.quaternion', tempi, valori[b.name]));
+  if (ancaD) tracce.push(new THREE.VectorKeyframeTrack('Hips.position', tempi, anca));
+  return new THREE.AnimationClip(nome || clip.name, clip.duration, tracce);
+}

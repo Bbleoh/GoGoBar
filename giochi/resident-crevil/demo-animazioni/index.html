@@ -108,6 +108,8 @@ function comandaPapi(c) {
   nuovo.regia.recita(c, false, c === 'fermo' ? 0.35 : c === 'acquattato' ? 0.3 : FADE[c]);
 }
 // quello che fa nel gioco quando ti si avvicina da lontano
+// la progressione man mano che si agita (Leo, 22/12): nell'ordine dei bottoni
+const AGITA = [[0, 'gattona'], [5, 'cammina'], [11, 'avanza'], [17, 'corsa'], [23, 'scatto'], [29, 'fermo']];
 const AGGUATO = [[0, 'gattona'], [3, 'fermo'], [5.5, 'gattona'], [8, 'fermo'], [9.5, 'cammina'], [11, 'gattona'], [13, 'cammina'], [19, 'fermo'], [23, 'gattona']];
 
 /* ── Caro e Bimba: le loro clip e i passaggi come li fa il gioco ── */
@@ -142,8 +144,10 @@ const JUMPSCARE = [
   ['Papi si disgrega', c => { davanti(c, 9); c.mostraPapi(); c.papiInPiedi(0.1); c.papi.stato = 'aggira'; setTimeout(() => c.disgregaPapi(), 1500); }],
   ['Papi alle spalle', c => { c.papi.stato = 'assente'; c.preparaApparizione('spalle'); }],
   ['Papi nella torcia', c => { c.io.fogli = Math.max(3, c.io.fogli); if (!c.io.torcia) c.cambiaTorcia(); c.papi.stato = 'assente'; c.JUMP.torcia = false; c.JUMP.quandoTorcia = c.tGioco() + 0.5; }],
-  ['Riflesso nella Fonticella', c => { c.papi.stato = 'assente'; c.JUMP.riflesso = false; c.io.x = c.FONTE.x + 1.3; c.io.z = c.FONTE.z + 0.4; c.guarda(c.FONTE.x, c.FONTE.z); c.io.pitch = -0.9; }],
-  ['Papi al posto di Guerrino', c => { c.papi.stato = 'assente'; c.JUMP.guerrino = false; c.JUMP.ritorni = 2; c.io.x = c.FONTE.x + 26; c.io.z = c.FONTE.z; c.guarda(c.FONTE.x, c.FONTE.z); }],
+  // ogni volta da un lato diverso della vasca (o premi il tasto e vacci tu: vale da qualunque lato)
+  ['Riflesso nella Fonticella', c => { c.papi.stato = 'assente'; c.JUMP.riflesso = false; const [lx, lz] = LATI[lato++ % LATI.length]; vicinoFonte(c, lx, lz); c.io.pitch = -0.9; }],
+  // ti mette a 24 m davanti alla vasca: Papi è seduto lì; avvicinati
+  ['Papi al posto di Guerrino', c => { c.papi.stato = 'assente'; c.JUMP.guerrino = false; c.JUMP.ritorni = 2; vicinoFonte(c, 0, 24); c.io.pitch = -0.05; }],
   ['Caro dall\'albero', c => { roncola(c); const tr = c.alberoPerCaro(); if (tr) c.nasceSullAlbero(tr, c.tGioco()); }],
   ['Caro che balla', c => { roncola(c); c.caro.morto = false; c.caro.prossimo = c.tGioco() + 0.3; }],
   ['Colpisci Caro', c => { if (c.caro.stato !== 'assente') c.feriscoFiglio(c.caro); }],
@@ -169,6 +173,13 @@ $('gioco').addEventListener('load', () => {
     if (i >= 0 && JUMPSCARE[i]) lancia(i);
   });
 });
+// i lati della vasca (metri dal centro: di lato, davanti), e un punto lì vicino girato verso la vasca
+const LATI = [[0, 1.1], [1.55, 0], [0, -1.15], [-1.55, 0], [1.4, 0.9]];
+let lato = 0;
+function vicinoFonte(c, lx, lz) {
+  const F = c.FONTE, co = Math.cos(F.rot), si = Math.sin(F.rot);
+  c.io.x = F.x + lx * co + lz * si; c.io.z = F.z - lx * si + lz * co; c.guarda(F.x, F.z);
+}
 function roncola(c) { if (!c.io.roncola) c.dammiRoncola(); }
 // mette Papi a d metri davanti a te, girato verso di te
 function davanti(c, d) {
@@ -202,6 +213,7 @@ function apri(s) {
     $('nota').innerHTML = '<b>Papi</b>: a sinistra com\'è ora, a destra le animazioni nuove (camminata e corsa scambiate). Trascina per girare, rotella o due dita per lo zoom.';
     for (const [t, c] of [['A quattro zampe', 'gattona'], ['Fermo', 'fermo'], ['Accovacciato', 'acquattato'], ['Cammina', 'cammina'], ['Avanza', 'avanza'], ['Corsa', 'corsa'], ['Scatto', 'scatto']]) bottone(t, () => { copione = null; comandaPapi(c); });
     bottone('Agguato da lontano', () => { copione = AGGUATO.slice(); tCopione = 0; chiCopione = 'papi'; }, true);
+    bottone('Si agita sempre di più', () => { copione = AGITA.slice(); tCopione = 0; chiCopione = 'papi'; nuovo.stato = vecchio.stato = 'aggira'; }, true);
     riga('una volta sola (uguali prima e adesso)');
     for (const [t, c] of [['Tuffo', 'salto'], ['Salto con l\'urlo', 'urlo'], ['Crollo', 'crollo'], ['Guardia (boss)', 'guardia'], ['Striscia', 'striscia']]) bottone(t, () => { copione = null; const una = c !== 'guardia' && c !== 'striscia'; recita(vecchio, c, una, 0.15); nuovo.regia.recita(c, una, 0.15); });
     spunta('di fretta (carica)', on => { vecchio.stato = nuovo.stato = on ? 'carica' : 'aggira'; }, nuovo.stato === 'carica');
