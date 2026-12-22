@@ -115,7 +115,7 @@ function quotaSedere() {
 }
 const SEDERE = quotaSedere() - 0.08;   // le anche stanno un filo sopra il ramo
 
-/* ── il canto (CC0, AlucardsBride su Freesound) e i ruggiti da scegliere ── */
+/* ── il canto (CC0, AlucardsBride su Freesound) e il ruggito (CC0, zerokingfull su Freesound) ── */
 const ascolto = new THREE.AudioListener(); camera.add(ascolto);
 const canto = new THREE.PositionalAudio(ascolto); canto.setRefDistance(5); canto.setRolloffFactor(1); canto.setLoop(true); canto.position.y = 1.6; b.g.add(canto);
 const CANTI = { a: '../sfx/canto-bimba.mp3' };
@@ -127,8 +127,8 @@ async function suona() {
   if (canto.isPlaying) canto.stop();
   canto.setBuffer(bufCanti[cantoScelto]); canto.setVolume(1); canto.play();
 }
-const RUGGITI = { D: '../../../prova/bimba-ruggito/ruggito-didgeridoo.mp3', E: '../../../prova/bimba-ruggito/ruggito-quadraslayer.mp3', F: '../../../prova/bimba-ruggito/ruggito-zerokingfull.mp3', 'di adesso': '../sfx/ruggito.mp3' };
-const bufRuggiti = {}; let ruggitoScelto = 'D';
+const RUGGITI = { ruggito: '../sfx/ruggito.mp3' };
+const bufRuggiti = {}; let ruggitoScelto = 'ruggito';
 const voce = new THREE.PositionalAudio(ascolto); voce.setRefDistance(9); voce.position.y = 1.7; b.g.add(voce);
 async function rugge(vol = 1, rate = 1) {
   if (ascolto.context.state !== 'running') await ascolto.context.resume();
@@ -284,8 +284,7 @@ function apri(s) {
     bottone('Seduta sul ramo che canta', () => scena_('ramo'), true);
     bottone('🔦 Accendi la torcia', () => { torciaAccesa = !torciaAccesa; torcia.intensity = torciaAccesa ? 120 : 0; });
     bottone('👁 Da fuori / coi tuoi occhi', () => { vista(!occhi); notte(occhi); });
-    riga('il ruggito quando atterra: scegli');
-    for (const k of Object.keys(RUGGITI)) bottone('Ruggito ' + k, () => { ruggitoScelto = k; rugge(); });
+    bottone('Ruggito', () => rugge());
     riga('2 · a riposo e in lotta (da fuori)');
     bottone('A riposo', () => scena_('riposo'));
     bottone('Lotta: saltella e calcia', () => scena_('lotta'), true);
