@@ -31,13 +31,18 @@ body.carica #hud, body.fuori #hud { display: none; }
 #prendi { position: fixed; left: 50%; top: 58%; transform: translateX(-50%); font-family: var(--mono); font-size: 14px; background: rgba(0,0,0,.55); padding: 6px 12px; border-radius: 6px; pointer-events: none; }
 kbd { font-family: var(--mono); font-size: .85em; border: 1px solid rgba(233,228,214,.4); border-radius: 4px; padding: 0 5px; }
 
-#dialogo { position: fixed; left: 50%; bottom: max(28px, calc(env(safe-area-inset-bottom) + 18px)); transform: translateX(-50%); width: min(680px, calc(100% - 32px)); background: rgba(5,6,7,.78); border: 1px solid rgba(233,228,214,.25); border-radius: 8px; padding: 12px 16px; pointer-events: none; }
-#dialogo b { display: block; font-family: var(--mono); font-size: 12px; letter-spacing: .18em; text-transform: uppercase; color: var(--oro); margin-bottom: 4px; }
-#dialogo p { font-size: 18px; line-height: 1.35; min-height: 1.35em; }
-body.tocco #dialogo { bottom: auto; top: max(10px, env(safe-area-inset-top)); width: min(520px, calc(100% - 360px)); padding: 8px 12px; }
-body.tocco #dialogo p { font-size: 15px; }
-@media (max-width: 700px) { body.tocco #dialogo { width: calc(100% - 200px); left: auto; right: 70px; transform: none; } }
+#dialogo { position: fixed; left: 50%; bottom: max(28px, calc(env(safe-area-inset-bottom) + 18px)); transform: translateX(-50%); width: min(1360px, calc(100% - 32px)); background: rgba(5,6,7,.78); border: 1px solid rgba(233,228,214,.25); border-radius: 8px; padding: 20px 28px; pointer-events: none; }
+#dialogo b { display: block; font-family: var(--mono); font-size: 24px; letter-spacing: .18em; text-transform: uppercase; color: var(--oro); margin-bottom: 4px; }
+#dialogo p { font-size: 36px; line-height: 1.25; min-height: 1.25em; }
+/* da telefono sta in alto, fra le Polaroid e il tasto pausa */
+body.tocco #dialogo { bottom: auto; top: max(10px, env(safe-area-inset-top)); left: calc(max(16px, env(safe-area-inset-left)) + 176px); right: calc(max(16px, env(safe-area-inset-right)) + 54px); width: auto; transform: none; padding: 8px 14px; }
+body.tocco #dialogo b { font-size: 20px; margin-bottom: 0; }
+body.tocco #dialogo p { font-size: 30px; line-height: 1.15; min-height: 1.15em; }
 #didascalia { position: fixed; left: 50%; top: 22%; transform: translateX(-50%); width: min(600px, calc(100% - 32px)); text-align: center; font-size: 18px; font-style: italic; color: #cfc9b8; text-shadow: 0 2px 6px #000; pointer-events: none; transition: opacity .8s; }
+#didascalia.parlata { font-size: 36px; width: min(1200px, calc(100% - 32px)); }
+body.tocco #didascalia.parlata { font-size: 30px; }
+/* da telefono, mentre qualcuno parla, la didascalia scende sotto il riquadro */
+body.tocco #dialogo:not(.nascosto) ~ #didascalia { top: 62%; left: 24px; width: calc(100% - 290px); transform: none; }
 #foglio-grande { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none; }
 /* la Polaroid appena presa: la sua casella di texture/ps1/polaroid.png, pixel grossi */
 #foglio-grande .carta { width: min(46vh, 70vw); aspect-ratio: 88/106; background: url(texture/ps1/polaroid.png) 0 0 / 500% 200% no-repeat; image-rendering: pixelated; box-shadow: 0 10px 40px #000; transform: rotate(-3deg); animation: foglio 2.6s ease forwards; }

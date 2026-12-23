@@ -1933,6 +1933,7 @@ function aggiornaDialogo(dt) {
 }
 let tDid = null;
 function didascalia(testo, ms = 4500) {
+  ui.didascalia.classList.toggle('parlata', testo.startsWith('«'));   // le parole di Papi, grandi come i dialoghi
   ui.didascalia.textContent = testo; mostra('didascalia', true); ui.didascalia.style.opacity = 1;
   clearTimeout(tDid); tDid = setTimeout(() => { ui.didascalia.style.opacity = 0; setTimeout(() => mostra('didascalia', false), 800); }, ms);
 }
