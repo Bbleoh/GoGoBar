@@ -4447,7 +4447,7 @@ function preso() {
   if (RONCOLA.g) RONCOLA.g.visible = false; $('hud').style.opacity = 0;   // restate solo tu e lui
   recita(papi, 'avanza', false, 0.22);   // dalla corsa, le braccia avanti: ti afferra
   PRESA.neb0 = scena.fog.density; PRESA.torcia0 = torcia.intensity;
-  suono('stinger', 1, 0.85, 'jumpscare');
+  suono('espiro', 1, 1, 'jumpscare');   // niente cigolio (Leo, 23/12)
 }
 /* ════════ PAPI CHE SI DISGREGA (Leo, 16/12) ════════
    Quando non ti sta dando la caccia (se ne va, o si è arreso) e tu lo segui o gli vai troppo vicino, non scappa
@@ -4542,6 +4542,7 @@ function spargiPolvere() {
 }
 function aggiornaDisgrega(dt) {
   const D = DISGREGA;
+  if (papiAllaTorcia()) dt *= 2;   // allo sfarfallio dura la metà (Leo, 23/12)
   const T = papi.mat, tr = DISGREGA.prog.value > 0;
   if (T.length && T[0].transparent !== tr) for (const m of T) m.transparent = tr;
   if (!D.punti || !D.punti.visible) return;
@@ -4795,7 +4796,7 @@ function compareFermo(posto) {
   aspettoPapi(0);   // annerito e con gli occhi già dal primo fotogramma
 }
 // [il colpo, quando si sfalda]: secondi da quando lo vedi
-const TEMPI_APPARIZIONE = { spalle: [0.05, 1.3], torcia: [0, 0.55], albero: [0.5, 1.9] };
+const TEMPI_APPARIZIONE = { spalle: [0.05, 1.3], torcia: [0, 0.275], albero: [0.5, 1.9] };
 function finitoSpavento(t) { if (storia === 'caccia') papi.prossimo = Math.max(papi.prossimo, t + 30); }
 function aggiornaApparizione(dt, t) {
   aggiornaSfarfallio(dt, t);
