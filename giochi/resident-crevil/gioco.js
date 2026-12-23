@@ -1649,7 +1649,8 @@ const io = {
 };
 const tasti = {};
 const joy = { x: 0, y: 0, attivo: false, id: null, ox: 0, oy: 0 };
-let corriTouch = false;
+let corriTouch = false, saltaTouch = false;
+const tieneA = () => !!(tasti.Space || pad.a || saltaTouch);   // A tenuto premuto: si scala
 let fase = 'menu';          // menu | gioco | scena | steso | pausa | morto | vinto
 let storia = 'intro';       // intro | strada | fonte | solo | caccia | fine
 let tStoria = 0, attesa = 0, livello = 0, staticoV = 0, tCaccia = 0;
@@ -1705,6 +1706,7 @@ function cambiaTorcia() {
 function accovacciati(si = !io.giu) { if (fase === 'gioco' && !appeso()) { io.giu = si; $('t-giu')?.classList.toggle('premuto', si); } }
 function salta() {
   if (appeso()) { afferra(); return; }
+  if (!io.alto && !io.sfinito && pareteDavanti() && attaccati()) return;   // contro il Greppo A non salta: ti arrampichi
   if (fase !== 'gioco' || io.alto > 0 || io.sfinito) return;
   if (io.giu) { accovacciati(false); return; }   // da accovacciato: ti rialzi
   io.qSalto = suoloIo(io.x, io.z);
@@ -1764,7 +1766,8 @@ const bCorri = $('t-corri');
 bCorri.addEventListener('touchstart', e => { e.preventDefault(); corriTouch = !corriTouch; bCorri.classList.toggle('premuto', corriTouch); });
 $('t-torcia').addEventListener('touchstart', e => { e.preventDefault(); cambiaTorcia(); });
 $('t-prendi').addEventListener('touchstart', e => { e.preventDefault(); provaPrendere(); });
-$('t-salta').addEventListener('touchstart', e => { e.preventDefault(); salta(); });
+$('t-salta').addEventListener('touchstart', e => { e.preventDefault(); saltaTouch = true; salta(); });
+for (const ev of ['touchend', 'touchcancel']) $('t-salta').addEventListener(ev, () => { saltaTouch = false; });
 $('qte').addEventListener('touchstart', e => { e.preventDefault(); afferra(); });
 $('t-giu').addEventListener('touchstart', e => { e.preventDefault(); accovacciati(); });
 $('t-5g').addEventListener('touchstart', e => { e.preventDefault(); scansiona(); });
@@ -1809,7 +1812,7 @@ function muoviGiocatore(dt) {
     const av = Math.max(passo, 0.5), q0 = suoloIo(io.x, io.z), q1 = suoloIo(io.x + dx / passo * av, io.z + dz / passo * av);
     const pend = (q1 - q0) / av;
     const greppo = pend > 0.85 && pareteGreppo(io.x, io.z);
-    if (pend > 1.4 && greppo && !io.alto && !io.sfinito && attaccati()) return;
+    if (tieneA() && pend > 1.4 && greppo && !io.alto && !io.sfinito && attaccati()) return;
     // sotto la parete del Greppo il ghiaione si risale, piano: sennò alla roccia non ci arrivi
     if (pend > 1.4) { dx = 0; dz = 0; } else if (pend > 0.85) { const k = greppo ? 0.45 : 0.15; dx *= k; dz *= k; } else if (pend > 0.3) { const k = 1 - (pend - 0.3) * 0.9; dx *= k; dz *= k; }
   }
@@ -4271,7 +4274,7 @@ function aggiornaFinale(dt, t) {
 }
 
 /* ════════ IL GREPPO: SCALARLO, CASCARCI, SALVARSI (Leo, 23/12) ════════
-   Contro la parete, andando avanti, ti arrampichi: il fiato cala al doppio della corsa e una barra piena basta
+   Contro la parete, tenendo premuto A (Spazio, SALTA), ti arrampichi; se lo lasci resti appeso, all'indietro scendi. Il fiato cala al doppio della corsa e una barra piena basta
    appena per la parete intera. Se finisce a metà, caschi. Quando caschi c'è un attimo per premere A (Spazio, o la
    mano sul telefono): dal ciglio ti tiri su, dalla parete scivoli in piedi fino in fondo. Sennò sei morto. */
 const PARETE = { su: false, base: 0, presa: 0, stacco: 0, saldo: { x: 0, z: 0 } };
@@ -4302,9 +4305,14 @@ function attaccati() {
   PARETE.su = true; PARETE.base = quota(io.x, io.z); PARETE.presa = 0; PARETE.stacco = 0; io.vel = 0; apriTelefono(false);
   return true;
 }
+// la roccia ce l'ho davanti al naso?
+function pareteDavanti() {
+  const av = avanti();
+  return pareteGreppo(io.x, io.z) && [0.5, 1].some(d => (quota(io.x + av.x * d, io.z + av.z * d) - quota(io.x, io.z)) / d > 1.4);
+}
 function scala(ax, az, dt) {
   const s = Math.sin(io.yaw), c = Math.cos(io.yaw), mx = ax * c + az * s, mz = -ax * s + az * c;
-  const g = inSu(io.x, io.z), su = mx * g.x + mz * g.z, lato = -mx * g.z + mz * g.x;
+  const g = inSu(io.x, io.z), su = tieneA() ? 1 : Math.min(0, mx * g.x + mz * g.z), lato = -mx * g.z + mz * g.x;
   io.fiato = Math.max(0, io.fiato - dt / 9 * 2 * (io.tCorndog > 0 ? 0.5 : 1));   // il doppio della corsa, anche a stare fermi appesi
   io.recupera = false;
   if (io.fiato < 0.3 && !io.fiatoneFatto) { io.fiatoneFatto = true; suono('fiatone', 0.25, 0.95 + Math.random() * 0.1, 'fiatone'); }
@@ -5302,7 +5310,7 @@ $('pannello-chiudi').addEventListener('click', chiudiPannello);
 }
 
 /* ── controller (Xbox 360 e simili, mappatura standard) ──
-   A salta, B accovacciati, X (o RT) prendi, Y (o Back) telefono, LB zoom, RB torcia, LT o levetta premuta
+   A salta (e tenuto premuto scala il Greppo), B accovacciati, X (o RT) prendi, Y (o Back) telefono, LB zoom, RB torcia, LT o levetta premuta
    corri, Start pausa. Nei menu: croce o levetta per scegliere, A conferma, B indietro. */
 pad.tieni = -1;
 const asse = v => { const a = Math.abs(v); return a < 0.2 ? 0 : Math.sign(v) * (a - 0.2) / 0.8; };
@@ -5317,7 +5325,7 @@ function fuocoPad(el) {
 }
 function leggiPad(dt) {
   const gp = navigator.getGamepads ? [...navigator.getGamepads()].find(g => g && g.connected && g.buttons.length >= 10) : null;
-  if (!gp) { pad.x = pad.y = 0; pad.corri = false; return; }
+  if (!gp) { pad.x = pad.y = 0; pad.corri = pad.a = false; return; }
   const giu = gp.buttons.map(b => b.pressed || b.value > 0.5);
   const nuovo = i => giu[i] && !pad.prima[i];
   const lx = asse(gp.axes[0] || 0), ly = asse(gp.axes[1] || 0), rx = asse(gp.axes[2] || 0), ry = asse(gp.axes[3] || 0);
@@ -5325,7 +5333,7 @@ function leggiPad(dt) {
   if (giu.some(Boolean) || lx || ly || rx || ry) usaIngresso('pad');
   try {
     if (fase === 'gioco') {
-      pad.x = lx; pad.y = ly;
+      pad.x = lx; pad.y = ly; pad.a = giu[0];
       if (nuovo(10)) pad.l3 = true;
       if (Math.hypot(lx, ly) < 0.3) pad.l3 = false;
       pad.corri = giu[6] || !!pad.l3;
@@ -5344,7 +5352,7 @@ function leggiPad(dt) {
       if (nuovo(9)) pausa(true);
       return;
     }
-    pad.x = pad.y = 0; pad.corri = false;
+    pad.x = pad.y = 0; pad.corri = pad.a = false;
     const voci = vociMenu(); if (!voci.length) return;
     const qui = voci.indexOf(document.activeElement);
     const vy = ly || (giu[12] ? -1 : giu[13] ? 1 : 0), vx = lx || (giu[14] ? -1 : giu[15] ? 1 : 0);
