@@ -41,6 +41,7 @@ const TASTI = {
   telefono: { tastiera: 'M', pad: 'Y', tocco: 'GPS' },
   zoom: { tastiera: 'Z', pad: 'LB', tocco: 'tocca' },
   scansione: { tastiera: 'R', pad: 'X', tocco: '5G' },
+  salvati: { tastiera: 'SPAZIO', pad: 'A', tocco: '✋' },
 };
 const tasto = a => { const k = TASTI[a][INGRESSO]; return typeof k === 'function' ? k() : k; };
 function usaIngresso(chi) {
@@ -1700,10 +1701,12 @@ function cambiaTorcia() {
   TEL3D.gesto = 0; TEL3D.scossi = 0;   // accendere: alzi il telefono a schermo spento e lo scuoti tre volte
   if (!tel.aperto) schermoNero();
 }
-function accovacciati(si = !io.giu) { if (fase === 'gioco') { io.giu = si; $('t-giu')?.classList.toggle('premuto', si); } }
+function accovacciati(si = !io.giu) { if (fase === 'gioco' && !appeso()) { io.giu = si; $('t-giu')?.classList.toggle('premuto', si); } }
 function salta() {
+  if (appeso()) { afferra(); return; }
   if (fase !== 'gioco' || io.alto > 0 || io.sfinito) return;
   if (io.giu) { accovacciati(false); return; }   // da accovacciato: ti rialzi
+  io.qSalto = suoloIo(io.x, io.z);
   io.vy = 3.4; io.alto = 0.001; io.fiato = Math.max(0, io.fiato - 0.04);   // mezzo metro, e costa un po' di fiato
 }
 
@@ -1761,6 +1764,7 @@ bCorri.addEventListener('touchstart', e => { e.preventDefault(); corriTouch = !c
 $('t-torcia').addEventListener('touchstart', e => { e.preventDefault(); cambiaTorcia(); });
 $('t-prendi').addEventListener('touchstart', e => { e.preventDefault(); provaPrendere(); });
 $('t-salta').addEventListener('touchstart', e => { e.preventDefault(); salta(); });
+$('qte').addEventListener('touchstart', e => { e.preventDefault(); afferra(); });
 $('t-giu').addEventListener('touchstart', e => { e.preventDefault(); accovacciati(); });
 $('t-5g').addEventListener('touchstart', e => { e.preventDefault(); scansiona(); });
 if (DEV) {   // DEV: un bottone per volare anche dal telefono
@@ -1780,6 +1784,7 @@ function muoviGiocatore(dt) {
   if (joy.id !== null) { ax += joy.x; az += joy.y; }
   ax += pad.x; az += pad.y;
   let l = Math.hypot(ax, az); if (l > 1) { ax /= l; az /= l; l = 1; }
+  if (PARETE.su) { scala(ax, az, dt); return; }
   const vuoleCorrere = (tasti.ShiftLeft || tasti.ShiftRight || corriTouch || pad.corri) && l > 0.3 && az < 0.2;
   if (vuoleCorrere && io.giu) accovacciati(false);
   const corre = vuoleCorrere && !io.sfinito && io.fiato > 0;
@@ -1802,7 +1807,10 @@ function muoviGiocatore(dt) {
   if (passo > 0) {
     const av = Math.max(passo, 0.5), q0 = suoloIo(io.x, io.z), q1 = suoloIo(io.x + dx / passo * av, io.z + dz / passo * av);
     const pend = (q1 - q0) / av;
-    if (pend > 1.4) { dx = 0; dz = 0; } else if (pend > 0.85) { dx *= 0.15; dz *= 0.15; } else if (pend > 0.3) { const k = 1 - (pend - 0.3) * 0.9; dx *= k; dz *= k; }
+    const greppo = pend > 0.85 && pareteGreppo(io.x, io.z);
+    if (pend > 1.4 && greppo && !io.alto && !io.sfinito && attaccati()) return;
+    // sotto la parete del Greppo il ghiaione si risale, piano: sennò alla roccia non ci arrivi
+    if (pend > 1.4) { dx = 0; dz = 0; } else if (pend > 0.85) { const k = greppo ? 0.45 : 0.15; dx *= k; dz *= k; } else if (pend > 0.3) { const k = 1 - (pend - 0.3) * 0.9; dx *= k; dz *= k; }
   }
   const p = { x: io.x + dx, z: io.z + dz };
   // coi piedi nel fosso la corrente ti trascina verso valle
@@ -1819,8 +1827,10 @@ function muoviGiocatore(dt) {
     if (gd < gm && gd > 1e-4) { p.x = guerrino.x + gx / gd * gm; p.z = guerrino.z + gz / gd * gm; }
   }
   p.x = Math.max(-LIMITE, Math.min(LIMITE, p.x)); p.z = Math.max(-LIMITE, Math.min(LIMITE, p.z));
-  // giù dal ciglio: sulla parete del Greppo non si sta in piedi
-  if (!io.alto && sulPonte(p.x, p.z) === null && pendenza(p.x, p.z) > 1.4 && suoloIo(p.x, p.z) < suoloIo(io.x, io.z) - 0.02) { io.x = p.x; io.z = p.z; cadi(); return; }
+  // giù dal ciglio: sulla parete del Greppo non si sta in piedi (e a saltarci oltre si casca lo stesso)
+  if (sulPonte(p.x, p.z) === null && pendenza(p.x, p.z) > 1.4 && vuotoSotto(p.x, p.z) > 4
+    && suoloIo(p.x, p.z) < (io.alto ? io.qSalto - 1.5 : suoloIo(io.x, io.z) - 0.02)) { io.x = p.x; io.z = p.z; cadi(); return; }
+  if (!io.alto && pendenza(p.x, p.z) <= 1.4) { PARETE.saldo.x = p.x; PARETE.saldo.z = p.z; }
   const fatto = Math.hypot(p.x - io.x, p.z - io.z);
   io.vel = fatto / Math.max(dt, 1e-4);
   io.x = p.x; io.z = p.z;
@@ -3306,7 +3316,8 @@ function provaGore(chi) {
 const STESO = { t: -1 };
 const PRESO_FRASI = { Caro: ['Caro balla meglio de te. E corre pure.'], Bimba: ['Bimba nun se gira de spalle pe\' gentilezza.'] };   // provvisorie: le riscrive Leo
 function stendimi(t, chi = bimba) {
-  if (fase !== 'gioco') return;
+  if (fase !== 'gioco' || CADUTA.t >= 0) return;
+  staccati();
   fase = 'steso'; STESO.t = 0; STESO.yaw = io.yaw; STESO.pitch = io.pitch; STESO.chi = chi; apriTelefono(false);
   io.morti++; catturato();
   suono('stinger', 0.8, 1.15, 'jumpscare');
@@ -4094,12 +4105,12 @@ function tornaGuerrino(dt, t) {
   if (arrivato || (Math.hypot(io.x - guerrino.x, io.z - guerrino.z) > 20 && !inVista(guerrino.x, guerrino.z))) { guerrino.torna = false; guerrinoAllAlbero(t); }
 }
 function colpisci() {
-  if (!io.roncola || !RONCOLA || fase !== 'gioco' || !RONCOLA.colpisci()) return;
+  if (!io.roncola || !RONCOLA || fase !== 'gioco' || appeso() || !RONCOLA.colpisci()) return;
   suono('fen' + (Math.random() * 3 | 0), 0.8, 0.9 + Math.random() * 0.15, 'roncola');
 }
 function animaRoncola(dt, vero) {
   if (!RONCOLA) return;
-  RONCOLA.g.visible = !!io.roncola;   // nella destra: il telefono sta nella sinistra (Leo, 16/12)
+  RONCOLA.g.visible = !!io.roncola && !appeso();   // nella destra: il telefono sta nella sinistra (Leo, 16/12)
   if (!io.roncola) return;
   if (RONCOLA.prenota && RONCOLA.t < 0) { RONCOLA.prenota = false; colpisci(); }
   RONCOLA.aggiorna(dt, vero, Math.sin(io.dondolo) * 0.012 * Math.min(1, io.vel), colpoAndato);
@@ -4216,21 +4227,125 @@ function aggiornaFinale(dt, t) {
   CASA.lume.intensity = Math.abs(io.x - CASA.x) < 40 && Math.abs(io.z - CASA.z) < 40 ? 3 + Math.sin(t * 11) * 0.3 + Math.sin(t * 3.7) * 0.2 : 0;
 }
 
-/* ════════ GIÙ DAL GREPPO ════════ */
-function cadi() {
-  if (fase !== 'gioco') return;
-  fase = 'morto'; io.morti++; apriTelefono(false);
-  io.pitch = -0.9;
-  const parti = performance.now();
-  // la caduta: lo sguardo va giù e il buio arriva
-  (function giu() {
-    const k = Math.min(1, (performance.now() - parti) / 700);
-    camera.position.y -= 0.35 * k; camera.rotation.set(-0.9 - k * 0.5, io.yaw, k * 0.3, 'YXZ');
-    if (k < 1) requestAnimationFrame(giu);
-  })();
+/* ════════ IL GREPPO: SCALARLO, CASCARCI, SALVARSI (Leo, 23/12) ════════
+   Contro la parete, andando avanti, ti arrampichi: il fiato cala al doppio della corsa e una barra piena basta
+   appena per la parete intera. Se finisce a metà, caschi. Quando caschi c'è un attimo per premere A (Spazio, o la
+   mano sul telefono): dal ciglio ti tiri su, dalla parete scivoli in piedi fino in fondo. Sennò sei morto. */
+const PARETE = { su: false, base: 0, presa: 0, stacco: 0, saldo: { x: 0, z: 0 } };
+const CADUTA = { t: -1, stato: '', da: '', x: 0, y: 0, z: 0, vy: 0, dx: 0, dz: 0, yaw: 0, y0: 0 };
+const SCALATA = { sale: 5.3, lato: 1.2 };                        // m/s in verticale e di fianco
+const QTE = { da: 0.25, a: 1.15 };                               // secondi dall'inizio della caduta in cui la presa vale
+const appeso = () => PARETE.su || CADUTA.t >= 0;
+function staccati() { PARETE.su = false; CADUTA.t = -1; mostra('qte', false); }
+// la direzione in cui il terreno sale, e quanto
+function inSu(x, z) {
+  const gx = (quota(x + 0.4, z) - quota(x - 0.4, z)) / 0.8, gz = (quota(x, z + 0.4) - quota(x, z - 0.4)) / 0.8, p = Math.hypot(gx, gz) || 1e-6;
+  return { x: gx / p, z: gz / p, p };
+}
+// quanti metri di parete ho sotto (verso -1) o sopra (verso 1), seguendo la pendenza finché è ripida
+function lungoParete(x, z, verso) {
+  const q0 = quota(x, z);
+  for (let i = 0; i < 60; i++) {
+    const g = inSu(x, z); if (g.p < 1.25 && (verso < 0 || Math.abs(quota(x, z) - q0) > 2 || i > 6)) break;
+    x += g.x * 0.25 * verso; z += g.z * 0.25 * verso;
+  }
+  return Math.abs(quota(x, z) - q0);
+}
+const vuotoSotto = (x, z) => lungoParete(x, z, -1);
+function pareteGreppo(x, z) { const dx = x - GREPPO.x, dz = z - GREPPO.z; return Math.abs(dx) < 32 && dz > 1 && dz < 26; }
+function attaccati() {
+  if (lungoParete(io.x, io.z, 1) < 3) return false;
+  if (io.giu) accovacciati(false);
+  PARETE.su = true; PARETE.base = quota(io.x, io.z); PARETE.presa = 0; PARETE.stacco = 0; io.vel = 0; apriTelefono(false);
+  return true;
+}
+function scala(ax, az, dt) {
+  const s = Math.sin(io.yaw), c = Math.cos(io.yaw), mx = ax * c + az * s, mz = -ax * s + az * c;
+  const g = inSu(io.x, io.z), su = mx * g.x + mz * g.z, lato = -mx * g.z + mz * g.x;
+  io.fiato = Math.max(0, io.fiato - dt / 9 * 2 * (io.tCorndog > 0 ? 0.5 : 1));   // il doppio della corsa, anche a stare fermi appesi
+  io.recupera = false;
+  if (io.fiato < 0.3 && !io.fiatoneFatto) { io.fiatoneFatto = true; suono('fiatone', 0.25, 0.95 + Math.random() * 0.1, 'fiatone'); }
+  // si sale a bracciate: uno strappo, una presa
+  const mossa = Math.min(1, Math.hypot(su, lato)), prima = Math.floor(PARETE.presa);
+  PARETE.presa += dt * 2.4 * mossa;
+  if (Math.floor(PARETE.presa) !== prima) { suonoPasso(true); if (Math.random() < 0.5) suono('frasche', 0.18, 1.1 + Math.random() * 0.3, 'salto'); }
+  const strappo = 1 - 0.6 * Math.cos(PARETE.presa * Math.PI * 2), v = su * SCALATA.sale * strappo * dt / Math.max(1, g.p), l = lato * SCALATA.lato * dt;
+  const q0 = quota(io.x, io.z);
+  io.x += g.x * v - g.z * l; io.z += g.z * v + g.x * l;
+  const q = quota(io.x, io.z);
+  io.vel = Math.abs(q - q0) / Math.max(dt, 1e-4);
+  const cima = q > PARETE.base + 2 && inSu(io.x, io.z).p < 1.25 && pendenza(io.x, io.z) < 1.4;
+  if (cima || (su < 0 && q <= PARETE.base + 0.05) || !pareteGreppo(io.x, io.z)) { PARETE.su = false; io.passi = 0; io.sfinito = io.fiato <= 0; }
+  else if (io.fiato <= 0) { io.sfinito = true; PARETE.su = false; if (vuotoSotto(io.x, io.z) > 4) cadi('parete'); else scivola(); return; }
+  const onda = Math.sin(PARETE.presa * Math.PI);
+  // la testa sta un po' staccata dalla roccia, e ci si riavvicina arrivando in cima
+  PARETE.stacco += ((PARETE.su ? 0.8 * Math.min(1, lungoParete(io.x, io.z, 1) / 3) : 0) - PARETE.stacco) * Math.min(1, dt * 8);
+  camera.position.set(io.x - g.x * PARETE.stacco, q + 1.65 + Math.abs(onda) * 0.06, io.z - g.z * PARETE.stacco);
+  camera.rotation.set(io.pitch, io.yaw, onda * 0.045 * mossa, 'YXZ');
+}
+function cadi(da = 'ciglio') {
+  if (fase !== 'gioco' || CADUTA.t >= 0) return;
+  apriTelefono(false);
+  const g = inSu(io.x, io.z), p = camera.position;
+  Object.assign(CADUTA, { t: 0, stato: 'vuoto', da, x: p.x, y: p.y, z: p.z, vy: 0, dx: -g.x, dz: -g.z, yaw: io.yaw, pitch: io.pitch });
+  io.alto = 0; io.vy = 0; io.vel = 0; io.botta = 0; PARETE.su = false; if (io.giu) { io.giu = false; $('t-giu')?.classList.remove('premuto'); }
   suono('frasche', 0.6, 0.7, 'salto');
-  setTimeout(() => { suono('giuS', 0.9, 0.6, 'salto'); ui.buio.style.opacity = 1; }, 650);
-  setTimeout(() => mostraMorte('Sei cascato dal Greppo', pesca(BATTUTE.cascato)), 1300);
+}
+function scivola() { CADUTA.t = 0; CADUTA.stato = 'scivola'; CADUTA.vy = 0; suono('frasche', 0.6, 0.8, 'salto'); }
+// A nel momento giusto
+function afferra() {
+  if (fase !== 'gioco' || CADUTA.stato !== 'vuoto' || CADUTA.t < QTE.da || CADUTA.t > QTE.a) return;
+  mostra('qte', false);
+  suono('colpo', 0.7, 0.7, 'salto'); suonoPasso(true);
+  if (TOCCO) navigator.vibrate?.(60);
+  else if (pad.attivo) for (const p of navigator.getGamepads?.() || []) p?.vibrationActuator?.playEffect?.('dual-rumble', { duration: 200, strongMagnitude: 1, weakMagnitude: 0.6 })?.catch?.(() => {});
+  if (CADUTA.da === 'parete') { io.x = CADUTA.x; io.z = CADUTA.z; scivola(); return; }
+  // dal ciglio: la mano prende il bordo, ti giri verso la roccia e ti tiri su
+  const S = PARETE.saldo, g = inSu(S.x, S.z);
+  Object.assign(CADUTA, { t: 0, stato: 'presa', x: camera.position.x, y: camera.position.y, z: camera.position.z, pitch: camera.rotation.x, rollio: camera.rotation.z, ax: S.x + g.x * 0.8, az: S.z + g.z * 0.8 });
+  CADUTA.gira = Math.atan2(-g.x, -g.z);
+}
+const dolce = k => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
+function aggiornaCaduta(dt) {
+  if (CADUTA.t < 0) return;
+  const C = CADUTA, T = C.t += dt;
+  if (C.stato === 'vuoto' || C.stato === 'morto') {
+    // si casca staccandosi dalla roccia; finché ti puoi salvare il tempo pare più lento
+    C.vy += (C.stato === 'vuoto' ? 5 : 16) * dt; C.y -= C.vy * dt;
+    if (C.stato === 'vuoto' || C.y > quota(C.x, C.z) + 0.5) { C.x += C.dx * 2.4 * dt; C.z += C.dz * 2.4 * dt; }
+    const terra = quota(C.x, C.z) + 0.4; if (C.y < terra) C.y = terra;
+    const k = dolce(T / 0.7), giu = C.da === 'parete' ? 0.55 : -1.15;
+    camera.position.set(C.x, C.y, C.z);
+    camera.rotation.set(C.pitch + (giu - C.pitch) * k, C.yaw, k * 0.3, 'YXZ');
+    if (C.stato === 'vuoto') {
+      const vale = T >= QTE.da && T <= QTE.a;
+      if (vale) { const b = $('qte'), n = tasto('salvati'); if (b.dataset.n !== n) { b.dataset.n = n; b.firstElementChild.textContent = n; } b.style.setProperty('--k', (1 - (T - QTE.da) / (QTE.a - QTE.da)).toFixed(3)); }
+      mostra('qte', vale);
+      if (T > QTE.a) { C.stato = 'morto'; C.buio = C.fatto = false; fase = 'morto'; io.morti++; }
+    } else {
+      if (T > QTE.a + 0.45 && !C.buio) { C.buio = true; suono('giuS', 0.9, 0.6, 'salto'); ui.buio.style.opacity = 1; }
+      if (T > QTE.a + 1.1) { C.t = -1; mostraMorte('Sei cascato dal Greppo', pesca(BATTUTE.cascato)); }
+    }
+  } else if (C.stato === 'presa') {
+    const gira = Math.atan2(Math.sin(C.gira - C.yaw), Math.cos(C.gira - C.yaw)), kg = dolce(T / 0.4);
+    // due bracciate, poi sei sopra
+    const k = 0.55 * dolce((T - 0.45) / 0.5) + 0.45 * dolce((T - 1.05) / 0.5), su = suoloIo(C.ax, C.az) + 1.65, scossa = Math.exp(-T * 7) * 0.12;
+    // prima su, poi avanti: sennò si passa dentro alla roccia
+    const kx = k * k * k, x = C.x + (C.ax - C.x) * kx, z = C.z + (C.az - C.z) * kx;
+    if (T > 1.05 && !C.tira) { C.tira = true; suonoPasso(true); }
+    io.yaw = C.yaw + gira * kg; io.pitch = C.pitch + (0.35 - C.pitch) * kg - 0.4 * dolce((T - 1.05) / 0.5);
+    camera.position.set(x, Math.max(C.y + (su - C.y) * k, quota(x, z) + 0.45) - scossa, z);
+    camera.rotation.set(io.pitch, io.yaw, C.rollio * (1 - kg) + Math.sin(T * 40) * scossa * 0.4, 'YXZ');
+    if (T > 1.6) { C.t = -1; C.tira = false; io.x = C.ax; io.z = C.az; io.passi = 0; }
+  } else if (C.stato === 'scivola') {
+    const g = inSu(io.x, io.z); C.vy = Math.min(9, C.vy + 14 * dt);
+    const v = C.vy * dt / Math.max(1, g.p); io.x -= g.x * v; io.z -= g.z * v;
+    const y = quota(io.x, io.z) + 1.65; camera.position.x += (io.x - g.x * 0.4 - camera.position.x) * Math.min(1, dt * 10); camera.position.z += (io.z - g.z * 0.4 - camera.position.z) * Math.min(1, dt * 10);
+    camera.position.y += (y - camera.position.y) * Math.min(1, dt * 12);
+    camera.position.y = Math.max(camera.position.y, quota(camera.position.x, camera.position.z) + 0.5);
+    camera.rotation.set(io.pitch, io.yaw, camera.rotation.z * (1 - Math.min(1, dt * 6)) + Math.sin(T * 30) * 0.008, 'YXZ');
+    if (g.p < 1.2 || T > 4) { C.t = -1; io.botta = 1; io.passi = 0; suono('giuS', 0.55, 0.9, 'salto'); }
+  }
 }
 // lo schermo della morte, per Papi, i figli e il Greppo; in Incubo si ricomincia da capo
 function mostraMorte(titolo, frase, cattura = false) {
@@ -4382,7 +4497,8 @@ function squilla() {
 const PRESA = { t: -1, luce: new THREE.PointLight(0xc8d8b0, 0, 4, 1.6) };
 PRESA.luce.position.set(0, -0.15, -0.05); camera.add(PRESA.luce);
 function preso() {
-  if (fase !== 'gioco') return;
+  if (fase !== 'gioco' || CADUTA.t >= 0) return;
+  staccati();
   fase = 'morto'; io.morti++; apriTelefono(false); catturato();
   // dove sta lui: se sei di spalle (o di lato) la visuale ti viene girata a forza
   const a = Math.atan2(-(papi.x - io.x), -(papi.z - io.z));
@@ -5056,6 +5172,7 @@ function animaPresa(dt) {
   }
 }
 function riprova() {
+  staccati();
   if (MODO === 'incubo') { cancellaSalvataggio(); ui.buio.style.opacity = 1; location.reload(); return; }   // Incubo: da capo
   mostra('morte', false); document.body.classList.remove('fuori');
   // si riparte dall'ultimo checkpoint (l'ultima Polaroid)
@@ -5359,7 +5476,7 @@ function costruisci(bin, bosco, colori, osm, modello, roncola, modelloPapi, texA
   mostra('caricamento', false); mostra('menu', true);
   document.body.classList.remove('carica'); document.body.classList.add('fuori', 'lobby');
   disegnaClassifica($('classifica-menu'));
-  window.__crevil = { coperture, INTRO, RADIO, REGIA, quiete, sottoPonte: () => PONTE_SOTTO && PONTI.indexOf(PONTE_SOTTO), JUMP, SFARFALLA, RIFLESSO, FINTO, sceltaInfestata, prendi: i => { foglioVicino = FOGLI[i]; provaPrendere(); }, papiVede, disgregaPapi: () => disgregaPapi(tGioco), preparaApparizione, vedoPapi, lineaLibera, DISGREGA, SPETTRO, VOLTO, zitto: () => { coda.length = 0; parlando = null; }, nascostoQui, cambiaVolo, buf, CESPUGLI, preso, caro, bimba, stendimi: () => stendimi(tGioco), SCONTRO, sorpresaGuerrino, corrente: (x, z) => corrente(x, z), OCCHI, PRESA, PROVA, quota, EV, lanciaEvento: c => lanciaEvento(c, tGioco), GREPPO, cadi, suoloIo, MODO: () => MODO, PONTI, FOGLI_ANCORE, PROFILI, sulPonte, RONCOLA, guarda: (x, z) => { io.yaw = Math.atan2(-(x - io.x), -(z - io.z)); }, info: () => renderer.info.render, io, guerrino, papi, recita, posa, disegna, scena, camera, renderer, salta: s => { storia = s; tStoria = 0; }, caccia: () => { iniziaCaccia(tGioco); papi.prossimo = 0; }, tel, apriTelefono, scansiona, RETE, NEBBIA_MAPPA, TEL3D, CASA, BOSS, POWER, cambiaTorcia, colpisci, entraCasa: () => entraCasa(tGioco), dammiRoncola, BUIO, pad, apriPannello, chiudiPannello, toccaSchermo, disegnaSfondo, MIX, sfondo: o => { preparaSfondo(SFONDO.bosco, o); return SFONDO.base.toDataURL(); }, FONTE, FOGLI, MUS, cinghiale, tronchiVicini, statico: v => { staticoOb = v; }, lanciaCinghiale: () => lanciaCinghiale(tGioco), papiInPiedi, mostraPapi, PAPI_FERMO, suSentiero, distFosso, alSicuro, FOSSI, stato: () => ({ storia, scontro: SCONTRO.chi?.nome, caro: caro.stato + ' ' + caro.vita, bimba: bimba.stato + ' ' + bimba.vita, boss: BOSS.stato, vita: BOSS.vita, roncola: !!io.roncola, fase, attesa, livello, staticoV, faseG: guerrino.fase, az: guerrino.nomeAz, papi: papi.stato, vis: papi.vis, pres: papi.pres, visto: papi.visto, dPapi: Math.round(Math.hypot(io.x - papi.x, io.z - papi.z)), mus: Object.fromEntries(Object.entries(MUS.pezzi).map(([n, z]) => [n, z.pronto ? +z.ob.toFixed(2) : 'carico'])) }) };
+  window.__crevil = { coperture, INTRO, RADIO, REGIA, quiete, sottoPonte: () => PONTE_SOTTO && PONTI.indexOf(PONTE_SOTTO), JUMP, SFARFALLA, RIFLESSO, FINTO, sceltaInfestata, prendi: i => { foglioVicino = FOGLI[i]; provaPrendere(); }, papiVede, disgregaPapi: () => disgregaPapi(tGioco), preparaApparizione, vedoPapi, lineaLibera, DISGREGA, SPETTRO, VOLTO, zitto: () => { coda.length = 0; parlando = null; }, nascostoQui, cambiaVolo, buf, CESPUGLI, preso, caro, bimba, stendimi: () => stendimi(tGioco), SCONTRO, sorpresaGuerrino, corrente: (x, z) => corrente(x, z), OCCHI, PRESA, PROVA, quota, EV, lanciaEvento: c => lanciaEvento(c, tGioco), GREPPO, cadi, PARETE, CADUTA, SCALATA, afferra, pendenza, suoloIo, MODO: () => MODO, PONTI, FOGLI_ANCORE, PROFILI, sulPonte, RONCOLA, guarda: (x, z) => { io.yaw = Math.atan2(-(x - io.x), -(z - io.z)); }, info: () => renderer.info.render, io, guerrino, papi, recita, posa, disegna, scena, camera, renderer, salta: s => { storia = s; tStoria = 0; }, caccia: () => { iniziaCaccia(tGioco); papi.prossimo = 0; }, tel, apriTelefono, scansiona, RETE, NEBBIA_MAPPA, TEL3D, CASA, BOSS, POWER, cambiaTorcia, colpisci, entraCasa: () => entraCasa(tGioco), dammiRoncola, BUIO, pad, apriPannello, chiudiPannello, toccaSchermo, disegnaSfondo, MIX, sfondo: o => { preparaSfondo(SFONDO.bosco, o); return SFONDO.base.toDataURL(); }, FONTE, FOGLI, MUS, cinghiale, tronchiVicini, statico: v => { staticoOb = v; }, lanciaCinghiale: () => lanciaCinghiale(tGioco), papiInPiedi, mostraPapi, PAPI_FERMO, suSentiero, distFosso, alSicuro, FOSSI, stato: () => ({ storia, scontro: SCONTRO.chi?.nome, caro: caro.stato + ' ' + caro.vita, bimba: bimba.stato + ' ' + bimba.vita, boss: BOSS.stato, vita: BOSS.vita, roncola: !!io.roncola, fase, attesa, livello, staticoV, faseG: guerrino.fase, az: guerrino.nomeAz, papi: papi.stato, vis: papi.vis, pres: papi.pres, visto: papi.visto, dPapi: Math.round(Math.hypot(io.x - papi.x, io.z - papi.z)), mus: Object.fromEntries(Object.entries(MUS.pezzi).map(([n, z]) => [n, z.pronto ? +z.ob.toFixed(2) : 'carico'])) }) };
   Object.assign(window.__crevil, { didascalia, caroSubito: () => { caro.prossimo = 0; if (caro.stato === 'assente' && !caro.morto) { const q = postoNascosto(10, 14) || { x: io.x - Math.sin(io.yaw) * 10, z: io.z - Math.cos(io.yaw) * 10 }; nasceFiglio(caro, q, tGioco); avanzaCaro(tGioco); } }, BIMBA, RAMO, provaBimba: () => provaBimba(tGioco), illuminata: () => illuminata(bimba), nasceSullAlbero, alberoPerCaro, ruggisce: () => ruggisce(bimba, tGioco), feriscoFiglio: p => feriscoFiglio(p, tGioco), CATTURA, gore, provaGore, tGioco: () => tGioco, riprova });
   Object.assign(window.__crevil, { RONCOLA, tGioco: () => tGioco, nasceFiglio, feriscoFiglio: p => feriscoFiglio(p, tGioco) });
 }
@@ -5458,7 +5575,7 @@ function ciclo() {
     aggiornaBuio(dt);
     if (storia === 'solo' || storia === 'caccia' || storia === 'casa') io.tempo += dt;   // il tempo della run parte quando Guerrino se ne va
     if (CHECK && (tSalva -= dt) < 0) { tSalva = 5; scriviSalvataggio(); }   // il tempo corre anche se chiudi
-    if (io.volo) vola(dt); else muoviGiocatore(dt);
+    if (io.volo) vola(dt); else if (CADUTA.t < 0) muoviGiocatore(dt);
     aggiornaTorcia(dt, t);
     aggiornaRete(dt, t);
     // PROVA.scena (le demo): succede solo la scena scelta, niente Papi, eventi o altri figli, e la torcia non si scarica
@@ -5472,6 +5589,7 @@ function ciclo() {
   if (FONTE.acqua) FONTE.acqua.offset.y = -t * 0.12;
   if (fase === 'gioco') { animaPowerUp(t); animaRoncola(dt, vero); aggiornaEffetti(dt); }
   if (acquaFossi) acquaFossi.offset.y = -t * 0.55;
+  if (fase === 'gioco' || fase === 'morto') aggiornaCaduta(dt);
   if (fase === 'steso') animaSteso(dt);
   if (fase === 'scena') { animaSorpresa(dt); aggiornaDialogo(dt); }
   if (fase === 'gioco' || fase === 'morto' || fase === 'steso' || fase === 'scena') { disegnaStatico(dt); animaGuerrino(dt); animaPapi(dt); animaFigli(dt); if (fase === 'morto') animaPresa(dt); aspettoPapi(dt); aggiornaVistaPapi(dt); if (fase === 'gioco' && !PROVA.scena) aggiornaApparizione(dt, tGioco); aggiornaDisgrega(dt); aggiornaScossi(dt); }
