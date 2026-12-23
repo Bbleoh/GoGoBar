@@ -235,7 +235,7 @@ caricaFile.setResponseType('arraybuffer');
 
 // texture da PS1 (Kenney e Poly Haven, CC0): vedi texture/LICENZA.txt
 const TEX_PS1 = ['erba', 'terra', 'roccia', 'ciottoli', 'acqua', 'tetto', 'muro', 'corteccia', 'fronde', 'polaroid'], TEX = {};
-const SUONI = ['notte', 'fosso', 'colpo', 'stinger', 'foglio', 'fiatone', 'scricchiolio', 'frasche', 'passi', 'colpi', 'ruggito', 'canto-bimba', 'gore-lama', 'gore-carne', 'gore-spruzzo', 'gore-splatter', 'fendente'];
+const SUONI = ['notte', 'fosso', 'colpo', 'stinger', 'foglio', 'fiatone', 'scricchiolio', 'frasche', 'passi', 'colpi', 'ruggito', 'canto-bimba', 'gore-lama', 'gore-carne', 'gore-spruzzo', 'gore-splatter', 'fendente', 'espiro'];
 const buf = {};
 
 const pronto = Promise.all([
@@ -1228,8 +1228,9 @@ function creaPapi(modello) {
   c2.fillStyle = gr; c2.fillRect(0, 0, 32, 32);
   const tex = new THREE.CanvasTexture(cv); tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter;   // piccolo da lontano: senza mipmap non si spegne
   papi.occhi = [-1, 1].map(lato => {
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: 0x7dff70, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, opacity: 0 }));
-    s.userData.lato = lato; s.visible = false; scena.add(s); return s;
+    // alphaTest: il bordo quasi trasparente non conta come verde (vedi contaVerde)
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: 0x7dff70, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, opacity: 0, alphaTest: 0.06 }));
+    s.userData.lato = lato; s.visible = false; contaVerde(s); scena.add(s); return s;
   });
 }
 // la testa ad alta definizione (tagliata dal modello originale di Leo): serve solo nella presa, dove la
@@ -1257,6 +1258,12 @@ function creaTestaPapi(m) {
   try { renderer.compile(tela, camera, scena); } catch (e) {}   // lo shader pronto subito, non al momento della presa
   tela.visible = false;
 }
+// Prima della bossfight Papi non si vede mai davvero (Leo, 23/12): una sagoma annerita con gli occhi verdi, anche alla
+// torcia, da vicino e nella presa. Solo nella casa si scopre
+const papiOmbra = () => storia !== 'casa' && storia !== 'fine';
+const LUCE_OMBRA = { torcia: 0.011, presa: 0.045, resto: 0.045 };   // quanto si intravedono i lineamenti
+// allo sfarfallio della torcia, a due metri da te
+const papiAllaTorcia = () => SPETTRO.tipo === 'torcia' && (papi.stato === 'apparizione' || papi.stato === 'disgrega');
 const _occhio = new THREE.Vector3(), OCCHI = [0.032, 0.13, 0.17];   // nel modello nuovo (17/11) l'osso della testa ha la y in su
 function occhiPapi() {
   if (!papi.occhi || !papi.testa) return;
@@ -1271,21 +1278,24 @@ function occhiPapi() {
     const hd = papi.testaHD && papi.testaHD.visible;
     papi.testa.localToWorld(_occhio.set(s.userData.lato * OCCHI[0] - (hd ? 0.027 : 0), OCCHI[1] - (hd ? 0.037 : 0), OCCHI[2]));
     s.position.copy(_occhio);
-    const lato = (0.03 + Math.min(d, 60) * 0.014) * (papi.buio ? 1.5 : 1);    // mai meno di un paio di pixel, anche da lontano
+    const lato = (0.03 + Math.min(d, 60) * 0.014) * (papi.buio || papiAllaTorcia() ? 1.5 : 1);    // mai meno di un paio di pixel, anche da lontano
     s.scale.set(lato, lato, 1);
-    s.material.opacity = (papi.stato === 'sbircia' ? 0.95 : 0.75) * papi.pres * (papi.buio || papi.stato === 'preso' ? 1.33 : Math.max(0.3, nebbia) * Math.max(0, Math.min(1, (d - 2.5) / 3)));   // da vicino lo vedi in faccia: il riflesso sparisce
+    s.material.opacity = (papi.stato === 'sbircia' ? 0.95 : 0.75) * papi.pres * (papi.buio || papi.stato === 'preso' ? 1.33 : papiOmbra() ? 1.33 * Math.max(0.3, nebbia) : Math.max(0.3, nebbia) * Math.max(0, Math.min(1, (d - 2.5) / 3)));   // scoperto (nella casa), da vicino lo vedi in faccia: il riflesso sparisce
   }
 }
 // Da lontano Papi è una sagoma nera contro la nebbia grigia (prende meno nebbia degli alberi, così
 // stacca); da vicino, alla torcia, si vede com'è. Compare e sparisce sfumando nella nebbia.
 function aspettoPapi(dt) {
+  // allo sfarfallio della torcia è a due metri: la testa fine, come nella presa
+  if (papi.testaHD && PRESA.t < 0) papi.testaHD.visible = papiAllaTorcia();
   occhiPapi();
   if (!papi.g.visible) return;
   const passo = dt / 1.1;
   papi.pres += Math.max(-passo, Math.min(passo, papi.presV - papi.pres));
   if (papi.pres <= 0 && papi.presV <= 0) { papi.g.visible = false; return; }
   const d = Math.hypot(io.x - papi.x, io.z - papi.z);
-  const luce = fase === 'morto' ? 1 : papi.buio ? 0 : Math.max(0, Math.min(1, (10 - d) / 5));   // nella presa: il viso scuro
+  let luce = fase === 'morto' ? 1 : papi.buio ? 0 : Math.max(0, Math.min(1, (10 - d) / 5));   // nella presa: il viso scuro
+  if (papiOmbra()) luce *= papi.stato === 'preso' ? LUCE_OMBRA.presa : papiAllaTorcia() ? LUCE_OMBRA.torcia : LUCE_OMBRA.resto;
   const nebbia = (1 - Math.exp(-Math.pow(scena.fog.density * d, 2))) * 0.4;
   for (const m of papi.mat) {
     m.color.setHex(papi.tinta).multiplyScalar(luce * papi.pres);
@@ -1462,7 +1472,7 @@ function blip() {
    alza e abbassa ciascuno secondo quello che succede.
      foglio1..5      entrano uno alla volta e restano: al 2°, 4°, 6°, 8° e 10° foglio
      prossimita      sale da 30 m da Papi, al massimo a 2 m
-     papi-in-vista   finché Papi è nell'inquadratura
+     papi-in-vista   finché sullo schermo ci sono i pixel verdi dei suoi occhi
      fiato           mentre recuperi il fiato
      torcia          finché la torcia è accesa
      distanza        vicino alla casa di Papi: comincia a 50 m dalla casa e sale fino a 10 m
@@ -1514,7 +1524,7 @@ function aggiornaMusica(dt) {
   const ce = papi.stato !== 'assente' && papi.g.visible && fase !== 'vinto';
   ob.prossimita = ce ? lim((30 - Math.hypot(io.x - papi.x, io.z - papi.z)) / 28) * papi.pres : 0;
   if (['apparizione', 'disgrega', 'riflesso', 'finto'].includes(papi.stato)) ob.prossimita = 0;   // il jumpscare alle spalle: zitto finché non ti giri
-  ob['papi-in-vista'] = ce && papi.occhiVisti ? 1 : 0;   // solo quando incroci i suoi occhi verdi, scoperti (Leo, 16-17/12)
+  ob['papi-in-vista'] = fase !== 'vinto' && verdeVisto() ? 1 : 0;   // il fischio: solo se sullo schermo c'è il verde dei suoi occhi (Leo, 23/12)
   // il battito: sale mentre consumi il fiato, scende mentre lo recuperi; ma solo se Papi è nei dintorni (Leo, 17/11)
   const vicino = storia === 'casa' ? 1 : ce ? lim((45 - Math.hypot(io.x - papi.x, io.z - papi.z)) / 15) : 0;
   ob.fiato = lim((1 - io.fiato) * 1.3) * vicino;
@@ -4507,12 +4517,12 @@ function aggiornaDisgrega(dt) {
   u.t.value = D.tPolvere; u.forza.value = EV.attivo === 'temporale' ? 1.6 : 1;
   u.scala.value = renderer.getDrawingBufferSize(_v2d).y / (2 * Math.tan(camera.fov * Math.PI / 360));
   u.nebbiaD.value = scena.fog.density || 0.03;
-  u.luce.value = io.torcia && !papi.buio ? Math.max(0, Math.min(1, (12 - Math.hypot(io.x - papi.x, io.z - papi.z)) / 8)) : 0;
+  u.luce.value = io.torcia && !papi.buio && !papiOmbra() ? Math.max(0, Math.min(1, (12 - Math.hypot(io.x - papi.x, io.z - papi.z)) / 8)) : 0;
 }
 const _v2d = new THREE.Vector2();
 
 // Lo vedo DAVVERO? (Leo, 16/12) Nell'inquadratura e senza niente in mezzo: terreno, case, ponti, tronchi, pietre e cespugli.
-// Basta un pezzo di lui scoperto (testa, petto o gambe). Serve al suono "Papi in vista" e alla disgregazione.
+// Basta un pezzo di lui scoperto (testa, petto o gambe). Serve alla disgregazione e ai jumpscare.
 const _vl = new THREE.Vector3();
 function lineaLibera(x, y, z) {
   const ox = io.x, oz = io.z, oy = suoloIo(io.x, io.z) + 1.65 - io.hGiu * 0.7;
@@ -4563,24 +4573,42 @@ function vedoPapi() {
   }
   return meglio;
 }
-// gli occhi verdi: li vedi solo se lui guarda te, tu guardi lui e in mezzo non c'è niente (Leo, 17/12: al buio
-// la sagoma può sfuggirti, gli occhi no). È questo che accende il suono "Papi in vista"
-function vedoOcchi() {
-  if (!papi.occhi || !papi.occhi[0].visible || !papi.testa) return false;
-  const d = Math.hypot(io.x - papi.x, io.z - papi.z) || 1;
-  if ((Math.sin(papi.rot) * (io.x - papi.x) + Math.cos(papi.rot) * (io.z - papi.z)) / d < 0.5) return false;   // non ti sta guardando
-  const o = papi.occhi[0];
-  if (d > 3 && o.material.opacity < 0.12) return false;   // spenti nella nebbia (sotto i 3 m gli vedi la faccia)
-  _vl.copy(o.position).project(camera);
-  if (_vl.z > 1 || Math.abs(_vl.x) > 0.95 || Math.abs(_vl.y) > 0.95) return false;
-  return lineaLibera(o.position.x, o.position.y, o.position.z);
+// Il verde degli occhi sullo schermo (Leo, 23/12): lo conta la scheda video mentre li disegna (occlusion query), quindi
+// tronchi, fronde, nebbia e la sua stessa testa contano come si vedono. La risposta arriva qualche fotogramma dopo
+function contaVerde(s) {
+  const gl = renderer.getContext(), U = s.userData; let q = null, corre = false;
+  U.verde = false; U.disegnato = -9;
+  s.onBeforeRender = () => {
+    const f = renderer.info.render.frame;
+    if (f - U.disegnato > 3) { U.verde = false; if (q) { gl.deleteQuery(q); q = null; } }   // era fuori campo: riparto da capo
+    U.disegnato = f;
+    if (q && gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE)) { U.verde = !!gl.getQueryParameter(q, gl.QUERY_RESULT); gl.deleteQuery(q); q = null; }
+    if (!q) { q = gl.createQuery(); corre = true; gl.beginQuery(gl.ANY_SAMPLES_PASSED, q); }
+    if (U.davanti) gl.depthRange(0, 0.02);
+  };
+  s.onAfterRender = () => {
+    if (corre) { gl.endQuery(gl.ANY_SAMPLES_PASSED); corre = false; }
+    if (U.davanti) gl.depthRange(0, 1);
+  };
 }
+// nel riflesso gli occhi li disegna l'acqua: il punto dove cadono dev'essere dentro la vasca e dentro lo schermo
+function verdeNellAcqua() {
+  if (RIFLESSO.t < 0 || RIFLESSO.forza.value < 0.1) return false;
+  const w = FONTE.yAcqua, c = camera.position, co = Math.cos(FONTE.rot), si = Math.sin(FONTE.rot);
+  return [-1, 1].some(l => {
+    papi.testa.localToWorld(_vl.set(l * OCCHI[0], OCCHI[1], OCCHI[2])); _vl.y = 2 * w - _vl.y;
+    _vl.sub(c).multiplyScalar((w - c.y) / _vl.y).add(c);
+    const dx = _vl.x - FONTE.x, dz = _vl.z - FONTE.z;
+    if (Math.abs(dx * co - dz * si) > 1.1 || Math.abs(dx * si + dz * co) > 0.5) return false;
+    _vl.project(camera); return _vl.z < 1 && Math.abs(_vl.x) < 1 && Math.abs(_vl.y) < 1;
+  });
+}
+const verdeVisto = () => (papi.occhi || []).some(s => s.userData.verde && renderer.info.render.frame - s.userData.disegnato <= 3) || verdeNellAcqua();
 function aggiornaVistaPapi(dt) {
   if ((papi.tVL = (papi.tVL || 0) - dt) > 0) return;
   papi.tVL = 0.1;
   const via = (papi.stato === 'disgrega' && DISGREGA.prog.value > 0.5) || papi.stato === 'riflesso';
   papi.visLibera = via ? 0 : vedoPapi();
-  papi.occhiVisti = !via && papi.visLibera > 0 && vedoOcchi();
 }
 
 // se non ti caccia e lo segui (o gli vai sotto), si disfa. Chiamata dalla caccia ogni fotogramma
@@ -4691,7 +4719,7 @@ function davantiAlleFronde(si) {
   if (FOTO.davanti === si) return; FOTO.davanti = si;
   const gl = renderer.getContext();
   const metti = o => { o.onBeforeRender = si ? () => gl.depthRange(0, 0.02) : () => {}; o.onAfterRender = si ? () => gl.depthRange(0, 1) : () => {}; };
-  papi.corpo.traverse(o => { if (o.isMesh) metti(o); }); papi.occhi.forEach(metti);
+  papi.corpo.traverse(o => { if (o.isMesh) metti(o); }); papi.occhi.forEach(s => { s.userData.davanti = si; });   // i loro onBeforeRender contano il verde
   if (DISGREGA.punti) metti(DISGREGA.punti);
   // le tue mani restano davanti a lui
   if (RONCOLA.g) RONCOLA.g.traverse(o => { if (o.isMesh) { o.onBeforeRender = si ? () => gl.depthRange(0, 0.001) : () => {}; o.onAfterRender = si ? () => gl.depthRange(0, 1) : () => {}; } });
@@ -4720,6 +4748,7 @@ function compareFermo(posto) {
   if (papi.buio) papiInPiedi(0.01); else papiGiu(0.01);
   papi.mixer.update(0.02); testaVerso(papi.buio ? 0.06 : 0.22);
   papi.stato = 'apparizione'; SPETTRO.colpo = false; SPETTRO.tVisto = 0; SPETTRO.tFermo = 0;
+  aspettoPapi(0);   // annerito e con gli occhi già dal primo fotogramma
 }
 // [il colpo, quando si sfalda]: secondi da quando lo vedi
 const TEMPI_APPARIZIONE = { spalle: [0.05, 1.3], torcia: [0, 0.55], albero: [0.5, 1.9] };
@@ -4756,7 +4785,11 @@ function aggiornaApparizione(dt, t) {
   // il tempo parte da quando lo vedi davvero: non al buio dello sfarfallio, non dietro la foto della Polaroid
   const [colpo, via] = TEMPI_APPARIZIONE[SPETTRO.tipo] || TEMPI_APPARIZIONE.spalle;
   if (papi.visLibera > 0 && SFARFALLA.t < 0) SPETTRO.tVisto += dt;
-  if (SPETTRO.tVisto > colpo && !SPETTRO.colpo) { SPETTRO.colpo = true; suono('stinger', papi.buio ? 0.7 : 1, papi.buio ? 0.8 : 1, 'jumpscare'); versoPapi('frasche', 1, 0.5); }
+  if (SPETTRO.tVisto > colpo && !SPETTRO.colpo) {
+    SPETTRO.colpo = true;
+    if (SPETTRO.tipo === 'torcia') suono('espiro', 1, 1, 'jumpscare');   // un espiro rauco in faccia, niente cigolio (Leo, 23/12)
+    else { suono('stinger', 0.7, 0.8, 'jumpscare'); versoPapi('frasche', 1, 0.5); }
+  }
   if (SPETTRO.tVisto > via && SPETTRO.foto < 0) {
     disgregaPapi(t, () => finitoSpavento(t));
   } else if (SPETTRO.tFermo > 40 && !inVista(papi.x, papi.z, 2)) { viaPapi(true); papi.stato = 'assente'; }   // non ti sei mai girato: peccato
@@ -5359,7 +5392,7 @@ function costruisci(bin, bosco, colori, osm, modello, roncola, modelloPapi, texA
   mostra('caricamento', false); mostra('menu', true);
   document.body.classList.remove('carica'); document.body.classList.add('fuori', 'lobby');
   disegnaClassifica($('classifica-menu'));
-  window.__crevil = { coperture, INTRO, RADIO, REGIA, quiete, sottoPonte: () => PONTE_SOTTO && PONTI.indexOf(PONTE_SOTTO), JUMP, SFARFALLA, RIFLESSO, FINTO, sceltaInfestata, prendi: i => { foglioVicino = FOGLI[i]; provaPrendere(); }, papiVede, disgregaPapi: () => disgregaPapi(tGioco), preparaApparizione, vedoPapi, lineaLibera, DISGREGA, SPETTRO, VOLTO, zitto: () => { coda.length = 0; parlando = null; }, nascostoQui, cambiaVolo, buf, CESPUGLI, preso, caro, bimba, stendimi: () => stendimi(tGioco), SCONTRO, sorpresaGuerrino, corrente: (x, z) => corrente(x, z), OCCHI, PRESA, PROVA, quota, EV, lanciaEvento: c => lanciaEvento(c, tGioco), GREPPO, cadi, suoloIo, MODO: () => MODO, PONTI, FOGLI_ANCORE, PROFILI, sulPonte, RONCOLA, guarda: (x, z) => { io.yaw = Math.atan2(-(x - io.x), -(z - io.z)); }, info: () => renderer.info.render, io, guerrino, papi, recita, posa, disegna, scena, camera, renderer, salta: s => { storia = s; tStoria = 0; }, caccia: () => { iniziaCaccia(tGioco); papi.prossimo = 0; }, tel, apriTelefono, scansiona, RETE, NEBBIA_MAPPA, TEL3D, CASA, BOSS, POWER, cambiaTorcia, colpisci, entraCasa: () => entraCasa(tGioco), dammiRoncola, BUIO, pad, apriPannello, chiudiPannello, toccaSchermo, disegnaSfondo, MIX, sfondo: o => { preparaSfondo(SFONDO.bosco, o); return SFONDO.base.toDataURL(); }, FONTE, FOGLI, MUS, cinghiale, tronchiVicini, statico: v => { staticoOb = v; }, lanciaCinghiale: () => lanciaCinghiale(tGioco), papiInPiedi, mostraPapi, PAPI_FERMO, suSentiero, distFosso, alSicuro, FOSSI, stato: () => ({ storia, scontro: SCONTRO.chi?.nome, caro: caro.stato + ' ' + caro.vita, bimba: bimba.stato + ' ' + bimba.vita, boss: BOSS.stato, vita: BOSS.vita, roncola: !!io.roncola, fase, attesa, livello, staticoV, faseG: guerrino.fase, az: guerrino.nomeAz, papi: papi.stato, vis: papi.vis, pres: papi.pres, visto: papi.visto, dPapi: Math.round(Math.hypot(io.x - papi.x, io.z - papi.z)), mus: Object.fromEntries(Object.entries(MUS.pezzi).map(([n, z]) => [n, z.pronto ? +z.ob.toFixed(2) : 'carico'])) }) };
+  window.__crevil = { coperture, INTRO, RADIO, REGIA, quiete, sottoPonte: () => PONTE_SOTTO && PONTI.indexOf(PONTE_SOTTO), JUMP, SFARFALLA, RIFLESSO, verdeVisto, LUCE_OMBRA, FINTO, sceltaInfestata, prendi: i => { foglioVicino = FOGLI[i]; provaPrendere(); }, papiVede, disgregaPapi: () => disgregaPapi(tGioco), preparaApparizione, vedoPapi, lineaLibera, DISGREGA, SPETTRO, VOLTO, zitto: () => { coda.length = 0; parlando = null; }, nascostoQui, cambiaVolo, buf, CESPUGLI, preso, caro, bimba, stendimi: () => stendimi(tGioco), SCONTRO, sorpresaGuerrino, corrente: (x, z) => corrente(x, z), OCCHI, PRESA, PROVA, quota, EV, lanciaEvento: c => lanciaEvento(c, tGioco), GREPPO, cadi, suoloIo, MODO: () => MODO, PONTI, FOGLI_ANCORE, PROFILI, sulPonte, RONCOLA, guarda: (x, z) => { io.yaw = Math.atan2(-(x - io.x), -(z - io.z)); }, info: () => renderer.info.render, io, guerrino, papi, recita, posa, disegna, scena, camera, renderer, salta: s => { storia = s; tStoria = 0; }, caccia: () => { iniziaCaccia(tGioco); papi.prossimo = 0; }, tel, apriTelefono, scansiona, RETE, NEBBIA_MAPPA, TEL3D, CASA, BOSS, POWER, cambiaTorcia, colpisci, entraCasa: () => entraCasa(tGioco), dammiRoncola, BUIO, pad, apriPannello, chiudiPannello, toccaSchermo, disegnaSfondo, MIX, sfondo: o => { preparaSfondo(SFONDO.bosco, o); return SFONDO.base.toDataURL(); }, FONTE, FOGLI, MUS, cinghiale, tronchiVicini, statico: v => { staticoOb = v; }, lanciaCinghiale: () => lanciaCinghiale(tGioco), papiInPiedi, mostraPapi, PAPI_FERMO, suSentiero, distFosso, alSicuro, FOSSI, stato: () => ({ storia, scontro: SCONTRO.chi?.nome, caro: caro.stato + ' ' + caro.vita, bimba: bimba.stato + ' ' + bimba.vita, boss: BOSS.stato, vita: BOSS.vita, roncola: !!io.roncola, fase, attesa, livello, staticoV, faseG: guerrino.fase, az: guerrino.nomeAz, papi: papi.stato, vis: papi.vis, pres: papi.pres, visto: papi.visto, dPapi: Math.round(Math.hypot(io.x - papi.x, io.z - papi.z)), mus: Object.fromEntries(Object.entries(MUS.pezzi).map(([n, z]) => [n, z.pronto ? +z.ob.toFixed(2) : 'carico'])) }) };
   Object.assign(window.__crevil, { didascalia, caroSubito: () => { caro.prossimo = 0; if (caro.stato === 'assente' && !caro.morto) { const q = postoNascosto(10, 14) || { x: io.x - Math.sin(io.yaw) * 10, z: io.z - Math.cos(io.yaw) * 10 }; nasceFiglio(caro, q, tGioco); avanzaCaro(tGioco); } }, BIMBA, RAMO, provaBimba: () => provaBimba(tGioco), illuminata: () => illuminata(bimba), nasceSullAlbero, alberoPerCaro, ruggisce: () => ruggisce(bimba, tGioco), feriscoFiglio: p => feriscoFiglio(p, tGioco), CATTURA, gore, provaGore, tGioco: () => tGioco, riprova });
   Object.assign(window.__crevil, { RONCOLA, tGioco: () => tGioco, nasceFiglio, feriscoFiglio: p => feriscoFiglio(p, tGioco) });
 }
