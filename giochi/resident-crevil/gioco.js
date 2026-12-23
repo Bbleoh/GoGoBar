@@ -21,6 +21,7 @@ import { creaPoseCaro, SALTO, voloCaro } from './animazioni-caro.js?v=2';
 import { creaRoncola } from './roncola.js?v=3';
 import { creaMano } from './mano-roncola.js?v=2';
 import { creaGore } from './gore.js?v=1';
+import { creaFerita } from './ferita.js?v=1';
 import { PEZZI, GIRO, INIZIO_GIRO, CANALE_DIRETTA, caricaMix, lineare } from './mix.js?v=11';
 
 const VELOCE = /veloce/.test(location.search);
@@ -1490,7 +1491,7 @@ function caricaPezzo(nome) {
     return new Promise((ok, ko) => { const pr = dec.decodeAudioData(dati, ok, ko); if (pr && pr.catch) pr.catch(ko); });
   }).then(b => {
     const s = ctx.createBufferSource(), da = Math.max(0, Math.min(MUS.da, b.duration - MUS.giro - 0.01));
-    s.buffer = b; s.loop = true; s.loopStart = da; s.loopEnd = Math.min(b.duration, da + MUS.giro);
+    pz.buf = b; s.buffer = b; s.loop = true; s.loopStart = da; s.loopEnd = Math.min(b.duration, da + MUS.giro);
     s.connect(pz.g);
     const quando = ctx.currentTime + 0.06;
     if (!MUS.t0) MUS.t0 = quando;
@@ -1518,7 +1519,7 @@ function aggiornaMusica(dt) {
   ob['papi-in-vista'] = ce && papi.occhiVisti ? 1 : 0;   // solo quando incroci i suoi occhi verdi, scoperti (Leo, 16-17/12)
   // il battito: sale mentre consumi il fiato, scende mentre lo recuperi; ma solo se Papi è nei dintorni (Leo, 17/11)
   const vicino = storia === 'casa' ? 1 : ce ? lim((45 - Math.hypot(io.x - papi.x, io.z - papi.z)) / 15) : 0;
-  ob.fiato = lim((1 - io.fiato) * 1.3) * vicino;
+  ob.fiato = FERITA.resta > 0 ? 0 : lim((1 - io.fiato) * 1.3) * vicino;   // da ferito il cuore batte per conto suo (aggiornaFerita)
   ob.torcia = io.torcia ? 1 : 0;
   ob.distanza = lim((50 - Math.hypot(io.x - CASA.x, io.z - CASA.z)) / 40);   // solo nel raggio di 50 m dalla casa di Papi, pieno a 10 m (Leo, 22/12)
   const ora = ascolto.context.currentTime;
@@ -1793,7 +1794,7 @@ function muoviGiocatore(dt) {
   if (corre) { io.fiato -= dt / 9 * (io.tCorndog > 0 ? 0.5 : 1); if (io.fiato <= 0) { io.fiato = 0; io.sfinito = true; } }
   else { io.fiato = Math.min(1, io.fiato + dt / (lento ? 32 : io.sfinito ? 14 : 10)); if (io.sfinito && io.fiato > 0.35) io.sfinito = false; }
   // senza fiato: un fiatone solo, non in loop
-  if (io.fiato < 0.3 && !io.fiatoneFatto) { io.fiatoneFatto = true; suono('fiatone', 0.25, 0.95 + Math.random() * 0.1, 'fiatone'); }
+  if (io.fiato < 0.3 && !io.fiatoneFatto) { io.fiatoneFatto = true; if (!(FERITA.resta > 0)) suono('fiatone', 0.25, 0.95 + Math.random() * 0.1, 'fiatone'); }
   if (io.fiato > 0.7) io.fiatoneFatto = false;
   io.recupera = !corre && io.fiato < 1;
   const acqua = distFosso(io.x, io.z) < 1.1 && sulPonte(io.x, io.z) === null;
@@ -2885,7 +2886,7 @@ function aggiornaCaro(dt, t) {
   } else if (p.stato === 'mira') {
     giraVerso(verso, dt, 6, p);
     if (t - p.tS > 0.65) {
-      passa(p, 'presa', t);
+      passa(p, 'presa', t); p.colpito = false;
       const a = recita(p, 'windmill', false, 0.1); if (a) { a.paused = false; a.timeScale = 0; }
       versoFiglio(p, 'frasche', 0.7, 1.7);
     }
@@ -2894,7 +2895,7 @@ function aggiornaCaro(dt, t) {
     // (Leo, 22/12: "fa uno scattino") parte piano e prende velocità, e smette solo a fine giro, dove è di nuovo raccolto
     const k = t - p.tS, a = p.corrente;
     if (a) a.timeScale = 1.2 * liscia(k / 0.35);
-    if (d < CARO_GAMBE && fase === 'gioco' && k > 0.2) { stendimi(t, p); return; }
+    if (!p.colpito && d < CARO_GAMBE && fase === 'gioco' && k > 0.2) { p.colpito = true; ferisci(t, p); if (fase !== 'gioco') return; }   // un windmill = un colpo solo
     if (k > 1.5 && (!a || a.time % a.getClip().duration < 0.06 || k > 2.6)) { const a = recita(p, 'balla1', false, 0.7); if (a) { a.paused = false; a.timeScale = 1; } passa(p, 'beffa', t); p.fine = t + 2.5 + Math.random(); }
   }
   if (p.stato !== 'assente') disegnaF(p);
@@ -3082,7 +3083,7 @@ function aggiornaBimba(dt, t) {
     const a = p.corrente, nome = p.nomeAz, fr = a ? a.time / a.getClip().duration : 1;
     giraMax(p, verso, dt, BIMBA.giro);
     if (d > 1.1 && fr < COLPO_CALCIO[nome]) { const r = p.rot; muoviFuori(p, io.x - p.x, io.z - p.z, dt, BIMBA.slancio); p.rot = r; }
-    if (!p.colpito && fr >= COLPO_CALCIO[nome]) { p.colpito = true; if (d < BIMBA.colpo && davanti > 0.7 && fase === 'gioco') { stendimi(t, p); return; } }
+    if (!p.colpito && fr >= COLPO_CALCIO[nome]) { p.colpito = true; if (d < BIMBA.colpo && davanti > 0.7 && fase === 'gioco') { ferisci(t, p); if (fase !== 'gioco') return; } }
     if (quasiFinita(p)) lottaBimba(p, t);
   } else if (p.stato === 'stordita') {
     // la botta alle spalle: barcolla e arretra (via da te), e per un attimo non si gira
@@ -3310,6 +3311,48 @@ function provaGore(chi) {
   viaFiglio(caro, tGioco, 0); viaFiglio(bimba, tGioco, 0); gore().pulisci();
   p.morto = false; nasceFiglio(p, { x: io.x + av.x * 1.9, z: io.z + av.z * 1.9 }, tGioco);
   p.vita = chi === 'bimba' ? 3 : 1; passa(p, 'prova', tGioco); recita(p, p === caro ? 'balla2' : 'fermo', false, 0.01);
+}
+
+/* ── ferito (Leo, 23/12): il primo colpo di Caro o Bimba ti lascia in piedi, coi bordi rossi, il fiatone e il cuore
+   che batte; se ti colpiscono ancora prima che passi, muori. Passa in 10 s dal colpo. Papi prende sempre al primo ── */
+const FERITA = { resta: 0, dura: 10, battito: 0, prossimo: 0, scossa: 0, lato: 1, fiatone: null, vista: creaFerita($('ferita')) };
+function ferisci(t, chi) {
+  if (fase !== 'gioco' || CADUTA.t >= 0) return;
+  const secondo = FERITA.resta > 0;
+  FERITA.vista.colpo();
+  suono('pug' + (Math.random() * 12 | 0), 1, 0.6, 'roncola'); suono('gore-carne', 0.9, 0.85, 'gore');
+  if (TOCCO) navigator.vibrate?.(120);
+  else if (pad.attivo) for (const g of navigator.getGamepads?.() || []) g?.vibrationActuator?.playEffect?.('dual-rumble', { duration: 300, strongMagnitude: 1, weakMagnitude: 0.8 })?.catch?.(() => {});
+  if (secondo) { FERITA.vista.disegna(0, 1, 1); stendimi(t, chi); return; }
+  FERITA.resta = FERITA.dura; FERITA.prossimo = 0.15; FERITA.scossa = 1; FERITA.lato = Math.random() < 0.5 ? 1 : -1;
+  FERITA.fiatone = suono('fiatone', 1.8, 1, 'fiatone');
+}
+// un battito (tu-tum) preso dal pezzo di Leo, che di suo ne ha uno ogni due secondi: qui serve più svelto
+function battitoFerita(forza) {
+  FERITA.battito = 1;
+  const b = MUS.pezzi.fiato?.buf; if (!b) return;
+  const ctx = ascolto.context, s = ctx.createBufferSource(), g = ctx.createGain(), v = (0.7 + 0.9 * forza) * PEZZI.fiato * mixG('mus-fiato'), ora = ctx.currentTime;
+  s.buffer = b; s.playbackRate.value = 1 + 0.25 * forza;
+  g.gain.setValueAtTime(0, ora); g.gain.linearRampToValueAtTime(v, ora + 0.02); g.gain.setValueAtTime(v, ora + 0.5); g.gain.linearRampToValueAtTime(0, ora + 0.62);
+  s.connect(g); g.connect(MUS.bus); s.start(ora, 0.38, 0.9);
+}
+function zittaFerita() { if (FERITA.fiatone?.isPlaying) FERITA.fiatone.stop(); FERITA.fiatone = null; }
+function guarisci() { FERITA.resta = FERITA.battito = FERITA.scossa = 0; zittaFerita(); FERITA.vista.pulisci(); }
+function aggiornaFerita(dt) {
+  if (!(FERITA.resta > 0)) return;
+  const f = FERITA.fiatone;
+  if (fase === 'pausa') { if (f?.isPlaying) { f.pause(); FERITA.inPausa = true; } return; }
+  if (fase !== 'gioco' && fase !== 'scena') { zittaFerita(); return; }   // morto: il rosso resta, il fiato no
+  if (FERITA.inPausa) { FERITA.inPausa = false; f?.play(); }
+  FERITA.resta -= dt;
+  if (FERITA.resta <= 0) { guarisci(); return; }
+  const forza = FERITA.resta / FERITA.dura;
+  if ((FERITA.prossimo -= dt) <= 0) { FERITA.prossimo = 1.15 - 0.5 * forza; battitoFerita(forza); }
+  FERITA.battito *= Math.exp(-dt * 6); FERITA.scossa = Math.max(0, FERITA.scossa - dt * 2.5);
+  FERITA.vista.disegna(dt, forza, FERITA.battito);
+  // la botta: la testa scatta di lato e torna
+  const S = FERITA.scossa * FERITA.scossa;
+  camera.rotation.z += FERITA.lato * 0.16 * S; camera.rotation.x -= 0.07 * S;
 }
 
 // t'hanno preso (Caro o Bimba): vai giù, buio, e si riparte dall'ultimo checkpoint con cinque minuti in più
@@ -5174,7 +5217,7 @@ function animaPresa(dt) {
 function riprova() {
   staccati();
   if (MODO === 'incubo') { cancellaSalvataggio(); ui.buio.style.opacity = 1; location.reload(); return; }   // Incubo: da capo
-  mostra('morte', false); document.body.classList.remove('fuori');
+  mostra('morte', false); document.body.classList.remove('fuori'); guarisci();
   // si riparte dall'ultimo checkpoint (l'ultima Polaroid)
   if (CHECK) ripristina(CHECK, tGioco);
   else { io.x = io.check.x; io.z = io.check.z; }
@@ -5476,7 +5519,7 @@ function costruisci(bin, bosco, colori, osm, modello, roncola, modelloPapi, texA
   mostra('caricamento', false); mostra('menu', true);
   document.body.classList.remove('carica'); document.body.classList.add('fuori', 'lobby');
   disegnaClassifica($('classifica-menu'));
-  window.__crevil = { coperture, INTRO, RADIO, REGIA, quiete, sottoPonte: () => PONTE_SOTTO && PONTI.indexOf(PONTE_SOTTO), JUMP, SFARFALLA, RIFLESSO, FINTO, sceltaInfestata, prendi: i => { foglioVicino = FOGLI[i]; provaPrendere(); }, papiVede, disgregaPapi: () => disgregaPapi(tGioco), preparaApparizione, vedoPapi, lineaLibera, DISGREGA, SPETTRO, VOLTO, zitto: () => { coda.length = 0; parlando = null; }, nascostoQui, cambiaVolo, buf, CESPUGLI, preso, caro, bimba, stendimi: () => stendimi(tGioco), SCONTRO, sorpresaGuerrino, corrente: (x, z) => corrente(x, z), OCCHI, PRESA, PROVA, quota, EV, lanciaEvento: c => lanciaEvento(c, tGioco), GREPPO, cadi, PARETE, CADUTA, SCALATA, afferra, pendenza, suoloIo, MODO: () => MODO, PONTI, FOGLI_ANCORE, PROFILI, sulPonte, RONCOLA, guarda: (x, z) => { io.yaw = Math.atan2(-(x - io.x), -(z - io.z)); }, info: () => renderer.info.render, io, guerrino, papi, recita, posa, disegna, scena, camera, renderer, salta: s => { storia = s; tStoria = 0; }, caccia: () => { iniziaCaccia(tGioco); papi.prossimo = 0; }, tel, apriTelefono, scansiona, RETE, NEBBIA_MAPPA, TEL3D, CASA, BOSS, POWER, cambiaTorcia, colpisci, entraCasa: () => entraCasa(tGioco), dammiRoncola, BUIO, pad, apriPannello, chiudiPannello, toccaSchermo, disegnaSfondo, MIX, sfondo: o => { preparaSfondo(SFONDO.bosco, o); return SFONDO.base.toDataURL(); }, FONTE, FOGLI, MUS, cinghiale, tronchiVicini, statico: v => { staticoOb = v; }, lanciaCinghiale: () => lanciaCinghiale(tGioco), papiInPiedi, mostraPapi, PAPI_FERMO, suSentiero, distFosso, alSicuro, FOSSI, stato: () => ({ storia, scontro: SCONTRO.chi?.nome, caro: caro.stato + ' ' + caro.vita, bimba: bimba.stato + ' ' + bimba.vita, boss: BOSS.stato, vita: BOSS.vita, roncola: !!io.roncola, fase, attesa, livello, staticoV, faseG: guerrino.fase, az: guerrino.nomeAz, papi: papi.stato, vis: papi.vis, pres: papi.pres, visto: papi.visto, dPapi: Math.round(Math.hypot(io.x - papi.x, io.z - papi.z)), mus: Object.fromEntries(Object.entries(MUS.pezzi).map(([n, z]) => [n, z.pronto ? +z.ob.toFixed(2) : 'carico'])) }) };
+  window.__crevil = { coperture, INTRO, RADIO, REGIA, quiete, sottoPonte: () => PONTE_SOTTO && PONTI.indexOf(PONTE_SOTTO), JUMP, SFARFALLA, RIFLESSO, FINTO, sceltaInfestata, prendi: i => { foglioVicino = FOGLI[i]; provaPrendere(); }, papiVede, disgregaPapi: () => disgregaPapi(tGioco), preparaApparizione, vedoPapi, lineaLibera, DISGREGA, SPETTRO, VOLTO, zitto: () => { coda.length = 0; parlando = null; }, nascostoQui, cambiaVolo, buf, CESPUGLI, preso, caro, bimba, stendimi: () => stendimi(tGioco), ferisci: (p = caro) => ferisci(tGioco, p), FERITA, SCONTRO, sorpresaGuerrino, corrente: (x, z) => corrente(x, z), OCCHI, PRESA, PROVA, quota, EV, lanciaEvento: c => lanciaEvento(c, tGioco), GREPPO, cadi, PARETE, CADUTA, SCALATA, afferra, pendenza, suoloIo, MODO: () => MODO, PONTI, FOGLI_ANCORE, PROFILI, sulPonte, RONCOLA, guarda: (x, z) => { io.yaw = Math.atan2(-(x - io.x), -(z - io.z)); }, info: () => renderer.info.render, io, guerrino, papi, recita, posa, disegna, scena, camera, renderer, salta: s => { storia = s; tStoria = 0; }, caccia: () => { iniziaCaccia(tGioco); papi.prossimo = 0; }, tel, apriTelefono, scansiona, RETE, NEBBIA_MAPPA, TEL3D, CASA, BOSS, POWER, cambiaTorcia, colpisci, entraCasa: () => entraCasa(tGioco), dammiRoncola, BUIO, pad, apriPannello, chiudiPannello, toccaSchermo, disegnaSfondo, MIX, sfondo: o => { preparaSfondo(SFONDO.bosco, o); return SFONDO.base.toDataURL(); }, FONTE, FOGLI, MUS, cinghiale, tronchiVicini, statico: v => { staticoOb = v; }, lanciaCinghiale: () => lanciaCinghiale(tGioco), papiInPiedi, mostraPapi, PAPI_FERMO, suSentiero, distFosso, alSicuro, FOSSI, stato: () => ({ storia, scontro: SCONTRO.chi?.nome, caro: caro.stato + ' ' + caro.vita, bimba: bimba.stato + ' ' + bimba.vita, boss: BOSS.stato, vita: BOSS.vita, roncola: !!io.roncola, fase, attesa, livello, staticoV, faseG: guerrino.fase, az: guerrino.nomeAz, papi: papi.stato, vis: papi.vis, pres: papi.pres, visto: papi.visto, dPapi: Math.round(Math.hypot(io.x - papi.x, io.z - papi.z)), mus: Object.fromEntries(Object.entries(MUS.pezzi).map(([n, z]) => [n, z.pronto ? +z.ob.toFixed(2) : 'carico'])) }) };
   Object.assign(window.__crevil, { didascalia, caroSubito: () => { caro.prossimo = 0; if (caro.stato === 'assente' && !caro.morto) { const q = postoNascosto(10, 14) || { x: io.x - Math.sin(io.yaw) * 10, z: io.z - Math.cos(io.yaw) * 10 }; nasceFiglio(caro, q, tGioco); avanzaCaro(tGioco); } }, BIMBA, RAMO, provaBimba: () => provaBimba(tGioco), illuminata: () => illuminata(bimba), nasceSullAlbero, alberoPerCaro, ruggisce: () => ruggisce(bimba, tGioco), feriscoFiglio: p => feriscoFiglio(p, tGioco), CATTURA, gore, provaGore, tGioco: () => tGioco, riprova });
   Object.assign(window.__crevil, { RONCOLA, tGioco: () => tGioco, nasceFiglio, feriscoFiglio: p => feriscoFiglio(p, tGioco) });
 }
@@ -5590,6 +5633,7 @@ function ciclo() {
   if (fase === 'gioco') { animaPowerUp(t); animaRoncola(dt, vero); aggiornaEffetti(dt); }
   if (acquaFossi) acquaFossi.offset.y = -t * 0.55;
   if (fase === 'gioco' || fase === 'morto') aggiornaCaduta(dt);
+  aggiornaFerita(dt);
   if (fase === 'steso') animaSteso(dt);
   if (fase === 'scena') { animaSorpresa(dt); aggiornaDialogo(dt); }
   if (fase === 'gioco' || fase === 'morto' || fase === 'steso' || fase === 'scena') { disegnaStatico(dt); animaGuerrino(dt); animaPapi(dt); animaFigli(dt); if (fase === 'morto') animaPresa(dt); aspettoPapi(dt); aggiornaVistaPapi(dt); if (fase === 'gioco' && !PROVA.scena) aggiornaApparizione(dt, tGioco); aggiornaDisgrega(dt); aggiornaScossi(dt); }
