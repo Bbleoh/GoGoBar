@@ -1261,17 +1261,18 @@ function creaTestaPapi(m) {
 // Prima della bossfight Papi non si vede mai davvero (Leo, 23/12): una sagoma annerita con gli occhi verdi, anche alla
 // torcia, da vicino e nella presa. Solo nella casa si scopre
 const papiOmbra = () => storia !== 'casa' && storia !== 'fine';
-const LUCE_OMBRA = { torcia: 0.011, presa: 0.045, resto: 0.045 };   // quanto si intravedono i lineamenti
+const LUCE_OMBRA = { torcia: 0.007, presa: 0.045, resto: 0.045 };   // quanto si intravedono i lineamenti
 // allo sfarfallio della torcia, a due metri da te
 const papiAllaTorcia = () => SPETTRO.tipo === 'torcia' && (papi.stato === 'apparizione' || papi.stato === 'disgrega');
 const _occhio = new THREE.Vector3(), OCCHI = [0.032, 0.13, 0.17];   // nel modello nuovo (17/11) l'osso della testa ha la y in su
 function occhiPapi() {
   if (!papi.occhi || !papi.testa) return;
-  const su = papi.g.visible && papi.pres > 0.02 && papi.stato !== 'assente' && DISGREGA.prog.value < 0.2;
+  const su = papi.g.visible && papi.pres > 0.02 && papi.stato !== 'assente' && DISGREGA.prog.value < 0.6;
   for (const s of papi.occhi) s.visible = su;
   if (!su) return;
   papi.testa.updateWorldMatrix(true, false);
   const d = Math.hypot(io.x - papi.x, io.z - papi.z), nebbia = Math.exp(-Math.pow(scena.fog.density * d, 2) * 0.6);
+  const resta = Math.min(1, (0.6 - DISGREGA.prog.value) / 0.3);   // mentre si sfalda gli occhi si spengono per ultimi
   for (const s of papi.occhi) {
     // in coordinate della testa (modello alto 1,9): sopra l'osso e un dito in avanti
     // (nella presa c'è la faccia grande, con gli occhi un dito più giù)
@@ -1280,7 +1281,7 @@ function occhiPapi() {
     s.position.copy(_occhio);
     const lato = (0.03 + Math.min(d, 60) * 0.014) * (papi.buio || papiAllaTorcia() ? 1.5 : 1);    // mai meno di un paio di pixel, anche da lontano
     s.scale.set(lato, lato, 1);
-    s.material.opacity = (papi.stato === 'sbircia' ? 0.95 : 0.75) * papi.pres * (papi.buio || papi.stato === 'preso' ? 1.33 : papiOmbra() ? 1.33 * Math.max(0.3, nebbia) : Math.max(0.3, nebbia) * Math.max(0, Math.min(1, (d - 2.5) / 3)));   // scoperto (nella casa), da vicino lo vedi in faccia: il riflesso sparisce
+    s.material.opacity = (papi.stato === 'sbircia' ? 0.95 : 0.75) * papi.pres * resta * (papi.buio || papi.stato === 'preso' ? 1.33 : papiOmbra() ? 1.33 * Math.max(0.3, nebbia) : Math.max(0.3, nebbia) * Math.max(0, Math.min(1, (d - 2.5) / 3)));   // scoperto (nella casa), da vicino lo vedi in faccia: il riflesso sparisce
   }
 }
 // Da lontano Papi è una sagoma nera contro la nebbia grigia (prende meno nebbia degli alberi, così
