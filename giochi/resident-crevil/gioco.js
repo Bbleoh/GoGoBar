@@ -246,8 +246,8 @@ const buf = {};
 const pronto = Promise.all([
   promessa(caricaFile, 'mappa/terreno.bin'),
   immagineDati('mappa/bosco.png'),
-  promessa(caricaTex, 'mappa/colori.jpg'),
-  fetch('mappa/osm.json?v=2').then(r => r.json()),
+  promessa(caricaTex, 'mappa/colori.jpg?v=2'),
+  fetch('mappa/osm.json?v=3').then(r => r.json()),
   promessa(gltf, 'modelli/guerrino.glb?v=2'),
   promessa(gltf, 'modelli/roncola.glb').catch(() => null),
   promessa(gltf, 'modelli/papi.glb?v=3'),
@@ -506,6 +506,8 @@ function creaBosco(bosco, osm, fogliPos, texAlberi) {
   const raggioT = t => { const [r0, r1, h] = TR[t[2]]; return t[3] * r0 - (r0 - r1) * 1.45 / h; };
   const coperto = (x, z, io) => lista.some(t => t !== io && t[2] < 3 && Math.hypot(t[0] - x, t[1] - z) < raggioT(t) + 0.06);   // dentro un altro tronco
   for (const [fx, fz] of fogliPos) {
+    const ponte = PONTI.find(p => Math.hypot(p.x - fx, p.z - fz) < 3);
+    if (ponte) { FOGLI_ANCORE.push(ancoraArco(ponte)); continue; }
     let best = null, bd = 14;
     for (const t of lista) {
       if (t[2] > 2) continue;
@@ -860,7 +862,8 @@ function aggiornaSottoPonte(x, z) {
   if (PONTE_SOTTO) return;
   const qui = suoloIo(io.x, io.z);
   for (const p of PONTI) {
-    if (!nelPonte(p, x, z, 0) || nelPonte(p, io.x, io.z, 0)) continue;
+    // il margine è quello della rampetta di sulPonte: sennò risalendo la corrente ti fermavi contro il bordo dell'arco
+    if (!nelPonte(p, x, z, 0.3) || nelPonte(p, io.x, io.z, 0)) continue;
     const a = (x - p.x) * p.rx + (z - p.z) * p.rz;
     if (pianoPonte(p, a / p.L + 0.5) - qui > 1) { PONTE_SOTTO = p; return; }
   }
@@ -880,6 +883,25 @@ function pianoPonte(p, t) { return p.yA + (p.yB - p.yA) * t + p.arco * Math.pow(
 function suoloIo(x, z) { const q = quota(x, z), p = sulPonte(x, z); return p === null ? q : Math.max(q, p); }
 // Ponte di pietra ad arco (fatto qui, su misura: ogni ponte ha la sua luce e le sue sponde):
 // spalle e arco ribassato in conci, piano in ciottoli, parapetti bassi
+// l'arco: mezza luce, quota d'imposta, raggio, centro e mezzo angolo
+function arcoP(p) {
+  const luce = luceP(p), sp = p.acqua + 0.05;
+  const sotto = pianoPonte(p, p.aQ / p.L + 0.5) - 0.42, freccia = Math.max(0.35, Math.min(luce, sotto - sp));
+  const R = (luce * luce + freccia * freccia) / (2 * freccia);
+  return { luce, sp, R, cy: sp + freccia - R, a0: Math.asin(Math.min(1, luce / R)) };
+}
+// una Polaroid sulla parete dell'arco, sotto il ponte (Leo, 25/12): il più in basso possibile, dov'è quasi verticale,
+// ma sopra il fango delle sponde
+function ancoraArco(p) {
+  const { R, cy } = arcoP(p);
+  for (let h = 0.95; ; h += 0.05) for (const b of [0, 0.4, -0.4, 0.8, -0.8]) for (const s of [1, -1]) {
+    const y = p.acqua + h, su = Math.min(1, (y - cy) / R), fuori = Math.sqrt(1 - su * su);   // su, fuori: la normale dell'arco in quel punto
+    const punto = d => { const a = p.aQ + s * (fuori * R - d); return [p.x + p.rx * a - p.rz * b, p.z + p.rz * a + p.rx * b]; };
+    const [x, z] = punto(0.03);
+    if (h < 1.6 && [0, 0.25, 0.5].some(d => quota(...punto(d)) > y - 0.24)) continue;
+    return { x, z, y: y - su * 0.03, dir: Math.atan2(-s * p.rx, -s * p.rz), giu: Math.asin(su) };
+  }
+}
 function creaPonti() {
   if (!PONTI.length) return;
   const pietra = ps1(new THREE.MeshLambertMaterial({ map: texPs1(TEX.muro.clone(), 1 / 2.2), color: 0x9b958a }));
@@ -890,9 +912,7 @@ function creaPonti() {
   for (const p of PONTI) {
     const ry = Math.atan2(p.rx, p.rz), n = Math.max(6, Math.round(p.L / 0.8));
     // il corpo: profilo lungo il ponte (sopra il piano, sotto un arco ribassato sul fosso) estruso per la larghezza
-    const fondo = p.acqua - 1.6, sp = p.acqua + 0.05, luce = luceP(p);
-    const sotto = pianoPonte(p, p.aQ / p.L + 0.5) - 0.42, freccia = Math.max(0.35, Math.min(luce, sotto - sp));
-    const R = (luce * luce + freccia * freccia) / (2 * freccia), cy = sp + freccia - R, a0 = Math.asin(Math.min(1, luce / R));
+    const fondo = p.acqua - 1.6, { luce, sp, R, cy, a0 } = arcoP(p);
     const forma = new THREE.Shape();
     forma.moveTo(-p.L / 2, fondo);
     for (let i = 0; i <= n; i++) { const tt = i / n; forma.lineTo((tt - 0.5) * p.L, pianoPonte(p, tt) - 0.12); }
@@ -1094,13 +1114,17 @@ function creaFonte() {
 }
 
 /* ════════ FOGLI ════════ */
-// [x, z]: i punti che Leo ha messo sulla mappa disegnabile (16/11). Il foglio va inchiodato
-// sulla superficie verticale più vicina: un tronco o il muro di una casa (vedi creaBosco)
+// [x, z]: il giro del 25/12 (Leo): Guerrino ti porta a est, e il giro continua di là; il ponte est, il bosco in mezzo,
+// i ponti a nord e a ovest, Capricchia, i boschi a nord e il Greppo. Niente entro 200 m dalla casa di Papi, che dev'essere
+// una sorpresa, e più di 100 m fra una e l'altra, che una scansione 5G presa accanto a una Polaroid non trovi già la prossima.
+// Il foglio va inchiodato sulla superficie verticale più vicina: un tronco o il muro di una casa (vedi creaBosco);
+// se il punto è su un ponte sta sotto, sulla parete dell'arco (ancoraArco). La 7ª è quella infestata: serve un tronco
+// con un po' di largo dietro (postoFoto).
 const FOGLI_POS = [
-  [9, -30], [102, 265], [-135, 73], [-218, 235], [52, -173],
-  [120, -302], [-119, -169], [209, 49], [224, -128], [-254, -14],
+  [28, 169], [127, 131], [-82, 48], [-218, 235], [-6.5, -90.3],
+  [-212.8, 33.9], [-176, -122], [42, 10], [-24, -196], [120, -302],
 ];
-const FOGLI_ANCORE = [];   // {x, z, dir}: dove sta davvero ogni foglio, e verso dove guarda
+const FOGLI_ANCORE = [];   // {x, z, dir, giu}: dove sta davvero ogni foglio, verso dove guarda e quanto pende in basso
 const FOGLI = [];
 // (fase 4, 16/12) i fogli ora sono le 10 Polaroid di Leo: foto vere, pixelate e ridotte di colori
 // (texture/ps1/polaroid.png, 5×2 Polaroid da 88×106 px, la fa strumenti/polaroid.py). Nel codice si chiamano ancora FOGLI
@@ -1116,11 +1140,10 @@ let matPolaroid = null;
 const materialePolaroid = () => matPolaroid ||= ps1(new THREE.MeshLambertMaterial({ map: TEX.polaroid, color: 0xa8a49a, emissive: 0x24221b, side: THREE.DoubleSide }));   // un filo più chiare al buio
 function creaFogli() {
   const mat = materialePolaroid();
-  for (const [n, { x: px, z: pz, dir, y, albero }] of FOGLI_ANCORE.entries()) {
+  for (const [n, { x: px, z: pz, dir, y, albero, giu = 0 }] of FOGLI_ANCORE.entries()) {
     const m = new THREE.Mesh(geoPolaroid(n), mat);
     m.position.set(px, y, pz);
-    m.rotation.y = dir;
-    m.rotation.z = (Math.random() - 0.5) * 0.2;
+    m.rotation.set(giu, dir, (Math.random() - 0.5) * 0.2, 'YXZ');
     scena.add(m);
     FOGLI.push({ m, n, x: px, z: pz, preso: false, albero });
   }
@@ -1890,6 +1913,7 @@ function cercaFoglio() {
   for (const f of FOGLI) {
     if (f.preso) continue;
     const dx = f.x - io.x, dz = f.z - io.z, d = Math.hypot(dx, dz);
+    if (Math.abs(f.m.position.y - camera.position.y) > 2.2) continue;   // sotto il ponte, e tu sei sopra
     if (d < 1.9 && (dx * av.x + dz * av.z) / d > 0.55) { foglioVicino = f; break; }
   }
   powerVicino = null;
@@ -4110,14 +4134,14 @@ function disegnaTelefono(t) {
 }
 $('t-mappa').addEventListener('touchstart', e => { e.preventDefault(); apriTelefono(); });
 
-/* ════════ POWER-UP (i punti li ha messi Leo sulla mappa disegnabile) ════════
+/* ════════ POWER-UP (i punti: il giro del 25/12, vedi FOGLI_POS) ════════
    power bank +15% al telefono; l'aggeggio de Vito: GPS sempre; corndog: fiato che dura il doppio;
    drummini: passi più leggeri, Papi ti nota meno. Quanto durano (Leo, 25/12): DURATE. */
 const POWER_POS = {
-  powerbank: [[-257, 249], [-117, 195], [-204, 32], [-253, 24], [78, 224], [272, -1], [9, 84], [214, 165], [-120, -152], [69, -108]],
-  aggeggio: [[321, -223]],
-  corndog: [[-167, 144], [243, -71]],
-  drummini: [[-189, 219], [153, 16], [-230, -79], [-44, -43]],
+  powerbank: [[-117, 195], [78, 224], [9, 84], [-90, -69], [-246, -130], [-50, -306]],
+  aggeggio: [[-135, 73]],
+  corndog: [[92, 161], [-160, -262]],
+  drummini: [[-189, 219], [40, -25], [-230, 60]],
 };
 const POWER_NOMI = { powerbank: 'il power bank', aggeggio: "l'aggeggio de Vito", corndog: 'il corndog', drummini: 'le pantofole' };
 const POWER = [];
@@ -4199,13 +4223,20 @@ function passiLeggeri() { return io.tDrummini > 0 || perSempre('drummini'); }
    ricomincia da capo, ma se chiudi e rientri riparti dal checkpoint. */
 const SALVA = 'residentcrevil.partita';
 let CHECK = null;
-function leggiSalvataggio() { try { const s = JSON.parse(localStorage.getItem(SALVA) || 'null'); return s && s.v === 1 ? s : null; } catch (e) { return null; } }
+const GIRO_MAPPA = 2;   // cambia quando si spostano Polaroid e power-up: nei salvataggi di prima i power-up tornano tutti
+function leggiSalvataggio() {
+  try {
+    const s = JSON.parse(localStorage.getItem(SALVA) || 'null'); if (!s || s.v !== 1) return null;
+    if (s.giro !== GIRO_MAPPA) { s.giro = GIRO_MAPPA; s.powerPresi = []; s.visti5g = [[], []]; }
+    return s;
+  } catch (e) { return null; }
+}
 function scriviSalvataggio() { if (!CHECK) return; try { localStorage.setItem(SALVA, JSON.stringify({ ...CHECK, tempo: io.tempo, morti: io.morti })); } catch (e) {} }
 function cancellaSalvataggio() { CHECK = null; try { localStorage.removeItem(SALVA); } catch (e) {} }
 const spaventiVisti = () => ({ ...JUMP, quandoTorcia: -1, lontano: false });
 function checkpoint(x = io.x, z = io.z) {
   CHECK = {
-    v: 1, modo: MODO, storia: storia === 'solo' ? 'solo' : 'caccia', attesa, tCaccia, x, z, yaw: io.yaw,
+    v: 1, giro: GIRO_MAPPA, sotto: PONTI.indexOf(PONTE_SOTTO), modo: MODO, storia: storia === 'solo' ? 'solo' : 'caccia', attesa, tCaccia, x, z, yaw: io.yaw,
     batteria: io.batteria, torcia: io.torcia, tCorndog: io.tCorndog || 0, tDrummini: io.tDrummini || 0, rete: attesa5G(), fogli: io.fogli, tuttiFogli: !!io.tuttiFogli, roncola: !!io.roncola, aggeggio: !!io.aggeggio,
     fogliPresi: FOGLI.map((f, i) => f.preso ? i : -1).filter(i => i >= 0),
     powerPresi: POWER.map((p, i) => p.preso ? i : -1).filter(i => i >= 0),
@@ -4231,6 +4262,7 @@ function ripristina(S, t) {
   MODO = S.modo === 'incubo' ? 'incubo' : 'normale';
   Object.assign(io, { x: S.x, z: S.z, yaw: S.yaw, pitch: -0.05, batteria: S.batteria, fogli: S.fogli, tuttiFogli: S.tuttiFogli, roncola: S.roncola, aggeggio: S.aggeggio,
     fiato: 1, sfinito: false, alto: 0, vy: 0, giu: false, tCorndog: S.tCorndog || 0, tDrummini: S.tDrummini || 0, torcia: !!S.torcia && S.batteria > 0, check: { x: S.x, z: S.z } });
+  PONTE_SOTTO = PONTI[S.sotto] || null;   // se la Polaroid era sotto un ponte, riparti da sotto
   FOGLI.forEach((f, i) => { f.preso = S.fogliPresi.includes(i); f.m.visible = !f.preso; });
   POWER.forEach((p, i) => { p.preso = S.powerPresi.includes(i); p.g.visible = !p.preso; });
   const [fv, pv] = S.visti5g || [[], []];
