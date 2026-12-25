@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resident Crevil · prova delle mani sul Greppo</title>
+<link rel="stylesheet" href="../../../risorse/css/tasti.css?v=1">
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; }
+  #tasti { position: fixed; top: .5rem; left: 50%; transform: translateX(-50%); display: none; gap: .5rem; z-index: 2; }
+  #tasti .tasto { min-height: 2rem; padding: .3rem .7rem; font-size: .72rem; white-space: nowrap; }
+</style>
+</head>
+<body>
+<iframe id="gioco" title="Resident Crevil" src="../?veloce" allow="fullscreen; gamepad; autoplay" allowfullscreen></iframe>
+<div id="tasti">
+  <button class="tasto" data-t="1">1 · Pendio</button>
+  <button class="tasto" data-t="2">2 · Parete</button>
+  <button class="tasto" data-t="3">3 · Caduta</button>
+  <button class="tasto" data-t="4">4 · Roncola</button>
+  <button class="tasto" data-t="5">5 · Rallentatore</button>
+</div>
+<script>
+// Il gioco vero, senza Papi e i figli (PROVA.scena = 'greppo'): solo le salite e il ciglio, per guardare le mani
+(function () {
+  var telaio = document.getElementById('gioco'), pronto = false;
+  var POSTI = { 1: [59.26, -289.59, 0.47, -0.88], 2: [124.1, -270.5, -0.1, -1], 3: [101, -291, 0, 1] };
+  function gioco() { return telaio.contentWindow && telaio.contentWindow.__crevil; }
+  function vai(c, p) {
+    if (c.stato().fase !== 'gioco') { c.riprova(); prepara(c); }
+    c.PARETE.su = false; c.CADUTA.t = -1; c.io.alto = 0; c.io.vy = 0;
+    c.io.x = p[0]; c.io.z = p[1]; c.guarda(p[0] + p[2], p[1] + p[3]); c.io.pitch = 0; c.io.fiato = 1; c.io.sfinito = false;
+  }
+  function prepara(c) {
+    c.salta('caccia'); c.papi.stato = 'assente'; c.papi.g.visible = false; c.guerrino.g.visible = false;
+    c.PROVA.scena = 'greppo'; c.io.roncola = true;
+  }
+  function tasto(n) {
+    var c = gioco(); if (!c || !pronto) return;
+    if (POSTI[n]) vai(c, POSTI[n]);
+    if (n === '4') c.io.roncola = !c.io.roncola;
+    if (n === '5') c.PROVA.tempo = c.PROVA.tempo === 1 ? 0.25 : 1;
+  }
+  telaio.addEventListener('load', function () {
+    telaio.contentWindow.addEventListener('keydown', function (e) { tasto(e.code.replace('Digit', '')); });
+  });
+  document.querySelectorAll('[data-t]').forEach(function (b) { b.addEventListener('click', function () { tasto(b.dataset.t); telaio.focus(); }); });
+  setInterval(function () {
+    var c = gioco(); if (!c || pronto || c.stato().fase !== 'gioco') return;
+    pronto = true; prepara(c); vai(c, POSTI[1]);
+    if (!c.io.torcia) c.cambiaTorcia();
+    document.getElementById('tasti').style.display = 'flex';
+  }, 200);
+})();
+</script>
+</body>
+</html>
