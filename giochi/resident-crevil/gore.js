@@ -209,5 +209,5 @@ export function creaGore(THREE, { scena, suolo, tronchi, ps1 }) {
     indice = 0; mesh.count = 0; parti.length = 0; zampilli.length = 0; tSchermo = duraSchermo; tela.style.opacity = 0;
     for (const p of pozze.splice(0)) { scena.remove(p.m); p.m.geometry.dispose(); }
   }
-  return { mesh, parti, pozze, pulisciCorpo, inzuppa, schizza, brandelli, pozza, colpo, morte, aggiorna, pulisci };
+  return { mesh, parti, pozze, schermo, pulisciCorpo, inzuppa, schizza, brandelli, pozza, colpo, morte, aggiorna, pulisci };
 }

@@ -20,9 +20,9 @@ import { ritargetta } from './animazioni-papi.js?v=3';
 import { creaPoseCaro, SALTO, voloCaro } from './animazioni-caro.js?v=2';
 import { creaRoncola } from './roncola.js?v=4';
 import { creaMano } from './mano-roncola.js?v=2';
-import { creaGore } from './gore.js?v=1';
+import { creaGore } from './gore.js?v=2';
 import { creaFerita } from './ferita.js?v=1';
-import { creaBoss, PAVIMENTO, RAGGI_RAG } from './boss.js?v=1';
+import { creaBoss, PAVIMENTO, RAGGI_RAG } from './boss.js?v=2';
 import { creaAppesi } from './appesi.js?v=1';
 import { creaAvambraccio, creaManiGreppo } from './mani-greppo.js?v=1';
 import { creaFinale } from './finale.js?v=1';
@@ -250,8 +250,8 @@ const buf = {};
 const pronto = Promise.all([
   promessa(caricaFile, 'mappa/terreno.bin'),
   immagineDati('mappa/bosco.png'),
-  promessa(caricaTex, 'mappa/colori.jpg'),
-  fetch('mappa/osm.json?v=2').then(r => r.json()),
+  promessa(caricaTex, 'mappa/colori.jpg?v=2'),
+  fetch('mappa/osm.json?v=3').then(r => r.json()),
   promessa(gltf, 'modelli/guerrino.glb?v=2'),
   promessa(gltf, 'modelli/roncola.glb').catch(() => null),
   promessa(gltf, 'modelli/papi.glb?v=3'),
@@ -510,6 +510,8 @@ function creaBosco(bosco, osm, fogliPos, texAlberi) {
   const raggioT = t => { const [r0, r1, h] = TR[t[2]]; return t[3] * r0 - (r0 - r1) * 1.45 / h; };
   const coperto = (x, z, io) => lista.some(t => t !== io && t[2] < 3 && Math.hypot(t[0] - x, t[1] - z) < raggioT(t) + 0.06);   // dentro un altro tronco
   for (const [fx, fz] of fogliPos) {
+    const ponte = PONTI.find(p => Math.hypot(p.x - fx, p.z - fz) < 3);
+    if (ponte) { FOGLI_ANCORE.push(ancoraArco(ponte)); continue; }
     let best = null, bd = 14;
     for (const t of lista) {
       if (t[2] > 2) continue;
@@ -864,7 +866,8 @@ function aggiornaSottoPonte(x, z) {
   if (PONTE_SOTTO) return;
   const qui = suoloIo(io.x, io.z);
   for (const p of PONTI) {
-    if (!nelPonte(p, x, z, 0) || nelPonte(p, io.x, io.z, 0)) continue;
+    // il margine è quello della rampetta di sulPonte: sennò risalendo la corrente ti fermavi contro il bordo dell'arco
+    if (!nelPonte(p, x, z, 0.3) || nelPonte(p, io.x, io.z, 0)) continue;
     const a = (x - p.x) * p.rx + (z - p.z) * p.rz;
     if (pianoPonte(p, a / p.L + 0.5) - qui > 1) { PONTE_SOTTO = p; return; }
   }
@@ -888,6 +891,25 @@ function suoloIo(x, z) {
 }
 // Ponte di pietra ad arco (fatto qui, su misura: ogni ponte ha la sua luce e le sue sponde):
 // spalle e arco ribassato in conci, piano in ciottoli, parapetti bassi
+// l'arco: mezza luce, quota d'imposta, raggio, centro e mezzo angolo
+function arcoP(p) {
+  const luce = luceP(p), sp = p.acqua + 0.05;
+  const sotto = pianoPonte(p, p.aQ / p.L + 0.5) - 0.42, freccia = Math.max(0.35, Math.min(luce, sotto - sp));
+  const R = (luce * luce + freccia * freccia) / (2 * freccia);
+  return { luce, sp, R, cy: sp + freccia - R, a0: Math.asin(Math.min(1, luce / R)) };
+}
+// una Polaroid sulla parete dell'arco, sotto il ponte (Leo, 25/12): il più in basso possibile, dov'è quasi verticale,
+// ma sopra il fango delle sponde
+function ancoraArco(p) {
+  const { R, cy } = arcoP(p);
+  for (let h = 0.95; ; h += 0.05) for (const b of [0, 0.4, -0.4, 0.8, -0.8]) for (const s of [1, -1]) {
+    const y = p.acqua + h, su = Math.min(1, (y - cy) / R), fuori = Math.sqrt(1 - su * su);   // su, fuori: la normale dell'arco in quel punto
+    const punto = d => { const a = p.aQ + s * (fuori * R - d); return [p.x + p.rx * a - p.rz * b, p.z + p.rz * a + p.rx * b]; };
+    const [x, z] = punto(0.03);
+    if (h < 1.6 && [0, 0.25, 0.5].some(d => quota(...punto(d)) > y - 0.24)) continue;
+    return { x, z, y: y - su * 0.03, dir: Math.atan2(-s * p.rx, -s * p.rz), giu: Math.asin(su) };
+  }
+}
 function creaPonti() {
   if (!PONTI.length) return;
   const pietra = ps1(new THREE.MeshLambertMaterial({ map: texPs1(TEX.muro.clone(), 1 / 2.2), color: 0x9b958a }));
@@ -898,9 +920,7 @@ function creaPonti() {
   for (const p of PONTI) {
     const ry = Math.atan2(p.rx, p.rz), n = Math.max(6, Math.round(p.L / 0.8));
     // il corpo: profilo lungo il ponte (sopra il piano, sotto un arco ribassato sul fosso) estruso per la larghezza
-    const fondo = p.acqua - 1.6, sp = p.acqua + 0.05, luce = luceP(p);
-    const sotto = pianoPonte(p, p.aQ / p.L + 0.5) - 0.42, freccia = Math.max(0.35, Math.min(luce, sotto - sp));
-    const R = (luce * luce + freccia * freccia) / (2 * freccia), cy = sp + freccia - R, a0 = Math.asin(Math.min(1, luce / R));
+    const fondo = p.acqua - 1.6, { luce, sp, R, cy, a0 } = arcoP(p);
     const forma = new THREE.Shape();
     forma.moveTo(-p.L / 2, fondo);
     for (let i = 0; i <= n; i++) { const tt = i / n; forma.lineTo((tt - 0.5) * p.L, pianoPonte(p, tt) - 0.12); }
@@ -1102,13 +1122,17 @@ function creaFonte() {
 }
 
 /* ════════ FOGLI ════════ */
-// [x, z]: i punti che Leo ha messo sulla mappa disegnabile (16/11). Il foglio va inchiodato
-// sulla superficie verticale più vicina: un tronco o il muro di una casa (vedi creaBosco)
+// [x, z]: il giro del 25/12 (Leo): Guerrino ti porta a est, e il giro continua di là; il ponte est, il bosco in mezzo,
+// i ponti a nord e a ovest, Capricchia, i boschi a nord e il Greppo. Niente entro 200 m dalla casa di Papi, che dev'essere
+// una sorpresa, e più di 100 m fra una e l'altra, che una scansione 5G presa accanto a una Polaroid non trovi già la prossima.
+// Il foglio va inchiodato sulla superficie verticale più vicina: un tronco o il muro di una casa (vedi creaBosco);
+// se il punto è su un ponte sta sotto, sulla parete dell'arco (ancoraArco). La 7ª è quella infestata: serve un tronco
+// con un po' di largo dietro (postoFoto).
 const FOGLI_POS = [
-  [9, -30], [102, 265], [-135, 73], [-218, 235], [52, -173],
-  [120, -302], [-119, -169], [209, 49], [224, -128], [-254, -14],
+  [28, 169], [127, 131], [-82, 48], [-218, 235], [-6.5, -90.3],
+  [-212.8, 33.9], [-176, -122], [42, 10], [-24, -196], [120, -302],
 ];
-const FOGLI_ANCORE = [];   // {x, z, dir}: dove sta davvero ogni foglio, e verso dove guarda
+const FOGLI_ANCORE = [];   // {x, z, dir, giu}: dove sta davvero ogni foglio, verso dove guarda e quanto pende in basso
 const FOGLI = [];
 // (fase 4, 16/12) i fogli ora sono le 10 Polaroid di Leo: foto vere, pixelate e ridotte di colori
 // (texture/ps1/polaroid.png, 5×2 Polaroid da 88×106 px, la fa strumenti/polaroid.py). Nel codice si chiamano ancora FOGLI
@@ -1124,11 +1148,10 @@ let matPolaroid = null;
 const materialePolaroid = () => matPolaroid ||= ps1(new THREE.MeshLambertMaterial({ map: TEX.polaroid, color: 0xa8a49a, emissive: 0x24221b, side: THREE.DoubleSide }));   // un filo più chiare al buio
 function creaFogli() {
   const mat = materialePolaroid();
-  for (const [n, { x: px, z: pz, dir, y, albero }] of FOGLI_ANCORE.entries()) {
+  for (const [n, { x: px, z: pz, dir, y, albero, giu = 0 }] of FOGLI_ANCORE.entries()) {
     const m = new THREE.Mesh(geoPolaroid(n), mat);
     m.position.set(px, y, pz);
-    m.rotation.y = dir;
-    m.rotation.z = (Math.random() - 0.5) * 0.2;
+    m.rotation.set(giu, dir, (Math.random() - 0.5) * 0.2, 'YXZ');
     scena.add(m);
     FOGLI.push({ m, n, x: px, z: pz, preso: false, albero });
   }
@@ -1268,7 +1291,10 @@ const LUCE_OMBRA = { torcia: 0.007, presa: 0.045, resto: 0.045 };   // quanto si
 // allo sfarfallio della torcia, a due metri da te
 const papiAllaTorcia = () => SPETTRO.tipo === 'torcia' && (papi.stato === 'apparizione' || papi.stato === 'disgrega');
 const VERDE_OCCHI = new THREE.Color(0x7dff70), ROSSO_OCCHI = new THREE.Color(0xff1408);
-const _occhio = new THREE.Vector3(), OCCHI = [0.032, 0.13, 0.17];   // nel modello nuovo (17/11) l'osso della testa ha la y in su
+const _occhio = new THREE.Vector3(), OCCHI = [0.032, 0.13, 0.17], _verso = new THREE.Vector3();
+// le pupille nere del modello, misurate sulla faccia dietro agli occhiali: [corpo], [testa fine] (Leo, 25/12)
+const PUPILLE = [[[-0.0457, 0.12, 0.119], [0.021, 0.1053, 0.137]], [[-0.048, 0.122, 0.124], [0.021, 0.1067, 0.139]]];
+const pupilla = (lato, v) => papi.testa.localToWorld(v.fromArray(PUPILLE[papi.testaHD && papi.testaHD.visible ? 1 : 0][lato > 0 ? 1 : 0]));
 function occhiPapi() {
   if (!papi.occhi || !papi.testa) return;
   const su = papi.g.visible && papi.pres > 0.02 && papi.stato !== 'assente' && DISGREGA.prog.value < 0.6;
@@ -1277,16 +1303,17 @@ function occhiPapi() {
   papi.testa.updateWorldMatrix(true, false);
   const d = Math.hypot(io.x - papi.x, io.z - papi.z), nebbia = Math.exp(-Math.pow(scena.fog.density * d, 2) * 0.6);
   const resta = Math.min(1, (0.6 - DISGREGA.prog.value) / 0.3);   // mentre si sfalda gli occhi si spengono per ultimi
+  const bossRosso = papi.stato === 'boss' && BOSSO ? BOSSO.rosso : 0;   // nella casa, quando si incazza, restano accesi anche da vicino
   for (const s of papi.occhi) {
-    // in coordinate della testa (modello alto 1,9): sopra l'osso e un dito in avanti
-    // (nella presa c'è la faccia grande, con gli occhi un dito più giù)
-    const hd = papi.testaHD && papi.testaHD.visible;
-    papi.testa.localToWorld(_occhio.set(s.userData.lato * OCCHI[0] - (hd ? 0.027 : 0), OCCHI[1] - (hd ? 0.037 : 0), OCCHI[2]));
+    pupilla(s.userData.lato, _occhio);
     s.position.copy(_occhio);
-    s.material.color.copy(VERDE_OCCHI).lerp(ROSSO_OCCHI, Math.max(FURIA.rosso, papi.stato === 'boss' && BOSSO ? BOSSO.rosso : 0));
-    const lato = (0.03 + Math.min(d, 60) * 0.014) * (papi.buio || papiAllaTorcia() ? 1.5 : 1) * (1 + 0.35 * FURIA.rosso);    // mai meno di un paio di pixel, anche da lontano
+    s.material.color.copy(VERDE_OCCHI).lerp(ROSSO_OCCHI, Math.max(FURIA.rosso, bossRosso));
+    const lato = (0.03 + Math.min(d, 60) * 0.014) * (papi.buio || papiAllaTorcia() ? 1.5 : 1) * (1 + 0.35 * Math.max(FURIA.rosso, 1.6 * bossRosso));    // mai meno di un paio di pixel, anche da lontano
     s.scale.set(lato, lato, 1);
-    s.material.opacity = (papi.stato === 'sbircia' ? 0.95 : 0.75) * papi.pres * resta * (papi.buio || papi.stato === 'preso' ? 1.33 : papiOmbra() ? 1.33 * Math.max(0.3, nebbia) : Math.max(0.3, nebbia) * Math.max(0, Math.min(1, (d - 2.5) / 3)));   // scoperto (nella casa), da vicino lo vedi in faccia: il riflesso sparisce
+    // visto da davanti il bagliore viene un filo verso di te, sulla stessa linea: resta sulla pupilla e il naso non lo taglia
+    _verso.subVectors(camera.position, _occhio); const quanto = _verso.length() || 1; _verso.divideScalar(quanto);
+    if (_verso.dot(_of.set(-0.25, 0, 1).transformDirection(papi.testa.matrixWorld)) > 0.25) s.position.addScaledVector(_verso, Math.min(lato * 0.5, quanto * 0.3));
+    s.material.opacity = Math.max(bossRosso * resta, (papi.stato === 'sbircia' ? 0.95 : 0.75) * papi.pres * resta * (papi.buio || papi.stato === 'preso' ? 1.33 : papiOmbra() ? 1.33 * Math.max(0.3, nebbia) : Math.max(0.3, nebbia) * Math.max(0, Math.min(1, (d - 2.5) / 3))));   // scoperto (nella casa), da vicino lo vedi in faccia: il riflesso sparisce
   }
 }
 // Da lontano Papi è una sagoma nera contro la nebbia grigia (prende meno nebbia degli alberi, così
@@ -1900,6 +1927,7 @@ function cercaFoglio() {
   for (const f of FOGLI) {
     if (f.preso) continue;
     const dx = f.x - io.x, dz = f.z - io.z, d = Math.hypot(dx, dz);
+    if (Math.abs(f.m.position.y - camera.position.y) > 2.2) continue;   // sotto il ponte, e tu sei sopra
     if (d < 1.9 && (dx * av.x + dz * av.z) / d > 0.55) { foglioVicino = f; break; }
   }
   powerVicino = null;
@@ -3645,7 +3673,7 @@ function animaSteso(dt) {
   if (T > 0.8 && !STESO.buio) { STESO.buio = true; ui.buio.style.opacity = 1; }
   if (T > 2.2) {
     STESO.t = -1; STESO.buio = false; fase = 'morto';
-    mostraMorte(`${p.nome} t'ha preso`, pesca(PRESO_FRASI[p.nome]), true);
+    mostraMorte(`${p.nome || 'Papi'} t'ha preso`, pesca(PRESO_FRASI[p.nome] || BATTUTE.preso), true);
   }
 }
 function animaFigli(dt) {
@@ -4126,14 +4154,14 @@ function disegnaTelefono(t) {
 }
 $('t-mappa').addEventListener('touchstart', e => { e.preventDefault(); apriTelefono(); });
 
-/* ════════ POWER-UP (i punti li ha messi Leo sulla mappa disegnabile) ════════
+/* ════════ POWER-UP (i punti: il giro del 25/12, vedi FOGLI_POS) ════════
    power bank +15% al telefono; l'aggeggio de Vito: GPS sempre; corndog: fiato che dura il doppio;
    drummini: passi più leggeri, Papi ti nota meno. Quanto durano (Leo, 25/12): DURATE. */
 const POWER_POS = {
-  powerbank: [[-257, 249], [-117, 195], [-204, 32], [-253, 24], [78, 224], [272, -1], [9, 84], [214, 165], [-120, -152], [69, -108]],
-  aggeggio: [[321, -223]],
-  corndog: [[-167, 144], [243, -71]],
-  drummini: [[-189, 219], [153, 16], [-230, -79], [-44, -43]],
+  powerbank: [[-117, 195], [78, 224], [9, 84], [-90, -69], [-246, -130], [-50, -306]],
+  aggeggio: [[-135, 73]],
+  corndog: [[92, 161], [-160, -262]],
+  drummini: [[-189, 219], [40, -25], [-230, 60]],
 };
 const POWER_NOMI = { powerbank: 'il power bank', aggeggio: "l'aggeggio de Vito", corndog: 'il corndog', drummini: 'le pantofole' };
 const POWER = [];
@@ -4215,13 +4243,20 @@ function passiLeggeri() { return io.tDrummini > 0 || perSempre('drummini'); }
    ricomincia da capo, ma se chiudi e rientri riparti dal checkpoint. */
 const SALVA = 'residentcrevil.partita';
 let CHECK = null;
-function leggiSalvataggio() { try { const s = JSON.parse(localStorage.getItem(SALVA) || 'null'); return s && s.v === 1 ? s : null; } catch (e) { return null; } }
+const GIRO_MAPPA = 2;   // cambia quando si spostano Polaroid e power-up: nei salvataggi di prima i power-up tornano tutti
+function leggiSalvataggio() {
+  try {
+    const s = JSON.parse(localStorage.getItem(SALVA) || 'null'); if (!s || s.v !== 1) return null;
+    if (s.giro !== GIRO_MAPPA) { s.giro = GIRO_MAPPA; s.powerPresi = []; s.visti5g = [[], []]; }
+    return s;
+  } catch (e) { return null; }
+}
 function scriviSalvataggio() { if (!CHECK || DEMO) return; try { localStorage.setItem(SALVA, JSON.stringify({ ...CHECK, tempo: io.tempo, morti: io.morti })); } catch (e) {} }
 function cancellaSalvataggio() { CHECK = null; if (DEMO) return; try { localStorage.removeItem(SALVA); } catch (e) {} }
 const spaventiVisti = () => ({ ...JUMP, quandoTorcia: -1, lontano: false });
 function checkpoint(x = io.x, z = io.z) {
   CHECK = {
-    v: 1, modo: MODO, storia: storia === 'solo' ? 'solo' : 'caccia', attesa, tCaccia, x, z, yaw: io.yaw,
+    v: 1, giro: GIRO_MAPPA, sotto: PONTI.indexOf(PONTE_SOTTO), modo: MODO, storia: storia === 'solo' ? 'solo' : 'caccia', attesa, tCaccia, x, z, yaw: io.yaw,
     batteria: io.batteria, torcia: io.torcia, tCorndog: io.tCorndog || 0, tDrummini: io.tDrummini || 0, rete: attesa5G(), fogli: io.fogli, tuttiFogli: !!io.tuttiFogli, roncola: !!io.roncola, aggeggio: !!io.aggeggio,
     fogliPresi: FOGLI.map((f, i) => f.preso ? i : -1).filter(i => i >= 0),
     powerPresi: POWER.map((p, i) => p.preso ? i : -1).filter(i => i >= 0),
@@ -4243,10 +4278,11 @@ function guerrinoAllAlbero(t) {
   disegna(guerrino);
 }
 function ripristina(S, t) {
-  svegliaPapi(); io.dentro = null; calmaPapi(); FURIA.rosso = 0; if (FETICCI) FETICCI.pulisci();
+  if (BOSSO) BOSSO.rimettiAppesi(); svegliaPapi(); io.dentro = null; calmaPapi(); FURIA.rosso = 0; if (FETICCI) FETICCI.pulisci();
   MODO = S.modo === 'incubo' ? 'incubo' : 'normale';
   Object.assign(io, { x: S.x, z: S.z, yaw: S.yaw, pitch: -0.05, batteria: S.batteria, fogli: S.fogli, tuttiFogli: S.tuttiFogli, roncola: S.roncola, aggeggio: S.aggeggio,
     fiato: 1, sfinito: false, alto: 0, vy: 0, giu: false, tCorndog: S.tCorndog || 0, tDrummini: S.tDrummini || 0, torcia: !!S.torcia && S.batteria > 0, check: { x: S.x, z: S.z } });
+  PONTE_SOTTO = PONTI[S.sotto] || null;   // se la Polaroid era sotto un ponte, riparti da sotto
   FOGLI.forEach((f, i) => { f.preso = S.fogliPresi.includes(i); f.m.visible = !f.preso; });
   POWER.forEach((p, i) => { p.preso = S.powerPresi.includes(i); p.g.visible = !p.preso; });
   const [fv, pv] = S.visti5g || [[], []];
@@ -4509,7 +4545,7 @@ function colpoAndato() {
   const f = SCONTRO.chi;
   if (f && f.g.visible && f.stato !== 'crolla' && aTiro(f.x, f.z, PORTATA.figli)) { return feriscoFiglio(f, tGioco); }
   if (!papi.g.visible || papi.rag || !aTiro(papi.x, papi.z, PORTATA.papi)) {
-    const ap = BOSSO && BOSSO.APPESI.find(a => aTiro(a.g.position.x, a.g.position.z, PORTATA.figli));
+    const ap = BOSSO && BOSSO.APPESI.find(a => a.stato === 'appeso' && aTiro(a.g.position.x, a.g.position.z, PORTATA.figli));
     if (ap) {   // Caro o Bimba sul gancio: dondolano e schizzano
       const dx = ap.g.position.x - io.x, dz = ap.g.position.z - io.z, d = Math.hypot(dx, dz) || 1;
       BOSSO.dondola(ap, dx / d * 3.4, dz / d * 3.4); gore().colpo(_v.set(ap.g.position.x, io_y() - 0.2, ap.g.position.z), dx / d, dz / d, d); suono('gore-carne', 0.9, 0.9, 'gore'); suonaBotta('carne'); return 'carne';
@@ -4547,6 +4583,24 @@ function preparaBoss() {
     schianto: k => { suono('giuS', 1, 0.5, 'papiVersi'); suono('ron' + (Math.random() * 12 | 0), k, 0.45, 'roncola'); if (RONCOLA) RONCOLA.trema = Math.max(RONCOLA.trema, 0.075 * k); if (TOCCO) navigator.vibrate?.(80); },
     tonfo: () => suono('gore-carne', 0.35, 0.7, 'gore'),
     prendi: () => preso(),
+    // stacca Caro o Bimba dal gancio, e dopo il volo il corpo scoppia: sangue sul muro, per terra e su di te
+    strappo: (p, nz) => {
+      gore().schizza(p.x, p.y, p.z, 0, nz, 90, 3, undefined, 1.1, 3); gore().brandelli(p.x, p.y, p.z, 0, nz, 8, 2.4);
+      suono('gore-splatter', 1, 0.85, 'gore'); suono('ron' + (Math.random() * 12 | 0), 0.9, 0.5, 'roncola'); versoPapi('papi-grido', 1, 0.75); RONCOLA.trema = Math.max(RONCOLA.trema, 0.03);
+    },
+    esplode: (c, nx, nz, muro, addosso) => {
+      const G = gore(), d = Math.hypot(io.x - c.x, io.z - c.z);
+      G.schizza(c.x, c.y, c.z, nx, nz, 170, 4.6, undefined, 1.5, 6.28); G.schizza(c.x, c.y, c.z, (io.x - c.x) / (d || 1), (io.z - c.z) / (d || 1), 60, 3.6, undefined, 1.2); G.brandelli(c.x, c.y, c.z, nx, nz, 26, 5); G.pozza(c.x + nx * 0.5, c.z + nz * 0.5, 1.3);
+      if (d < 5) G.schermo(addosso ? 34 : 16, addosso ? 7 : 4);
+      suono('gore-splatter', 1.2, 0.75, 'gore'); suono('gore-carne', 1, 0.6, 'gore'); suono('gore-spruzzo', 1, 0.7, 'gore'); suono('giuS', 1, 0.5, 'papiVersi'); RONCOLA.trema = Math.max(RONCOLA.trema, 0.08); if (TOCCO) navigator.vibrate?.(120);
+      const y0 = quota(CASA.x, CASA.z), M = CASA.macchie; if (M) {
+        const n = CASA.nMacchia = ((CASA.nMacchia ?? -1) + 1) % 2, t = M.terra[n], m = M.muro[n];
+        t.position.set(Math.max(CASA.x - 4.5, Math.min(CASA.x + 4.5, c.x + nx * 0.6)), y0 + PAVIMENTO + 0.016 + n * 0.004, Math.max(CASA.z - 6.4, Math.min(CASA.z + 6.4, c.z + nz * 0.6))); t.rotation.z = Math.random() * 6; t.visible = true;
+        if (muro) { m.position.set(muro.x + nx * (0.02 + n * 0.005), Math.max(y0 + 2.1, c.y - 0.5), muro.z + nz * (0.02 + n * 0.005)); m.rotation.y = Math.atan2(nx, nz); m.scale.x = muro.k; m.visible = true; }
+      }
+      if (addosso) { FERITA.vista.colpo(); FERITA.vista.disegna(0, 1, 1); stendimi(tGioco, papi); }   // questa non ferisce: ammazza
+    },
+    pulisciMuri: () => { if (CASA.macchie) for (const m of [...CASA.macchie.muro, ...CASA.macchie.terra]) m.visible = false; },
     ferisci: (dx, dz) => {   // il primo colpo ti ferisce e ti sbatte via, il secondo ti prende
       if (FERITA.resta > 0) { preso(); return; }
       ferisci(tGioco, papi); SPINTA_IO.x += dx * 7; SPINTA_IO.z += dz * 7;
@@ -4613,6 +4667,9 @@ function appendiFigli() {
   if (!CASA.gruppo || !caro.mixer || !bimba.mixer) return;
   if (!BOSSO) preparaBoss();
   const A = creaAppesi(THREE, { ps1, ragdoll, passoRag, seguiRag, ossa, quota }), y0 = quota(CASA.x, CASA.z);
+  CASA.macchie = { muro: [0, 1].map(() => A.macchia(3, 3.4, true)), terra: [0, 1].map(() => A.macchia(3, 2.8, false)) };
+  for (const m of [...CASA.macchie.muro, ...CASA.macchie.terra]) { m.visible = false; scena.add(m); }
+  for (const m of CASA.macchie.terra) m.rotation.x = -Math.PI / 2;
   const metti = (p, o, x, y, nz, pezzi) => {
     const c = A.corpo(p, o), dentro = 0.42, z = nz > 0 ? -8 + dentro : 8 - dentro, perno = new THREE.Group();
     c.gruppo.rotation.y = nz > 0 ? 0 : Math.PI; perno.add(c.gruppo); perno.position.set(CASA.x + x, y0 + y, CASA.z + z); scena.add(perno); BOSSO.appendi(perno, c.lungo, nz);
@@ -5170,7 +5227,7 @@ function verdeNellAcqua() {
   if (RIFLESSO.t < 0 || RIFLESSO.forza.value < 0.1) return false;
   const w = FONTE.yAcqua, c = camera.position, co = Math.cos(FONTE.rot), si = Math.sin(FONTE.rot);
   return [-1, 1].some(l => {
-    papi.testa.localToWorld(_vl.set(l * OCCHI[0], OCCHI[1], OCCHI[2])); _vl.y = 2 * w - _vl.y;
+    pupilla(l, _vl); _vl.y = 2 * w - _vl.y;
     _vl.sub(c).multiplyScalar((w - c.y) / _vl.y).add(c);
     const dx = _vl.x - FONTE.x, dz = _vl.z - FONTE.z;
     if (Math.abs(dx * co - dz * si) > 1.1 || Math.abs(dx * si + dz * co) > 0.5) return false;
@@ -5303,7 +5360,7 @@ function fotoViva(dt) {
   if (papi.stato !== 'apparizione') { SPETTRO.foto = -1; ui.foglioGrande.classList.add('nascosto'); c.style.transform = c.style.opacity = ''; return; }
   // dove sono i suoi occhi sullo schermo, e quanto è grande lui da qui
   papi.rot = guardaVerso(io.x, io.z, papi); disegna(papi); papi.g.updateMatrixWorld(true);
-  papi.testa.localToWorld(_of.set(0, OCCHI[1], OCCHI[2])); camera.updateMatrixWorld();
+  pupilla(-1, _of).add(pupilla(1, _vl)).multiplyScalar(0.5); camera.updateMatrixWorld();
   const fondo = -_vl.copy(_of).applyMatrix4(camera.matrixWorldInverse).z; _of.project(camera);
   const W = innerWidth, H = innerHeight, w = FOTO.largo, h = w * 106 / 88;
   const scala = FOTO.metri * H / (2 * Math.tan(camera.fov * Math.PI / 360) * Math.max(1, fondo)) / w;
@@ -5451,7 +5508,7 @@ function aggiornaRiflesso(dt, t) {
   RIFLESSO.t += dt;
   if (papi.stato !== 'riflesso') { RIFLESSO.t = -1; RIFLESSO.velo.visible = false; RIFLESSO.forza.value = 0; return; }
   // resta finché lo guardi (Leo, 22/12): se ne va solo quando i suoi occhi, nell'acqua, ti escono dallo schermo
-  papi.testa.localToWorld(_vl.set(0, OCCHI[1], OCCHI[2])); _vl.y = 2 * FONTE.yAcqua - _vl.y; _vl.project(camera);
+  pupilla(-1, _vl).add(pupilla(1, _of)).multiplyScalar(0.5); _vl.y = 2 * FONTE.yAcqua - _vl.y; _vl.project(camera);
   const fuori = _vl.z > 1 || Math.abs(_vl.x) > 0.98 || Math.abs(_vl.y) > 0.94, via = fuori || dallaVasca() > 1.8;
   RIFLESSO.forza.value = fuori ? 0 : via ? Math.max(0, RIFLESSO.forza.value - dt * 4) : Math.min(0.85, RIFLESSO.t / 1.0 * 0.85);
   if (via && RIFLESSO.forza.value <= 0) {
@@ -5474,7 +5531,7 @@ function disegnaRiflesso() {
   // gli occhi, specchiati sul pelo dell'acqua, in pixel della tela
   const U = RIFLESSO.velo.material.uniforms;
   [U.occhioA, U.occhioB].forEach((u, i) => {
-    papi.testa.localToWorld(_vl.set((i ? 1 : -1) * OCCHI[0], OCCHI[1], OCCHI[2])); _vl.y = 2 * w - _vl.y; _vl.project(camera);
+    pupilla(i ? 1 : -1, _vl); _vl.y = 2 * w - _vl.y; _vl.project(camera);
     u.value.set((_vl.x * 0.5 + 0.5) * sz.x, (_vl.y * 0.5 + 0.5) * sz.y);
   });
   papi.g.visible = true;
@@ -6084,7 +6141,7 @@ function ciclo() {
   if (acquaFossi) acquaFossi.offset.y = -t * 0.55;
   if (fase === 'gioco' || fase === 'morto') aggiornaCaduta(dt);
   aggiornaFerita(dt);
-  if (fase === 'steso') animaSteso(dt);
+  if (fase === 'steso') { animaSteso(dt); if (storia === 'casa' && BOSSO) BOSSO.muoviCose(dt); }
   if (fase === 'scena') { animaSorpresa(dt); aggiornaDialogo(dt); }
   if (fase === 'gioco' || fase === 'morto' || fase === 'steso' || fase === 'scena' || fase === 'finale') { disegnaStatico(dt); animaGuerrino(dt); animaPapi(dt); animaFigli(dt); if (fase === 'morto') animaPresa(dt); aspettoPapi(dt); aggiornaVistaPapi(dt); if (fase === 'gioco' && !PROVA.scena) aggiornaApparizione(dt, tGioco); aggiornaDisgrega(dt); aggiornaScossi(dt); }
   aggiornaFuria(dt);
