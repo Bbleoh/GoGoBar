@@ -22,7 +22,7 @@ import { creaRoncola } from './roncola.js?v=3';
 import { creaMano } from './mano-roncola.js?v=2';
 import { creaGore } from './gore.js?v=1';
 import { creaFerita } from './ferita.js?v=1';
-import { PEZZI, GIRO, INIZIO_GIRO, CANALE_DIRETTA, caricaMix, lineare } from './mix.js?v=11';
+import { PEZZI, GIRO, INIZIO_GIRO, CANALE_DIRETTA, caricaMix, lineare } from './mix.js?v=12';
 
 const VELOCE = /veloce/.test(location.search);
 const DEV = /[?&]dev\b/.test(location.search);   // modalità dev provvisoria (Leo, 17/11): con ?dev, V per volare
@@ -237,7 +237,7 @@ caricaFile.setResponseType('arraybuffer');
 
 // texture da PS1 (Kenney e Poly Haven, CC0): vedi texture/LICENZA.txt
 const TEX_PS1 = ['erba', 'terra', 'roccia', 'ciottoli', 'acqua', 'tetto', 'muro', 'corteccia', 'fronde', 'polaroid'], TEX = {};
-const SUONI = ['notte', 'fosso', 'colpo', 'stinger', 'foglio', 'fiatone', 'scricchiolio', 'frasche', 'passi', 'colpi', 'ruggito', 'canto-bimba', 'gore-lama', 'gore-carne', 'gore-spruzzo', 'gore-splatter', 'fendente', 'espiro'];
+const SUONI = ['notte', 'fosso', 'colpo', 'timpano', 'rantolo', 'papi-grido', 'papi-urlo', 'foglio', 'fiatone', 'scricchiolio', 'frasche', 'passi', 'colpi', 'ruggito', 'canto-bimba', 'gore-lama', 'gore-carne', 'gore-spruzzo', 'gore-splatter', 'fendente', 'espiro'];
 const buf = {};
 
 const pronto = Promise.all([
@@ -1398,6 +1398,7 @@ function preparaAudio() {
   pugnoAudio = posizionale(guerrino.g, 10, 1.2); pugnoAudio.setDistanceModel('linear'); pugnoAudio.setRolloffFactor(0);   // volume, eco e passa-alto li fa colpiDistanza()
   { const f = eco(ascolto.context); pugnoAudio.setFilters(f); f.umido.connect(pugnoAudio.getOutput()); pugnoUmido = f; }
   papiVoce = posizionale(papi.g, 8, 2);
+  papiGrida = posizionale(papi.g, 8, 3);   // urla e grida: le frasche dei suoi movimenti non le troncano
   papiPassi = posizionale(papi.g, 7, 0.2);
   scena.add(REGIA.punto); REGIA.voce = posizionale(REGIA.punto, 9, 1.5);
   cinghiale.voce = posizionale(cinghiale.g, 9, 0.6);
@@ -2199,7 +2200,7 @@ function aggiornaScossi(dt) {
    Nasce lontano dove non lo vedi, si avvicina di soppiatto di tronco in tronco (l'agguato), poi carica:
    di corsa, e alla fine si lancia. Niente teletrasporti. Lo semini solo scappando lontano. Alla Fonticella Petri
    si arrende: si ferma, sbuffa e se ne va saltando (Leo, 17/11). */
-let papiVoce = null, papiPassi = null, pugnoAudio = null, pugnoUmido = null;
+let papiVoce = null, papiGrida = null, papiPassi = null, pugnoAudio = null, pugnoUmido = null;
 const SICURO = 14;   // metri intorno alla Fonticella dove Papi non mette piede
 function alSicuro(x = io.x, z = io.z) { return io.volo || Math.hypot(x - FONTE.x, z - FONTE.z) < SICURO; }
 function iniziaCaccia(t) {
@@ -2210,9 +2211,10 @@ function iniziaCaccia(t) {
   versoPapi('frasche', 1, 0.8);
 }
 function versoPapi(nome, vol = 1, rate = 1) {
-  if (!papiVoce || !buf[nome]) return;
-  if (papiVoce.isPlaying) papiVoce.stop();
-  papiVoce.setBuffer(buf[nome]); papiVoce.setVolume(vol * mixG('papiVersi')); papiVoce.setPlaybackRate(rate); papiVoce.play();
+  const grida = nome.startsWith('papi-'), v = grida ? papiGrida : papiVoce;
+  if (!v || !buf[nome]) return;
+  if (v.isPlaying) v.stop();
+  v.setBuffer(buf[nome]); v.setVolume(vol * mixG(grida ? 'versi' : 'papiVersi')); v.setPlaybackRate(rate); v.play();
 }
 
 const _v = new THREE.Vector3();
@@ -2796,7 +2798,7 @@ function versoFiglio(p, nome, vol = 1, rate = 1) {
   if (!buf[nome] || !ascolto) return;
   if (!p.voce) { p.voce = new THREE.PositionalAudio(ascolto); p.voce.setRefDistance(9); p.voce.setRolloffFactor(0.8); p.voce.position.set(0, p.altezza * 0.85, 0); p.g.add(p.voce); }
   if (p.voce.isPlaying) p.voce.stop();
-  p.voce.setBuffer(buf[nome]); p.voce.setVolume(vol * mixG(nome === 'ruggito' ? 'ruggito' : 'papiVersi')); p.voce.setPlaybackRate(rate); p.voce.play();
+  p.voce.setBuffer(buf[nome]); p.voce.setVolume(vol * mixG({ ruggito: 'ruggito', rantolo: 'versi' }[nome] || 'papiVersi')); p.voce.setPlaybackRate(rate); p.voce.play();
 }
 function passoFiglio(p, vol, rate) {
   if (!ascolto) return;
@@ -2895,14 +2897,14 @@ function aggiornaCaro(dt, t) {
       // s'abbassa nella posa d'inizio del windmill (dissolvenza lunga, così scende e non scatta) e resta lì un attimo
       passa(p, 'mira', t); p.posa = null;
       const a = recita(p, 'windmill', false, 0.4); if (a) { a.paused = true; a.time = 0.02; }
-      versoFiglio(p, 'scricchiolio', 0.9, 1.6);
+      versoFiglio(p, 'rantolo');
     } else if (t > p.fine) { if (d < CARO_FUGA && !fuori) scappaCaro(t); else ballaCaro(t, 'balla2'); }
   } else if (p.stato === 'mira') {
     giraVerso(verso, dt, 6, p);
     if (t - p.tS > 0.65) {
       passa(p, 'presa', t); p.colpito = false;
       const a = recita(p, 'windmill', false, 0.1); if (a) { a.paused = false; a.timeScale = 0; }
-      versoFiglio(p, 'frasche', 0.7, 1.7);
+      suono('frasche', 0.5, 1.7, 'papiVersi');   // non dalla sua voce: troncherebbe il rantolo
     }
   } else if (p.stato === 'presa') {
     // il windmill sul posto: le gambe che girano ti prendono se gli stai sotto
@@ -3377,7 +3379,7 @@ function stendimi(t, chi = bimba) {
   staccati();
   fase = 'steso'; STESO.t = 0; STESO.yaw = io.yaw; STESO.pitch = io.pitch; STESO.chi = chi; apriTelefono(false);
   io.morti++; catturato();
-  suono('stinger', 0.8, 1.15, 'jumpscare');
+  suono('timpano', 1, 1, 'jumpscare');
   if (chi === bimba) versoFiglio(chi, 'ruggito', 0.8, 1.2);
   io.fiato = Math.min(io.fiato, 0.3);
 }
@@ -4220,7 +4222,7 @@ function colpoAndato() {
   if (storia === 'casa') {
     if (BOSS.stato === 'morto') return null;
     BOSS.vita--; BOSS.t = 0; staticoOb = 0.8;
-    versoPapi('scricchiolio', 1, 0.5 + Math.random() * 0.2);
+    versoPapi('papi-grido', 1, BOSS.vita <= 0 ? 0.8 : 0.94 + Math.random() * 0.12);
     if (BOSS.vita <= 0) { BOSS.stato = 'morto'; const c = recita(papi, 'crollo', true, 0.1); if (c) c.timeScale = 1.2; didascalia('Papi crolla. La ninna nanna si ferma.', 5000); }
     else { BOSS.stato = 'colpito'; const c = recita(papi, 'crollo', true, 0.1); if (c) c.timeScale = 1.3; didascalia(['Ancora.', "Non s'arrende.", 'Barcolla.', 'Un altro.'][4 - BOSS.vita] || '', 1800); }
   } else if (papi.stato !== 'assente') { arrendePapi(true); papi.pausaVia = 20; papi.tRiprova = tGioco + 8; }   // fuori: lo scacci verso casa sua, e per un po' non torna
@@ -4241,7 +4243,7 @@ function entraCasa(t) {
   const u = recita(papi, 'urlo', true, 0.05); if (u) u.timeScale = 1.1;   // ti accoglie con un salto e un urlo
   staticoOb = 0;
   didascalia('«Sei venuto a giocà coi fiji mia?»', 4500);
-  versoPapi('scricchiolio', 1, 0.55);
+  versoPapi('papi-urlo');
 }
 function aggiornaBoss(dt, t) {
   BOSS.t += dt;
@@ -4957,7 +4959,7 @@ function aggiornaApparizione(dt, t) {
   if (SPETTRO.tVisto > colpo && !SPETTRO.colpo) {
     SPETTRO.colpo = true;
     if (SPETTRO.tipo === 'torcia') suono('espiro', 1, 1, 'jumpscare');   // un espiro rauco in faccia, niente cigolio (Leo, 23/12)
-    else { suono('stinger', 0.7, 0.8, 'jumpscare'); versoPapi('frasche', 1, 0.5); }
+    else { suono('timpano', 1, 1, 'jumpscare'); versoPapi('frasche', 1, 0.5); }
   }
   if (SPETTRO.tVisto > via && SPETTRO.foto < 0) {
     disgregaPapi(t, () => finitoSpavento(t));
