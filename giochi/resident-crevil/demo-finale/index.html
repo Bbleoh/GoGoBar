@@ -47,6 +47,7 @@
     var c = gioco(); if (!c) return;
     if (!pronto && c.stato().fase === 'gioco') { pronto = true; prepara(c); barra.style.display = 'flex'; }
     if (pronto) salta(c.FINALE());
+    barra.style.opacity = c.FINALE() && c.FINALE().stato === 'strada' ? 0.25 : 1;
   }, 200);
 })();
 </script>
