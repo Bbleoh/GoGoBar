@@ -88,10 +88,12 @@ export function creaBoss(THREE, G) {
   }
 
   /* ── LE COSE: candele, sassi, corpi appesi ── */
-  const sassi = [], NS = 70, geoS = new THREE.BoxGeometry(1, 0.8, 0.9), matS = G.ps1(new THREE.MeshLambertMaterial({ color: 0x45413a })), mS = new THREE.InstancedMesh(geoS, matS, NS), _o = new THREE.Object3D();
+  const sassi = [], NS = 130, geoS = new THREE.BoxGeometry(1, 0.8, 0.9), matS = G.ps1(new THREE.MeshLambertMaterial({ color: 0xffffff })), SASSO = new THREE.Color(0x45413a), CARNI = [0x1c0405, 0x260607, 0x2a1010, 0x3e392e].map(c => new THREE.Color(c)), mS = new THREE.InstancedMesh(geoS, matS, NS), _o = new THREE.Object3D();
+  for (let i = 0; i < NS; i++) mS.setColorAt(i, SASSO);
   mS.count = 0; mS.frustumCulled = false; scena.add(mS); let iS = 0;
-  function sasso(x, y, z, dx, dz, forza) {
-    sassi[iS] = { x, y, z, vx: dx * forza + caso(-1.5, 1.5), vy: caso(0.5, 3.6), vz: dz * forza + caso(-1.5, 1.5), s: caso(0.05, 0.2), rx: caso(0, 6), ry: caso(0, 6), g: caso(-9, 9), fermo: false };
+  function sasso(x, y, z, dx, dz, forza, col = SASSO, grande = 1) {
+    mS.setColorAt(iS, col); mS.instanceColor.needsUpdate = true;
+    sassi[iS] = { x, y, z, vx: dx * forza + caso(-1.5, 1.5), vy: caso(0.5, 3.6), vz: dz * forza + caso(-1.5, 1.5), s: caso(0.05, 0.2) * grande, rx: caso(0, 6), ry: caso(0, 6), g: caso(-9, 9), fermo: false };
     iS = (iS + 1) % NS; mS.count = Math.max(mS.count, sassi.length);
   }
   function rompi(x, y, z, dx, dz, n = 16) { for (let k = 0; k < n; k++) sasso(x, y + caso(-0.9, 0.9), z, dx, dz, caso(0.6, 3)); G.polvere(x, y, z, dx, dz); }
@@ -108,12 +110,49 @@ export function creaBoss(THREE, G) {
   }
   function spinta(x, z, raggio, forza) {   // un colpo per terra: scuote candele e corpi
     for (const c of candele) { const dx = CASA.x + c.x - x, dz = CASA.z + c.z - z, d = Math.hypot(dx, dz) || 1; if (d < raggio) butta(c, dx / d, dz / d, forza * (1 - d / raggio) + 0.6); }
-    for (const p of APPESI) { const dx = p.g.position.x - x, dz = p.g.position.z - z, d = Math.hypot(dx, dz) || 1; if (d < raggio * 1.6) dondola(p, dx / d * forza * 0.5, dz / d * forza * 0.5); }
+    for (const p of APPESI) { if (p.stato !== 'appeso') continue; const dx = p.g.position.x - x, dz = p.g.position.z - z, d = Math.hypot(dx, dz) || 1; if (d < raggio * 1.6) dondola(p, dx / d * forza * 0.5, dz / d * forza * 0.5); }
   }
   const APPESI = [];
   // g: gruppo col perno sul gancio; lungo: quanto pende; nz: verso dove guarda (fuori dal muro)
-  function appendi(g, lungo, nz) { APPESI.push({ g, lungo, nz, ax: 0, az: 0, vx: 0, vz: 0, goccia: caso(0, 2) }); }
+  function appendi(g, lungo, nz) { APPESI.push({ g, lungo, nz, stato: 'appeso', casa: g.position.clone(), c: V(), v: V(), asse: V(), q0: new THREE.Quaternion(), ang: 0, ax: 0, az: 0, vx: 0, vz: 0, goccia: caso(0, 2) }); }
   function dondola(p, fx, fz) { p.vx += fx / p.lungo; p.vz += fz / p.lungo; }
+  /* il corpo strappato dal gancio (Leo, 25/12): prima gli pende dalle mani, poi vola girando su sé stesso e dove tocca
+     esplode. In volo c è il centro del corpo; il perno (il gancio, o la mano) sta mezzo corpo più su */
+  function inMano(p, dt) {
+    const O = ossa(papi); if (!O.LeftHand || !O.RightHand) return;
+    O.LeftHand.getWorldPosition(v); O.RightHand.getWorldPosition(w); v.add(w).multiplyScalar(0.5);
+    a.copy(p.g.position); p.g.position.lerp(v, 1 - Math.exp(-dt * 13)); a.subVectors(p.g.position, a).divideScalar(Math.max(dt, 0.004));
+    // pende e resta indietro rispetto alla mano
+    const k = 9.8 / p.lungo; p.vx += (-k * p.ax - 2.2 * p.vx - a.x * 1.1) * dt; p.vz += (-k * p.az - 2.2 * p.vz - a.z * 1.1) * dt;
+    p.ax = Math.max(-1.3, Math.min(1.3, p.ax + p.vx * dt)); p.az = Math.max(-1.3, Math.min(1.3, p.az + p.vz * dt)); p.g.rotation.set(-p.az, 0, p.ax);
+    if ((p.goccia -= dt) < 0) { p.goccia = 0.05; G.goccia(p.g.position.x + caso(-0.2, 0.2), p.g.position.y - p.lungo * caso(0.4, 1), p.g.position.z + caso(-0.2, 0.2)); }
+  }
+  function lancia(p, x, z) {
+    p.q0.copy(p.g.quaternion); p.c.set(0, -p.lungo / 2, 0).applyQuaternion(p.q0).add(p.g.position);
+    const dx = x - p.c.x, dz = z - p.c.z, d = Math.hypot(dx, dz) || 1, T = Math.max(0.36, d / 15);
+    p.v.set(dx / T, (y0() + 1.25 - p.c.y) / T + 4.9 * T, dz / T); p.asse.set(dz / d, 0, -dx / d); p.ang = 0; p.tVolo = 0; p.stato = 'volo'; p.goccia = 0;
+  }
+  function inVolo(p, dt) {
+    p.tVolo += dt; p.v.y -= 9.8 * dt; p.c.addScaledVector(p.v, dt); p.ang += 8.5 * dt;
+    p.g.quaternion.setFromAxisAngle(p.asse, p.ang).multiply(p.q0); v.set(0, -p.lungo / 2, 0).applyQuaternion(p.g.quaternion); p.g.position.copy(p.c).sub(v);
+    if ((p.goccia -= dt) < 0) { p.goccia = 0.025; G.goccia(p.c.x, p.c.y, p.c.z); }
+    // tutto il corpo, dalla testa ai piedi: se una parte ti tocca è finita
+    for (const k of [-0.85, 0, 0.85]) { const x = p.c.x + v.x * k, y = p.c.y + v.y * k - y0(), z = p.c.z + v.z * k; if (y < 2.1 && Math.hypot(x - io.x, z - io.z) < 0.62) { esplode(p, null, true); return; } }
+    if (p.tVolo < 0.08) return;
+    const e = esce(p.c.x - CASA.x, p.c.z - CASA.z, p.c.y - y0(), 0.3);
+    if (e) esplode(p, e); else if (p.c.y < y0() + 0.3) esplode(p, null);
+  }
+  function esplode(p, e, addosso = false) {
+    p.stato = 'via'; p.g.visible = false; let nx = 0, nz = 0, muro = null;
+    if (e) {   // la faccia del muro o della colonna dove si è spiaccicato
+      const s = e[2]; if (Math.abs(e[0]) > Math.abs(e[1])) nx = Math.sign(e[0]); else nz = Math.sign(e[1]);
+      if (s === 'muro') muro = { x: nx ? CASA.x - nx * MURI.x : p.c.x, z: nz ? CASA.z - nz * MURI.z : p.c.z, k: 1 };
+      else if (s.h > 2) muro = { x: CASA.x + s.x + nx * s.a, z: CASA.z + s.z + nz * s.b, k: 0.23 };
+    }
+    for (let k = 0; k < 46; k++) { const an = caso(0, 6.28); sasso(p.c.x + nx * 0.2, p.c.y + caso(-0.4, 0.5), p.c.z + nz * 0.2, Math.sin(an) + nx * 0.8, Math.cos(an) + nz * 0.8, caso(0.8, 4.6), CARNI[Math.random() * 4 | 0], addosso ? 0.45 : 0.8); }
+    spinta(p.c.x, p.c.z, 4, 3); G.esplode(p.c, nx, nz, muro, addosso);
+  }
+  function rimettiAppesi() { for (const p of APPESI) { p.stato = 'appeso'; p.g.visible = true; p.g.position.copy(p.casa); p.ax = p.az = p.vx = p.vz = 0; p.g.rotation.set(0, 0, 0); } G.pulisciMuri(); }
   function muoviCose(dt) {
     for (let i = 0; i < sassi.length; i++) { const s = sassi[i]; if (s.fermo) continue; cade(s, dt, s.s * 0.4); s.rx += s.g * dt * (s.vy ? 1 : 0.2); _o.position.set(s.x, s.y, s.z); _o.rotation.set(s.rx, s.ry, 0); _o.scale.setScalar(s.s); _o.updateMatrix(); mS.setMatrixAt(i, _o.matrix); mS.instanceMatrix.needsUpdate = true; }
     for (const c of candele) if (c.volo && !c.volo.fermo) {
@@ -121,6 +160,9 @@ export function creaBoss(THREE, G) {
       c.cera.position.set(o.x - CASA.x, o.y - quota(CASA.x, CASA.z), o.z - CASA.z); c.cera.rotation.set(o.rx, 0, o.rx * 0.3);
     }
     for (const p of APPESI) {
+      if (p.stato === 'mano') { inMano(p, dt); continue; }
+      if (p.stato === 'volo') { for (let k = 0; k < 3 && p.stato === 'volo'; k++) inVolo(p, dt / 3); continue; }
+      if (p.stato === 'via') continue;
       const k = 9.8 / p.lungo; p.vx += (-k * p.ax - 0.55 * p.vx) * dt; p.vz += (-k * p.az - 0.55 * p.vz) * dt; p.ax += p.vx * dt; p.az += p.vz * dt;
       // il muro: ci sbatte e rimbalza
       if (p.az * p.nz < -0.03) { p.az = -0.03 * p.nz; if (Math.abs(p.vz) > 0.7) G.tonfo(p.g.position); p.vz *= -0.35; }
@@ -149,7 +191,7 @@ export function creaBoss(THREE, G) {
     return [dx, dz];
   }
   function entra() {
-    passa('entra'); B.vx = B.vz = B.alto = B.su = B.buio = B.rosso = B.serie = 0; FORZE[0].fill(0); FORZE[1].fill(0); B.ultimo = '';
+    passa('entra'); B.vx = B.vz = B.alto = B.su = B.buio = B.rosso = B.serie = B.tiri = 0; rimettiAppesi(); FORZE[0].fill(0); FORZE[1].fill(0); B.ultimo = '';
     for (const c of candele) { c.volo = null; c.accesa = true; c.fiamma.visible = true; c.cera.position.set(c.x, 0.29, c.z); c.cera.rotation.set(0, 0, 0); }
     sassi.length = 0; mS.count = 0; iS = 0;
   }
@@ -183,7 +225,7 @@ export function creaBoss(THREE, G) {
     papi.vel = 0;
     // la spinta delle botte, che si smorza
     papi.x += B.vx * dt; papi.z += B.vz * dt; const fr = Math.exp(-dt * 4.2); B.vx *= fr; B.vz *= fr;
-    B.buio = Math.max(0, B.buio - dt); const rosso = f >= 3 || B.stato === 'carica' ? 1 : 0; B.rosso += (rosso - B.rosso) * Math.min(1, dt * 5);
+    B.buio = Math.max(0, B.buio - dt); const rosso = B.furie || B.stato === 'carica' ? 1 : 0; B.rosso += (rosso - B.rosso) * Math.min(1, dt * 5);
     const s = B.stato;
     if (s === 'entra') { gira(verso, dt, 3); if (B.t > 3) { passa('gira', 1.4); G.recita('avanza', false, 0.35); } }
     else if (s === 'gira') {
@@ -241,7 +283,26 @@ export function creaBoss(THREE, G) {
         if ((v0 === 3 || v0 === 1) && B.furie !== v0) { B.furie = v0; passa('urla'); B.buio = 9; for (const c of candele) if (!c.volo) c.fiamma.visible = false; const c = G.recita('urlo', true, 0.15); if (c) c.timeScale = 1.4; G.verso('urlo'); spinta(papi.x, papi.z, 6, 1.5); }
         else dopoColpo(d);
       }
-    } else if (s === 'urla') { gira(verso, dt, 4); if (B.t > 1.7) dopoColpo(d); }
+    } else if (s === 'urla') {
+      gira(verso, dt, 4);
+      if (B.t > 1.7) {   // incazzato: va a staccare uno dei figli. Due volte al massimo, una per corpo
+        const li = APPESI.filter(p => p.stato === 'appeso').sort((p, r) => Math.hypot(p.casa.x - papi.x, p.casa.z - papi.z) - Math.hypot(r.casa.x - papi.x, r.casa.z - papi.z));
+        if (li.length && B.tiri < 2) { B.tiri++; B.figlio = li[0]; passa('va'); G.recita('scatto', false, 0.2); } else dopoColpo(d);
+      }
+    } else if (s === 'va') {
+      const p = B.figlio, tx = p.casa.x - papi.x, tz = p.casa.z + p.nz * 1.35 - papi.z, l = Math.hypot(tx, tz) || 1, [mx, mz] = l > 1.5 ? schiva(tx / l, tz / l) : [tx / l, tz / l], vv = Math.min(5.6, 1 + l * 4);
+      papi.x += mx * vv * dt; papi.z += mz * vv * dt; papi.vel = vv; B.dir = [mx, mz]; gira(l > 1 ? Math.atan2(mx, mz) : p.nz > 0 ? Math.PI : 0, dt, 9);
+      if (l < 0.25 || B.t > 4) { passa('strappa'); B.az = G.recita('urlo', true, 0.12); }
+    } else if (s === 'strappa') {
+      const p = B.figlio; gira(p.nz > 0 ? Math.PI : 0, dt, 10);
+      if (B.t > 0.5 && !B.fatto) { B.fatto = true; p.stato = 'mano'; G.strappo(p.casa, p.nz); frusta(0, p.nz, 5); }
+      if (B.az && B.az.time > 0.6) { B.az.time = 0.6; B.az.timeScale = 0; }   // resta con le braccia in alto
+      if (B.t > 0.95) { passa('mira'); G.verso('carica'); }
+    } else if (s === 'mira') {
+      const lungo = 1.25 / foga(); if (B.az) { B.az.time = 0.6; B.az.timeScale = 0; }
+      if (B.t < lungo - 0.15) { gira(verso, dt, 7); B.meta = [io.x, io.z]; B.dir = [dx / d, dz / d]; }
+      if (B.t > lungo) { if (B.az) B.az.timeScale = 2.4; frusta(B.dir[0], B.dir[1], 6); G.verso('artiglio'); G.verso('urlo'); lancia(B.figlio, B.meta[0], B.meta[1]); passa('scoperto', 1.5); }
+    }
     if (B.buio <= 0) for (const c of candele) if (!c.volo && !c.fiamma.visible) c.fiamma.visible = true;
   }
   // dopo una mossa: da ferito a volte ne fa subito un'altra
@@ -258,6 +319,6 @@ export function creaBoss(THREE, G) {
     for (const n of [...Object.keys(BUSTO), 'LeftHand', 'RightHand', 'LeftForeArm', 'RightForeArm']) { if (!O[n]) continue; O[n].getWorldPosition(v); const e = esce(v.x - CASA.x, v.z - CASA.z, v.y - pav, 0.1); if (e) { const l = Math.hypot(e[0], e[1]); if (l > peggio) { peggio = l; chi = n; } } giu = Math.max(giu, pav - v.y); }
     return { muri: +peggio.toFixed(2), chi, pavimento: +giu.toFixed(2) };
   }
-  Object.assign(B, { entra, aggiorna, corpo, muoviCose, colpito, fuori, dentro, appendi, APPESI, dondola, spinta, frusta, candele, esce, COLONNE });
+  Object.assign(B, { entra, aggiorna, corpo, muoviCose, colpito, fuori, dentro, appendi, rimettiAppesi, APPESI, dondola, spinta, frusta, candele, esce, COLONNE });
   return B;
 }

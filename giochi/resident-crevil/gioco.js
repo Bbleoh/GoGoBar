@@ -20,9 +20,9 @@ import { ritargetta } from './animazioni-papi.js?v=3';
 import { creaPoseCaro, SALTO, voloCaro } from './animazioni-caro.js?v=2';
 import { creaRoncola } from './roncola.js?v=4';
 import { creaMano } from './mano-roncola.js?v=2';
-import { creaGore } from './gore.js?v=1';
+import { creaGore } from './gore.js?v=2';
 import { creaFerita } from './ferita.js?v=1';
-import { creaBoss, PAVIMENTO, RAGGI_RAG } from './boss.js?v=1';
+import { creaBoss, PAVIMENTO, RAGGI_RAG } from './boss.js?v=2';
 import { creaAppesi } from './appesi.js?v=1';
 import { creaAvambraccio, creaManiGreppo } from './mani-greppo.js?v=1';
 import { creaFeticci } from './feticci.js?v=1';
@@ -1267,7 +1267,10 @@ const LUCE_OMBRA = { torcia: 0.007, presa: 0.045, resto: 0.045 };   // quanto si
 // allo sfarfallio della torcia, a due metri da te
 const papiAllaTorcia = () => SPETTRO.tipo === 'torcia' && (papi.stato === 'apparizione' || papi.stato === 'disgrega');
 const VERDE_OCCHI = new THREE.Color(0x7dff70), ROSSO_OCCHI = new THREE.Color(0xff1408);
-const _occhio = new THREE.Vector3(), OCCHI = [0.032, 0.13, 0.17];   // nel modello nuovo (17/11) l'osso della testa ha la y in su
+const _occhio = new THREE.Vector3(), OCCHI = [0.032, 0.13, 0.17], _verso = new THREE.Vector3();
+// le pupille nere del modello, misurate sulla faccia dietro agli occhiali: [corpo], [testa fine] (Leo, 25/12)
+const PUPILLE = [[[-0.0457, 0.12, 0.119], [0.021, 0.1053, 0.137]], [[-0.048, 0.122, 0.124], [0.021, 0.1067, 0.139]]];
+const pupilla = (lato, v) => papi.testa.localToWorld(v.fromArray(PUPILLE[papi.testaHD && papi.testaHD.visible ? 1 : 0][lato > 0 ? 1 : 0]));
 function occhiPapi() {
   if (!papi.occhi || !papi.testa) return;
   const su = papi.g.visible && papi.pres > 0.02 && papi.stato !== 'assente' && DISGREGA.prog.value < 0.6;
@@ -1276,16 +1279,17 @@ function occhiPapi() {
   papi.testa.updateWorldMatrix(true, false);
   const d = Math.hypot(io.x - papi.x, io.z - papi.z), nebbia = Math.exp(-Math.pow(scena.fog.density * d, 2) * 0.6);
   const resta = Math.min(1, (0.6 - DISGREGA.prog.value) / 0.3);   // mentre si sfalda gli occhi si spengono per ultimi
+  const bossRosso = papi.stato === 'boss' && BOSSO ? BOSSO.rosso : 0;   // nella casa, quando si incazza, restano accesi anche da vicino
   for (const s of papi.occhi) {
-    // in coordinate della testa (modello alto 1,9): sopra l'osso e un dito in avanti
-    // (nella presa c'è la faccia grande, con gli occhi un dito più giù)
-    const hd = papi.testaHD && papi.testaHD.visible;
-    papi.testa.localToWorld(_occhio.set(s.userData.lato * OCCHI[0] - (hd ? 0.027 : 0), OCCHI[1] - (hd ? 0.037 : 0), OCCHI[2]));
+    pupilla(s.userData.lato, _occhio);
     s.position.copy(_occhio);
-    s.material.color.copy(VERDE_OCCHI).lerp(ROSSO_OCCHI, Math.max(FURIA.rosso, papi.stato === 'boss' && BOSSO ? BOSSO.rosso : 0));
-    const lato = (0.03 + Math.min(d, 60) * 0.014) * (papi.buio || papiAllaTorcia() ? 1.5 : 1) * (1 + 0.35 * FURIA.rosso);    // mai meno di un paio di pixel, anche da lontano
+    s.material.color.copy(VERDE_OCCHI).lerp(ROSSO_OCCHI, Math.max(FURIA.rosso, bossRosso));
+    const lato = (0.03 + Math.min(d, 60) * 0.014) * (papi.buio || papiAllaTorcia() ? 1.5 : 1) * (1 + 0.35 * Math.max(FURIA.rosso, 1.6 * bossRosso));    // mai meno di un paio di pixel, anche da lontano
     s.scale.set(lato, lato, 1);
-    s.material.opacity = (papi.stato === 'sbircia' ? 0.95 : 0.75) * papi.pres * resta * (papi.buio || papi.stato === 'preso' ? 1.33 : papiOmbra() ? 1.33 * Math.max(0.3, nebbia) : Math.max(0.3, nebbia) * Math.max(0, Math.min(1, (d - 2.5) / 3)));   // scoperto (nella casa), da vicino lo vedi in faccia: il riflesso sparisce
+    // visto da davanti il bagliore viene un filo verso di te, sulla stessa linea: resta sulla pupilla e il naso non lo taglia
+    _verso.subVectors(camera.position, _occhio); const quanto = _verso.length() || 1; _verso.divideScalar(quanto);
+    if (_verso.dot(_of.set(-0.25, 0, 1).transformDirection(papi.testa.matrixWorld)) > 0.25) s.position.addScaledVector(_verso, Math.min(lato * 0.5, quanto * 0.3));
+    s.material.opacity = Math.max(bossRosso * resta, (papi.stato === 'sbircia' ? 0.95 : 0.75) * papi.pres * resta * (papi.buio || papi.stato === 'preso' ? 1.33 : papiOmbra() ? 1.33 * Math.max(0.3, nebbia) : Math.max(0.3, nebbia) * Math.max(0, Math.min(1, (d - 2.5) / 3))));   // scoperto (nella casa), da vicino lo vedi in faccia: il riflesso sparisce
   }
 }
 // Da lontano Papi è una sagoma nera contro la nebbia grigia (prende meno nebbia degli alberi, così
@@ -3644,7 +3648,7 @@ function animaSteso(dt) {
   if (T > 0.8 && !STESO.buio) { STESO.buio = true; ui.buio.style.opacity = 1; }
   if (T > 2.2) {
     STESO.t = -1; STESO.buio = false; fase = 'morto';
-    mostraMorte(`${p.nome} t'ha preso`, pesca(PRESO_FRASI[p.nome]), true);
+    mostraMorte(`${p.nome || 'Papi'} t'ha preso`, pesca(PRESO_FRASI[p.nome] || BATTUTE.preso), true);
   }
 }
 function animaFigli(dt) {
@@ -4242,7 +4246,7 @@ function guerrinoAllAlbero(t) {
   disegna(guerrino);
 }
 function ripristina(S, t) {
-  svegliaPapi(); io.dentro = null; calmaPapi(); FURIA.rosso = 0; if (FETICCI) FETICCI.pulisci();
+  if (BOSSO) BOSSO.rimettiAppesi(); svegliaPapi(); io.dentro = null; calmaPapi(); FURIA.rosso = 0; if (FETICCI) FETICCI.pulisci();
   MODO = S.modo === 'incubo' ? 'incubo' : 'normale';
   Object.assign(io, { x: S.x, z: S.z, yaw: S.yaw, pitch: -0.05, batteria: S.batteria, fogli: S.fogli, tuttiFogli: S.tuttiFogli, roncola: S.roncola, aggeggio: S.aggeggio,
     fiato: 1, sfinito: false, alto: 0, vy: 0, giu: false, tCorndog: S.tCorndog || 0, tDrummini: S.tDrummini || 0, torcia: !!S.torcia && S.batteria > 0, check: { x: S.x, z: S.z } });
@@ -4508,7 +4512,7 @@ function colpoAndato() {
   const f = SCONTRO.chi;
   if (f && f.g.visible && f.stato !== 'crolla' && aTiro(f.x, f.z, PORTATA.figli)) { return feriscoFiglio(f, tGioco); }
   if (!papi.g.visible || papi.rag || !aTiro(papi.x, papi.z, PORTATA.papi)) {
-    const ap = BOSSO && BOSSO.APPESI.find(a => aTiro(a.g.position.x, a.g.position.z, PORTATA.figli));
+    const ap = BOSSO && BOSSO.APPESI.find(a => a.stato === 'appeso' && aTiro(a.g.position.x, a.g.position.z, PORTATA.figli));
     if (ap) {   // Caro o Bimba sul gancio: dondolano e schizzano
       const dx = ap.g.position.x - io.x, dz = ap.g.position.z - io.z, d = Math.hypot(dx, dz) || 1;
       BOSSO.dondola(ap, dx / d * 3.4, dz / d * 3.4); gore().colpo(_v.set(ap.g.position.x, io_y() - 0.2, ap.g.position.z), dx / d, dz / d, d); suono('gore-carne', 0.9, 0.9, 'gore'); suonaBotta('carne'); return 'carne';
@@ -4546,6 +4550,24 @@ function preparaBoss() {
     schianto: k => { suono('giuS', 1, 0.5, 'papiVersi'); suono('ron' + (Math.random() * 12 | 0), k, 0.45, 'roncola'); if (RONCOLA) RONCOLA.trema = Math.max(RONCOLA.trema, 0.075 * k); if (TOCCO) navigator.vibrate?.(80); },
     tonfo: () => suono('gore-carne', 0.35, 0.7, 'gore'),
     prendi: () => preso(),
+    // stacca Caro o Bimba dal gancio, e dopo il volo il corpo scoppia: sangue sul muro, per terra e su di te
+    strappo: (p, nz) => {
+      gore().schizza(p.x, p.y, p.z, 0, nz, 90, 3, undefined, 1.1, 3); gore().brandelli(p.x, p.y, p.z, 0, nz, 8, 2.4);
+      suono('gore-splatter', 1, 0.85, 'gore'); suono('ron' + (Math.random() * 12 | 0), 0.9, 0.5, 'roncola'); versoPapi('papi-grido', 1, 0.75); RONCOLA.trema = Math.max(RONCOLA.trema, 0.03);
+    },
+    esplode: (c, nx, nz, muro, addosso) => {
+      const G = gore(), d = Math.hypot(io.x - c.x, io.z - c.z);
+      G.schizza(c.x, c.y, c.z, nx, nz, 170, 4.6, undefined, 1.5, 6.28); G.schizza(c.x, c.y, c.z, (io.x - c.x) / (d || 1), (io.z - c.z) / (d || 1), 60, 3.6, undefined, 1.2); G.brandelli(c.x, c.y, c.z, nx, nz, 26, 5); G.pozza(c.x + nx * 0.5, c.z + nz * 0.5, 1.3);
+      if (d < 5) G.schermo(addosso ? 34 : 16, addosso ? 7 : 4);
+      suono('gore-splatter', 1.2, 0.75, 'gore'); suono('gore-carne', 1, 0.6, 'gore'); suono('gore-spruzzo', 1, 0.7, 'gore'); suono('giuS', 1, 0.5, 'papiVersi'); RONCOLA.trema = Math.max(RONCOLA.trema, 0.08); if (TOCCO) navigator.vibrate?.(120);
+      const y0 = quota(CASA.x, CASA.z), M = CASA.macchie; if (M) {
+        const n = CASA.nMacchia = ((CASA.nMacchia ?? -1) + 1) % 2, t = M.terra[n], m = M.muro[n];
+        t.position.set(Math.max(CASA.x - 4.5, Math.min(CASA.x + 4.5, c.x + nx * 0.6)), y0 + PAVIMENTO + 0.016 + n * 0.004, Math.max(CASA.z - 6.4, Math.min(CASA.z + 6.4, c.z + nz * 0.6))); t.rotation.z = Math.random() * 6; t.visible = true;
+        if (muro) { m.position.set(muro.x + nx * (0.02 + n * 0.005), Math.max(y0 + 2.1, c.y - 0.5), muro.z + nz * (0.02 + n * 0.005)); m.rotation.y = Math.atan2(nx, nz); m.scale.x = muro.k; m.visible = true; }
+      }
+      if (addosso) { FERITA.vista.colpo(); FERITA.vista.disegna(0, 1, 1); stendimi(tGioco, papi); }   // questa non ferisce: ammazza
+    },
+    pulisciMuri: () => { if (CASA.macchie) for (const m of [...CASA.macchie.muro, ...CASA.macchie.terra]) m.visible = false; },
     ferisci: (dx, dz) => {   // il primo colpo ti ferisce e ti sbatte via, il secondo ti prende
       if (FERITA.resta > 0) { preso(); return; }
       ferisci(tGioco, papi); SPINTA_IO.x += dx * 7; SPINTA_IO.z += dz * 7;
@@ -4612,6 +4634,9 @@ function appendiFigli() {
   if (!CASA.gruppo || !caro.mixer || !bimba.mixer) return;
   if (!BOSSO) preparaBoss();
   const A = creaAppesi(THREE, { ps1, ragdoll, passoRag, seguiRag, ossa, quota }), y0 = quota(CASA.x, CASA.z);
+  CASA.macchie = { muro: [0, 1].map(() => A.macchia(3, 3.4, true)), terra: [0, 1].map(() => A.macchia(3, 2.8, false)) };
+  for (const m of [...CASA.macchie.muro, ...CASA.macchie.terra]) { m.visible = false; scena.add(m); }
+  for (const m of CASA.macchie.terra) m.rotation.x = -Math.PI / 2;
   const metti = (p, o, x, y, nz, pezzi) => {
     const c = A.corpo(p, o), dentro = 0.42, z = nz > 0 ? -8 + dentro : 8 - dentro, perno = new THREE.Group();
     c.gruppo.rotation.y = nz > 0 ? 0 : Math.PI; perno.add(c.gruppo); perno.position.set(CASA.x + x, y0 + y, CASA.z + z); scena.add(perno); BOSSO.appendi(perno, c.lungo, nz);
@@ -5141,7 +5166,7 @@ function verdeNellAcqua() {
   if (RIFLESSO.t < 0 || RIFLESSO.forza.value < 0.1) return false;
   const w = FONTE.yAcqua, c = camera.position, co = Math.cos(FONTE.rot), si = Math.sin(FONTE.rot);
   return [-1, 1].some(l => {
-    papi.testa.localToWorld(_vl.set(l * OCCHI[0], OCCHI[1], OCCHI[2])); _vl.y = 2 * w - _vl.y;
+    pupilla(l, _vl); _vl.y = 2 * w - _vl.y;
     _vl.sub(c).multiplyScalar((w - c.y) / _vl.y).add(c);
     const dx = _vl.x - FONTE.x, dz = _vl.z - FONTE.z;
     if (Math.abs(dx * co - dz * si) > 1.1 || Math.abs(dx * si + dz * co) > 0.5) return false;
@@ -5274,7 +5299,7 @@ function fotoViva(dt) {
   if (papi.stato !== 'apparizione') { SPETTRO.foto = -1; ui.foglioGrande.classList.add('nascosto'); c.style.transform = c.style.opacity = ''; return; }
   // dove sono i suoi occhi sullo schermo, e quanto è grande lui da qui
   papi.rot = guardaVerso(io.x, io.z, papi); disegna(papi); papi.g.updateMatrixWorld(true);
-  papi.testa.localToWorld(_of.set(0, OCCHI[1], OCCHI[2])); camera.updateMatrixWorld();
+  pupilla(-1, _of).add(pupilla(1, _vl)).multiplyScalar(0.5); camera.updateMatrixWorld();
   const fondo = -_vl.copy(_of).applyMatrix4(camera.matrixWorldInverse).z; _of.project(camera);
   const W = innerWidth, H = innerHeight, w = FOTO.largo, h = w * 106 / 88;
   const scala = FOTO.metri * H / (2 * Math.tan(camera.fov * Math.PI / 360) * Math.max(1, fondo)) / w;
@@ -5422,7 +5447,7 @@ function aggiornaRiflesso(dt, t) {
   RIFLESSO.t += dt;
   if (papi.stato !== 'riflesso') { RIFLESSO.t = -1; RIFLESSO.velo.visible = false; RIFLESSO.forza.value = 0; return; }
   // resta finché lo guardi (Leo, 22/12): se ne va solo quando i suoi occhi, nell'acqua, ti escono dallo schermo
-  papi.testa.localToWorld(_vl.set(0, OCCHI[1], OCCHI[2])); _vl.y = 2 * FONTE.yAcqua - _vl.y; _vl.project(camera);
+  pupilla(-1, _vl).add(pupilla(1, _of)).multiplyScalar(0.5); _vl.y = 2 * FONTE.yAcqua - _vl.y; _vl.project(camera);
   const fuori = _vl.z > 1 || Math.abs(_vl.x) > 0.98 || Math.abs(_vl.y) > 0.94, via = fuori || dallaVasca() > 1.8;
   RIFLESSO.forza.value = fuori ? 0 : via ? Math.max(0, RIFLESSO.forza.value - dt * 4) : Math.min(0.85, RIFLESSO.t / 1.0 * 0.85);
   if (via && RIFLESSO.forza.value <= 0) {
@@ -5445,7 +5470,7 @@ function disegnaRiflesso() {
   // gli occhi, specchiati sul pelo dell'acqua, in pixel della tela
   const U = RIFLESSO.velo.material.uniforms;
   [U.occhioA, U.occhioB].forEach((u, i) => {
-    papi.testa.localToWorld(_vl.set((i ? 1 : -1) * OCCHI[0], OCCHI[1], OCCHI[2])); _vl.y = 2 * w - _vl.y; _vl.project(camera);
+    pupilla(i ? 1 : -1, _vl); _vl.y = 2 * w - _vl.y; _vl.project(camera);
     u.value.set((_vl.x * 0.5 + 0.5) * sz.x, (_vl.y * 0.5 + 0.5) * sz.y);
   });
   papi.g.visible = true;
@@ -6054,7 +6079,7 @@ function ciclo() {
   if (acquaFossi) acquaFossi.offset.y = -t * 0.55;
   if (fase === 'gioco' || fase === 'morto') aggiornaCaduta(dt);
   aggiornaFerita(dt);
-  if (fase === 'steso') animaSteso(dt);
+  if (fase === 'steso') { animaSteso(dt); if (storia === 'casa' && BOSSO) BOSSO.muoviCose(dt); }
   if (fase === 'scena') { animaSorpresa(dt); aggiornaDialogo(dt); }
   if (fase === 'gioco' || fase === 'morto' || fase === 'steso' || fase === 'scena') { disegnaStatico(dt); animaGuerrino(dt); animaPapi(dt); animaFigli(dt); if (fase === 'morto') animaPresa(dt); aspettoPapi(dt); aggiornaVistaPapi(dt); if (fase === 'gioco' && !PROVA.scena) aggiornaApparizione(dt, tGioco); aggiornaDisgrega(dt); aggiornaScossi(dt); }
   aggiornaFuria(dt);
