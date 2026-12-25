@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resident Crevil · il finale</title>
+<link rel="stylesheet" href="../../../risorse/css/tasti.css?v=1">
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; }
+  #tasti { position: fixed; top: .5rem; left: 50%; transform: translateX(-50%); display: none; gap: .5rem; z-index: 2; }
+  #tasti .tasto { min-height: 2rem; padding: .3rem .7rem; font-size: .72rem; white-space: nowrap; }
+</style>
+</head>
+<body>
+<iframe id="gioco" title="Resident Crevil" src="../?veloce&demo" allow="fullscreen; gamepad; autoplay" allowfullscreen></iframe>
+<div id="tasti">
+  <button class="tasto" data-t="1">1 · Da capo</button>
+  <button class="tasto" data-t="2">2 · Camminata</button>
+  <button class="tasto" data-t="3">3 · Capricchia</button>
+</div>
+<script>
+// Solo il finale: il gioco vero, con Papi appena crollato in casa sua
+(function () {
+  var telaio = document.getElementById('gioco'), barra = document.getElementById('tasti'), pronto = false, voglio = '1';
+  function gioco() { return telaio.contentWindow && telaio.contentWindow.__crevil; }
+  function prepara(c) {
+    c.zitto(); c.salta('caccia'); c.caro.morto = c.bimba.morto = true;
+    c.io.fogli = 10; c.io.tuttiFogli = true; c.io.roncola = true; c.io.batteria = 1; c.io.torcia = true; c.BOSS.vita = 1;
+    c.io.x = c.CASA.x - 1; c.io.z = c.CASA.z + 0.5; c.io.pitch = 0; c.apriPorta(true); c.entraCasa(); c.guarda(c.CASA.x + 3.1, c.CASA.z);
+    c.papi.g.updateMatrixWorld(true); c.ragdoll(c.papi, { x: 4.6, y: 1.6, z: 0 }); c.papi.rag.fuori = c.BOSSO().fuori; c.BOSS.vita = 0; c.BOSS.stato = 'morto'; c.BOSS.t = 3;
+  }
+  function tasto(n) {
+    if (n !== '1' && n !== '2' && n !== '3') return;
+    var c = gioco(), F = c && pronto && c.FINALE();
+    if (n === '1' || !F || !F.attivo()) { voglio = n; pronto = false; barra.style.display = 'none'; telaio.contentWindow.location.reload(); return; }
+    voglio = n; salta(F);
+  }
+  function salta(F) {
+    if (voglio === '1' || !F || !F.attivo()) return;
+    if (F.stato !== 'strada') F.parti();
+    F.vai(voglio === '3' ? 82 : 0); voglio = '1';
+  }
+  telaio.addEventListener('load', function () { telaio.contentWindow.addEventListener('keydown', function (e) { tasto(e.code.replace('Digit', '')); }); });
+  document.querySelectorAll('[data-t]').forEach(function (b) { b.addEventListener('click', function () { tasto(b.dataset.t); telaio.focus(); }); });
+  setInterval(function () {
+    var c = gioco(); if (!c) return;
+    if (!pronto && c.stato().fase === 'gioco') { pronto = true; prepara(c); barra.style.display = 'flex'; }
+    if (pronto) salta(c.FINALE());
+  }, 200);
+})();
+</script>
+</body>
+</html>

@@ -157,3 +157,17 @@ body.in-tocco .per-tastiera, body.in-tocco .per-pad { display: none; }
 /* i bordi rossi da ferito: li disegna ferita.js */
 #ferita { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; image-rendering: pixelated; }
 #morte-pena { color: #c9a24a; margin-top: -.4em; }
+
+/* i titoli di coda (finale.js): in mezzo il testo come nel video, ai lati le Polaroid */
+body.finale { cursor: none; }
+body.finale #hud, body.finale #touch, body.finale #didascalia, body.finale #qte { display: none !important; }
+#titoli { position: fixed; inset: 0; overflow: hidden; pointer-events: none; color: #fff; font: 400 max(15px, 3.1vh)/1.2 Arial, Helvetica, sans-serif; text-shadow: 0 0 2px #000, 0 0 4px #000, 0 0 8px #000, 0 0 14px #000; }
+#titoli > div { position: absolute; left: 0; right: 0; top: 0; will-change: transform; }
+#titoli section { width: min(54vw, 110vh); margin: 0 auto 48vh; }
+#titoli section:last-of-type { margin-bottom: 0; padding-top: 50vh; height: 1.2em; box-sizing: content-box; }
+#titoli p { display: flex; justify-content: center; margin: 0 0 7vh; text-align: center; }
+#titoli p span:nth-last-child(2), #titoli p span:nth-child(2) { flex: 1 1 50%; }
+#titoli p.forte { font-weight: 700; }
+#titoli i { position: absolute; width: 31vh; aspect-ratio: 88/106; background: url(texture/ps1/polaroid.png) 0 0 / 500% 200% no-repeat; image-rendering: pixelated; box-shadow: 0 6px 30px #000; }
+#titoli i.sx { left: max(3vw, calc(13vw - 15.5vh)); }
+#titoli i.dx { right: max(3vw, calc(13vw - 15.5vh)); }
