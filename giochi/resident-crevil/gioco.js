@@ -4533,7 +4533,7 @@ function colpoAndato() {
 const BOSS = { vita: 5, get stato() { return BOSSO ? BOSSO.stato : 'fermo'; }, set stato(s) { if (BOSSO) BOSSO.stato = s; }, get t() { return BOSSO ? BOSSO.t : 0; }, set t(v) { if (BOSSO) BOSSO.t = v; } };
 let BOSSO = null;
 const io_y = () => suoloIo(io.x, io.z) + 1.5, SPINTA_IO = { x: 0, z: 0 };
-const VERSI_BOSS = { grugnito: ['ruggito', 0.7, 0.75], carica: ['ruggito', 1, 0.6], salto: ['urla2', 0.8, 0.8], artiglio: ['fen1', 1, 0.55], urlo: ['ruggito', 1.3, 0.5] };
+const VERSI_BOSS = { grugnito: ['papi-grido', 0.6, 0.8], carica: ['papi-grido', 1, 0.9], salto: ['papi-grido', 0.9, 1.05], artiglio: ['fen1', 1, 0.55], urlo: ['papi-urlo', 1, 0.95] };
 function preparaBoss() {
   BOSSO = creaBoss(THREE, {
     papi, io, CASA, ossa, quatMondo, scena, quota, ps1, candele: CASA.candele,
@@ -4569,7 +4569,7 @@ function entraCasa(t) {
   const u = recita(papi, 'urlo', true, 0.05); if (u) u.timeScale = 1.1;   // ti accoglie con un salto e un urlo
   staticoOb = 0;
   didascalia('«Sei venuto a giocà coi fiji mia?»', 4500);
-  versoPapi('ruggito', 1.2, 0.55);
+  versoPapi('papi-urlo', 1, 1);
 }
 // se era crollato, lo scheletro torna al mixer
 function svegliaPapi() { if (!papi.rag) return; papi.rag = null; papi.mixer.stopAllAction(); papi.corrente = null; papi.nomeAz = ''; }
@@ -4581,14 +4581,14 @@ function roncolaBoss() {
   gore().inzuppa(papi.g, v, 0.6); staticoOb = 0.8;
   if (esito === 'danno') {
     gore().colpo(v, dx / d, dz / d, d); suono('gore-carne', 1, 0.8, 'gore'); suono('gore-spruzzo', 0.7, 0.8, 'gore');
-    versoPapi('urla' + (Math.random() * 5 | 0), 1.1, 0.7 + Math.random() * 0.15);
+    versoPapi('papi-grido', 1, 0.94 + Math.random() * 0.12);
     didascalia(['Ancora.', "Non s'arrende.", 'Barcolla.', 'Un altro.'][4 - BOSS.vita] || '', 1800); suonaBotta('carne'); return 'carne';
   }
   // l'ultima: crolla per davvero, tutto intero, addosso a quello che trova
   papi.g.updateMatrixWorld(true); ragdoll(papi, new THREE.Vector3(dx / d * 4.6, 1.6, dz / d * 4.6));
   papi.rag.fuori = BOSSO.fuori; for (const n in RAGGI_RAG) if (papi.rag.punti[n]) papi.rag.punti[n].r = RAGGI_RAG[n];
   gore().morte(v, dx / d, dz / d, d, () => papi.rag ? papi.rag.punti.Spine2.p : null);
-  suono('gore-lama', 1, 0.8, 'gore'); suono('gore-splatter', 1, 0.8, 'gore'); versoPapi('ruggito', 1.3, 0.42);
+  suono('gore-lama', 1, 0.8, 'gore'); suono('gore-splatter', 1, 0.8, 'gore'); versoPapi('papi-grido', 1, 0.8);
   didascalia('Papi crolla. La ninna nanna si ferma.', 5000); suonaBotta('morte'); return 'morte';
 }
 function aggiornaBoss(dt, t) {
