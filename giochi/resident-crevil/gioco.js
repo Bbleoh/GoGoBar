@@ -22,7 +22,7 @@ import { creaRoncola } from './roncola.js?v=3';
 import { creaMano } from './mano-roncola.js?v=2';
 import { creaGore } from './gore.js?v=1';
 import { creaFerita } from './ferita.js?v=1';
-import { PEZZI, GIRO, INIZIO_GIRO, CANALE_DIRETTA, caricaMix, lineare } from './mix.js?v=12';
+import { PEZZI, GIRO, INIZIO_GIRO, CANALE_DIRETTA, caricaMix, lineare } from './mix.js?v=13';
 
 const VELOCE = /veloce/.test(location.search);
 const DEV = /[?&]dev\b/.test(location.search);   // modalità dev provvisoria (Leo, 17/11): con ?dev, V per volare
@@ -237,7 +237,7 @@ caricaFile.setResponseType('arraybuffer');
 
 // texture da PS1 (Kenney e Poly Haven, CC0): vedi texture/LICENZA.txt
 const TEX_PS1 = ['erba', 'terra', 'roccia', 'ciottoli', 'acqua', 'tetto', 'muro', 'corteccia', 'fronde', 'polaroid'], TEX = {};
-const SUONI = ['notte', 'fosso', 'colpo', 'timpano', 'rantolo', 'papi-grido', 'papi-urlo', 'foglio', 'fiatone', 'scricchiolio', 'frasche', 'passi', 'colpi', 'ruggito', 'canto-bimba', 'gore-lama', 'gore-carne', 'gore-spruzzo', 'gore-splatter', 'fendente', 'espiro'];
+const SUONI = ['notte', 'fosso', 'colpo', 'timpano', 'rantolo', 'papi-grido', 'papi-urlo', 'cinghiale-verso', 'cinghiale-galoppo', 'foglio', 'fiatone', 'scricchiolio', 'frasche', 'passi', 'colpi', 'ruggito', 'canto-bimba', 'gore-lama', 'gore-carne', 'gore-spruzzo', 'gore-splatter', 'fendente', 'espiro'];
 const buf = {};
 
 const pronto = Promise.all([
@@ -950,7 +950,7 @@ function creaAcqua() {
 
 /* ════════ EVENTI A CASO: IL CINGHIALE ════════ */
 // ogni tanto, lontano, un cinghiale attraversa di corsa davanti a te
-const cinghiale = { g: new THREE.Group(), attivo: false, prossimo: Infinity, x: 0, z: 0, dx: 0, dz: 0, fine: 0, fase: 0, zampe: [], voce: null, passi: null, grugnito: 0 };
+const cinghiale = { g: new THREE.Group(), attivo: false, prossimo: Infinity, x: 0, z: 0, dx: 0, dz: 0, fine: 0, fase: 0, zampe: [], voce: null, passi: null };
 function creaCinghiale() {
   const pelo = ps1(new THREE.MeshLambertMaterial({ color: 0x4a3d32, flatShading: true }));
   const scuro = ps1(new THREE.MeshLambertMaterial({ color: 0x2a221c, flatShading: true }));
@@ -978,8 +978,14 @@ function lanciaCinghiale(t) {
   const av = avanti(), lato = Math.random() < 0.5 ? 1 : -1, D = 24 + Math.random() * 10;
   cinghiale.dx = -av.z * lato; cinghiale.dz = av.x * lato;
   cinghiale.x = io.x + av.x * D - cinghiale.dx * 45; cinghiale.z = io.z + av.z * D - cinghiale.dz * 45;
-  cinghiale.attivo = true; cinghiale.fine = t + 7; cinghiale.fase = 0; cinghiale.grugnito = t + 0.6; cinghiale.rumore = 0;
+  cinghiale.attivo = true; cinghiale.fine = t + 7; cinghiale.fase = 0;
   cinghiale.g.visible = true;
+  // due riprese continue lunghe quanto la corsa, non zoccoli ripetuti (Leo, 25/12)
+  for (const [a, nome] of [[cinghiale.voce, 'cinghiale-verso'], [cinghiale.passi, 'cinghiale-galoppo']]) {
+    if (!a || !buf[nome]) continue;
+    if (a.isPlaying) a.stop();
+    a.setBuffer(buf[nome]); a.setPlaybackRate(0.95 + Math.random() * 0.1); a.setVolume(mixG('cinghiale')); a.play();
+  }
   cinghiale.prossimo = t + (VELOCE ? 40 : 150) + Math.random() * (VELOCE ? 20 : 200);
 }
 function aggiornaCinghiale(dt, t) {
@@ -1003,23 +1009,7 @@ function aggiornaCinghiale(dt, t) {
   c.corpo.position.y = Math.abs(Math.sin(c.fase * 0.5)) * 0.12;
   c.corpo.rotation.x = Math.sin(c.fase) * 0.09;
   c.zampe.forEach((z, i) => { z.rotation.x = Math.sin(c.fase + (i < 2 ? 0 : 2.4) + (i % 2) * 0.5) * 0.9; });
-  if (c.voce && t > c.grugnito && buf.cing1) {
-    c.grugnito = t + 2.2 + Math.random() * 2;
-    if (c.voce.isPlaying) c.voce.stop();
-    c.voce.setBuffer(buf[Math.random() < 0.5 ? 'cing1' : 'cing2']); c.voce.setPlaybackRate(0.85 + Math.random() * 0.25); c.voce.setVolume(0.9 * mixG('cinghiale')); c.voce.play();
-  }
-  // il galoppo: tre zoccoli ravvicinati e una pausa (ta-ta-tam), un giro ogni 0,26 s
-  if (c.passi && (c.rumore -= dt) < 0 && buf.zoc1) {
-    c.colpo = ((c.colpo || 0) + 1) % 4;
-    c.rumore = c.colpo === 3 ? 0.11 : 0.05;
-    if (c.colpo !== 3) {
-      const a = new THREE.PositionalAudio(ascolto);
-      a.setRefDistance(7); a.setRolloffFactor(0.9); a.setBuffer(buf['zoc' + (1 + c.colpo)]);
-      a.setPlaybackRate(0.9 + Math.random() * 0.2); a.setVolume((c.colpo === 2 ? 1 : 0.7) * mixG('cinghiale'));
-      c.g.add(a); a.play(); a.onEnded = () => { a.isPlaying = false; c.g.remove(a); a.disconnect(); };
-    }
-  }
-  if (t > c.fine || Math.hypot(c.x - io.x, c.z - io.z) > 80) { c.attivo = false; c.g.visible = false; }
+  if (t > c.fine || Math.hypot(c.x - io.x, c.z - io.z) > 80) { c.attivo = false; c.g.visible = false; for (const a of [c.voce, c.passi]) if (a && a.isPlaying) a.stop(); }
 }
 
 /* ════════ PAESE ════════ */
