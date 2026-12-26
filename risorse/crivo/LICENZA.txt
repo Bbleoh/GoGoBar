@@ -1,0 +1,8 @@
+volto.bin
+Splat gaussiano della testa di Crivo, ricostruito dai suoi video.
+La superficie di partenza deriva da "Infinite, 3D Head Scan" di Lee Perry-Smith (www.triplegangers.com, www.ir-ltd.net),
+licenza Creative Commons Attribution 3.0 Unported (https://creativecommons.org/licenses/by/3.0/).
+Modifiche: forma adattata ai video, colori sostituiti, superficie convertita in gaussiane.
+
+voci/
+Voci sintetiche generate con AI, con la voce di Crivo.

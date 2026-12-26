@@ -1,0 +1,683 @@
+{
+ "regole": [
+  {
+   "id": "cima",
+   "pagine": "home",
+   "sel": ".brand"
+  },
+  {
+   "id": "casa",
+   "pagine": "giochi,musica,video,chi-siamo,profilo",
+   "sel": ".logo, .top a.tasto, .indietro"
+  },
+  {
+   "id": "radio",
+   "pagine": "*",
+   "sel": "[data-gogobar-radio]"
+  },
+  {
+   "id": "account",
+   "pagine": "*",
+   "sel": "[data-gogobar-account], .vuoto button, #passo-account"
+  },
+  {
+   "id": "monete",
+   "pagine": "home",
+   "sel": ".nav-ggb"
+  },
+  {
+   "id": "video",
+   "pagine": "home",
+   "sel": "a[href=\"video/\"]"
+  },
+  {
+   "id": "giochi",
+   "pagine": "home",
+   "sel": "a[href=\"giochi/\"]"
+  },
+  {
+   "id": "musica",
+   "pagine": "home",
+   "sel": "a[href=\"musica/\"]"
+  },
+  {
+   "id": "chisiamo",
+   "pagine": "home",
+   "sel": "a[href=\"chi-siamo/\"]"
+  },
+  {
+   "id": "classifiche",
+   "pagine": "home",
+   "sel": ".scontrino"
+  },
+  {
+   "id": "entrare",
+   "pagine": "home",
+   "sel": ".hero .tasto"
+  },
+  {
+   "id": "gatto",
+   "pagine": "home",
+   "sel": ".neko, .ggb-banco"
+  },
+  {
+   "id": "scorre",
+   "pagine": "home",
+   "sel": ".ticker-band"
+  },
+  {
+   "id": "passi",
+   "pagine": "home",
+   "sel": ".come-tasti .q"
+  },
+  {
+   "id": "chiudi",
+   "pagine": "home",
+   "sel": "#tutorial-tasto"
+  },
+  {
+   "id": "istruzioni",
+   "pagine": "home",
+   "sel": ".passo, #tutorial-riapri"
+  },
+  {
+   "id": "manifesto",
+   "pagine": "home",
+   "sel": ".manifesto li"
+  },
+  {
+   "id": "fucine",
+   "pagine": "*",
+   "sel": ".fcm"
+  },
+  {
+   "id": "start",
+   "pagine": "giochi",
+   "sel": "#start"
+  },
+  {
+   "id": "schermo",
+   "pagine": "giochi",
+   "sel": "#monitor"
+  },
+  {
+   "id": "bisca",
+   "pagine": "giochi",
+   "sel": ".casella:has(img[src*=\"bisca-del-tromba\"])"
+  },
+  {
+   "id": "marf",
+   "pagine": "giochi",
+   "sel": ".casella:has(img[src*=\"corri-marf\"])"
+  },
+  {
+   "id": "crevil",
+   "pagine": "giochi",
+   "sel": ".casella:has(img[src*=\"resident-crevil\"])"
+  },
+  {
+   "id": "ritorno",
+   "pagine": "giochi",
+   "sel": ".casella:has(img[src*=\"ritorno-al-gogobar\"])"
+  },
+  {
+   "id": "barty",
+   "pagine": "giochi",
+   "sel": ".casella:has(img[src*=\"gogobarty\"])"
+  },
+  {
+   "id": "gioco",
+   "pagine": "giochi",
+   "sel": ".casella"
+  },
+  {
+   "id": "dischi",
+   "pagine": "musica",
+   "sel": ".indice button"
+  },
+  {
+   "id": "ascolta",
+   "pagine": "musica",
+   "sel": ".pannello .tasto"
+  },
+  {
+   "id": "brano",
+   "pagine": "musica",
+   "sel": ".hot, .pannello li button"
+  },
+  {
+   "id": "frecce",
+   "pagine": "musica",
+   "sel": "#sx, #dx"
+  },
+  {
+   "id": "caso",
+   "pagine": "musica",
+   "sel": "#shuffle"
+  },
+  {
+   "id": "prima",
+   "pagine": "musica",
+   "sel": "#prev"
+  },
+  {
+   "id": "play",
+   "pagine": "musica",
+   "sel": "#play"
+  },
+  {
+   "id": "dopo",
+   "pagine": "musica",
+   "sel": "#next"
+  },
+  {
+   "id": "ripeti",
+   "pagine": "musica",
+   "sel": "#loop"
+  },
+  {
+   "id": "onda",
+   "pagine": "musica",
+   "sel": "#onda"
+  },
+  {
+   "id": "guarda",
+   "pagine": "video",
+   "sel": "#guarda"
+  },
+  {
+   "id": "filtri",
+   "pagine": "video",
+   "sel": ".filtri button"
+  },
+  {
+   "id": "film",
+   "pagine": "video",
+   "sel": ".indice button"
+  },
+  {
+   "id": "io",
+   "pagine": "chi-siamo",
+   "sel": ".banda li:has(img[src*=\"membri/crivo\"])"
+  },
+  {
+   "id": "banda",
+   "pagine": "chi-siamo",
+   "sel": ".banda li"
+  },
+  {
+   "id": "posto",
+   "pagine": "chi-siamo",
+   "sel": ".mappa .luogo"
+  },
+  {
+   "id": "zoom",
+   "pagine": "chi-siamo",
+   "sel": ".mappa button"
+  },
+  {
+   "id": "mappa",
+   "pagine": "chi-siamo",
+   "sel": ".mappa"
+  },
+  {
+   "id": "legenda",
+   "pagine": "chi-siamo",
+   "sel": ".legenda"
+  },
+  {
+   "id": "saldo",
+   "pagine": "profilo",
+   "sel": ".saldo"
+  },
+  {
+   "id": "numeri",
+   "pagine": "profilo",
+   "sel": ".numeri"
+  },
+  {
+   "id": "sblocchi",
+   "pagine": "profilo",
+   "sel": ".sblocchi"
+  },
+  {
+   "id": "trofei",
+   "pagine": "profilo",
+   "sel": ".trofei"
+  },
+  {
+   "id": "partite",
+   "pagine": "profilo",
+   "sel": "main .giochi"
+  },
+  {
+   "id": "esci-video",
+   "pagine": "video",
+   "sel": "#chiudi"
+  },
+  {
+   "id": "video-prima",
+   "pagine": "video",
+   "sel": "#prev"
+  },
+  {
+   "id": "video-dopo",
+   "pagine": "video",
+   "sel": "#next"
+  }
+ ],
+ "battute": {
+  "entra": [
+   {
+    "f": "entra-1",
+    "t": "Eccomi. Clicca sulle cose e ti dico cosa fanno.",
+    "b": "0012321133320001221233333211344322344322334443211333332112333113432221000000"
+   },
+   {
+    "f": "entra-2",
+    "t": "Che vuoi sapere? Tu indica, io spiego.",
+    "b": "0011223323321244433321000000000001344444322343234443211243221000000"
+   },
+   {
+    "f": "entra-3",
+    "t": "Modalità Crivo. Adesso tutto ha un senso, più o meno.",
+    "b": "00124444442123211223222200000000000000233322223212321000134444443333333321002343222113444332100000"
+   }
+  ],
+  "esce": [
+   {
+    "f": "esce-1",
+    "t": "Va bene, torno giù.",
+    "b": "00023344444223344433344200000"
+   },
+   {
+    "f": "esce-2",
+    "t": "Io sto qui sotto, se serve.",
+    "b": "00124431121123233200221012223432111000"
+   }
+  ],
+  "niente": [
+   {
+    "f": "niente-1",
+    "t": "Qui non c'è niente. Come dentro di me.",
+    "b": "000124443223334444333212320000000000001234334431123333332100000"
+   },
+   {
+    "f": "niente-2",
+    "t": "Quello non fa niente. È bellissimo lo stesso.",
+    "b": "013443332223444443211000000000002334444322233333211123221000"
+   }
+  ],
+  "cima": [
+   {
+    "f": "cima-1",
+    "t": "Il logo. Ti riporta in cima. Fine, non fa altro.",
+    "b": "0001233443223211110122112321123223433322210000000000001344333211333211000000"
+   }
+  ],
+  "casa": [
+   {
+    "f": "casa-1",
+    "t": "Questo ti riporta alla home. Io non mi offendo.",
+    "b": "00000133333322222331123333343332100000000000244444432112333320000"
+   }
+  ],
+  "radio": [
+   {
+    "f": "radio-1",
+    "t": "La radio. Suona le nostre canzoni mentre giri. Io la terrei accesa.",
+    "b": "000234444333320000000000000112334444332222234222344444332123322234333100000000000134432233344443333333321233333221000000"
+   }
+  ],
+  "account": [
+   {
+    "f": "account-1",
+    "t": "Qui c'è il tuo account. Scegli un nome e basta, niente password.",
+    "b": "000000000000132123432001243211333210000000000000012344444444444322234321110122000000000001343211123311113210000000"
+   }
+  ],
+  "monete": [
+   {
+    "f": "monete-1",
+    "t": "Le tue monete. Da qui vai nell'area personale, a piangere.",
+    "b": "00001322344444443212200000000000000221134444333344443444332223344444321000110000232113433333321000000"
+   }
+  ],
+  "video": [
+   {
+    "f": "video-1",
+    "t": "I video. Ci siamo noi che facciamo cose. Non chiedere perché.",
+    "b": "00222343334322223334444431244432100011112343321122100000000000011123443112333222444332001210134443322222100000"
+   }
+  ],
+  "giochi": [
+   {
+    "f": "giochi-1",
+    "t": "I giochi. In uno ci sono io, di notte, nel bosco.",
+    "b": "001342111244321002200000000000000244444432222123444333322343320002322332233222001210000"
+   }
+  ],
+  "musica": [
+   {
+    "f": "musica-1",
+    "t": "La musica. Scegli un disco, premi play, e poi la colpa è tua.",
+    "b": "01234443332102333333333221123443343333213421123322112344432100110013332102342101221001233200000"
+   }
+  ],
+  "chisiamo": [
+   {
+    "f": "chisiamo-1",
+    "t": "Chi siamo. Ci sono le nostre facce, e i posti dove siamo passati.",
+    "b": "00001344344432210000000001223444444432112212432112210000000000001333333222233443333433322233343100000"
+   }
+  ],
+  "classifiche": [
+   {
+    "f": "classifiche-1",
+    "t": "Le classifiche. Cerca il tuo nome. Parti dal basso.",
+    "b": "013223333444331122123100000012310132101333223321000000002200244432332122000"
+   }
+  ],
+  "entrare": [
+   {
+    "f": "entrare-1",
+    "t": "Entra. Ti porta giù, alle tre icone. Non c'è nessun buttafuori.",
+    "b": "002343112210000000000012332123322333100000000002343223331124432110000000000023432234432223433200232002344321000000"
+   }
+  ],
+  "gatto": [
+   {
+    "f": "gatto-1",
+    "t": "Il gatto. Lo clicchi e guadagni GoGoldBar. Serve l'account, sennò scappano.",
+    "b": "002344323343200000243111123322343211233344444444333433332212344321000000000000133223333212344321122222222101343200012210000"
+   }
+  ],
+  "scorre": [
+   {
+    "f": "scorre-1",
+    "t": "Una scritta che scorre. Ogni tanto succede qualcosa, stai attento.",
+    "b": "011101343211123101332333211344333310000000000124442134431000000001123222221002443211100000001123432001333321002432000000"
+   }
+  ],
+  "passi": [
+   {
+    "f": "passi-1",
+    "t": "Avanti e indietro tra le istruzioni. Io non le ho lette.",
+    "b": "0123342113431123334322343334322112333432232123212433333320000000000000123334444444443333320000122000000"
+   }
+  ],
+  "chiudi": [
+   {
+    "f": "chiudi-1",
+    "t": "Chiude le istruzioni. Le ritrovi in fondo alla pagina.",
+    "b": "0000000000000123434443222222233333321100000000000012344333224443343212321134443334443333221234321222222100000"
+   }
+  ],
+  "istruzioni": [
+   {
+    "f": "istruzioni-1",
+    "t": "Le istruzioni. Leggile tu, poi me le racconti.",
+    "b": "0013443211232113433433210012320000000134333444211221000000002444323221001233100000"
+   }
+  ],
+  "manifesto": [
+   {
+    "f": "manifesto-1",
+    "t": "Il nostro manifesto. È tutto vero, purtroppo.",
+    "b": "00134443223334443234322111332100000000000121122113333333222101233200022100000"
+   }
+  ],
+  "fucine": [
+   {
+    "f": "fucine-1",
+    "t": "Fucine Creative Micidiali. Sono quelli che hanno creato tutta questa roba.",
+    "b": "000012322223333333321012334421012332101344443100023322222234332110000000000001343233331134321232122111113332112223432112100000"
+   }
+  ],
+  "start": [
+   {
+    "f": "start-1",
+    "t": "Premi start e si gioca. Se c'è il lucchetto, prima si paga.",
+    "b": "0023444333223431012431123223332124443112210000000000000133333444310233210012421000011122232223433332334332332000000"
+   }
+  ],
+  "schermo": [
+   {
+    "f": "schermo-1",
+    "t": "Un assaggio del gioco. Quello vero è peggio.",
+    "b": "0002333334333432111344432233222244310000000000023444443101232000000"
+   }
+  ],
+  "bisca": [
+   {
+    "f": "bisca-1",
+    "t": "La Bisca der Tromba. È un casinò. Ti giochi le monete e le perdi.",
+    "b": "01332343123222101233211232000000012432233333320000000000011100000022233211334443332234432124332122100000"
+   }
+  ],
+  "marf": [
+   {
+    "f": "marf-1",
+    "t": "Corri Marf. C'è Marf che corre, e tu lo fai saltare. Profondissimo.",
+    "b": "0133333334444322222100000000000123322344432222211221023433321012234432233332113443220000000000001233334433333443333210000"
+   }
+  ],
+  "crevil": [
+   {
+    "f": "crevil-1",
+    "t": "Questo è Resident Crevil. Ci sono io nel bosco, di notte. Fa paura pure a me.",
+    "b": "00013332344433333433333433443101233333222000000000000013333444444444333223442122113333344310012320000000000000022112443333211233433333444321000000"
+   }
+  ],
+  "ritorno": [
+   {
+    "f": "ritorno-1",
+    "t": "Ritorno al GoGoBar. Vito deve tornare a casa da Medellín. Auguri.",
+    "b": "0001233212443223444333212343232223331000000000000134323334431133333333210133333332222222221111000000000002343323334332000000"
+   }
+  ],
+  "barty": [
+   {
+    "f": "barty-1",
+    "t": "GoGoBarty. Vi passate il telefono e fate indovinare le parole. Servono amici.",
+    "b": "001101223443343334443100012310000000000000000000000001244334433342112344311233333311332234344443333444332112334433210000233333344434433232100000"
+   }
+  ],
+  "gioco": [
+   {
+    "f": "gioco-1",
+    "t": "Questo è un gioco. Lo scegli e poi premi start.",
+    "b": "000123333344433332100110000000012333334444321110024432013332233332222212443100000"
+   }
+  ],
+  "dischi": [
+   {
+    "f": "dischi-1",
+    "t": "La lista dei dischi. Ne scegli uno e ti ci porta.",
+    "b": "001244432113433333333210122000000000234344443334444321123220133310012200000"
+   }
+  ],
+  "ascolta": [
+   {
+    "f": "ascolta-1",
+    "t": "Questo fa partire il disco. Se c'è il lucchetto, prima si paga.",
+    "b": "00234322112311231012333433333344321331000000000000001234433343100234200013200233322212333234210000"
+   }
+  ],
+  "brano": [
+   {
+    "f": "brano-1",
+    "t": "Questo è un brano. Lo tocchi e parte. Magia.",
+    "b": "000221234333444444432122210000000000001232123310012344311234320123100133333323443333100000"
+   }
+  ],
+  "frecce": [
+   {
+    "f": "frecce-1",
+    "t": "Disco prima, disco dopo. Non è complicato.",
+    "b": "002344312223444333332124444322210000000000000134432113321222233211110000"
+   }
+  ],
+  "caso": [
+   {
+    "f": "caso-1",
+    "t": "Ordine casuale. Decide il destino al posto tuo.",
+    "b": "023432232210123211223443321000233322221111222233333332211123333112344433333444432112322223323321000"
+   }
+  ],
+  "prima": [
+   {
+    "f": "prima-1",
+    "t": "Canzone precedente. Per i nostalgici.",
+    "b": "000133344444332222233433210110000000000000134334443101344321133322111223200000"
+   }
+  ],
+  "play": [
+   {
+    "f": "play-1",
+    "t": "Play. Fa partire la musica. O la ferma, se non ti piace.",
+    "b": "01221231002223333333332100000000123332223433443222344310122244322232000000"
+   }
+  ],
+  "dopo": [
+   {
+    "f": "dopo-1",
+    "t": "Canzone successiva. Per gli impazienti.",
+    "b": "0001233334433222333443334421000000000002333344421231123333322101220000"
+   }
+  ],
+  "ripeti": [
+   {
+    "f": "ripeti-1",
+    "t": "Ripete la stessa canzone, all'infinito. Come fanno i matti.",
+    "b": "013334433323443333443323343333433221000000000000002443332233333212210000000000013443223333333210023200000"
+   }
+  ],
+  "onda": [
+   {
+    "f": "onda-1",
+    "t": "Da qui salti avanti e indietro nella canzone.",
+    "b": "00000000000132123333421013334331012333333223421013332223211332322343310000"
+   }
+  ],
+  "guarda": [
+   {
+    "f": "guarda-1",
+    "t": "Guarda. Parte il video. Prendi i popcorn.",
+    "b": "000244432210023101231122112100000234444332123200133210000"
+   }
+  ],
+  "filtri": [
+   {
+    "f": "filtri-1",
+    "t": "I filtri. Scegli una playlist e vedi solo quella.",
+    "b": "00022234310133200000000000000222344443211344332333331000023432223444211333222000000"
+   }
+  ],
+  "film": [
+   {
+    "f": "film-1",
+    "t": "Questo è un video. Se ci clicchi sopra, parte. Incredibile.",
+    "b": "0001332344444444433332233200000000000013333223211332123322233223210000002442000011100000000023201243223333332000000"
+   }
+  ],
+  "io": [
+   {
+    "f": "io-1",
+    "t": "Questo sono io. Fermiamoci un attimo a guardarlo.",
+    "b": "0000012333223333333334443334444444311233333333322122223332000123211331123432101221000000"
+   }
+  ],
+  "banda": [
+   {
+    "f": "banda-1",
+    "t": "Uno della banda. Bella faccia, eh?",
+    "b": "00234432221233320001343211112200000000000012344311232101233444442000000"
+   }
+  ],
+  "posto": [
+   {
+    "f": "posto-1",
+    "t": "Un posto dove siamo stati. Se è rosso, ci abita qualcuno.",
+    "b": "0011013432223432134333333432223343321123200123323333200000000000002334444344333444434444211233332122124310123322100000"
+   }
+  ],
+  "zoom": [
+   {
+    "f": "zoom-1",
+    "t": "Lo zoom. Ti avvicini, ti allontani. Come nelle relazioni.",
+    "b": "002334334444443100000000000000233333334433213333331013332210000000000000244433333334333331113333432211000000"
+   }
+  ],
+  "mappa": [
+   {
+    "f": "mappa-1",
+    "t": "La mappa. Zoomi, trascini, e vedi dove siamo passati.",
+    "b": "0000234344310123200000000000123344433443100001333334444433310000002223444433344322334321233333343200000"
+   }
+  ],
+  "legenda": [
+   {
+    "f": "legenda-1",
+    "t": "La legenda. Ti spiega i colori, così non devo farlo io.",
+    "b": "0012444323343222222320000000000013332333320124444433220000000000000001344433333333311233333322222210000"
+   }
+  ],
+  "saldo": [
+   {
+    "f": "saldo-1",
+    "t": "Quante monete hai, e quante ne fai con ogni clic sul gatto.",
+    "b": "000122113444320023444443322123211232113322232233333321012321122222222342000001100000"
+   }
+  ],
+  "numeri": [
+   {
+    "f": "numeri-1",
+    "t": "Le tue statistiche. Tutto il tempo che hai perso, in numeri.",
+    "b": "00011111344333322344322211320000000000000000000132133113432223344333343222333432000000000001344444444332000000"
+   }
+  ],
+  "sblocchi": [
+   {
+    "f": "sblocchi-1",
+    "t": "Qui si aprono i lucchetti. Con le GoGoldBar, mica coi sorrisi.",
+    "b": "000122101234442123333443101332000001100000000001344433323320134331000000000024323311211232100000"
+   }
+  ],
+  "trofei": [
+   {
+    "f": "trofei-1",
+    "t": "I trofei. Più ne prendi, più il gatto ti paga.",
+    "b": "000013431123310000000000000124433443333310000000000000134323320011111233222100000"
+   }
+  ],
+  "partite": [
+   {
+    "f": "partite-1",
+    "t": "Come stai andando nei giochi. Siediti, prima.",
+    "b": "00123322113444444344333344322222111111124432001100000000000000234421000000000000000123333200000"
+   }
+  ],
+  "esci-video": [
+   {
+    "f": "esci-video-1",
+    "t": "Esci dal cinema. Le luci si riaccendono.",
+    "b": "00124444443333212333333321000123343232100123332123332222100000"
+   }
+  ],
+  "video-prima": [
+   {
+    "f": "video-prima-1",
+    "t": "Il video di prima. Magari non avevi capito.",
+    "b": "0013322343234443211233322321000000000013333333333333333332221232123320022200000"
+   }
+  ],
+  "video-dopo": [
+   {
+    "f": "video-dopo-1",
+    "t": "Il video dopo. Tanto uno tira l'altro.",
+    "b": "0012233234334421100013432234433311123333210000000"
+   }
+  ]
+ }
+}
