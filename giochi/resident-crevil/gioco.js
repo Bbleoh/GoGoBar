@@ -2029,6 +2029,13 @@ function aggiornaDialogo(dt) {
   if (tParla > parlando.durata) parlando = null;
 }
 let tDid = null;
+// l'intestazione della boss fight: il nome e basta
+let tNome = 0;
+function nomeBoss(si) {
+  clearTimeout(tNome); mostra('nome-boss', false); if (!si) return;
+  clearTimeout(tDid); mostra('didascalia', false);
+  void $('nome-boss').offsetWidth; mostra('nome-boss', true); tNome = setTimeout(() => mostra('nome-boss', false), 5200);   // offsetWidth: l'animazione riparte da capo
+}
 function didascalia(testo, ms = 4500) {
   ui.didascalia.textContent = testo; mostra('didascalia', true); ui.didascalia.style.opacity = 1;
   clearTimeout(tDid); tDid = setTimeout(() => { ui.didascalia.style.opacity = 0; setTimeout(() => mostra('didascalia', false), 800); }, ms);
@@ -4653,7 +4660,7 @@ function entraCasa(t) {
   mostraPapi(); papi.stato = 'boss'; papi.visto = true; papi.giu = false;
   const u = recita(papi, 'urlo', true, 0.05); if (u) u.timeScale = 1.1;   // ti accoglie con un salto e un urlo
   staticoOb = 0;
-  didascalia('«Sei venuto a giocà coi fiji mia?»', 4500);
+  nomeBoss(true);
   versoPapi('papi-urlo', 1, 1);
 }
 // se era crollato, lo scheletro torna al mixer
@@ -5053,7 +5060,7 @@ const PRESA = { t: -1, luce: new THREE.PointLight(0xc8d8b0, 0, 4, 1.6) };
 PRESA.luce.position.set(0, -0.15, -0.05); camera.add(PRESA.luce);
 function preso() {
   if (fase !== 'gioco' || CADUTA.t >= 0) return;
-  esciNascosto();
+  esciNascosto(); nomeBoss(false);
   staccati();
   fase = 'morto'; io.morti++; apriTelefono(false); catturato();
   // dove sta lui: se sei di spalle (o di lato) la visuale ti viene girata a forza

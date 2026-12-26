@@ -45,6 +45,11 @@ body.tocco #dialogo { bottom: auto; top: max(10px, env(safe-area-inset-top)); wi
 body.tocco #dialogo p { font-size: 15px; }
 @media (max-width: 700px) { body.tocco #dialogo { width: calc(100% - 200px); left: auto; right: 70px; transform: none; } }
 #didascalia { position: fixed; left: 50%; top: 22%; transform: translateX(-50%); width: min(900px, calc(100% - 32px)); text-align: center; font-size: 27px; line-height: 1.15; font-style: italic; color: #cfc9b8; text-shadow: 0 2px 6px #000; pointer-events: none; transition: opacity .8s; }
+/* il nome del boss, alla Dark Souls (Leo, 26/12): solo quello, poi svanisce */
+#nome-boss { position: fixed; left: 0; right: 0; bottom: 20%; padding: .3em 0 .36em; text-align: center; pointer-events: none; font: 400 clamp(38px, 7vw, 78px)/1.1 Garamond, 'EB Garamond', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif; letter-spacing: .06em; color: #e6dfcd; text-shadow: 0 2px 10px #000, 0 0 26px rgba(0,0,0,.8); background: linear-gradient(90deg, transparent, rgba(0,0,0,.62) 28%, rgba(0,0,0,.62) 72%, transparent); animation: nome-boss 5.2s ease both; }
+@keyframes nome-boss { 0% { opacity: 0; letter-spacing: .03em; } 22%, 72% { opacity: 1; } 100% { opacity: 0; letter-spacing: .08em; } }
+body.tocco #nome-boss { bottom: 34%; }
+body.finale #nome-boss { display: none; }
 body.tocco #didascalia { top: max(22%, 100px); }   /* sotto il riquadro dei dialoghi, che da telefono sta in alto */
 #foglio-grande { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none; }
 /* la Polaroid appena presa: la sua casella di texture/ps1/polaroid.png, pixel grossi */
