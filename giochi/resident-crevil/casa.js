@@ -130,7 +130,7 @@ export function arreda(THREE, { g, ps1, T, H, X, Y, Z, scena, G }) {
   for (const z of [-6, -3.6, 3.6, 6]) for (const s of [-0.3, 0.3]) { box(0.05, 0.14, 0.14, ferro, 5.97, 1.75, z + s); appesa(5.9, 1.75, z + s, 0.55 + (s > 0 ? 0.16 : 0), ceppo, 1); }
 
   /* ── il lampadario: una ruota di ferro appesa al colmo del tetto ── */
-  const RAGGIO = 1.2, LX = -0.5, SU = 12.2, GIU = 5.35, lungo = SU - GIU, lamp = new THREE.Group(), ruota = new THREE.Group(); lamp.position.set(LX, SU, 0); dentro.add(lamp); const cat = catena(lungo - 0.9, lamp); lamp.add(ruota); ruota.position.y = -lungo;
+  const RAGGIO = 1.2, LX = -0.5, SU = 12.2, GIU = 5.9, lungo = SU - GIU, lamp = new THREE.Group(), ruota = new THREE.Group(); lamp.position.set(LX, SU, 0); dentro.add(lamp); const cat = catena(lungo - 0.9, lamp); lamp.add(ruota); ruota.position.y = -lungo;
   { const t = mesh(new THREE.TorusGeometry(RAGGIO, 0.055, 6, 20), ferro, 0, 0, 0, ruota); t.rotation.x = Math.PI / 2; const t2 = mesh(new THREE.TorusGeometry(RAGGIO * 0.42, 0.035, 5, 14), ferro, 0, 0.02, 0, ruota); t2.rotation.x = Math.PI / 2;
     for (let k = 0; k < 2; k++) { const b = mesh(new THREE.BoxGeometry(RAGGIO * 2, 0.06, 0.07), ferro, 0, 0, 0, ruota); b.rotation.y = k * Math.PI / 2; }
     for (let k = 0; k < 4; k++) { const an = k * Math.PI / 2, b = mesh(new THREE.CylinderGeometry(0.014, 0.014, Math.hypot(RAGGIO, 0.9), 5), ferro, Math.cos(an) * RAGGIO / 2, 0.45, Math.sin(an) * RAGGIO / 2, ruota); b.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(-Math.cos(an) * RAGGIO, 0.9, -Math.sin(an) * RAGGIO).normalize()); } }
