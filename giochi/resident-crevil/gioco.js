@@ -27,7 +27,7 @@ import { arreda, tele, uvMetri } from './casa.js?v=1';
 import { creaAppesi } from './appesi.js?v=1';
 import { creaAvambraccio, creaManiGreppo } from './mani-greppo.js?v=1';
 import { creaFinale } from './finale.js?v=1';
-import { creaFeticci } from './feticci.js?v=2';
+import { creaFeticci } from './feticci.js?v=3';
 import { creaVocePapi, FILE_VOCE } from './voce-papi.js?v=1';
 import { creaRive, maglieRive } from './rive.js?v=1';
 import { creaArredo } from './arredo.js?v=1';
@@ -6046,7 +6046,7 @@ function costruisci(bin, bosco, colori, osm, modello, roncola, modelloPapi, texA
   preparaSfondo(bosco);
   creaGuerrino(modello, roncola);
   creaPapi(modelloPapi);
-  FETICCI = creaFeticci(THREE, { ossa, puntaOsso, scena, papi, recita, quota, ps1, posto: postoFeticcio, nebbia: d => (1 - Math.exp(-Math.pow(scena.fog.density * d, 2))) * 0.4 });
+  FETICCI = creaFeticci(THREE, { scala: () => renderer.getDrawingBufferSize(_v2d).y / (2 * Math.tan(camera.fov * Math.PI / 360)), ossa, puntaOsso, scena, papi, recita, quota, ps1, posto: postoFeticcio, nebbia: d => (1 - Math.exp(-Math.pow(scena.fog.density * d, 2))) * 0.4 });
   recita(papi, 'gattona');
   preparaAudio();
   posaGuerrino(-69.5, 191.5, 0);
