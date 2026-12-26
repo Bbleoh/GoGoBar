@@ -30,6 +30,7 @@ export const CANALI = [
   { id: 'canto', nome: 'Canto di Bimba (sul ramo)', gruppo: 'Figli', def: -6, prova: { file: 'sfx/canto-bimba.mp3', vol: 1 } },
   { id: 'temporale', nome: 'Temporale (pioggia e vento)', gruppo: 'Eventi', def: -6, prova: { file: 'sfx/tempesta.mp3', loop: true, vol: 0.9 } },
   { id: 'tuoni', nome: 'Tuoni', gruppo: 'Eventi', def: -6, prova: { file: ['sfx/tuono1.mp3', 'sfx/tuono2.mp3'], vol: 0.8 } },
+  { id: 'portone', nome: 'Portone di casa di Papi', gruppo: 'Eventi', def: -1, prova: { file: ['sfx/portone.mp3', 'sfx/stanga.mp3'], vol: 1 } },
   { id: 'squillo', nome: 'Telefono che squilla', gruppo: 'Eventi', def: -6 },
   { id: 'introPapi', nome: 'Intro "Papi" (menu)', gruppo: 'Canzoni', def: -6, prova: { file: 'musica/intro-papi.mp3', loop: true, vol: 1 } },
   { id: 'radioCaro', nome: 'Radio di Caro ("Morte sul greppo")', gruppo: 'Canzoni', def: 0, prova: { file: 'musica/morte-sul-greppo.mp3', loop: true, vol: 1 } },

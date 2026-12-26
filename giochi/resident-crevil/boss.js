@@ -2,11 +2,13 @@
    Tre pezzi: il CORPO (dove sbatte: muri, colonne, lettini, pavimento), la LOTTA (cosa fa Papi) e le COSE (candele e
    sassi che volano, Caro e Bimba appesi che dondolano). I suoni, il sangue e la tua fine li fa gioco.js, via `G`.
    Le misure sono in metri dal centro della sala: x verso i lettini, z di lato; il pavimento sta PAVIMENTO sopra la quota. */
+import { creaRagno, ALTO } from './arrampica.js?v=1';
 export const PAVIMENTO = 0.18;
 const MURI = { x: 6, z: 8 };
 const COLONNE = [-2.5, 1.5].flatMap(x => [-3.6, 3.6].map(z => ({ x, z, a: 0.35, b: 0.35, h: 9 })));
 const LETTI = [-6, -3.6, 3.6, 6].map(z => ({ x: 4.9, z, a: 0.85, b: 0.45, h: 0.68 }));
-const SOLIDI = [...COLONNE, ...LETTI];
+const CULLA = { x: 5.1, z: 0, a: 0.32, b: 0.5, h: 0.75 };
+const SOLIDI = [...COLONNE, ...LETTI, CULLA];
 
 // il corpo di Papi: una palla per osso [raggio, spostata verso il figlio]. Le braccia si piegano da sole, il resto sposta tutto lui
 const BUSTO = { Head: [0.42, 0.3], Neck: [0.3, 0], Spine2: [0.55, 0], Spine: [0.5, 0], Hips: [0.5, 0], LeftUpLeg: [0.34, 0], RightUpLeg: [0.34, 0], LeftLeg: [0.27, 0], RightLeg: [0.27, 0], LeftFoot: [0.24, 0], RightFoot: [0.24, 0] };
@@ -53,6 +55,7 @@ export function creaBoss(THREE, G) {
   }
   // dopo l'animazione: la schiena, poi fuori dai muri, poi le braccia, poi i piedi (e la faccia) sopra il pavimento
   function corpo(dt) {
+    if (RG.attivo) { molla(dt); RG.aggiorna(dt); return; }
     const g = papi.g, O = ossa(papi), pav = y0();
     g.position.set(papi.x, pav + B.alto + B.su, papi.z); g.rotation.set(0, papi.rot, 0); g.updateMatrixWorld(true);
     molla(dt);
@@ -87,6 +90,142 @@ export function creaBoss(THREE, G) {
     g.position.y += B.su - prima; g.updateMatrixWorld(true);
   }
 
+  /* ── ARRAMPICATO: parete, colonna, lampadario (il corpo lo muove arrampica.js) ── */
+  const X = CASA.x, Z = CASA.z, LUME = G.lampadario;
+  const RG = creaRagno(THREE, { papi, ossa, puntaOsso: G.puntaOsso, testaVerso: G.testaVerso, tocco: (p, vel) => { if (vel > 1.5) { G.zampata(p); if (Math.random() < 0.3) G.briciole(p); } } });
+  const inAria = () => RG.attivo;
+  // dove si appoggiano mani e piedi
+  const suParete = (h, a, p, n) => {
+    const x = h.x - X, z = h.z - Z, d = [MURI.x - x, MURI.x + x, MURI.z - z, MURI.z + z]; let i = 0; for (let k = 1; k < 4; k++) if (d[k] < d[i]) i = k;
+    n.set(i === 0 ? -1 : i === 1 ? 1 : 0, 0, i === 2 ? -1 : i === 3 ? 1 : 0); p.copy(h); const s = 0.31;   // il polso sta staccato: a toccare sono dita e punte dei piedi
+    if (i === 0) p.x = X + MURI.x - s; else if (i === 1) p.x = X - MURI.x + s; else if (i === 2) p.z = Z + MURI.z - s; else p.z = Z - MURI.z + s;
+    p.x = Math.max(X - MURI.x + s, Math.min(X + MURI.x - s, p.x)); p.z = Math.max(Z - MURI.z + s, Math.min(Z + MURI.z - s, p.z)); p.y = Math.max(y0() + 0.1, p.y);
+  };
+  // la colonna la abbraccia: mani e piedi sui fianchi
+  const suColonna = (h, a, p, n) => {
+    const s = B.col, t = B.teta, nx = Math.sin(t), nz = Math.cos(t), lx = v.copy(RG.lv || SU).x, lz = (RG.lv || SU).z, la = Math.hypot(lx, lz) || 1, ox = lx / la * a.lato, oz = lz / la * a.lato, r = 0.6 / Math.max(Math.abs(ox), Math.abs(oz)) * 0.98;
+    p.set(X + s.x + ox * r + nx * 0.08, Math.max(y0() + 0.1, h.y), Z + s.z + oz * r + nz * 0.08); n.set(ox, 0, oz);
+  };
+  // gomiti e ginocchia girano attorno alla colonna, non ci passano dentro
+  RG.fuori = (p, r, out) => {
+    for (const s of COLONNE) { const x = p.x - X - s.x, z = p.z - Z - s.z, dx = s.a + r - Math.abs(x), dz = s.b + r - Math.abs(z); if (dx > 0 && dz > 0) { out.set(0, 0, 0); if (dx < dz) out.x = (x < 0 ? -1 : 1) * dx; else out.z = (z < 0 ? -1 : 1) * dz; return true; } }
+    return false;
+  };
+  const _an = V();
+  const suLampadario = (h, a, p, n) => {   // appeso sotto al cerchio di ferro, a testa in giù
+    const an = Math.atan2(RG.f.x, RG.f.z) + a.lato * (a.av > 0 ? 0.6 : 2.5) * -1; _an.set(Math.sin(an) * LUME.raggio, 0.04, Math.cos(an) * LUME.raggio); LUME.punto(_an, p); n.set(0, -1, 0);
+  };
+  // un balzo da dove sta a un altro appiglio: il corpo gira su sé stesso in aria
+  function balza(c, n, f, T, alto, poi) { B.volo = { da: RG.c.clone(), a: c.clone(), n0: RG.n.clone(), f0: RG.f.clone(), n: n.clone(), f: f.clone(), T, alto, t: 0, poi }; RG.su = null; RG.fissi = false; RG.k = Math.max(RG.k, 0.4); }
+  function vola(dt) {
+    const o = B.volo; o.t += dt; const k = Math.min(1, o.t / o.T);
+    RG.c.lerpVectors(o.da, o.a, k); RG.c.y += Math.sin(Math.PI * k) * o.alto;
+    const e = dolce(k * 1.25); RG.n.copy(o.n0).lerp(o.n, e); if (RG.n.lengthSq() < 0.05) RG.n.addScaledVector(o.f, 0.4); RG.n.normalize(); RG.f.copy(o.f0).lerp(o.f, e); if (RG.f.lengthSq() < 0.05) RG.f.copy(o.f);
+    if (k >= 1) { B.volo = null; o.poi(); }
+  }
+  // torna coi piedi per terra: da qui lo muove di nuovo corpo()
+  function atterra() {
+    const g = papi.g; papi.x = g.position.x; papi.z = g.position.z; papi.rot = Math.atan2(RG.f.x, RG.f.z); RG.attivo = false; RG.fissi = false; B.vx = B.vz = B.alto = 0; B.su = Math.max(0, g.position.y - y0());
+  }
+  const largo = (x, z) => { for (let k = 0; k < 3; k++) { const e = esce(x - X, z - Z, 0.5, 1.05); if (!e) break; x += e[0]; z += e[1]; } return [x, z]; };
+  // da qui a te c'è una colonna di mezzo?
+  const libera = () => { const ax = RG.c.x - X, az = RG.c.z - Z, bx = io.x - X - ax, bz = io.z - Z - az, l2 = bx * bx + bz * bz || 1; return !COLONNE.some(s => { const k = Math.max(0, Math.min(1, ((s.x - ax) * bx + (s.z - az) * bz) / l2)); return Math.hypot(ax + bx * k - s.x, az + bz * k - s.z) < 1.05; }); };
+  // si butta giù su di te
+  function piomba() {
+    const [x, z] = largo(B.meta[0], B.meta[1]), dx = x - RG.c.x, dz = z - RG.c.z, l = Math.hypot(dx, dz), f = l > 0.3 ? new THREE.Vector3(dx / l, 0, dz / l) : new THREE.Vector3(Math.sin(papi.rot), 0, Math.cos(papi.rot));
+    B.dir = [f.x, f.z]; passa('piomba'); G.verso('salto');
+    balza(new THREE.Vector3(x, y0() + ALTO, z), SU, f, Math.max(0.5, Math.min(0.72, 0.34 + l * 0.055)), 0.5, () => {
+      atterra(); const ox = io.x - x, oz = io.z - z, d = Math.hypot(ox, oz) || 0.01;
+      G.recita('guardia', false, 0.35); passa('scoperto', 1.75 - ferite() * 0.08); frusta(B.dir[0], B.dir[1], 4); G.schianto(1);
+      for (let n = 0; n < 16; n++) { const an = n / 16 * 6.28; sasso(x + Math.sin(an) * 0.8, y0() + 0.1, z + Math.cos(an) * 0.8, Math.sin(an), Math.cos(an), 2.8); }
+      G.polvere(x, y0() + 0.1, z, 0, 0); spinta(x, z, 5, 4);
+      if (d < 0.95) G.prendi(); else if (d < 2.3) G.ferisci(ox / d, oz / d);
+    });
+  }
+  // la mossa che comincia da terra: corre a quattro zampe verso l'appiglio
+  function arrampica(m) {
+    B.visto[m] = true; B.ultimo = B.mossa = m; papi.vel = 0;
+    if (m === 'parete') {
+      // la parete lunga più vicina, di fianco a chi ci sta appeso (davanti alle altre due ci sono i lettini e la porta)
+      const lz = papi.z < Z ? -1 : 1, lx = lz < 0 ? Math.max(0.2, Math.min(3, papi.x - X)) : Math.max(-4, Math.min(-0.4, papi.x - X));
+      B.presa = [X + lx, Z + lz * 5.7, 0, lz];
+    } else {
+      // la colonna più comoda, non quella dove stai tu
+      B.col = [...COLONNE].sort((p, r) => { const c = s => Math.hypot(X + s.x - papi.x, Z + s.z - papi.z) + (Math.hypot(X + s.x - io.x, Z + s.z - io.z) < 2.2 ? 5 : 0); return c(p) - c(r); })[0];
+      const dx = papi.x - X - B.col.x, dz = papi.z - Z - B.col.z; B.teta = Math.abs(dx) > Math.abs(dz) ? Math.sign(dx) * Math.PI / 2 : dz > 0 ? 0 : Math.PI;
+      B.presa = [X + B.col.x + Math.sin(B.teta) * 1.7, Z + B.col.z + Math.cos(B.teta) * 1.7];
+    }
+    passa('rincorsa'); G.recita('gattona', false, 0.2); G.verso('grugnito');
+  }
+  const nCol = () => new THREE.Vector3(Math.sin(B.teta), 0, Math.cos(B.teta));
+  const cCol = (y, out = V()) => out.set(X + B.col.x, y, Z + B.col.z).addScaledVector(nCol(), 0.35 + ALTO * 0.82);
+  function aggrappa() {
+    RG.prendi(); G.verso('salto'); B.punta = 0;
+    if (B.mossa === 'parete') {
+      const [, , wx, wz] = B.presa, n = new THREE.Vector3(-wx, 0, -wz); B.s = null;
+      balza(new THREE.Vector3(wx ? X + MURI.x - ALTO : papi.x, y0() + 2.3, wz ? Z + wz * (MURI.z - ALTO) : papi.z), n, SU, 0.38, 0.3, () => {
+        RG.su = suParete; RG.passo = 0.55; RG.azzera(); passa('parete', 4.6 + ferite() * 0.4); B.s = giroDa(RG.c.x - X, RG.c.z - Z); B.quota = 2.3; B.v = 0;
+        const a = giroA(B.s + 1), b1 = giroA(B.s - 1), da = p => Math.hypot(p[0] + X - io.x, p[1] + Z - io.z); B.verso = da(a) > da(b1) ? 1 : -1;   // parte dalla parte dove non sei
+      });
+    } else balza(cCol(y0() + 2), nCol(), SU, 0.34, 0.25, () => { RG.su = suColonna; RG.passo = 0.3; RG.azzera(); passa('colonna'); B.quota = 2; B.capo = 0; });
+  }
+  // il giro delle pareti: un rettangolo con gli angoli tondi, a un braccio dal muro. s in metri → [x, z, nx, nz, tx, tz]
+  const AX = MURI.x - ALTO, AZ = MURI.z - ALTO, RA = 1.1, LX = 2 * (AX - RA), LZ = 2 * (AZ - RA), LC = Math.PI / 2 * RA, GIRO = 2 * LX + 2 * LZ + 4 * LC;
+  function giroA(s) {
+    s = ((s % GIRO) + GIRO) % GIRO; const lati = [LX, LZ, LX, LZ];
+    for (let i = 0; i < 4; i++) {
+      const an = i * Math.PI / 2, tx = Math.cos(an), tz = Math.sin(an), nx = -tz, nz = tx, cx = (i === 0 || i === 3 ? -1 : 1) * (AX - RA), cz = (i < 2 ? -1 : 1) * (AZ - RA);
+      if (s < lati[i]) return [cx + tx * s - nx * RA, cz + tz * s - nz * RA, nx, nz, tx, tz];
+      s -= lati[i];
+      if (s < LC) { const k = s / RA, n = [(i + 1) % 4 === 0 || (i + 1) % 4 === 3 ? -1 : 1, (i + 1) % 4 < 2 ? -1 : 1], c = Math.cos(an + k), d = Math.sin(an + k); return [n[0] * (AX - RA) + d * RA, n[1] * (AZ - RA) - c * RA, -d, c, c, d]; }
+      s -= LC;
+    }
+    return giroA(0);
+  }
+  function giroDa(x, z) { let m = 0, bd = 1e9; for (let s = 0; s < GIRO; s += 0.25) { const p = giroA(s), d = Math.hypot(p[0] - x, p[1] - z); if (d < bd) { bd = d; m = s; } } return m; }
+  // le mosse da lassù. Dice true se se n'è occupato lui
+  function lassu(dt, d) {
+    const s = B.stato, foga1 = foga(); papi.x = RG.c.x; papi.z = RG.c.z;
+    if (B.volo) { vola(dt); if (RG.attivo) { papi.x = RG.c.x; papi.z = RG.c.z; } return; }
+    const versoTe = w.set(io.x - RG.c.x, y0() + 1 - RG.c.y, io.z - RG.c.z).normalize();
+    if (s === 'parete') {
+      // corre e s'inchioda, corre e s'inchioda, come i ragni
+      const fine = B.punta > 0 || (B.t > B.dopo && B.quota > 3.6 && d < 8.5 && libera()) || B.t > B.dopo + 6, passo = (B.t * 0.8) % 1, corre = !fine && passo < 0.74;
+      B.v += ((corre ? 6 + ferite() * 0.35 : 0) - B.v) * Math.min(1, dt * (corre ? 9 : 22)); B.s += B.verso * B.v * dt; papi.vel = B.v;
+      B.quota += (4.75 + Math.sin(B.t * 1.3) * 0.35 - B.quota) * Math.min(1, dt * 1.6) * (corre ? 1 : 0);
+      const p = giroA(B.s); RG.c.set(X + p[0], y0() + B.quota, Z + p[1]); RG.n.set(p[2], 0, p[3]);
+      if (!fine) { RG.f.set(p[4] * B.verso, B.quota < 4 ? 0.7 : Math.cos(B.t * 1.3) * 0.15, p[5] * B.verso).normalize(); B.punta = 0; }
+      else {   // si ferma, si gira a testa in giù verso di te, urla e si butta
+        if (!B.punta) G.verso('urlo'); B.punta += dt; const fv = versoTe.addScaledVector(RG.n, -versoTe.dot(RG.n)); if (fv.lengthSq() > 0.01) RG.f.lerp(fv.normalize(), 1 - Math.exp(-dt * 8)).normalize();
+        if (B.punta < 0.62 / foga1) B.meta = [io.x, io.z]; else if (B.punta > 0.8 / foga1) piomba();
+      }
+      for (const a of APPESI) if (a.stato === 'appeso' && Math.hypot(a.g.position.x - RG.c.x, a.g.position.z - RG.c.z) < 1.5) dondola(a, p[4] * B.verso * 9 * dt, a.nz * 7 * dt);
+    } else if (s === 'colonna') {
+      const cima = B.mossa === 'lampadario' ? 4.3 : 4.9, su = B.quota < cima; papi.vel = su ? 3.6 : 0;
+      if (su) B.quota += (3.4 + ferite() * 0.3) * dt;
+      // salendo gira attorno alla colonna, fino a stare dalla tua parte (o da quella del lampadario)
+      const mx = (B.mossa === 'lampadario' ? X + LUME.x : io.x) - X - B.col.x, mz = (B.mossa === 'lampadario' ? Z : io.z) - Z - B.col.z; let g = Math.atan2(mx, mz) - B.teta; g = Math.atan2(Math.sin(g), Math.cos(g));
+      B.teta += Math.max(-2.6 * dt, Math.min(2.6 * dt, g)); cCol(y0() + B.quota, RG.c); RG.n.copy(nCol());
+      if (su) { RG.f.set(0, 1, 0); B.t = 0; return; }
+      if (B.mossa === 'lampadario') {
+        if (B.t > 0.3) { const f = new THREE.Vector3(-RG.n.x, 0, -RG.n.z), c = LUME.punto(_an.set(0, -ALTO * 0.95, 0), V()); balza(c, new THREE.Vector3(0, -1, 0), f, 0.5, 0.6, () => { RG.su = suLampadario; RG.azzera(); RG.fissi = true; passa('lampadario', 2.6); LUME.spingi(RG.n.x * 0, f.z * 1.1); G.ferraglia(1); }); G.verso('salto'); }
+        return;
+      }
+      // in cima si rovescia a testa in giù, piano, e ti guarda
+      B.capo = Math.min(1, B.capo + dt * 1.9); const an = Math.PI * dolce(B.capo); v.crossVectors(SU, RG.n); RG.f.set(0, Math.cos(an), 0).addScaledVector(v, Math.sin(an)).normalize();
+      if (B.capo >= 1 && !B.fatto) { B.fatto = true; G.verso('urlo'); B.punta = 0; }
+      if (B.fatto) { B.punta += dt; if (B.punta < 0.5 / foga1) B.meta = [io.x, io.z]; else if (B.punta > 0.68 / foga1) piomba(); }
+    } else if (s === 'lampadario') {
+      // dondola appeso, sempre più forte, e gira per starti addosso
+      LUME.pompa(dt, 1.5); LUME.punto(_an.set(0, -ALTO * 0.95, 0), RG.c); RG.n.set(0, -1, 0); papi.vel = 0;
+      const an = Math.atan2(RG.f.x, RG.f.z); let g = Math.atan2(io.x - RG.c.x, io.z - RG.c.z) - an; g = Math.atan2(Math.sin(g), Math.cos(g)); const a1 = an + Math.max(-1.7 * dt, Math.min(1.7 * dt, g)); RG.f.set(Math.sin(a1), 0, Math.cos(a1));
+      if (B.t > B.dopo && !B.fatto && !libera() && B.t < 5.5) B.dopo = B.t;   // aspetta di averti a tiro
+      if (B.t > B.dopo && !B.fatto) { B.fatto = true; G.verso('urlo'); }
+      if (B.t < B.dopo + 0.4) B.meta = [io.x, io.z];
+      if (B.t > B.dopo + 0.58) { if (B.vita() <= 1) { LUME.stacca(); G.ferraglia(1.4); } else LUME.spingi(0, 0.7); piomba(); }
+    }
+  }
+
   /* ── LE COSE: candele, sassi, corpi appesi ── */
   const sassi = [], NS = 130, geoS = new THREE.BoxGeometry(1, 0.8, 0.9), matS = G.ps1(new THREE.MeshLambertMaterial({ color: 0xffffff })), SASSO = new THREE.Color(0x45413a), CARNI = [0x1c0405, 0x260607, 0x2a1010, 0x3e392e].map(c => new THREE.Color(c)), mS = new THREE.InstancedMesh(geoS, matS, NS), _o = new THREE.Object3D();
   for (let i = 0; i < NS; i++) mS.setColorAt(i, SASSO);
@@ -108,7 +247,8 @@ export function creaBoss(THREE, G) {
     if (c.volo) return; c.accesa = false; c.fiamma.visible = false;
     c.volo = { x: CASA.x + c.x, y: y0() + 0.12, z: CASA.z + c.z, vx: dx * forza, vy: caso(1, 2.4), vz: dz * forza, g: caso(-10, 10), rx: 0, fermo: false };
   }
-  function spinta(x, z, raggio, forza) {   // un colpo per terra: scuote candele e corpi
+  function spinta(x, z, raggio, forza) {   // un colpo per terra: scuote candele, corpi e catene
+    G.scuotiCatene(x, z, raggio, forza);
     for (const c of candele) { const dx = CASA.x + c.x - x, dz = CASA.z + c.z - z, d = Math.hypot(dx, dz) || 1; if (d < raggio) butta(c, dx / d, dz / d, forza * (1 - d / raggio) + 0.6); }
     for (const p of APPESI) { if (p.stato !== 'appeso') continue; const dx = p.g.position.x - x, dz = p.g.position.z - z, d = Math.hypot(dx, dz) || 1; if (d < raggio * 1.6) dondola(p, dx / d * forza * 0.5, dz / d * forza * 0.5); }
   }
@@ -170,9 +310,9 @@ export function creaBoss(THREE, G) {
       p.g.rotation.set(-p.az, 0, p.ax, 'XYZ');
       if ((p.goccia -= dt) < 0 && Math.hypot(io.x - p.g.position.x, io.z - p.g.position.z) < 12) { p.goccia = caso(0.5, 2.6); G.goccia(p.g.position.x + p.ax * p.lungo + caso(-0.1, 0.1), p.g.position.y - p.lungo, p.g.position.z + p.az * p.lungo + p.nz * 0.12); }
       // Papi che ci passa addosso
-      if (papi.stato === 'boss' && papi.g.visible) { const dx = p.g.position.x - papi.x, dz = p.g.position.z - papi.z, d = Math.hypot(dx, dz); if (d < 1.7 && Math.hypot(papi.vel, B.vx, B.vz) > 1) dondola(p, dx / (d || 1) * 7 * dt, dz / (d || 1) * 7 * dt); }
+      if (papi.stato === 'boss' && papi.g.visible && !inAria()) { const dx = p.g.position.x - papi.x, dz = p.g.position.z - papi.z, d = Math.hypot(dx, dz); if (d < 1.7 && Math.hypot(papi.vel, B.vx, B.vz) > 1) dondola(p, dx / (d || 1) * 7 * dt, dz / (d || 1) * 7 * dt); }
     }
-    if (papi.stato === 'boss' && papi.g.visible && !papi.rag) for (const c of candele) if (!c.volo && Math.hypot(CASA.x + c.x - papi.x, CASA.z + c.z - papi.z) < 0.6) butta(c, B.dir[0], B.dir[1], 1.5 + papi.vel * 0.3);
+    if (papi.stato === 'boss' && papi.g.visible && !papi.rag && !inAria()) for (const c of candele) if (!c.volo && Math.hypot(CASA.x + c.x - papi.x, CASA.z + c.z - papi.z) < 0.6) butta(c, B.dir[0], B.dir[1], 1.5 + papi.vel * 0.3);
   }
 
   /* ── LA LOTTA ──
@@ -191,12 +331,14 @@ export function creaBoss(THREE, G) {
     return [dx, dz];
   }
   function entra() {
-    passa('entra'); B.vx = B.vz = B.alto = B.su = B.buio = B.rosso = B.serie = B.tiri = 0; rimettiAppesi(); FORZE[0].fill(0); FORZE[1].fill(0); B.ultimo = '';
+    passa('entra'); RG.attivo = false; B.volo = null; B.visto = {}; LUME.rimetti(); B.vx = B.vz = B.alto = B.su = B.buio = B.rosso = B.serie = B.tiri = 0; rimettiAppesi(); FORZE[0].fill(0); FORZE[1].fill(0); B.ultimo = '';
     for (const c of candele) { c.volo = null; c.accesa = true; c.fiamma.visible = true; c.cera.position.set(c.x, 0.29, c.z); c.cera.rotation.set(0, 0, 0); }
     sassi.length = 0; mS.count = 0; iS = 0;
   }
   function scegli(d) {
     const f = ferite(); let m;
+    // quelle già viste possono tornare, una volta ogni tanto
+    const alte = ['colonna', 'parete', 'lampadario'].filter(n => B.visto[n] && n !== B.ultimo && puo(n)); if (alte.length && Math.random() < 0.24) { arrampica(alte[Math.random() * alte.length | 0]); return; }
     if (d < 3.3) m = f >= 2 && Math.random() < 0.3 ? 'salto' : 'artiglio';
     else m = f >= 2 && B.ultimo !== 'salto' && Math.random() < 0.45 ? 'salto' : 'carica';
     B.ultimo = B.mossa = m; passa('prepara');
@@ -204,10 +346,11 @@ export function creaBoss(THREE, G) {
     else if (m === 'carica') { G.recita('gattona', false, 0.18); G.verso('carica'); }
     else { G.recita('striscia', false, 0.2); G.verso('salto'); }
   }
+  const puo = n => n !== 'lampadario' || LUME.su();
   // il colpo di roncola: 'danno', 'morte' o 'striscio'
   function colpito(dx, dz) {
     const scoperto = B.stato === 'scoperto' || B.stato === 'sbatte' || (B.stato === 'prepara' && B.mossa === 'artiglio') || (B.stato === 'artiglio' && !B.fatto);
-    if (B.stato === 'morto' || B.stato === 'entra') return null;
+    if (B.stato === 'morto' || B.stato === 'entra' || inAria()) return null;
     if (!scoperto) { frusta(dx, dz, 2.2); B.vx += dx * 1.4; B.vz += dz * 1.4; return 'striscio'; }
     if (B.togli() <= 0) { passa('morto'); return 'morte'; }
     frusta(dx, dz, 8.5); B.vx += dx * 7.5; B.vz += dz * 7.5; B.alto = 0; passa('colpito'); G.recita('guardia', false, 0.12);
@@ -227,7 +370,13 @@ export function creaBoss(THREE, G) {
     papi.x += B.vx * dt; papi.z += B.vz * dt; const fr = Math.exp(-dt * 4.2); B.vx *= fr; B.vz *= fr;
     B.buio = Math.max(0, B.buio - dt); const rosso = B.furie || B.stato === 'carica' ? 1 : 0; B.rosso += (rosso - B.rosso) * Math.min(1, dt * 5);
     const s = B.stato;
-    if (s === 'entra') { gira(verso, dt, 3); if (B.t > 3) { passa('gira', 1.4); G.recita('avanza', false, 0.35); } }
+    if (inAria()) { lassu(dt, d); return; }
+    if (s === 'rincorsa') {
+      const tx = B.presa[0] - papi.x, tz = B.presa[1] - papi.z, l = Math.hypot(tx, tz) || 1, [mx, mz] = l > 1.2 ? schiva(tx / l, tz / l) : [tx / l, tz / l], vv = Math.min(6.4 + 0.4 * f, 1.5 + l * 6);
+      papi.x += mx * vv * dt; papi.z += mz * vv * dt; papi.vel = vv; B.dir = [mx, mz];
+      const g = l > 1.3 ? Math.atan2(mx, mz) : B.mossa === 'parete' ? Math.atan2(B.presa[2], B.presa[3]) : B.teta + Math.PI; gira(g, dt, 9); let m = g - papi.rot; m = Math.abs(Math.atan2(Math.sin(m), Math.cos(m)));
+      if ((l < 0.45 && m < 0.7) || (l < 1.6 && B.t > 1.6) || B.t > 2.6) aggrappa();
+    } else if (s === 'entra') { gira(verso, dt, 3); if (B.t > 3) { passa('gira', 1.4); G.recita('avanza', false, 0.35); } }
     else if (s === 'gira') {
       // ti gira intorno, a quattro metri e mezzo, e si avvicina quando sta per partire
       gira(verso, dt, 4.5 + f);
@@ -307,6 +456,8 @@ export function creaBoss(THREE, G) {
   }
   // dopo una mossa: da ferito a volte ne fa subito un'altra
   function dopoColpo(d) {
+    // ognuna si vede almeno una volta: la colonna dopo la prima roncolata, la parete dopo la terza, il lampadario alla fine
+    const f = ferite(), n = f >= 4 && !B.visto.lampadario ? 'lampadario' : f >= 3 && !B.visto.parete ? 'parete' : f >= 1 && !B.visto.colonna ? 'colonna' : ''; if (n && puo(n)) { B.serie = 0; arrampica(n); return; }
     if (ferite() >= 3 && B.serie < 1 && Math.random() < 0.55) { B.serie++; scegli(d); return; }
     B.serie = 0; passa('gira', Math.max(0.7, 2.1 - ferite() * 0.33) * caso(0.8, 1.2)); G.recita('avanza', false, 0.3);
   }
@@ -319,6 +470,6 @@ export function creaBoss(THREE, G) {
     for (const n of [...Object.keys(BUSTO), 'LeftHand', 'RightHand', 'LeftForeArm', 'RightForeArm']) { if (!O[n]) continue; O[n].getWorldPosition(v); const e = esce(v.x - CASA.x, v.z - CASA.z, v.y - pav, 0.1); if (e) { const l = Math.hypot(e[0], e[1]); if (l > peggio) { peggio = l; chi = n; } } giu = Math.max(giu, pav - v.y); }
     return { muri: +peggio.toFixed(2), chi, pavimento: +giu.toFixed(2) };
   }
-  Object.assign(B, { entra, aggiorna, corpo, muoviCose, colpito, fuori, dentro, appendi, rimettiAppesi, APPESI, dondola, spinta, frusta, candele, esce, COLONNE });
+  Object.assign(B, { visto: {}, inAria, arrampica, RG, entra, aggiorna, corpo, muoviCose, colpito, fuori, dentro, appendi, rimettiAppesi, APPESI, dondola, spinta, frusta, candele, esce, COLONNE });
   return B;
 }

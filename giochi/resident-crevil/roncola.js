@@ -2,6 +2,7 @@
    Qui c'è solo il gesto: dove va la lama, la scia, la testa che accompagna e la botta. Chi viene colpito, i suoni e il
    sangue stanno in gioco.js, che a CONTATTO dice cosa ha trovato la lama: null (aria), 'carne', 'morte' o 'legno'.
    Tutto è nello spazio della camera: x destra, y alto, -z avanti. */
+const PULITA = 200;   // secondi per tornare pulita da zuppa (Leo, 26/12: "col tempo lentamente si pulisce")
 export const TEMPI = { carica: 0.2, contatto: 0.29, fine: 0.86, ancora: 0.6 };   // secondi; da `ancora` puoi rimenare
 
 // una posa = dove sta la mano, dove punta la lama (dal manico alla punta) e dove guarda il filo
@@ -96,11 +97,11 @@ export function creaRoncola(THREE, modello, camera) {
       if (!R.toccato && dopo >= TEMPI.contatto) dopo = TEMPI.contatto;   // la botta si vede sempre, anche a pochi fotogrammi
       for (let k = 1; k <= 4; k++) { const t = prima + (dopo - prima) * k / 4; posa(t); if (dt > 0 && t > 0.215 && t < 0.4) segna(t); }
       R.t = dopo;
-      if (!R.toccato && dopo >= TEMPI.contatto) { R.toccato = true; R.botta(contatto()); }
+      if (!R.toccato && dopo >= TEMPI.contatto) { R.toccato = true; const cosa = contatto(); R.botta(cosa); if (cosa === 'carne') R.sporca(0.2); else if (cosa === 'morte') R.sporca(0.45); }
       disegnaScia(dopo);
       if (R.t >= TEMPI.fine) R.t = -1;
     } else { posa(0); storia.length = 0; disegnaScia(0); }
-    R.orologio += vero;
+    asciuga(dt); R.orologio += vero;
     R.trema *= Math.exp(-vero * 8.5); if (R.trema < 0.0006) R.trema = 0;
     R.strappo *= Math.exp(-vero * 11);
     const T = R.orologio, s = R.trema;
@@ -121,6 +122,34 @@ export function creaRoncola(THREE, modello, camera) {
     camera.rotation.z += testa[2] + b * 0.9 + s * 0.8 * Math.sin(T * 57 + 3);
     camera.translateZ(-testa[3]); camera.translateY(s * 0.5 * Math.sin(T * 89));
   };
+  // il sangue: un disegno sulla lama (non uno strato sopra), parte dal filo e dalla punta e copre sempre di più. Poi si asciuga e sbiadisce piano
+  const sangue = { value: 0 }, fresco = { value: 0 }; R.sangue = 0;
+  modello.traverse(o => {
+    if (!o.isMesh) return; const M = o.material, QUANTI = o.getWorldScale(new THREE.Vector3()).x / SCALA; const scala9 = QUANTI.toFixed(9);   // il modello è compresso: riporto in metri
+    M.onBeforeCompile = sh => {
+      sh.uniforms.sangue = sangue; sh.uniforms.fresco = fresco;
+      sh.vertexShader = 'varying vec3 vLama;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvLama = position * ' + scala9 + ';');
+      sh.fragmentShader = `uniform float sangue, fresco; varying vec3 vLama;
+float casoL(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
+float macchiaL(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(casoL(i), casoL(i + vec3(1,0,0)), f.x), mix(casoL(i + vec3(0,1,0)), casoL(i + vec3(1,1,0)), f.x), f.y), mix(mix(casoL(i + vec3(0,0,1)), casoL(i + vec3(1,0,1)), f.x), mix(casoL(i + vec3(0,1,1)), casoL(i + vec3(1,1,1)), f.x), f.y), f.z); }
+` + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+	{
+		vec3 p = floor(vLama * 70.0) / 70.0;
+		float su = 1.0 - smoothstep(0.1, 1.45, p.y);   // la punta sta in basso, nel modello
+		float n = macchiaL(p * vec3(1.0, 0.4, 1.0) * 9.0) * 0.62 + macchiaL(p * 24.0) * 0.38;   // colature lunghe più schizzi
+		float quanto = pow(sangue, 0.6) * (0.12 + 0.72 * su);
+		float k = smoothstep(0.0, 0.05, quanto - n * 0.95 + 0.06) * step(0.004, sangue);
+		vec3 rosso = mix(vec3(0.034, 0.008, 0.005), vec3(0.125, 0.003, 0.003), fresco) * (0.45 + 0.9 * macchiaL(p * 19.0)) * (0.7 + 5.0 * dot(diffuseColor.rgb, vec3(0.33)));
+		diffuseColor.rgb = mix(diffuseColor.rgb, rosso, k * 0.93);
+	}`);
+    };
+    M.customProgramCacheKey = () => 'roncola-sangue'; M.needsUpdate = true;
+  });
+  R.sporca = k => { R.sangue = Math.min(1, R.sangue + k); fresco.value = 1; };
+  R.pulita = () => { R.sangue = 0; };
+  const asciuga = dt => { R.sangue = Math.max(0, R.sangue - dt / PULITA); fresco.value *= Math.exp(-dt / 25); sangue.value += (R.sangue - sangue.value) * Math.min(1, dt * 9); };
+  R.asciuga = asciuga;
   R.metti = m => { mano = R.mano = m; g.add(m.g); };
   posa(0);
   return R;

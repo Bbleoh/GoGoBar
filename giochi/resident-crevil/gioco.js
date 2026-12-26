@@ -18,19 +18,20 @@ import { MeshoptDecoder } from './lib/addons/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
 import { ritargetta } from './animazioni-papi.js?v=3';
 import { creaPoseCaro, SALTO, voloCaro } from './animazioni-caro.js?v=2';
-import { creaRoncola } from './roncola.js?v=4';
+import { creaRoncola } from './roncola.js?v=5';
 import { creaMano } from './mano-roncola.js?v=2';
 import { creaGore } from './gore.js?v=2';
 import { creaFerita } from './ferita.js?v=1';
-import { creaBoss, PAVIMENTO, RAGGI_RAG } from './boss.js?v=2';
+import { creaBoss, PAVIMENTO, RAGGI_RAG } from './boss.js?v=3';
+import { arreda, tele, uvMetri } from './casa.js?v=1';
 import { creaAppesi } from './appesi.js?v=1';
 import { creaAvambraccio, creaManiGreppo } from './mani-greppo.js?v=1';
 import { creaFinale } from './finale.js?v=1';
-import { creaFeticci } from './feticci.js?v=1';
+import { creaFeticci } from './feticci.js?v=2';
 import { creaVocePapi, FILE_VOCE } from './voce-papi.js?v=1';
 import { creaRive, maglieRive } from './rive.js?v=1';
 import { creaArredo } from './arredo.js?v=1';
-import { PEZZI, GIRO, INIZIO_GIRO, CANALE_DIRETTA, caricaMix, lineare } from './mix.js?v=16';
+import { PEZZI, GIRO, INIZIO_GIRO, CANALE_DIRETTA, caricaMix, lineare } from './mix.js?v=17';
 
 const VELOCE = /veloce/.test(location.search);
 const DEMO = /[?&]demo/.test(location.search);   // le pagine di prova: non toccano il salvataggio né la classifica di chi gioca
@@ -247,7 +248,7 @@ caricaFile.setResponseType('arraybuffer');
 
 // texture da PS1 (Kenney e Poly Haven, CC0): vedi texture/LICENZA.txt
 const TEX_PS1 = ['erba', 'terra', 'roccia', 'ciottoli', 'acqua', 'tetto', 'muro', 'corteccia', 'fronde', 'polaroid'], TEX = {};
-const SUONI = ['notte', 'fosso', 'colpo', 'timpano', 'rantolo', 'papi-grido', 'papi-urlo', 'cinghiale-verso', 'cinghiale-galoppo', 'foglio', 'fiatone', 'scricchiolio', 'frasche', 'passi', 'colpi', 'ruggito', 'canto-bimba', 'gore-lama', 'gore-carne', 'gore-spruzzo', 'gore-splatter', 'fendente', 'espiro'];
+const SUONI = ['portone', 'stanga', 'notte', 'fosso', 'colpo', 'timpano', 'rantolo', 'papi-grido', 'papi-urlo', 'cinghiale-verso', 'cinghiale-galoppo', 'foglio', 'fiatone', 'scricchiolio', 'frasche', 'passi', 'colpi', 'ruggito', 'canto-bimba', 'gore-lama', 'gore-carne', 'gore-spruzzo', 'gore-splatter', 'fendente', 'espiro'];
 const buf = {};
 
 const pronto = Promise.all([
@@ -4348,30 +4349,29 @@ function muroCasa(x0, z0, x1, z1) {
 function creaCasa() {
   const y0 = quota(CASA.x, CASA.z), X = CASA.x, Z = CASA.z, H = 6.5;
   const rip = (t, sx, sy) => { const c = t.clone(); c.repeat.set(sx, sy); c.needsUpdate = true; return c; };
-  const pietra = ps1(new THREE.MeshLambertMaterial({ map: rip(TEX.muro, 4, 2), color: 0x7d776d }));
+  const T = tele(THREE), pietra = ps1(new THREE.MeshLambertMaterial({ map: T.pietra, color: 0xd8d0c4 }));
   const ardesia = ps1(new THREE.MeshLambertMaterial({ map: rip(TEX.tetto, 5, 4), color: 0x3a3b40 }));
-  const legno = ps1(new THREE.MeshLambertMaterial({ color: 0x2b1e15 }));
-  const pavimento = ps1(new THREE.MeshLambertMaterial({ map: rip(TEX.ciottoli, 6, 8), color: 0x4a4038 }));
+  const legno = ps1(new THREE.MeshLambertMaterial({ map: T.legno, color: 0x8a7a6c }));
+  const pavimento = ps1(new THREE.MeshLambertMaterial({ map: T.lastre, color: 0xc4bab0 }));
   const lenzuola = ps1(new THREE.MeshLambertMaterial({ color: 0x8c8676 }));
-  const tappeto = ps1(new THREE.MeshLambertMaterial({ color: 0x3a0d0c }));
+  const tappeto = ps1(new THREE.MeshLambertMaterial({ map: T.tappeto }));
   const cera = ps1(new THREE.MeshLambertMaterial({ color: 0xd8d0b8, emissive: 0x2a2418 }));
   const fiamma = new THREE.MeshBasicMaterial({ color: 0xffa040 });
-  const vetro = new THREE.MeshBasicMaterial({ color: 0x6a200e, side: THREE.DoubleSide });   // luce di candela dalle finestre
+  const vetro = new THREE.MeshBasicMaterial({ map: T.vetro, side: THREE.DoubleSide });   // luce di candela dalle finestre
   const g = new THREE.Group(); g.position.set(X, y0, Z); scena.add(g);
-  const box = (w, h, d, m, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); g.add(b); return b; };
+  const box = (w, h, d, m, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); g.add(b); return m.map && m !== tappeto ? uvMetri(THREE, b) : b; };
   // basamento, pavimento e muri; la porta a ponente, verso il bosco
   box(13.6, 1.4, 17.6, pietra, 0, -0.6, 0);
   box(12, 0.12, 16, pavimento, 0, 0.12, 0);
   box(0.4, H, 16.8, pietra, 6.2, H / 2, 0);
   box(12.8, H, 0.4, pietra, 0, H / 2, -8.2); box(12.8, H, 0.4, pietra, 0, H / 2, 8.2);
   box(0.4, H, 7.2, pietra, -6.2, H / 2, -4.8); box(0.4, H, 7.2, pietra, -6.2, H / 2, 4.8);
-  box(0.4, H - 3.4, 2.4, pietra, -6.2, 3.4 + (H - 3.4) / 2, 0);
   // il tetto ripidissimo; i frontoni a punta davanti (sopra la porta) e dietro
   const Lt = Math.hypot(8.6, 7), at = Math.atan2(7, 8.6);
   for (const s of [-1, 1]) { const b = box(13.6, 0.3, Lt + 0.4, ardesia, 0, H + 3.5, s * 4.3); b.rotation.x = s * at; }
   const tri = new THREE.Shape([new THREE.Vector2(-8.6, 0), new THREE.Vector2(8.6, 0), new THREE.Vector2(0, 7)]);
   const geoTri = new THREE.ExtrudeGeometry(tri, { depth: 0.4, bevelEnabled: false });
-  for (const x of [-6.4, 6.0]) { const m = new THREE.Mesh(geoTri, pietra); m.position.set(x, H, 0); m.rotation.y = Math.PI / 2; g.add(m); }
+  for (const x of [-6.4, 6.0]) { const m = new THREE.Mesh(geoTri, pietra); m.rotation.y = Math.PI / 2; m.position.y = H; uvMetri(THREE, m); m.position.x = x; g.add(m); }
   // le guglie: due torri tonde ai lati della porta, una in mezzo al tetto, i pinnacoli sui frontoni
   const cono = (r, h, seg, m, x, y, z, ry = 0) => { const c = new THREE.Mesh(new THREE.ConeGeometry(r, h, seg), m); c.position.set(x, y, z); c.rotation.y = ry; g.add(c); return c; };
   for (const z of [-8.8, 8.8]) {
@@ -4388,6 +4388,7 @@ function creaCasa() {
   const arco = new THREE.Shape(); arco.moveTo(-0.45, 0); arco.lineTo(0.45, 0); arco.lineTo(0.45, 1.3);
   arco.quadraticCurveTo(0.45, 1.85, 0, 2.2); arco.quadraticCurveTo(-0.45, 1.85, -0.45, 1.3); arco.closePath();
   const geoArco = new THREE.ShapeGeometry(arco, 4);
+  { const u = geoArco.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, (u.getX(i) + 0.45) / 0.9, u.getY(i) / 2.2); }
   const finestra = (x, y, z, ry) => { const m = new THREE.Mesh(geoArco, vetro); m.position.set(x, y, z); m.rotation.y = ry; g.add(m); };
   for (const x of [-3.2, 0, 3.2]) { finestra(x, 2, 8.41, 0); finestra(x, 2, 7.99, 0); finestra(x, 2, -8.41, Math.PI); finestra(x, 2, -7.99, Math.PI); }
   for (const z of [-3.5, 3.5]) { finestra(6.41, 2, z, Math.PI / 2); finestra(5.99, 2, z, Math.PI / 2); }
@@ -4409,10 +4410,18 @@ function creaCasa() {
     const lato = i % 2 ? 1 : -1, m = new THREE.Mesh(geoPolaroid(i, 0.2, 0.24), materialePolaroid());
     m.position.set(-4.5 + r() * 9.5, 1.2 + r() * 1.3, lato * 7.98); m.rotation.set(0, lato > 0 ? Math.PI : 0, (r() - 0.5) * 0.4); g.add(m);
   }
-  // la porta, sul cardine
-  const perno = new THREE.Group(); perno.position.set(-6.2, 0.18, -1.2); g.add(perno);
-  const anta = new THREE.Mesh(new THREE.BoxGeometry(0.14, 3.4, 2.4), legno); anta.position.set(0, 1.7, 1.2); perno.add(anta);
-  CASA.porta3d = perno;
+  // il portone, le catene, il lampadario e la roba loro (casa.js)
+  const botto = (x, z, k) => { const d = Math.hypot(io.x - x, io.z - z); if (RONCOLA && d < 25) RONCOLA.trema = Math.max(RONCOLA.trema, k * (1 - d / 25)); };
+  const lontanoIo = (x, z) => Math.max(0, 1 - Math.hypot(io.x - x, io.z - z) / 60);
+  CASA.arredi = arreda(THREE, { g, ps1, T, H, X, Y: y0, Z, G: {
+    // un botto che scuote la casa: le candele quasi si spengono
+    sbatte: () => { suono('portone', lontanoIo(X - 6, Z), 1, 'portone'); botto(X - 6, Z, 0.1); CASA.luce = 0.12; if (TOCCO) navigator.vibrate?.(160); if (gore()) for (const z of [-1, 0, 1]) gore().schizza(X - 5.9, y0 + 3.4 - Math.abs(z), Z + z, 1, 0, 14, 0.7, 0x6b655c, 0.5, 2); },
+    stanga: () => { suono('stanga', lontanoIo(X - 6, Z), 1, 'portone'); botto(X - 6, Z, 0.035); },
+    lampadarioGiu: (x, z) => {
+      suono('stanga', 1, 0.8, 'portone'); suono('ron3', 1, 0.45, 'roncola'); suono('ron7', 1, 0.6, 'roncola'); botto(x, z, 0.09); gore().schizza(x, y0 + 0.3, z, 0, 0, 60, 2, 0x6b655c, 0.7, 6.28);
+      const dx = io.x - x, dz = io.z - z, d = Math.hypot(dx, dz) || 1; if (d < 1.3 && fase === 'gioco' && papi.stato === 'boss') BOSSO.ferisci(dx / d, dz / d);
+    }
+  } });
   // muri per chi cammina
   muroCasa(X + 6.0, Z - 8.4, X + 6.4, Z + 8.4);
   muroCasa(X - 6.4, Z - 8.4, X + 6.4, Z - 8.0); muroCasa(X - 6.4, Z + 8.0, X + 6.4, Z + 8.4);
@@ -4430,7 +4439,6 @@ function apriPorta(zitto) {
 function chiudiPorta() {
   if (!CASA.aperta) return;
   CASA.aperta = false; CASE.push(CASA.muroPorta);
-  suono('colpo', 0.5, 0.5, 'papiVersi');
 }
 
 /* ── la roncola: Guerrino te la dà al terzo foglio ── */
@@ -4514,6 +4522,7 @@ function maniDavanti(si) {
 }
 function animaRoncola(dt, vero) {
   if (!RONCOLA) return;
+  if (!io.roncola) RONCOLA.pulita();
   muoviMani(dt);
   RONCOLA.g.visible = !!io.roncola || MANI.k > 0.02;   // nella destra: il telefono sta nella sinistra (Leo, 16/12)
   RONCOLA.ferro.visible = !!io.roncola;                // senza roncola ti arrampichi a mano nuda
@@ -4589,6 +4598,10 @@ const io_y = () => suoloIo(io.x, io.z) + 1.5, SPINTA_IO = { x: 0, z: 0 };
 const VERSI_BOSS = { grugnito: ['papi-grido', 0.6, 0.8], carica: ['papi-grido', 1, 0.9], salto: ['papi-grido', 0.9, 1.05], artiglio: ['fen1', 1, 0.55], urlo: ['papi-urlo', 1, 0.95] };
 function preparaBoss() {
   BOSSO = creaBoss(THREE, {
+    lampadario: CASA.arredi.LAMP, scuotiCatene: CASA.arredi.impulso, puntaOsso, testaVerso,
+    zampata: p => suono('t' + (1 + (Math.random() * 5 | 0)), Math.max(0.15, 1 - Math.hypot(p.x - io.x, p.z - io.z) / 16), 0.5 + Math.random() * 0.1, 'papiPassi'),
+    briciole: p => gore().schizza(p.x, p.y, p.z, 0, 0, 5, 0.4, 0x6b655c, 0.35, 6.28),
+    ferraglia: k => { for (let i = 0; i < 2; i++) suono('ron' + (Math.random() * 12 | 0), k * 0.8, 0.5 + i * 0.22, 'roncola'); },
     papi, io, CASA, ossa, quatMondo, scena, quota, ps1, candele: CASA.candele,
     vita: () => BOSS.vita, recita: (n, una, fade) => recita(papi, n, una, fade),
     verso: v => { const [n, vol, r] = VERSI_BOSS[v]; versoPapi(n, vol, r * (0.95 + Math.random() * 0.1)); },
@@ -4623,6 +4636,7 @@ function preparaBoss() {
     }
   });
   BOSSO.togli = () => --BOSS.vita;
+  BOSSO.ferisci = (dx, dz) => { if (FERITA.resta > 0) preso(); else { ferisci(tGioco, papi); SPINTA_IO.x += dx * 5; SPINTA_IO.z += dz * 5; } };
   BOSSO.vita = () => BOSS.vita;
 }
 // la luce della sala: quante candele sono ancora accese
@@ -4732,8 +4746,10 @@ function aggiornaFinale(dt, t) {
     else if (t > CASA.tDetto) { CASA.tDetto = t + 8; didascalia('La porta è chiusa. Da dentro si sente una ninna nanna.', 4000); }
   }
   if (storia === 'caccia' && CASA.aperta && dentroCasa()) entraCasa(t);
-  CASA.porta3d.rotation.y += ((CASA.aperta ? 1.65 : 0) - CASA.porta3d.rotation.y) * Math.min(1, dt * 3);
-  CASA.lume.intensity = Math.abs(io.x - CASA.x) < 40 && Math.abs(io.z - CASA.z) < 40 ? luceCasa(dt) * (5.2 + Math.sin(t * 11) * 0.4 + Math.sin(t * 3.7) * 0.3) : 0;
+  const A = CASA.arredi, dC = Math.hypot(io.x - CASA.x, io.z - CASA.z); A.dentro.visible = dC < 60;
+  if (dC < 60) A.aggiorna(dt, CASA.aperta, papi.g.visible && !papi.rag && !(BOSSO && BOSSO.inAria()) ? [[io.x, io.z, 1.7], [papi.x, papi.z, 4.4]] : [[io.x, io.z, 1.7]]);
+  A.LAMP.centro(_v); CASA.lume.position.set(_v.x, Math.max(_v.y - 0.5, quota(CASA.x, CASA.z) + 1.2), _v.z); if (!A.LAMP.acceso()) CASA.lume.position.y += 1.6;   // la luce dondola col lampadario
+  CASA.lume.intensity = Math.abs(io.x - CASA.x) < 40 && Math.abs(io.z - CASA.z) < 40 ? (A.LAMP.acceso() ? 1.5 : 0.8) * luceCasa(dt) * (5.2 + Math.sin(t * 11) * 0.4 + Math.sin(t * 3.7) * 0.3) : 0;
   if (BOSSO && Math.abs(io.x - CASA.x) < 30) BOSSO.muoviCose(dt);
 }
 
@@ -5745,7 +5761,7 @@ function riprova() {
   io.fiato = 1; io.sfinito = false; io.pitch = -0.05;
   viaPapi(true); papi.stato = 'assente';   // lo statico se ne va da solo, in dissolvenza
   papi.prossimo = tGioco + 60;   // un minuto senza mostro
-  if (storia === 'casa') { io.x = CASA.fuori[0]; io.z = CASA.fuori[1]; io.yaw = -Math.PI / 2; BOSS.stato = 'fermo'; apriPorta(); }
+  if (storia === 'casa') { io.x = CASA.fuori[0]; io.z = CASA.fuori[1]; io.yaw = -Math.PI / 2; BOSS.stato = 'fermo'; CASA.arredi.LAMP.rimetti(); apriPorta(); }
   if (storia !== 'caccia' && storia !== 'solo') { storia = 'caccia'; tCaccia = 0; }
   scriviSalvataggio();
   ui.buio.style.opacity = 0; $('hud').style.opacity = '';
@@ -6030,7 +6046,7 @@ function costruisci(bin, bosco, colori, osm, modello, roncola, modelloPapi, texA
   preparaSfondo(bosco);
   creaGuerrino(modello, roncola);
   creaPapi(modelloPapi);
-  FETICCI = creaFeticci(THREE, { scena, papi, recita, quota, ps1, posto: postoFeticcio, nebbia: d => (1 - Math.exp(-Math.pow(scena.fog.density * d, 2))) * 0.4 });
+  FETICCI = creaFeticci(THREE, { ossa, puntaOsso, scena, papi, recita, quota, ps1, posto: postoFeticcio, nebbia: d => (1 - Math.exp(-Math.pow(scena.fog.density * d, 2))) * 0.4 });
   recita(papi, 'gattona');
   preparaAudio();
   posaGuerrino(-69.5, 191.5, 0);

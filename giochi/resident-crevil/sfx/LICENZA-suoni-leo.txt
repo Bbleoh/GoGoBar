@@ -3,3 +3,4 @@ passi.mp3: oltre ai suoni Oculus Audio Pack (vedi LICENZA-oculus-audio-pack.txt)
 tempesta.mp3, tuono1.mp3, tuono2.mp3: temporale e tuoni forniti da Leo (storm.wav, thunder.wav, thunder_2.wav), tagliati e convertiti; la tempesta e in loop con 4 s di dissolvenza incrociata.
 colpo.mp3: montato dai pugni di Leo (colpi.mp3) e da tuono2.mp3, abbassati di tono.
 fendente.mp3: il fruscio della roncola, ricavato dal vento di storm.wav (Leo) con un filtro (22/12/2026).
+portone.mp3, stanga.mp3: il portone di Papi che sbatte e la stanga che cade, montati dai pugni e dalle roncolate di Leo (colpi.mp3), da colpo.mp3 e da tuono2.mp3, abbassati di tono, con l'eco della sala (26/12/2026).
