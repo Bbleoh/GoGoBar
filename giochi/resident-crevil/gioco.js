@@ -27,7 +27,8 @@ import { creaAppesi } from './appesi.js?v=1';
 import { creaAvambraccio, creaManiGreppo } from './mani-greppo.js?v=1';
 import { creaFinale } from './finale.js?v=1';
 import { creaFeticci } from './feticci.js?v=1';
-import { PEZZI, GIRO, INIZIO_GIRO, CANALE_DIRETTA, caricaMix, lineare } from './mix.js?v=15';
+import { creaVocePapi, FILE_VOCE } from './voce-papi.js?v=1';
+import { PEZZI, GIRO, INIZIO_GIRO, CANALE_DIRETTA, caricaMix, lineare } from './mix.js?v=16';
 
 const VELOCE = /veloce/.test(location.search);
 const DEMO = /[?&]demo/.test(location.search);   // le pagine di prova: non toccano il salvataggio né la classifica di chi gioca
@@ -244,7 +245,7 @@ caricaFile.setResponseType('arraybuffer');
 
 // texture da PS1 (Kenney e Poly Haven, CC0): vedi texture/LICENZA.txt
 const TEX_PS1 = ['erba', 'terra', 'roccia', 'ciottoli', 'acqua', 'tetto', 'muro', 'corteccia', 'fronde', 'polaroid'], TEX = {};
-const SUONI = ['notte', 'fosso', 'colpo', 'timpano', 'rantolo', 'papi-grido', 'papi-urlo', 'cinghiale-verso', 'cinghiale-galoppo', 'foglio', 'fiatone', 'scricchiolio', 'frasche', 'passi', 'colpi', 'ruggito', 'canto-bimba', 'gore-lama', 'gore-carne', 'gore-spruzzo', 'gore-splatter', 'fendente', 'espiro', 'urla'];
+const SUONI = ['notte', 'fosso', 'colpo', 'timpano', 'rantolo', 'papi-grido', 'papi-urlo', 'cinghiale-verso', 'cinghiale-galoppo', 'foglio', 'fiatone', 'scricchiolio', 'frasche', 'passi', 'colpi', 'ruggito', 'canto-bimba', 'gore-lama', 'gore-carne', 'gore-spruzzo', 'gore-splatter', 'fendente', 'espiro'];
 const buf = {};
 
 const pronto = Promise.all([
@@ -262,6 +263,7 @@ const pronto = Promise.all([
   costruisci(bin, bosco, colori, osm, modello, roncola, modelloPapi, [TEX.corteccia, TEX.fronde]);
   promessa(gltf, 'modelli/mano-telefono.glb').then(creaManoTelefono, e => console.warn('mano col telefono non caricata', e));
   promessa(gltf, 'modelli/papi-testa.glb').then(creaTestaPapi, e => console.warn('testa di Papi non caricata', e));
+  for (const s of FILE_VOCE) promessa(caricaAudio, 'sfx/' + s + '.mp3').then(b => { buf[s] = b; }, e => console.warn('voce di Papi non caricata', e));
   // i figli di Papi arrivano dopo, mentre giochi già
   Promise.all([promessa(gltf, 'modelli/caro.glb?v=3'), promessa(gltf, 'modelli/bimba.glb?v=3')])
     .then(([c, b]) => { creaFiglio(caro, c); creaFiglio(bimba, b); appendiFigli(); })
@@ -1432,7 +1434,11 @@ function preparaAudio() {
   papiVoce = posizionale(papi.g, 8, 2);
   papiGrida = posizionale(papi.g, 8, 3);   // urla e grida: le frasche dei suoi movimenti non le troncano
   papiPassi = posizionale(papi.g, 7, 0.2);
-  FURIA.voce = posizionale(papi.g, 12, 4);
+  VOCE = creaVocePapi({
+    papi, buf, mix: mixG, voci: [0, 1, 2].map(() => posizionale(papi.g, 8, 3.6)),   // tre, così la coda di una frase non viene troncata dalla prossima
+    attiva: () => fase === 'gioco' && papi.g.visible, pausa: () => fase === 'pausa', furia: () => FURIA.attiva, dist: () => Math.hypot(io.x - papi.x, io.z - papi.z),
+    boss: () => papi.stato === 'boss' ? BOSS.stato : null,
+  });
   scena.add(REGIA.punto); REGIA.voce = posizionale(REGIA.punto, 9, 1.5);
   cinghiale.voce = posizionale(cinghiale.g, 9, 0.6);
   cinghiale.passi = posizionale(cinghiale.g, 7, 0.2);
@@ -1477,7 +1483,6 @@ function taglia(b, nomi, casella, lung) {
 function tagliaPassi() {
   taglia(buf.passi, NASTRO.map(n => n), 1.2, 1.16);
   taglia(buf.colpi, Array.from({ length: 24 }, (_, k) => (k < 12 ? 'ron' : 'pug') + (k % 12)), 1.7, 1.66);
-  taglia(buf.urla, ['urla0', 'urla1', 'urla2', 'urla3', 'urla4'], 1.6, 1.55);
   taglia(buf.fendente, ['fen0', 'fen1', 'fen2'], 0.6, 0.58);
 }
 // dove metti i piedi: sentiero, acqua (guadi il fosso) o sottobosco
@@ -2255,6 +2260,7 @@ function aggiornaScossi(dt) {
    Nasce lontano dove non lo vedi, si avvicina di soppiatto di tronco in tronco (l'agguato), poi carica:
    di corsa, e alla fine si lancia. Niente teletrasporti. Lo semini solo scappando lontano. Alla Fonticella Petri
    si arrende: si ferma, sbuffa e se ne va saltando (Leo, 17/11). */
+let VOCE = null;   // il doppiatore (voce-papi.js)
 let papiVoce = null, papiGrida = null, papiPassi = null, pugnoAudio = null, pugnoUmido = null;
 const SICURO = 14;   // metri intorno alla Fonticella dove Papi non mette piede
 function alSicuro(x = io.x, z = io.z) { return io.volo || Math.hypot(x - FONTE.x, z - FONTE.z) < SICURO; }
@@ -2767,7 +2773,7 @@ function aggiornaCaccia(dt, t) {
    (B) o il fosso: l'acqua gli fa paura, resta sulla sponda e dopo un po' se ne va. */
 const FURIA = {
   dritto: 3.5, coda: 15, durata: [8, 10, 12, 14, 17, 20, 23, 26, 30, 34], v: 4.6,   // secondi, secondi, secondi per Polaroid, m/s (tu corri a 5,1 finché hai fiato, poi 3,3)
-  attiva: false, resta: 0, calma: 0, rosso: 0, grida: 0, ultima: -1, voce: null, fiatone: null,
+  attiva: false, resta: 0, calma: 0, rosso: 0, fiatone: null,
 };
 const INSEGUE = ['carica', 'salta', 'riprova', 'furia'];
 // dove cade il suo sguardo sul tuo schermo: 0 = al centro, 1 = sul bordo; -1 se il verde non si vede
@@ -2788,7 +2794,7 @@ function aggiornaRabbia(dt, t) {
 }
 function infuria() {
   papi.stato = 'furia'; papi.tStato = 0; papi.tronco = null; papi.andatura = ''; papi.ritiro = false; papi.agganciato = true; papi.fissato = false; papi.sfida = false; papi.rabbia = 0;
-  FURIA.attiva = true; FURIA.resta = FURIA.durata[Math.min(io.fogli, 9)]; FURIA.grida = 0;
+  FURIA.attiva = true; FURIA.resta = FURIA.durata[Math.min(io.fogli, 9)];
   const u = recita(papi, 'urlo', true, 0.12); if (u) u.timeScale = 1.6;
 }
 function calmaPapi() { if (FURIA.attiva) { FURIA.attiva = false; FURIA.calma = tGioco + 15; } }
@@ -2809,17 +2815,9 @@ function aggiornaFuria(dt) {
   else if (F && fase === 'pausa') { if (F.isPlaying) F.pause(); }
   else if (F && viva) { if (!F.isPlaying) F.play(); io.fiatoneFatto = true; }
   else if (F) { FURIA.fiatone = null; const g = F.gain.gain, ora = ascolto.context.currentTime; g.cancelScheduledValues(ora); g.setTargetAtTime(0, ora, 0.5); setTimeout(() => { try { F.stop(); } catch (e) {} }, 2500); }
-  if (fase === 'pausa') { if (FURIA.voce?.isPlaying) FURIA.voce.stop(); return; }
+  if (fase === 'pausa') return;
   const ob = FURIA.attiva || (papi.stato === 'preso' && FURIA.rosso > 0.5) ? 1 : 0;
   FURIA.rosso += Math.max(-dt * 1.2, Math.min(dt * 5, ob - FURIA.rosso));
-  if (!viva || (FURIA.grida -= dt) > 0 || !FURIA.voce) return;
-  // le grida: mai due uguali di fila, a ritmo storto
-  const esita = papi.stato === 'esita';
-  let k; do { k = Math.random() * 5 | 0; } while (k === FURIA.ultima); FURIA.ultima = k;
-  FURIA.grida = (esita ? 1.8 : 0.7) + Math.random() * Math.random() * 2.2;
-  const b = buf['urla' + k]; if (!b) return;
-  if (FURIA.voce.isPlaying) FURIA.voce.stop();
-  FURIA.voce.setBuffer(b); FURIA.voce.setPlaybackRate(0.85 + Math.random() * 0.45); FURIA.voce.setVolume((esita ? 0.55 : 1) * mixG('furia')); FURIA.voce.play();
 }
 
 /* ── il fiume ── */
@@ -6025,7 +6023,7 @@ function costruisci(bin, bosco, colori, osm, modello, roncola, modelloPapi, texA
   mostra('caricamento', false); mostra('menu', true);
   document.body.classList.remove('carica'); document.body.classList.add('fuori', 'lobby');
   disegnaClassifica($('classifica-menu'));
-  window.__crevil = { FINALE: () => FINALE, ragdoll, BOSSO: () => BOSSO, roncolaBoss, apriPorta, guarisci, MANI, QTE, RIPIDO, inSu, tieneA, prendiPowerUp, checkpoint, FURIA, infuria, NASC, nasconditi, FETICCI: () => FETICCI, FISCHIO, fiumeTra, coperture, INTRO, RADIO, REGIA, quiete, sottoPonte: () => PONTE_SOTTO && PONTI.indexOf(PONTE_SOTTO), JUMP, SFARFALLA, RIFLESSO, verdeVisto, LUCE_OMBRA, FINTO, sceltaInfestata, prendi: i => { foglioVicino = FOGLI[i]; provaPrendere(); }, papiVede, disgregaPapi: () => disgregaPapi(tGioco), preparaApparizione, vedoPapi, lineaLibera, DISGREGA, SPETTRO, VOLTO, zitto: () => { coda.length = 0; parlando = null; }, nascostoQui, cambiaVolo, buf, CESPUGLI, preso, caro, bimba, stendimi: () => stendimi(tGioco), ferisci: (p = caro) => ferisci(tGioco, p), FERITA, SCONTRO, sorpresaGuerrino, corrente: (x, z) => corrente(x, z), OCCHI, PRESA, PROVA, quota, EV, lanciaEvento: c => lanciaEvento(c, tGioco), GREPPO, cadi, PARETE, CADUTA, SCALATA, afferra, pendenza, suoloIo, MODO: () => MODO, PONTI, FOGLI_ANCORE, PROFILI, sulPonte, RONCOLA, guarda: (x, z) => { io.yaw = Math.atan2(-(x - io.x), -(z - io.z)); }, info: () => renderer.info.render, io, guerrino, papi, recita, posa, disegna, scena, camera, renderer, salta: s => { storia = s; tStoria = 0; }, caccia: () => { iniziaCaccia(tGioco); papi.prossimo = 0; }, tel, apriTelefono, scansiona, RETE, NEBBIA_MAPPA, TEL3D, CASA, BOSS, POWER, cambiaTorcia, colpisci, entraCasa: () => entraCasa(tGioco), dammiRoncola, BUIO, pad, apriPannello, chiudiPannello, toccaSchermo, disegnaSfondo, MIX, sfondo: o => { preparaSfondo(SFONDO.bosco, o); return SFONDO.base.toDataURL(); }, FONTE, FOGLI, MUS, cinghiale, tronchiVicini, statico: v => { staticoOb = v; }, lanciaCinghiale: () => lanciaCinghiale(tGioco), papiInPiedi, mostraPapi, PAPI_FERMO, suSentiero, distFosso, alSicuro, FOSSI, stato: () => ({ storia, scontro: SCONTRO.chi?.nome, caro: caro.stato + ' ' + caro.vita, bimba: bimba.stato + ' ' + bimba.vita, boss: BOSS.stato, vita: BOSS.vita, roncola: !!io.roncola, fase, attesa, livello, staticoV, faseG: guerrino.fase, az: guerrino.nomeAz, papi: papi.stato, vis: papi.vis, pres: papi.pres, visto: papi.visto, dPapi: Math.round(Math.hypot(io.x - papi.x, io.z - papi.z)), mus: Object.fromEntries(Object.entries(MUS.pezzi).map(([n, z]) => [n, z.pronto ? +z.ob.toFixed(2) : 'carico'])) }) };
+  window.__crevil = { VOCE: () => VOCE, FINALE: () => FINALE, ragdoll, BOSSO: () => BOSSO, roncolaBoss, apriPorta, guarisci, MANI, QTE, RIPIDO, inSu, tieneA, prendiPowerUp, checkpoint, FURIA, infuria, NASC, nasconditi, FETICCI: () => FETICCI, FISCHIO, fiumeTra, coperture, INTRO, RADIO, REGIA, quiete, sottoPonte: () => PONTE_SOTTO && PONTI.indexOf(PONTE_SOTTO), JUMP, SFARFALLA, RIFLESSO, verdeVisto, LUCE_OMBRA, FINTO, sceltaInfestata, prendi: i => { foglioVicino = FOGLI[i]; provaPrendere(); }, papiVede, disgregaPapi: () => disgregaPapi(tGioco), preparaApparizione, vedoPapi, lineaLibera, DISGREGA, SPETTRO, VOLTO, zitto: () => { coda.length = 0; parlando = null; }, nascostoQui, cambiaVolo, buf, CESPUGLI, preso, caro, bimba, stendimi: () => stendimi(tGioco), ferisci: (p = caro) => ferisci(tGioco, p), FERITA, SCONTRO, sorpresaGuerrino, corrente: (x, z) => corrente(x, z), OCCHI, PRESA, PROVA, quota, EV, lanciaEvento: c => lanciaEvento(c, tGioco), GREPPO, cadi, PARETE, CADUTA, SCALATA, afferra, pendenza, suoloIo, MODO: () => MODO, PONTI, FOGLI_ANCORE, PROFILI, sulPonte, RONCOLA, guarda: (x, z) => { io.yaw = Math.atan2(-(x - io.x), -(z - io.z)); }, info: () => renderer.info.render, io, guerrino, papi, recita, posa, disegna, scena, camera, renderer, salta: s => { storia = s; tStoria = 0; }, caccia: () => { iniziaCaccia(tGioco); papi.prossimo = 0; }, tel, apriTelefono, scansiona, RETE, NEBBIA_MAPPA, TEL3D, CASA, BOSS, POWER, cambiaTorcia, colpisci, entraCasa: () => entraCasa(tGioco), dammiRoncola, BUIO, pad, apriPannello, chiudiPannello, toccaSchermo, disegnaSfondo, MIX, sfondo: o => { preparaSfondo(SFONDO.bosco, o); return SFONDO.base.toDataURL(); }, FONTE, FOGLI, MUS, cinghiale, tronchiVicini, statico: v => { staticoOb = v; }, lanciaCinghiale: () => lanciaCinghiale(tGioco), papiInPiedi, mostraPapi, PAPI_FERMO, suSentiero, distFosso, alSicuro, FOSSI, stato: () => ({ storia, scontro: SCONTRO.chi?.nome, caro: caro.stato + ' ' + caro.vita, bimba: bimba.stato + ' ' + bimba.vita, boss: BOSS.stato, vita: BOSS.vita, roncola: !!io.roncola, fase, attesa, livello, staticoV, faseG: guerrino.fase, az: guerrino.nomeAz, papi: papi.stato, vis: papi.vis, pres: papi.pres, visto: papi.visto, dPapi: Math.round(Math.hypot(io.x - papi.x, io.z - papi.z)), mus: Object.fromEntries(Object.entries(MUS.pezzi).map(([n, z]) => [n, z.pronto ? +z.ob.toFixed(2) : 'carico'])) }) };
   Object.assign(window.__crevil, { didascalia, caroSubito: () => { caro.prossimo = 0; if (caro.stato === 'assente' && !caro.morto) { const q = postoNascosto(10, 14) || { x: io.x - Math.sin(io.yaw) * 10, z: io.z - Math.cos(io.yaw) * 10 }; nasceFiglio(caro, q, tGioco); avanzaCaro(tGioco); } }, BIMBA, RAMO, provaBimba: () => provaBimba(tGioco), illuminata: () => illuminata(bimba), nasceSullAlbero, alberoPerCaro, ruggisce: () => ruggisce(bimba, tGioco), feriscoFiglio: p => feriscoFiglio(p, tGioco), CATTURA, gore, provaGore, tGioco: () => tGioco, riprova });
   Object.assign(window.__crevil, { RONCOLA, tGioco: () => tGioco, nasceFiglio, feriscoFiglio: p => feriscoFiglio(p, tGioco) });
 }
@@ -6144,7 +6142,7 @@ function ciclo() {
   if (fase === 'steso') { animaSteso(dt); if (storia === 'casa' && BOSSO) BOSSO.muoviCose(dt); }
   if (fase === 'scena') { animaSorpresa(dt); aggiornaDialogo(dt); }
   if (fase === 'gioco' || fase === 'morto' || fase === 'steso' || fase === 'scena' || fase === 'finale') { disegnaStatico(dt); animaGuerrino(dt); animaPapi(dt); animaFigli(dt); if (fase === 'morto') animaPresa(dt); aspettoPapi(dt); aggiornaVistaPapi(dt); if (fase === 'gioco' && !PROVA.scena) aggiornaApparizione(dt, tGioco); aggiornaDisgrega(dt); aggiornaScossi(dt); }
-  aggiornaFuria(dt);
+  aggiornaFuria(dt); VOCE?.aggiorna(dt);
   if (FETICCI && fase !== 'pausa') FETICCI.aggiorna(dt, { io, luce: EV.lampo, fitta: (storia === 'solo' || storia === 'caccia') && !alSicuro() ? EV.nebbia : 0 });
   if (fase !== 'menu') { aggiornaMusica(dt); aggiornaRadioCaro(); }
   animaTelefono(dt);
