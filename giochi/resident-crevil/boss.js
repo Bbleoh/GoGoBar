@@ -2,13 +2,14 @@
    Tre pezzi: il CORPO (dove sbatte: muri, colonne, lettini, pavimento), la LOTTA (cosa fa Papi) e le COSE (candele e
    sassi che volano, Caro e Bimba appesi che dondolano). I suoni, il sangue e la tua fine li fa gioco.js, via `G`.
    Le misure sono in metri dal centro della sala: x verso i lettini, z di lato; il pavimento sta PAVIMENTO sopra la quota. */
-import { creaRagno, ALTO } from './arrampica.js?v=1';
+import { creaRagno, ALTO } from './arrampica.js?v=2';
 export const PAVIMENTO = 0.18;
 const MURI = { x: 6, z: 8 };
 const COLONNE = [-2.5, 1.5].flatMap(x => [-3.6, 3.6].map(z => ({ x, z, a: 0.35, b: 0.35, h: 9 })));
 const LETTI = [-6, -3.6, 3.6, 6].map(z => ({ x: 4.9, z, a: 0.85, b: 0.45, h: 0.68 }));
 const CULLA = { x: 5.1, z: 0, a: 0.32, b: 0.5, h: 0.75 };
 const SOLIDI = [...COLONNE, ...LETTI, CULLA];
+const K = 5 / 4.5;   // le misure del corpo qui sotto sono prese su Papi alto 4,5 m; adesso è 5 (Leo, 26/12)
 
 // il corpo di Papi: una palla per osso [raggio, spostata verso il figlio]. Le braccia si piegano da sole, il resto sposta tutto lui
 const BUSTO = { Head: [0.42, 0.3], Neck: [0.3, 0], Spine2: [0.55, 0], Spine: [0.5, 0], Hips: [0.5, 0], LeftUpLeg: [0.34, 0], RightUpLeg: [0.34, 0], LeftLeg: [0.27, 0], RightLeg: [0.27, 0], LeftFoot: [0.24, 0], RightFoot: [0.24, 0] };
@@ -16,6 +17,9 @@ const BRACCIA = [['LeftArm', 'LeftForeArm', 0.22], ['LeftArm', 'LeftHand', 0.42]
 // quanto sta su dal pavimento ogni osso
 const SUOLA = { Head: 0.36, Neck: 0.25, Spine2: 0.42, Spine: 0.35, Hips: 0.35, LeftUpLeg: 0.25, RightUpLeg: 0.25, LeftLeg: 0.2, RightLeg: 0.2, LeftFoot: 0.1, RightFoot: 0.1, LeftToeBase: 0.07, RightToeBase: 0.07, LeftHand: 0.08, RightHand: 0.08, LeftForeArm: 0.12, RightForeArm: 0.12 };
 export const RAGGI_RAG = { Hips: 0.5, Spine2: 0.6, Head: 0.46, LeftArm: 0.38, RightArm: 0.38, LeftForeArm: 0.2, RightForeArm: 0.2, LeftHand: 0.22, RightHand: 0.22, LeftUpLeg: 0.36, RightUpLeg: 0.36, LeftLeg: 0.33, RightLeg: 0.33, LeftFoot: 0.36, RightFoot: 0.36 };
+for (const n in BUSTO) BUSTO[n] = BUSTO[n].map(m => m * K);
+for (const b of BRACCIA) b[2] *= K;
+for (const o of [SUOLA, RAGGI_RAG]) for (const n in o) o[n] *= K;
 
 // di quanto una palla (x, z, raggio, alta y dal pavimento) entra nella roba: [dx, dz, colonna] per tirarla fuori
 function esce(x, z, y, r) {
@@ -97,7 +101,7 @@ export function creaBoss(THREE, G) {
   // dove si appoggiano mani e piedi
   const suParete = (h, a, p, n) => {
     const x = h.x - X, z = h.z - Z, d = [MURI.x - x, MURI.x + x, MURI.z - z, MURI.z + z]; let i = 0; for (let k = 1; k < 4; k++) if (d[k] < d[i]) i = k;
-    n.set(i === 0 ? -1 : i === 1 ? 1 : 0, 0, i === 2 ? -1 : i === 3 ? 1 : 0); p.copy(h); const s = 0.31;   // il polso sta staccato: a toccare sono dita e punte dei piedi
+    n.set(i === 0 ? -1 : i === 1 ? 1 : 0, 0, i === 2 ? -1 : i === 3 ? 1 : 0); p.copy(h); const s = 0.34;   // il polso sta staccato: a toccare sono dita e punte dei piedi
     if (i === 0) p.x = X + MURI.x - s; else if (i === 1) p.x = X - MURI.x + s; else if (i === 2) p.z = Z + MURI.z - s; else p.z = Z - MURI.z + s;
     p.x = Math.max(X - MURI.x + s, Math.min(X + MURI.x - s, p.x)); p.z = Math.max(Z - MURI.z + s, Math.min(Z + MURI.z - s, p.z)); p.y = Math.max(y0() + 0.1, p.y);
   };
@@ -201,7 +205,7 @@ export function creaBoss(THREE, G) {
       }
       for (const a of APPESI) if (a.stato === 'appeso' && Math.hypot(a.g.position.x - RG.c.x, a.g.position.z - RG.c.z) < 1.5) dondola(a, p[4] * B.verso * 9 * dt, a.nz * 7 * dt);
     } else if (s === 'colonna') {
-      const cima = B.mossa === 'lampadario' ? 4.3 : 4.9, su = B.quota < cima; papi.vel = su ? 3.6 : 0;
+      const cima = B.mossa === 'lampadario' ? 4.8 : 5.1, su = B.quota < cima; papi.vel = su ? 3.6 : 0;
       if (su) B.quota += (3.4 + ferite() * 0.3) * dt;
       // salendo gira attorno alla colonna, fino a stare dalla tua parte (o da quella del lampadario)
       const mx = (B.mossa === 'lampadario' ? X + LUME.x : io.x) - X - B.col.x, mz = (B.mossa === 'lampadario' ? Z : io.z) - Z - B.col.z; let g = Math.atan2(mx, mz) - B.teta; g = Math.atan2(Math.sin(g), Math.cos(g));

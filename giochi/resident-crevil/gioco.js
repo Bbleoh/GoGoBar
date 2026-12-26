@@ -22,8 +22,8 @@ import { creaRoncola } from './roncola.js?v=5';
 import { creaMano } from './mano-roncola.js?v=2';
 import { creaGore } from './gore.js?v=2';
 import { creaFerita } from './ferita.js?v=1';
-import { creaBoss, PAVIMENTO, RAGGI_RAG } from './boss.js?v=3';
-import { arreda, tele, uvMetri } from './casa.js?v=1';
+import { creaBoss, PAVIMENTO, RAGGI_RAG } from './boss.js?v=4';
+import { arreda, tele, uvMetri } from './casa.js?v=2';
 import { creaAppesi } from './appesi.js?v=1';
 import { creaAvambraccio, creaManiGreppo } from './mani-greppo.js?v=1';
 import { creaFinale } from './finale.js?v=1';
@@ -1182,9 +1182,9 @@ function creaFogli() {
 // Guerrino: l'export nuovo di Leo da Rodin, tutto dallo stesso file (modello, scheletro e 9 animazioni:
 // mischiare il modello vecchio con le animazioni nuove gli storceva spalle e braccia)
 // (jab, combo, affondo, stanco, calcioAlto, pugno, calcio, calcio2, cammina).
-// Papi: in piedi alto 4,5 metri (Leo, 16/12; di corsa, curvo, ne fa 3,5).
+// Papi: in piedi alto 5 metri (Leo, 26/12; prima 4,5. Di corsa, curvo, ne fa 3,9).
 const guerrino = { g: new THREE.Group(), x: 0, z: 0, rot: 0, tappa: 0, vel: 0, prossimo: 0, mena: false, tinta: 0x77716a, scala: 1 };
-const papi = { g: new THREE.Group(), x: 0, z: 0, rot: 0, vel: 0, stato: 'assente', prossimo: 0, fine: 0, tinta: 0x9a9690, scala: 4.6 / 1.9, pres: 0, presV: 0, vis: 0 };
+const papi = { g: new THREE.Group(), x: 0, z: 0, rot: 0, vel: 0, stato: 'assente', prossimo: 0, fine: 0, tinta: 0x9a9690, scala: 5.1 / 1.9, pres: 0, presV: 0, vis: 0 };
 function preparaPersonaggio(p, modello) {
   const m = modello.scene;
   p.mat = [];
@@ -2355,7 +2355,7 @@ function nascostoQui() {
 function papiVede(perche = false) {
   if (io.dentro) return perche ? 'nascosto' : false;
   if (nascostoQui()) return perche ? 'nascosto' : false;
-  const occhi = quota(papi.x, papi.z) + (strisciaPapi() ? 1.8 : 4.2);
+  const occhi = quota(papi.x, papi.z) + (strisciaPapi() ? 2 : 4.65);
   const testa = suoloIo(io.x, io.z) + 1.65 - io.hGiu * 0.7;
   const dx = io.x - papi.x, dz = io.z - papi.z, d = Math.hypot(dx, dz) || 1;
   const passi = Math.ceil(d / 2);
@@ -2675,7 +2675,7 @@ function aggiornaCaccia(dt, t) {
   livello = io.fogli + tCaccia / 120;
   papi.vel = 0;
   const d = Math.hypot(io.x - papi.x, io.z - papi.z);
-  const vis = papi.vis = papi.stato === 'assente' ? 0 : visibileDaMe(papi, 45, strisciaPapi() ? 1.1 : 3.2);
+  const vis = papi.vis = papi.stato === 'assente' ? 0 : visibileDaMe(papi, 45, strisciaPapi() ? 1.2 : 3.55);
   const sicuro = alSicuro();
   papi.tPerso = vis > 0 ? 0 : (papi.tPerso || 0) + dt;
   const ner = 1 + (papi.nervoso || 0) * 0.2;
@@ -4754,7 +4754,7 @@ function aggiornaFinale(dt, t) {
   }
   if (storia === 'caccia' && CASA.aperta && dentroCasa()) entraCasa(t);
   const A = CASA.arredi, dC = Math.hypot(io.x - CASA.x, io.z - CASA.z); A.dentro.visible = dC < 60;
-  if (dC < 60) A.aggiorna(dt, CASA.aperta, papi.g.visible && !papi.rag && !(BOSSO && BOSSO.inAria()) ? [[io.x, io.z, 1.7], [papi.x, papi.z, 4.4]] : [[io.x, io.z, 1.7]]);
+  if (dC < 60) A.aggiorna(dt, CASA.aperta, papi.g.visible && !papi.rag && !(BOSSO && BOSSO.inAria()) ? [[io.x, io.z, 1.7], [papi.x, papi.z, 4.9]] : [[io.x, io.z, 1.7]]);
   A.LAMP.centro(_v); CASA.lume.position.set(_v.x, Math.max(_v.y - 0.5, quota(CASA.x, CASA.z) + 1.2), _v.z); if (!A.LAMP.acceso()) CASA.lume.position.y += 1.6;   // la luce dondola col lampadario
   CASA.lume.intensity = Math.abs(io.x - CASA.x) < 40 && Math.abs(io.z - CASA.z) < 40 ? (A.LAMP.acceso() ? 1.5 : 0.8) * luceCasa(dt) * (5.2 + Math.sin(t * 11) * 0.4 + Math.sin(t * 3.7) * 0.3) : 0;
   if (BOSSO && Math.abs(io.x - CASA.x) < 30) BOSSO.muoviCose(dt);
@@ -5079,7 +5079,7 @@ function preso() {
    e non si teletrasporta: si sfalda in una nube di polvere scura che il vento si porta via. Poi torna, ma lontano
    e fuori vista, come sempre. La stessa cosa nel jumpscare della prima Polaroid: te lo trovi alle spalle e,
    appena lo vedi, si disfa. */
-const DISGREGA = { prog: { value: 0 }, base: { value: new THREE.Vector3() }, vento: { value: new THREE.Vector3(1, 0, 0) }, alto: { value: 4.5 },
+const DISGREGA = { prog: { value: 0 }, base: { value: new THREE.Vector3() }, vento: { value: new THREE.Vector3(1, 0, 0) }, alto: { value: 5 },
   t: -1, tPolvere: 0, DURATA: 2.1, CODA: 3.4, punti: null, semi: 1500, grani: 8, sbuffi: 260, dopo: null };
 // quando parte ogni granello: dal lato da cui tira il vento e dalla testa in giù, come lo shader (shaderSfalda)
 function chiaveDisgrega(x, y, z) {
@@ -5141,7 +5141,7 @@ function disgregaPapi(t, dopo = null) {
   DISGREGA.t = 0; DISGREGA.dopo = dopo; DISGREGA.prog.value = 0.001;
   DISGREGA.base.value.set(papi.x, quota(papi.x, papi.z), papi.z);
   DISGREGA.vento.value.copy(ventoDisgrega());
-  DISGREGA.alto.value = papi.testa ? Math.max(1.5, papi.testa.getWorldPosition(_vl).y - quota(papi.x, papi.z) + 0.5) : 4.5;
+  DISGREGA.alto.value = papi.testa ? Math.max(1.5, papi.testa.getWorldPosition(_vl).y - quota(papi.x, papi.z) + 0.5) : 5;
   spargiPolvere();
   // il suono: un soffio di frasche basso e lungo, come una folata
   suono('frasche', 0.55, 0.45, 'papiVersi');
@@ -5158,7 +5158,7 @@ function spargiPolvere() {
   };
   for (let i = 0; i < D.semi; i++) {
     if (pelle) { pelle.getVertexPosition(Math.random() * nv | 0, v); v.applyMatrix4(pelle.matrixWorld); }
-    else v.set(papi.x + (Math.random() - 0.5), quota(papi.x, papi.z) + Math.random() * 4.5, papi.z + (Math.random() - 0.5));
+    else v.set(papi.x + (Math.random() - 0.5), quota(papi.x, papi.z) + Math.random() * 5, papi.z + (Math.random() - 0.5));
     for (let j = 0; j < D.grani; j++) metti(v.x + (Math.random() - 0.5) * 0.14, v.y + (Math.random() - 0.5) * 0.14, v.z + (Math.random() - 0.5) * 0.14, 1 + Math.random() * Math.random() * 2.4, 0);
     if (i < D.sbuffi) metti(v.x, v.y, v.z, 1.6 + Math.random() * 1.6, 0.3 + Math.random() * 0.5);
   }
