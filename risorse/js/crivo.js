@@ -270,11 +270,12 @@
     var g = sagoma(s.el); s.buco.replaceChildren(g.forma); s.ombra.replaceChildren(g.forma.cloneNode(true)); s.sopra.replaceChildren(g.sopra); s.fondo.replaceChildren(g.sopra.firstChild.cloneNode(true)); s.fondo.firstChild.removeAttribute('filter'); var chiude = g.sottile ? Math.min(16, Math.max(4, g.corpo * .15)) : 0, m = s.filtro.querySelectorAll('feMorphology');   // tra una lettera e l'altra il fondo resta pieno
     m[0].setAttribute('radius', (g.sottile ? 5 : 3) + chiude); m[1].setAttribute('radius', chiude || .01); s.firma = firma(s.el); s.quando = performance.now();
   }
-  // quanto del pezzo, da sopra, sta dietro la barra o altro: lì non affiora
+  // quanto del pezzo, da sopra, sta dietro la barra che resta ferma in cima: lì non affiora
+  function fermo(n) { for (; n && n.nodeType === 1; n = n.parentElement) if (/fixed|sticky/.test(getComputedStyle(n).position)) return true; return false; }
   function nascosto(s, r) {
-    var da = Math.max(0, r.top), a = Math.min(innerHeight, r.bottom), x = punto && punto.pointerType === 'mouse' && punto.clientX > r.left && punto.clientX < r.right ? punto.clientX : r.left + r.width / 2;
-    for (var y = da + 1; y < a; y += 6) { var p = document.elementsFromPoint(x, y).filter(function (n) { return n !== host; })[0]; if (p && s.el.contains(p)) break; }
-    return y >= a || y < da + 6 ? 0 : y - r.top - 3;
+    var barra = 0, da = Math.max(0, r.top), a = Math.min(innerHeight, r.bottom), x = punto && punto.pointerType === 'mouse' && punto.clientX > r.left && punto.clientX < r.right ? punto.clientX : r.left + r.width / 2;
+    for (var y = da + 1; y < a; y += 6) { var p = document.elementsFromPoint(x, y).filter(function (n) { return n !== host; })[0]; if (p && s.el.contains(p)) break; if (p && !p.contains(s.el) && fermo(p)) barra = y; }
+    return y >= a || !barra || y - barra > 12 ? 0 : y - r.top - 3;
   }
   function misura(s) {
     var ora = performance.now(); if (ora - s.quando > 90 && firma(s.el) !== s.firma) ricalca(s);
