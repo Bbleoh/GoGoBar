@@ -81,6 +81,7 @@
       <filter id="inchiostro" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB"><feColorMatrix values="0 0 0 0 .102  0 0 0 0 .078  0 0 0 0 .031  0 0 0 1 0"/></filter>
       <filter id="avorio" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB"><feMorphology operator="dilate" radius="1"/><feColorMatrix values="0 0 0 0 .949  0 0 0 0 .918  0 0 0 0 .839  0 0 0 4 0"/></filter>
     </defs>
+    <rect width="100%" height="100%" fill="#000" fill-opacity="0" pointer-events="all"/>
     <g mask="url(#buchi)"><rect width="100%" height="100%" fill="#080604" fill-opacity=".74"/><rect width="100%" height="100%" fill="url(#filigrana)"/></g>
     <g class="bordi"></g>
   </svg>
@@ -90,6 +91,10 @@
   var $ = function (s) { return root.querySelector(s); };
   var tutto = $('.tutto'), corpo = $('.crivo'), fumetto = $('.fumetto'), velo = $('.velo'), buchi = $('.buchi'), bordi = $('.bordi');
   var guida = null, testa = null, modo = false;
+  // finché parla Crivo le etichette del sito non spuntano sopra i pezzi, e la nuvola si può indicare come il gatto
+  var foglio = document.createElement('style');
+  foglio.textContent = '.crivo-mode .nav-icona::after { display: none !important; } .crivo-mode .mascot .cloud { pointer-events: auto !important; }';
+  document.documentElement.appendChild(foglio);
 
   // guarda verso un punto dello schermo
   function guardaVerso(x, y) {
@@ -157,7 +162,7 @@
     var io = ++turno, riserva = delCopione(r.id || r.tipo), pensa = window.GoGoCrivo && GoGoCrivo.cervello;
     if (r.testo) ricorda('visitatore', r.testo);
     if (typeof pensa !== 'function') { if (riserva) parla(riserva); return Promise.resolve(); }
-    var n = r.el, scritta = n ? (n.getAttribute('aria-label') || n.alt || n.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 200) : '';
+    var n = r.el, scritta = n ? (n.getAttribute('aria-label') || n.textContent.trim() || (n.querySelector('[alt]') || n).alt || '').replace(/\s+/g, ' ').trim().slice(0, 200) : '';
     var richiesta = { tipo: r.tipo, testo: r.testo || '', pagina: pagina(), oggetto: r.id ? { id: r.id, scritta: scritta, copione: guida.battute[r.id].map(function (b) { return b.t; }) } : null, storia: storia.slice() };
     zitto(true); testa.smorfia('perplesso');
     return Promise.race([Promise.resolve().then(function () { return pensa(richiesta); }), new Promise(function (_, no) { setTimeout(function () { no(new Error('troppo lento')); }, 8000); })])
@@ -170,11 +175,11 @@
     var p = pagina();
     return guida.regole.filter(function (r) { return r.pagine === '*' || r.pagine.split(',').indexOf(p) >= 0; });
   }
-  var attive = [];
+  var attive = [], INTERI = { gatto: '.float' };            // il gatto affiora con la sua nuvola, non le passa attraverso
   // il nodo, o il primo dei suoi contenitori, che ha una regola
   function componente(n) {
     for (; n && n.nodeType === 1 && n !== document.body; n = n.parentElement)
-      for (var i = 0; i < attive.length; i++) if (n.matches(attive[i].sel)) return { el: n, id: attive[i].id };
+      for (var i = 0; i < attive.length; i++) if (n.matches(attive[i].sel)) return { el: INTERI[attive[i].id] && n.closest(INTERI[attive[i].id]) || n, id: attive[i].id };
     return null;
   }
   function sotto(x, y) {
@@ -246,7 +251,7 @@
       if (n instanceof SVGElement) { if (!coperto(r)) disegno(n); return; }
       var w = n.offsetWidth, h = n.offsetHeight, bordo = ['Top', 'Right', 'Bottom', 'Left'].filter(function (k) { return parseFloat(c['border' + k + 'Width']) > 0 && c['border' + k + 'Style'] !== 'none' && !trasparente(c['border' + k + 'Color']); }).length;
       if (w && h && !coperto(r)) {
-        if (tipo === 'img' && /\.(png|webp|svg|gif)(\?|$)/i.test(n.currentSrc || n.src)) { immagine(n, n.currentSrc || n.src, r, c, forma); if (n === el) immagine(n, n.currentSrc || n.src, r, c, sopra); }
+        if (tipo === 'img' && /\.(png|webp|svg|gif)(\?|$)/i.test(n.currentSrc || n.src)) { immagine(n, n.currentSrc || n.src, r, c, forma); immagine(n, n.currentSrc || n.src, r, c, sopra); }
         else if (tipo === 'canvas' && trasparente(c.backgroundColor)) { try { immagine(n, piena(n), r, c, forma); } catch (e) { box.push(r); } }
         else if (tipo === 'img' || tipo === 'video' || !trasparente(c.backgroundColor) || bordo > 2 || (c.backgroundImage !== 'none' && c.backgroundSize === 'auto')) {
           var ritaglio = c.maskImage && c.maskImage !== 'none' || c.clipPath !== 'none';
@@ -340,13 +345,13 @@
   // ── dentro e fuori ──
   function entra() {
     if (modo || !guida) return;
-    modo = true; attive = regole();
+    modo = true; document.documentElement.classList.add('crivo-mode'); attive = regole();
     host.setAttribute('data-modo', ''); tutto.classList.add('modo'); corpo.setAttribute('aria-pressed', 'true');
     testa.modo(true); segui(); chiedi({ tipo: 'entra' });
   }
   function esci(zittoSubito) {
     if (!modo) return;
-    modo = false; punto = null; lascia(); cancelAnimationFrame(giro);
+    modo = false; document.documentElement.classList.remove('crivo-mode'); punto = null; lascia(); cancelAnimationFrame(giro);
     tutto.classList.remove('modo'); corpo.setAttribute('aria-pressed', 'false');
     setTimeout(function () { if (!modo) host.removeAttribute('data-modo'); }, 320);
     if (zittoSubito) { zitto(true); radioSu(); testa.modo(false); return; }

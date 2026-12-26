@@ -58,7 +58,7 @@
   {
    "id": "gatto",
    "pagine": "home",
-   "sel": ".neko, .ggb-banco"
+   "sel": ".neko, .cloud, .ggb-banco"
   },
   {
    "id": "scorre",
