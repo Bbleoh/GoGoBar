@@ -51,7 +51,7 @@ export function creaRoncola(THREE, modello, camera) {
   scia.frustumCulled = false; scia.visible = false; camera.add(scia);
 
   const testa = [0, 0, 0, 0], m = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler(), qe = new THREE.Quaternion(), v = new THREE.Vector3();
-  const R = { g, scia, t: -1, trovato: null, fermo: 0, trema: 0, strappo: 0, orologio: 0, prenota: false };
+  const R = { g, scia, ferro: giro, t: -1, trovato: null, fermo: 0, trema: 0, strappo: 0, orologio: 0, prenota: false };
 
   // la posa al secondo t
   function posa(t) {

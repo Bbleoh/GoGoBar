@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resident Crevil · la voce di Papi</title>
+<link rel="stylesheet" href="../../../risorse/css/tasti.css?v=1">
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; }
+  #tasti { position: fixed; top: .5rem; left: 50%; transform: translateX(-50%); display: none; gap: .5rem; z-index: 2; }
+  #tasti .tasto { min-height: 2rem; padding: .3rem .7rem; font-size: .72rem; white-space: nowrap; }
+</style>
+</head>
+<body>
+<iframe id="gioco" title="Resident Crevil" src="../?veloce&demo" allow="fullscreen; gamepad; autoplay" allowfullscreen></iframe>
+<div id="tasti">
+  <button class="tasto" data-t="1">1 · Ti segue</button>
+  <button class="tasto" data-t="2">2 · Arrabbiato</button>
+  <button class="tasto" data-t="3">3 · In casa</button>
+</div>
+<script>
+// Il gioco vero, saltando ai tre momenti in cui Papi si fa sentire
+(function () {
+  var telaio = document.getElementById('gioco'), pronto = false, attesa = 0;
+  function gioco() { return telaio.contentWindow && telaio.contentWindow.__crevil; }
+  function porta(c, vita) {
+    if (c.stato().fase !== 'gioco') c.riprova();
+    c.zitto(); c.salta('caccia'); c.papi.stato = 'assente'; c.papi.prossimo = 1e9; c.papi.g.visible = false; c.papi.rag = null;
+    c.guerrino.nascosto = true; c.caro.morto = c.bimba.morto = true; c.guarisci();
+    c.io.fogli = 10; c.io.tuttiFogli = true; c.io.roncola = true; c.io.batteria = 1; c.io.fiato = 1; c.io.sfinito = false; c.BOSS.vita = vita;
+    c.io.x = c.CASA.fuori[0]; c.io.z = c.CASA.fuori[1]; c.guarda(c.CASA.x, c.CASA.z); c.io.pitch = 0; c.apriPorta(true);
+  }
+  // nel bosco, con Papi a qualche metro alle spalle
+  function bosco(c, arrabbiato) {
+    if (c.stato().fase !== 'gioco') c.riprova();
+    c.zitto(); c.guarisci(); c.salta('caccia'); c.guerrino.nascosto = true; c.caro.morto = c.bimba.morto = true;
+    c.io.fogli = 4; c.io.tuttiFogli = false; c.io.batteria = 1; c.io.fiato = 1; c.io.sfinito = false; c.papi.rag = null;
+    if (c.io.dentro || Math.hypot(c.io.x - c.CASA.x, c.io.z - c.CASA.z) < 60) { c.io.x = c.CASA.x - 90; c.io.z = c.CASA.z; }
+    c.papi.stato = 'assente'; c.papi.g.visible = false; c.papi.prossimo = 0;
+    attesa = setInterval(function () {   // appena nasce lo si porta vicino, alle tue spalle
+      if (!c.papi.g.visible || c.papi.stato === 'assente') { c.papi.prossimo = 0; return; }
+      clearInterval(attesa);
+      c.papi.x = c.io.x + Math.sin(c.io.yaw) * 22; c.papi.z = c.io.z + Math.cos(c.io.yaw) * 22; c.papi.tronco = null;
+      if (arrabbiato) c.infuria();
+    }, 100);
+  }
+  function tasto(n) {
+    var c = gioco(); if (!c || !pronto || c.stato().fase === 'vinto') return;
+    if (/^[123]$/.test(n)) clearInterval(attesa);
+    if (n === '1') bosco(c, false);
+    if (n === '2') bosco(c, true);
+    if (n === '3') porta(c, 5);
+  }
+  telaio.addEventListener('load', function () {
+    pronto = false; document.getElementById('tasti').style.display = 'none';
+    telaio.contentWindow.addEventListener('keydown', function (e) { tasto(e.code.replace('Digit', '')); });
+  });
+  document.querySelectorAll('[data-t]').forEach(function (b) { b.addEventListener('click', function () { tasto(b.dataset.t); telaio.focus(); }); });
+  setInterval(function () {
+    var c = gioco(); if (!c || pronto || c.stato().fase !== 'gioco') return;
+    pronto = true; bosco(c, false);
+    if (!c.io.torcia) c.cambiaTorcia();
+    document.getElementById('tasti').style.display = 'flex';
+  }, 200);
+})();
+</script>
+</body>
+</html>

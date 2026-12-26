@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resident Crevil · la boss fight</title>
+<link rel="stylesheet" href="../../../risorse/css/tasti.css?v=1">
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; }
+  #tasti { position: fixed; top: .5rem; left: 50%; transform: translateX(-50%); display: none; gap: .5rem; z-index: 2; }
+  #tasti .tasto { min-height: 2rem; padding: .3rem .7rem; font-size: .72rem; white-space: nowrap; }
+</style>
+</head>
+<body>
+<iframe id="gioco" title="Resident Crevil" src="../?veloce&demo" allow="fullscreen; gamepad; autoplay" allowfullscreen></iframe>
+<div id="tasti">
+  <button class="tasto" data-t="1">1 · Da capo</button>
+  <button class="tasto" data-t="2">2 · Papi quasi morto</button>
+  <button class="tasto" data-t="3">3 · Rallentatore</button>
+</div>
+<script>
+// Solo la boss fight: il gioco vero, che comincia davanti alla porta di Papi, coi dieci fogli e la roncola
+(function () {
+  var telaio = document.getElementById('gioco'), pronto = false;
+  function gioco() { return telaio.contentWindow && telaio.contentWindow.__crevil; }
+  function porta(c, vita) {
+    if (c.stato().fase !== 'gioco') c.riprova();
+    c.zitto(); c.salta('caccia'); c.papi.stato = 'assente'; c.papi.prossimo = 1e9; c.papi.g.visible = false; c.papi.rag = null;
+    c.guerrino.nascosto = true; c.caro.morto = c.bimba.morto = true; c.guarisci();
+    c.io.fogli = 10; c.io.tuttiFogli = true; c.io.roncola = true; c.io.batteria = 1; c.io.fiato = 1; c.io.sfinito = false; c.BOSS.vita = vita;
+    c.io.x = c.CASA.fuori[0]; c.io.z = c.CASA.fuori[1]; c.guarda(c.CASA.x, c.CASA.z); c.io.pitch = 0; c.apriPorta(true);
+  }
+  function tasto(n) {
+    var c = gioco(); if (!c || !pronto || c.stato().fase === 'vinto') return;
+    if (n === '1') porta(c, 5);
+    if (n === '2') porta(c, 1);
+    if (n === '3') c.PROVA.tempo = c.PROVA.tempo === 1 ? 0.3 : 1;
+  }
+  telaio.addEventListener('load', function () {
+    pronto = false; document.getElementById('tasti').style.display = 'none';
+    telaio.contentWindow.addEventListener('keydown', function (e) { tasto(e.code.replace('Digit', '')); });
+  });
+  document.querySelectorAll('[data-t]').forEach(function (b) { b.addEventListener('click', function () { tasto(b.dataset.t); telaio.focus(); }); });
+  setInterval(function () {
+    var c = gioco(); if (!c || pronto || c.stato().fase !== 'gioco') return;
+    pronto = true; porta(c, 5);
+    if (!c.io.torcia) c.cambiaTorcia();
+    document.getElementById('tasti').style.display = 'flex';
+  }, 200);
+})();
+</script>
+</body>
+</html>
