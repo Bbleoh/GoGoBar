@@ -29,6 +29,8 @@ import { creaAvambraccio, creaManiGreppo } from './mani-greppo.js?v=1';
 import { creaFinale } from './finale.js?v=1';
 import { creaFeticci } from './feticci.js?v=2';
 import { creaVocePapi, FILE_VOCE } from './voce-papi.js?v=1';
+import { creaRive, maglieRive } from './rive.js?v=1';
+import { creaArredo } from './arredo.js?v=1';
 import { PEZZI, GIRO, INIZIO_GIRO, CANALE_DIRETTA, caricaMix, lineare } from './mix.js?v=17';
 
 const VELOCE = /veloce/.test(location.search);
@@ -273,10 +275,14 @@ const pronto = Promise.all([
 
 /* ════════ TERRENO ════════ */
 let Q;   // Float32Array quote
+let RIVE = null;   // le celle fini lungo i fossi (rive.js)
+const PEZZI_RIVE = [];
+let ARREDO = null;
 function quota(x, z) {
   let fx = (x + HALF) / CELLA, fz = (z + HALF) / CELLA;
   fx = Math.min(N - 1.001, Math.max(0, fx)); fz = Math.min(N - 1.001, Math.max(0, fz));
   const i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, k = j * N + i;
+  if (RIVE && RIVE.cella[k] >= 0) return RIVE.quota(RIVE.cella[k], u, v);
   // stessi triangoli della PlaneGeometry (diagonale da (i,j+1) a (i+1,j))
   if (u + v < 1) return Q[k] + (Q[k + 1] - Q[k]) * u + (Q[k + N] - Q[k]) * v;
   return Q[k + N + 1] + (Q[k + N] - Q[k + N + 1]) * (1 - u) + (Q[k + 1] - Q[k + N + 1]) * (1 - v);
@@ -296,6 +302,12 @@ function texMaschera(bosco, osm) {
   for (const [tipo, pts] of osm.strade) {
     g.lineWidth = (tipo === 't' || tipo === 'p' ? 2.2 : 3.6) / (HALF * 2) * L;
     g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(px(p[0]), px(p[1])) : g.moveTo(px(p[0]), px(p[1]))); g.stroke();
+  }
+  // blu = terra bagnata: le sponde dei fossi e intorno alla Fonticella
+  for (const [largo, tinta] of [[9, '#000030'], [7, '#000048'], [5, '#000060']]) {
+    g.lineWidth = largo / (HALF * 2) * L; g.strokeStyle = tinta;
+    for (const { pts } of PROFILI) { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(px(p[0]), px(p[1])) : g.moveTo(px(p[0]), px(p[1]))); g.stroke(); }
+    g.fillStyle = tinta; g.beginPath(); g.arc(px(FONTE.x), px(FONTE.z), largo * 0.34 / (HALF * 2) * L, 0, 7); g.fill();
   }
   const fatto = g.getImageData(0, 0, L, L).data;
   SENTIERI = new Uint8Array(L * L);
@@ -335,10 +347,12 @@ function creaTerreno(colori, bosco, osm) {
 		vec3 suolo = mix(texture2D(tErba, uvP).rgb * 1.25, terra * vec3(0.55, 0.47, 0.34), mk.g * 0.92);   // nel bosco: lettiera di foglie
 		suolo = mix(suolo, terra * 0.95, min(1.0, mk.r * 1.4));                                              // strade e sentieri
 		suolo = mix(suolo, texture2D(tRoccia, uvP * 0.5).rgb * 0.7, smoothstep(0.17, 0.3, vPend));           // sul ripido: roccia
+		suolo = mix(suolo, terra * vec3(0.5, 0.46, 0.4), min(0.85, mk.b * 1.05) * (1.0 - min(1.0, mk.r * 1.4) * 0.6) * (1.0 - smoothstep(0.24, 0.42, vPend) * 0.75));   // bagnato: fango
 		diffuseColor.rgb = suolo * mix(vec3(1.0), diffuseColor.rgb * 6.0, 0.3) * 1.5;
 	}`);
     ps1Shader(sh);
   };
+  if (RIVE) for (const p of maglieRive(THREE, { RIVE, geo, mat, quota, N, HALF, CELLA })) { scena.add(p); PEZZI_RIVE.push(p); }
   const m = new THREE.Mesh(geo, mat);
   m.matrixAutoUpdate = false;
   scena.add(m);
@@ -497,13 +511,15 @@ function creaBosco(bosco, osm, fogliPos, texAlberi) {
     const px = x + r() * PASSO, pz = z + r() * PASSO;
     const bordo = Math.max(Math.abs(px), Math.abs(pz)) > LIMITE - 10 ? 1 : 0;   // bordo della mappa: muro di alberi
     if (r() > Math.max(dens(px, pz), bordo) || !libero(px, pz) || vicinoCasa(px, pz) || suStrada(px, pz)) continue;
-    const q = r(); const tipo = q < 0.5 ? 0 : q < 0.72 ? 1 : 2;
-    lista.push([px, pz, tipo, 0.75 + r() * 0.6, r() * 6.28]);
+    const q = r(); const tipo = q < 0.5 ? 0 : q < 0.72 ? 1 : 2, scala = 0.75 + r() * 0.6, rot = r() * 6.28;
+    if (distFosso(px, pz) > 2.5) lista.push([px, pz, tipo, scala, rot]);   // niente tronchi piantati in mezzo all'acqua
   }
   for (let z = -HALF + 2; z < HALF - 2; z += 7) for (let x = -HALF + 2; x < HALF - 2; x += 7) {
     const px = x + r() * 7, pz = z + r() * 7;
     if (r() > dens(px, pz) * 0.55 || !libero(px, pz) || vicinoCasa(px, pz)) continue;
-    lista.push([px, pz, 3, 0.6 + r() * 0.9, r() * 6.28]);
+    const scala = 0.6 + r() * 0.9, rot = r() * 6.28;
+    if (distFosso(px, pz) < 2.6) continue;
+    lista.push([px, pz, 3, scala, rot]);
     CESPUGLI.push([px, pz, lista[lista.length - 1][3]]);
   }
   // i fogli: ognuno sulla superficie verticale più vicina al punto di Leo, un tronco o il muro di una casa;
@@ -546,6 +562,8 @@ function creaBosco(bosco, osm, fogliPos, texAlberi) {
     }
     FOGLI_ANCORE.push(best);
   }
+  // i cespugli cresciuti dietro la Fonticella e di lato, dove arriva l'acqua (davanti resta libero: ci passa Guerrino)
+  for (const [lx, lz, s] of [[-1.7, -1.7, 0.75], [0.2, -2, 0.95], [2, -1.5, 0.8], [3, -0.4, 0.6], [-2.6, -2.7, 0.9]]) { const [x, z] = daFonte(lx, lz); if (!suStrada(x, z)) lista.push([x, z, 3, s, lx * 3]); }
   // l'albero che Guerrino prende a pugni, accanto alla Fonticella
   lista.push([FONTE.x + 4.2, FONTE.z - 2.6, 0, 1.25, 1.1]);
 
@@ -636,7 +654,7 @@ function creaSottobosco(bosco) {
   // sterpaglie: fitte nel bosco, rade nei prati, niente su strade e sentieri
   for (let z = -M; z < M; z += 3.3) for (let x = -M; x < M; x += 3.3) {
     const px = x + r() * 3.3, pz = z + r() * 3.3, q = r(), s = 0.55 + r() * 0.75 + (r() < 0.08 ? 0.6 : 0), rot = r() * 6.28;
-    if (q > 0.2 + dens(px, pz) * 0.55 || suSentiero(px, pz) || inCasa(px, pz) || vicinoCasa(px, pz) || Math.hypot(FONTE.x - px, FONTE.z - pz) < 2.4 || pendenza(px, pz) > 0.7) continue;
+    if (q > 0.2 + dens(px, pz) * 0.55 || suSentiero(px, pz) || inCasa(px, pz) || vicinoCasa(px, pz) || Math.hypot(FONTE.x - px, FONTE.z - pz) < 2.4 || pendenza(px, pz) > 0.7 || distFosso(px, pz) < 2.2) continue;
     metti(sterpi, px, pz, [px, pz, s, s * (0.8 + r() * 0.5), rot, 0, 0]);
   }
   // pietre: piccole dappertutto, medie ogni tanto, grandi rare (di più sul ripido e lungo i fossi)
@@ -965,7 +983,7 @@ function creaAcqua() {
         let tx = b[0] - a[0], tz = b[1] - a[1]; const l = Math.hypot(tx, tz) || 1; tx /= l; tz /= l;
         if (i > i0) lung += Math.hypot(pt[0] - pts[i - 1][0], pt[1] - pts[i - 1][1]);
         // larga da una sponda all'altra: i bordi entrano nel terreno, così non resta mai sospesa
-        const w = 2.3, vv = lung / 4.6 * verso;
+        const w = PONTI.some(p => Math.hypot(p.x - pt[0], p.z - pt[1]) < p.L / 2 + 6) ? 2.3 : 2.5, vv = lung / 4.6 * verso;
         const y = liv[i] + 0.14;   // il livello scende sempre verso valle (preparaFossiEPonti)
         pos.push(pt[0] + tz * w, y, pt[1] - tx * w, pt[0] - tz * w, y, pt[1] + tx * w);
         uv.push(0, vv, 1, vv); nor.push(0, 1, 0, 0, 1, 0);
@@ -1067,7 +1085,7 @@ function creaPaese(osm) {
     tetti.push(tetto);
     let minx = Infinity, maxx = -Infinity, minz = Infinity, maxz = -Infinity;
     for (const p of pts) { minx = Math.min(minx, p[0]); maxx = Math.max(maxx, p[0]); minz = Math.min(minz, p[1]); maxz = Math.max(maxz, p[1]); }
-    CASE.push({ pts, minx, maxx, minz, maxz });
+    CASE.push({ pts, minx, maxx, minz, maxz, alto: qmin - 0.8 + h + 0.35 });
   }
   if (!muri.length) return;
   const unisci = l => { const g = mergeGeometries(l.map(x => x.index ? x.toNonIndexed() : x)); g.clearGroups(); return g; };
@@ -6010,6 +6028,7 @@ function costruisci(bin, bosco, colori, osm, modello, roncola, modelloPapi, texA
       if (d < 22) { const k = d < 12 ? 1 : 1 - (d - 12) / 10, s = k * k * (3 - 2 * k); Q[j * N + i] += (h0 - Q[j * N + i]) * s; }
     }
   }
+  RIVE = creaRive({ quota, N, HALF, CELLA, PROFILI, PONTI, LIMITE });
   creaTerreno(colori, bosco, osm);
   creaBosco(bosco, osm, FOGLI_POS, texAlberi);
   creaPaese(osm);
@@ -6018,6 +6037,7 @@ function costruisci(bin, bosco, colori, osm, modello, roncola, modelloPapi, texA
   creaSottobosco(bosco);
   creaAcqua();
   creaPonti();
+  ARREDO = creaArredo(THREE, { scena, quota, ps1, texPs1, TEX, rand, bosco, HALF, LIMITE, strade: osm.strade, suSentiero, suStrada, distFosso, pendenza, PROFILI, PONTI, CASE, tronchiVicini, aggiungiTronco, bloccoDi, libero, vicinoCasa, FONTE, daFonte, CASA, FOGLI_ANCORE, POWER_POS, PERCORSO, FRONDE_MAT, mergeGeometries });
   creaCinghiale();
   creaFogli();
   creaPowerUp();
@@ -6039,7 +6059,7 @@ function costruisci(bin, bosco, colori, osm, modello, roncola, modelloPapi, texA
   mostra('caricamento', false); mostra('menu', true);
   document.body.classList.remove('carica'); document.body.classList.add('fuori', 'lobby');
   disegnaClassifica($('classifica-menu'));
-  window.__crevil = { VOCE: () => VOCE, FINALE: () => FINALE, ragdoll, BOSSO: () => BOSSO, roncolaBoss, apriPorta, guarisci, MANI, QTE, RIPIDO, inSu, tieneA, prendiPowerUp, checkpoint, FURIA, infuria, NASC, nasconditi, FETICCI: () => FETICCI, FISCHIO, fiumeTra, coperture, INTRO, RADIO, REGIA, quiete, sottoPonte: () => PONTE_SOTTO && PONTI.indexOf(PONTE_SOTTO), JUMP, SFARFALLA, RIFLESSO, verdeVisto, LUCE_OMBRA, FINTO, sceltaInfestata, prendi: i => { foglioVicino = FOGLI[i]; provaPrendere(); }, papiVede, disgregaPapi: () => disgregaPapi(tGioco), preparaApparizione, vedoPapi, lineaLibera, DISGREGA, SPETTRO, VOLTO, zitto: () => { coda.length = 0; parlando = null; }, nascostoQui, cambiaVolo, buf, CESPUGLI, preso, caro, bimba, stendimi: () => stendimi(tGioco), ferisci: (p = caro) => ferisci(tGioco, p), FERITA, SCONTRO, sorpresaGuerrino, corrente: (x, z) => corrente(x, z), OCCHI, PRESA, PROVA, quota, EV, lanciaEvento: c => lanciaEvento(c, tGioco), GREPPO, cadi, PARETE, CADUTA, SCALATA, afferra, pendenza, suoloIo, MODO: () => MODO, PONTI, FOGLI_ANCORE, PROFILI, sulPonte, RONCOLA, guarda: (x, z) => { io.yaw = Math.atan2(-(x - io.x), -(z - io.z)); }, info: () => renderer.info.render, io, guerrino, papi, recita, posa, disegna, scena, camera, renderer, salta: s => { storia = s; tStoria = 0; }, caccia: () => { iniziaCaccia(tGioco); papi.prossimo = 0; }, tel, apriTelefono, scansiona, RETE, NEBBIA_MAPPA, TEL3D, CASA, BOSS, POWER, cambiaTorcia, colpisci, entraCasa: () => entraCasa(tGioco), dammiRoncola, BUIO, pad, apriPannello, chiudiPannello, toccaSchermo, disegnaSfondo, MIX, sfondo: o => { preparaSfondo(SFONDO.bosco, o); return SFONDO.base.toDataURL(); }, FONTE, FOGLI, MUS, cinghiale, tronchiVicini, statico: v => { staticoOb = v; }, lanciaCinghiale: () => lanciaCinghiale(tGioco), papiInPiedi, mostraPapi, PAPI_FERMO, suSentiero, distFosso, alSicuro, FOSSI, stato: () => ({ storia, scontro: SCONTRO.chi?.nome, caro: caro.stato + ' ' + caro.vita, bimba: bimba.stato + ' ' + bimba.vita, boss: BOSS.stato, vita: BOSS.vita, roncola: !!io.roncola, fase, attesa, livello, staticoV, faseG: guerrino.fase, az: guerrino.nomeAz, papi: papi.stato, vis: papi.vis, pres: papi.pres, visto: papi.visto, dPapi: Math.round(Math.hypot(io.x - papi.x, io.z - papi.z)), mus: Object.fromEntries(Object.entries(MUS.pezzi).map(([n, z]) => [n, z.pronto ? +z.ob.toFixed(2) : 'carico'])) }) };
+  window.__crevil = { ARREDO, VOCE: () => VOCE, FINALE: () => FINALE, ragdoll, BOSSO: () => BOSSO, roncolaBoss, apriPorta, guarisci, MANI, QTE, RIPIDO, inSu, tieneA, prendiPowerUp, checkpoint, FURIA, infuria, NASC, nasconditi, FETICCI: () => FETICCI, FISCHIO, fiumeTra, coperture, INTRO, RADIO, REGIA, quiete, sottoPonte: () => PONTE_SOTTO && PONTI.indexOf(PONTE_SOTTO), JUMP, SFARFALLA, RIFLESSO, verdeVisto, LUCE_OMBRA, FINTO, sceltaInfestata, prendi: i => { foglioVicino = FOGLI[i]; provaPrendere(); }, papiVede, disgregaPapi: () => disgregaPapi(tGioco), preparaApparizione, vedoPapi, lineaLibera, DISGREGA, SPETTRO, VOLTO, zitto: () => { coda.length = 0; parlando = null; }, nascostoQui, cambiaVolo, buf, CESPUGLI, preso, caro, bimba, stendimi: () => stendimi(tGioco), ferisci: (p = caro) => ferisci(tGioco, p), FERITA, SCONTRO, sorpresaGuerrino, corrente: (x, z) => corrente(x, z), OCCHI, PRESA, PROVA, quota, EV, lanciaEvento: c => lanciaEvento(c, tGioco), GREPPO, cadi, PARETE, CADUTA, SCALATA, afferra, pendenza, suoloIo, MODO: () => MODO, PONTI, FOGLI_ANCORE, PROFILI, sulPonte, RONCOLA, guarda: (x, z) => { io.yaw = Math.atan2(-(x - io.x), -(z - io.z)); }, info: () => renderer.info.render, io, guerrino, papi, recita, posa, disegna, scena, camera, renderer, salta: s => { storia = s; tStoria = 0; }, caccia: () => { iniziaCaccia(tGioco); papi.prossimo = 0; }, tel, apriTelefono, scansiona, RETE, NEBBIA_MAPPA, TEL3D, CASA, BOSS, POWER, cambiaTorcia, colpisci, entraCasa: () => entraCasa(tGioco), dammiRoncola, BUIO, pad, apriPannello, chiudiPannello, toccaSchermo, disegnaSfondo, MIX, sfondo: o => { preparaSfondo(SFONDO.bosco, o); return SFONDO.base.toDataURL(); }, FONTE, FOGLI, MUS, cinghiale, tronchiVicini, statico: v => { staticoOb = v; }, lanciaCinghiale: () => lanciaCinghiale(tGioco), papiInPiedi, mostraPapi, PAPI_FERMO, suSentiero, distFosso, alSicuro, FOSSI, stato: () => ({ storia, scontro: SCONTRO.chi?.nome, caro: caro.stato + ' ' + caro.vita, bimba: bimba.stato + ' ' + bimba.vita, boss: BOSS.stato, vita: BOSS.vita, roncola: !!io.roncola, fase, attesa, livello, staticoV, faseG: guerrino.fase, az: guerrino.nomeAz, papi: papi.stato, vis: papi.vis, pres: papi.pres, visto: papi.visto, dPapi: Math.round(Math.hypot(io.x - papi.x, io.z - papi.z)), mus: Object.fromEntries(Object.entries(MUS.pezzi).map(([n, z]) => [n, z.pronto ? +z.ob.toFixed(2) : 'carico'])) }) };
   Object.assign(window.__crevil, { didascalia, caroSubito: () => { caro.prossimo = 0; if (caro.stato === 'assente' && !caro.morto) { const q = postoNascosto(10, 14) || { x: io.x - Math.sin(io.yaw) * 10, z: io.z - Math.cos(io.yaw) * 10 }; nasceFiglio(caro, q, tGioco); avanzaCaro(tGioco); } }, BIMBA, RAMO, provaBimba: () => provaBimba(tGioco), illuminata: () => illuminata(bimba), nasceSullAlbero, alberoPerCaro, ruggisce: () => ruggisce(bimba, tGioco), feriscoFiglio: p => feriscoFiglio(p, tGioco), CATTURA, gore, provaGore, tGioco: () => tGioco, riprova });
   Object.assign(window.__crevil, { RONCOLA, tGioco: () => tGioco, nasceFiglio, feriscoFiglio: p => feriscoFiglio(p, tGioco) });
 }
@@ -6077,6 +6097,7 @@ function disegnaLobby(dt, t) {
   cielo.intensity = 1.8; luna.intensity = 0.55; torcia.intensity = 0; alone.intensity = 0;   // dall'alto un filo più chiaro
   if (LOBBY.tuffo >= 0) animaTuffo(dt); else posaLobby(t);
   const LB = HALF / NB, R = (LOBBY.tuffo >= 0 ? 160 : 190) * (TOCCO ? 0.75 : 1);   // sul telefono un po' meno bosco
+  for (const p of PEZZI_RIVE) p.visible = true;
   for (const b of BLOCCHI) b.visible = Math.hypot(Math.max(0, Math.abs(b.userData.cx - LOBBY.cx) - LB), Math.max(0, Math.abs(b.userData.cz - LOBBY.cz) - LB)) < R;
   if (FONTE.acqua) FONTE.acqua.offset.y = -t * 0.12;
   if (acquaFossi) acquaFossi.offset.y = -t * 0.55;
@@ -6165,6 +6186,7 @@ function ciclo() {
   // accendi solo i pezzi di bosco vicini
   // oltre gli 80 m la nebbia copre tutto: conta il punto del blocco più vicino a me
   const LB = HALF / NB;
+  for (const p of PEZZI_RIVE) { const u = p.userData; p.visible = io.volo || Math.hypot(Math.max(0, Math.abs(u.cx - io.x) - u.mezzo), Math.max(0, Math.abs(u.cz - io.z) - u.mezzo)) < 95; }
   for (const b of BLOCCHI) b.visible = Math.hypot(Math.max(0, Math.abs(b.userData.cx - io.x) - LB), Math.max(0, Math.abs(b.userData.cz - io.z) - LB)) < (TOCCO ? 70 : 80);
   disegnaRiflesso();
   renderer.render(scena, camera);
