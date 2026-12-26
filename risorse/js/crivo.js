@@ -48,6 +48,8 @@
   * { box-sizing: border-box; margin: 0; padding: 0; }
   .velo { position: absolute; left: 0; bottom: -120px; width: 100%; height: calc(100vh + 120px); height: calc(100lvh + 120px); opacity: 0; transition: opacity .3s; }
   .modo .velo { opacity: 1; pointer-events: auto; cursor: default; }
+  .velo .presa { pointer-events: none; }                  /* prende i clic solo in Crivo Mode: da spento il sito resta cliccabile */
+  .modo .velo .presa { pointer-events: all; }
   /* il punto interrogativo dice: qui ho qualcosa da dirti */
   .modo .velo.spiega { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Crect x='6' y='6' width='24' height='24' fill='%23d2452f'/%3E%3Crect x='3' y='3' width='24' height='24' fill='%23f2ead6' stroke='%231a1408' stroke-width='2'/%3E%3Cpath d='M11 12q0-4 4-4t4 3.600q0 2-2 3t-2 3M15 20v2.500' fill='none' stroke='%231a1408' stroke-width='2.600'/%3E%3C/svg%3E") 4 4, help; }
   .velo .buco { opacity: 0; transition: opacity .16s; }
@@ -81,7 +83,7 @@
       <filter id="inchiostro" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB"><feColorMatrix values="0 0 0 0 .102  0 0 0 0 .078  0 0 0 0 .031  0 0 0 1 0"/></filter>
       <filter id="avorio" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB"><feMorphology operator="dilate" radius="1"/><feColorMatrix values="0 0 0 0 .949  0 0 0 0 .918  0 0 0 0 .839  0 0 0 4 0"/></filter>
     </defs>
-    <rect width="100%" height="100%" fill="#000" fill-opacity="0" pointer-events="all"/>
+    <rect class="presa" width="100%" height="100%" fill="#000" fill-opacity="0"/>
     <g mask="url(#buchi)"><rect width="100%" height="100%" fill="#080604" fill-opacity=".74"/><rect width="100%" height="100%" fill="url(#filigrana)"/></g>
     <g class="bordi"></g>
   </svg>
