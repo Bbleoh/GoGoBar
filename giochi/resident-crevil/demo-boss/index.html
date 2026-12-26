@@ -8,7 +8,7 @@
 <style>
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
   iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; }
-  #tasti { position: fixed; top: .5rem; left: 50%; transform: translateX(-50%); display: none; gap: .5rem; z-index: 2; }
+  #tasti { position: fixed; top: .5rem; left: 50%; transform: translateX(-50%); display: none; gap: .4rem; z-index: 2; flex-wrap: wrap; justify-content: center; width: max-content; max-width: min(62vw, 34rem); }
   #tasti .tasto { min-height: 2rem; padding: .3rem .7rem; font-size: .72rem; white-space: nowrap; }
 </style>
 </head>
@@ -18,6 +18,10 @@
   <button class="tasto" data-t="1">1 · Da capo</button>
   <button class="tasto" data-t="2">2 · Papi quasi morto</button>
   <button class="tasto" data-t="3">3 · Rallentatore</button>
+  <button class="tasto" data-t="4">4 · Colonna</button>
+  <button class="tasto" data-t="5">5 · Parete</button>
+  <button class="tasto" data-t="6">6 · Lampadario</button>
+  <button class="tasto" data-t="7">7 · Nebbia</button>
 </div>
 <script>
 // Solo la boss fight: il gioco vero, che comincia davanti alla porta di Papi, coi dieci fogli e la roncola
@@ -29,13 +33,30 @@
     c.zitto(); c.salta('caccia'); c.papi.stato = 'assente'; c.papi.prossimo = 1e9; c.papi.g.visible = false; c.papi.rag = null;
     c.guerrino.nascosto = true; c.caro.morto = c.bimba.morto = true; c.guarisci();
     c.io.fogli = 10; c.io.tuttiFogli = true; c.io.roncola = true; c.io.batteria = 1; c.io.fiato = 1; c.io.sfinito = false; c.BOSS.vita = vita;
-    c.io.x = c.CASA.fuori[0]; c.io.z = c.CASA.fuori[1]; c.guarda(c.CASA.x, c.CASA.z); c.io.pitch = 0; c.apriPorta(true);
+    c.io.x = c.CASA.fuori[0]; c.io.z = c.CASA.fuori[1]; c.guarda(c.CASA.x, c.CASA.z); c.io.pitch = 0; c.EV.fine = 0; c.EV.nebbia = 0; c.EV.attivo = null; c.FETICCI().pulisci(); if (!c.io.torcia) c.cambiaTorcia(); c.CASA.arredi.LAMP.rimetti(); c.apriPorta(true);
+  }
+  // una mossa dall'alto, subito
+  function mossa(c, m) {
+    var B = c.BOSSO(); if (c.stato().fase !== 'gioco' || c.papi.stato !== 'boss' || c.BOSS.stato === 'morto' || c.BOSS.stato === 'fermo') { porta(c, 5); c.io.x = c.CASA.x - 3.6; c.entraCasa(); setTimeout(function () { B = c.BOSSO(); if (!B.inAria()) B.arrampica(m); }, 900); return; }
+    if (B.inAria()) return;
+    if (m === 'lampadario') c.CASA.arredi.LAMP.rimetti(); B.arrampica(m);
+  }
+  var POSTO = [-11, 225.5, 3.8, 202.9];   // uno spiazzo aperto
+  // nel bosco, con la nebbia fitta
+  function nebbia(c) {
+    if (c.stato().fase !== 'gioco') c.riprova();
+    c.zitto(); c.salta('caccia'); c.guarisci(); c.papi.stato = 'assente'; c.papi.prossimo = 1e9; c.papi.g.visible = false; c.guerrino.nascosto = true; c.caro.morto = c.bimba.morto = true;
+    c.io.x = POSTO[0]; c.io.z = POSTO[1]; c.guarda(POSTO[2], POSTO[3]); c.io.pitch = 0.04; c.io.batteria = 1; if (c.io.torcia) c.cambiaTorcia(); c.FETICCI().pulisci(); c.lanciaEvento('nebbia'); c.EV.nebbia = 0.95;
   }
   function tasto(n) {
     var c = gioco(); if (!c || !pronto || c.stato().fase === 'vinto') return;
     if (n === '1') porta(c, 5);
     if (n === '2') porta(c, 1);
     if (n === '3') c.PROVA.tempo = c.PROVA.tempo === 1 ? 0.3 : 1;
+    if (n === '4') mossa(c, 'colonna');
+    if (n === '5') mossa(c, 'parete');
+    if (n === '6') mossa(c, 'lampadario');
+    if (n === '7') nebbia(c);
   }
   telaio.addEventListener('load', function () {
     pronto = false; document.getElementById('tasti').style.display = 'none';
@@ -45,7 +66,6 @@
   setInterval(function () {
     var c = gioco(); if (!c || pronto || c.stato().fase !== 'gioco') return;
     pronto = true; porta(c, 5);
-    if (!c.io.torcia) c.cambiaTorcia();
     document.getElementById('tasti').style.display = 'flex';
   }, 200);
 })();
