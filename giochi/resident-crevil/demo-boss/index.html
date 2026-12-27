@@ -22,6 +22,7 @@
   <button class="tasto" data-t="5">5 · Parete</button>
   <button class="tasto" data-t="6">6 · Lampadario</button>
   <button class="tasto" data-t="7">7 · Nebbia</button>
+  <button class="tasto" data-t="8">8 · Lampo</button>
 </div>
 <script>
 // Solo la boss fight: il gioco vero, che comincia davanti alla porta di Papi, coi dieci fogli e la roncola
@@ -42,6 +43,11 @@
     if (m === 'lampadario') c.CASA.arredi.LAMP.rimetti(); B.arrampica(m);
   }
   var POSTO = [-11, 225.5, 3.8, 202.9];   // uno spiazzo aperto
+  // nel bosco, sotto il temporale: un lampo, e lui è lì
+  function lampo(c) {
+    nebbia(c); c.EV.fine = 0; c.EV.nebbia = 0; c.EV.attivo = null; c.lanciaEvento('temporale');
+    setTimeout(function () { var F = c.FETICCI(); for (var k = 0; k < 30 && !F.tutti.some(function (f) { return f.t >= 0; }); k++) F.lampo(); c.EV.lampo = 1; }, 1500);
+  }
   // nel bosco, con la nebbia fitta
   function nebbia(c) {
     if (c.stato().fase !== 'gioco') c.riprova();
@@ -57,6 +63,7 @@
     if (n === '5') mossa(c, 'parete');
     if (n === '6') mossa(c, 'lampadario');
     if (n === '7') nebbia(c);
+    if (n === '8') lampo(c);
   }
   telaio.addEventListener('load', function () {
     pronto = false; document.getElementById('tasti').style.display = 'none';

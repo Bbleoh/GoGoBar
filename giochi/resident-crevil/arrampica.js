@@ -2,14 +2,14 @@
    Il corpo sta in un centro `c` con un suo alto `n` (via dalla superficie) e un suo avanti `f`, in qualunque verso; mani e
    piedi si piantano sulla superficie e fanno un passo alla volta, a coppie in diagonale, piegando gomiti e ginocchia da soli.
    La testa resta girata verso di te, qualunque cosa faccia il corpo. Dove andare lo decide boss.js. */
-export const ALTO = 0.82;   // quanto sta il corpo sopra la superficie
+export const ALTO = 0.91;   // quanto sta il corpo sopra la superficie
 
 export function creaRagno(THREE, { papi, ossa, puntaOsso, testaVerso, tocco }) {
   const V = () => new THREE.Vector3(), v = V(), w = V(), r = V(), dir = V(), perp = V(), polo = V(), casa = V(), pa = V(), pb = V(), pc = V(), m4 = new THREE.Matrix4(), qv = new THREE.Quaternion();
   // [osso alto, basso, punta, dita, lato, quanto avanti, quanto di lato, coppia]
   const ARTI = [
-    ['LeftArm', 'LeftForeArm', 'LeftHand', 'LeftHandMiddle1', 1, 0.62, 0.5, 0], ['RightArm', 'RightForeArm', 'RightHand', 'RightHandMiddle1', -1, 0.62, 0.5, 1],
-    ['LeftUpLeg', 'LeftLeg', 'LeftFoot', 'LeftToeBase', 1, -0.2, 0.95, 1], ['RightUpLeg', 'RightLeg', 'RightFoot', 'RightToeBase', -1, -0.2, 0.95, 0]
+    ['LeftArm', 'LeftForeArm', 'LeftHand', 'LeftHandMiddle1', 1, 0.69, 0.55, 0], ['RightArm', 'RightForeArm', 'RightHand', 'RightHandMiddle1', -1, 0.69, 0.55, 1],
+    ['LeftUpLeg', 'LeftLeg', 'LeftFoot', 'LeftToeBase', 1, -0.22, 1.05, 1], ['RightUpLeg', 'RightLeg', 'RightFoot', 'RightToeBase', -1, -0.22, 1.05, 0]
   ].map(([alto, basso, punta, dita, lato, av, la, coppia]) => ({ alto, basso, punta, dita, lato, av, la, coppia, p: V(), da: V(), a: V(), n: V(), t: -1, dura: 0.15, piantato: false }));
   const R = { c: V(), n: new THREE.Vector3(0, 1, 0), f: new THREE.Vector3(0, 0, 1), q: new THREE.Quaternion(), vel: V(), prima: V(), su: null, fuori: null, passo: 0.55, attivo: false, testa: 0, k: 0 };
 
@@ -51,7 +51,7 @@ export function creaRagno(THREE, { papi, ossa, puntaOsso, testaVerso, tocco }) {
       if (!O[a.alto] || !O[a.punta]) continue;
       O[a.alto].getWorldPosition(casa); casa.addScaledVector(f, a.av).addScaledVector(l, a.la * a.lato);
       if (!R.su) {   // in volo: braccia avanti e gambe raccolte, sotto di sé
-        casa.addScaledVector(n, -0.34); a.p.lerp(casa, 1 - Math.exp(-dt * 16)); a.piantato = false; a.n.copy(n); a.t = -1;
+        casa.addScaledVector(n, -0.38); a.p.lerp(casa, 1 - Math.exp(-dt * 16)); a.piantato = false; a.n.copy(n); a.t = -1;
       } else {
         R.su(casa, a, v, a.n);
         if (R.fissi) { a.p.lerp(v, a.piantato ? 1 : 1 - Math.exp(-dt * 22)); if (a.p.distanceTo(v) < 0.1) a.piantato = true; }

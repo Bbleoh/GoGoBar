@@ -1,4 +1,4 @@
-/* Il finale (Leo, 25/12): Papi è a terra, dalla porta entra Guerrino, dice la sua e ti accompagna verso Capricchia.
+/* Il finale (Leo, 25/12): Papi è a terra; quando apri la porta c'è subito dietro Guerrino (26/12), dice la sua e ti accompagna verso Capricchia.
    Mentre gli vai dietro suona "Morte sul greppo" intera e senza filtri, e passano i titoli di coda con le dieci Polaroid,
    una a sinistra e una a destra. I tempi li detta la canzone: i titoli partono col primo colpo, nel buco di silenzio
    si stacca dal bosco al paese, e si chiude con l'ultima nota. */
@@ -33,17 +33,14 @@ export function creaFinale(THREE, G) {
     F.sorg = s; F.gain = g; inizio = G.ctx.currentTime - da;
   }
 
+  const SOGLIA = [CASA.x - 7.3, CASA.z], TU = [CASA.x - 4.5, CASA.z];
   function inizia() {
     F.stato = 'entra'; F.t = F.T = 0; F.detto = false; scia.length = 0;
     prepara(); G.scena();
     navigator.wakeLock?.request('screen').then(w => { veglia = w; }, () => {});   // due minuti senza toccare niente: il telefono non si spegne
-    // si ferma sulla soglia, dalla parte dove Papi non è cascato
-    const corpo = papi.rag ? Object.values(papi.rag.punti).map(q => q.p) : [];
-    const spazio = z => Math.min(9, ...corpo.map(p => Math.hypot(p.x - (CASA.x - 4.3), p.z - (CASA.z + z))));
-    F.z = [0, 1.3, -1.3].reduce((a, z) => spazio(z) > spazio(a) + 0.3 ? z : a, 0);
     Object.assign(guerrino, { mena: false, torna: false, riposo: 0, nascosto: false, tappa: 0, vel: 0 });
     if (guerrino.roncola) guerrino.roncola.visible = false;
-    G.posa(guerrino, CASA.x - 11.5, CASA.z, Math.PI / 2); G.recita(guerrino, 'cammina', false, 0.01);
+    G.posa(guerrino, SOGLIA[0], SOGLIA[1], Math.PI / 2);   // è già lì
     yCam = camera.position.y; yGue = G.suolo(guerrino.x, guerrino.z);
     G.apriPorta();
   }
@@ -115,18 +112,16 @@ export function creaFinale(THREE, G) {
     if (!F.stato || F.stato === 'finito') return;
     F.t += dt; guerrino.vel = 0;
     if (F.stato === 'entra' || F.stato === 'parla') {
-      const sx = CASA.x - 4.3, sz = CASA.z + F.z;
-      if (F.stato === 'entra' && F.t > 0.9 && G.camminaSu([[CASA.x - 6.2, CASA.z], [sx, sz]], dt, 1.4, 0.1)) { F.stato = 'parla'; F.t = 0; }
+      if (F.stato === 'entra' && F.t > 1) { F.stato = 'parla'; F.t = 0; }   // il tempo che si aprono le ante
       if (F.stato === 'parla') {
         G.giraVerso(Math.atan2(io.x - guerrino.x, io.z - guerrino.z), dt, 4);
         if (!F.detto && F.t > 0.5) { F.detto = true; G.dici(BATTUTA, 5200); }
         if (F.detto && G.zitto() && F.t > 1) parti();
       }
       mettiGuerrino(dt);
-      // ti avvicini a lui, senza stargli addosso
-      const d = Math.hypot(io.x - sx, io.z - sz);
-      if (F.t > 0.7 || F.stato === 'parla') cammina(d > 2.9 ? CASA.x - 1.5 : io.x, d > 2.9 ? CASA.z + F.z * 0.5 : io.z, 1.7, dt); else io.vel *= Math.exp(-dt * 6);
-      guarda(dt, 2.6);
+      // fai un passo indietro: le ante si aprono verso di te
+      cammina(TU[0], TU[1], 2.2, dt);
+      guarda(dt, 4);
       return;
     }
     // il tempo è quello della canzone (si ferma con lei, a scheda nascosta); senza canzone, quello del gioco

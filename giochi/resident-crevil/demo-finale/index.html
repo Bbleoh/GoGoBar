@@ -37,7 +37,8 @@
     voglio = n; salta(F);
   }
   function salta(F) {
-    if (voglio === '1' || !F || !F.attivo()) return;
+    if (voglio === '1') return;
+    if (!F || !F.attivo()) { gioco().iniziaFinale(); return; }
     if (F.stato !== 'strada') F.parti();
     F.vai(voglio === '3' ? 82 : 0); voglio = '1';
   }
