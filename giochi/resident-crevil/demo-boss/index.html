@@ -38,7 +38,7 @@
   }
   // una mossa dall'alto, subito
   function mossa(c, m) {
-    var B = c.BOSSO(); if (c.stato().fase !== 'gioco' || c.papi.stato !== 'boss' || c.BOSS.stato === 'morto' || c.BOSS.stato === 'fermo') { porta(c, 5); c.io.x = c.CASA.x - 3.6; c.entraCasa(); setTimeout(function () { B = c.BOSSO(); if (!B.inAria()) B.arrampica(m); }, 900); return; }
+    var B = c.BOSSO(); if (c.stato().fase !== 'gioco' || c.papi.stato !== 'boss' || c.BOSS.stato === 'morto' || c.BOSS.stato === 'fermo') { porta(c, 5); c.io.x = c.CASA.x - 3.6; c.entraCasa(0, true); setTimeout(function () { B = c.BOSSO(); if (!B.inAria()) B.arrampica(m); }, 900); return; }
     if (B.inAria()) return;
     if (m === 'lampadario') c.CASA.arredi.LAMP.rimetti(); B.arrampica(m);
   }
@@ -56,8 +56,8 @@
   }
   function tasto(n) {
     var c = gioco(); if (!c || !pronto || c.stato().fase === 'vinto') return;
-    if (n === '1') porta(c, 5);
-    if (n === '2') porta(c, 1);
+    if (n === '1') { c.ISPEZIONE.svegli = false; porta(c, 5); }
+    if (n === '2') { c.ISPEZIONE.svegli = true; porta(c, 1); }
     if (n === '3') c.PROVA.tempo = c.PROVA.tempo === 1 ? 0.3 : 1;
     if (n === '4') mossa(c, 'colonna');
     if (n === '5') mossa(c, 'parete');

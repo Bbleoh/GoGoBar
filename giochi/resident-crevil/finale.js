@@ -40,6 +40,8 @@ export function creaFinale(THREE, G) {
     navigator.wakeLock?.request('screen').then(w => { veglia = w; }, () => {});   // due minuti senza toccare niente: il telefono non si spegne
     Object.assign(guerrino, { mena: false, torna: false, riposo: 0, nascosto: false, tappa: 0, vel: 0 });
     if (guerrino.roncola) guerrino.roncola.visible = false;
+    // qualunque cosa stesse facendo (i pugni all'albero, seduto), adesso cammina e basta
+    guerrino.mixer.stopAllAction(); guerrino.corrente = null; G.recita(guerrino, 'cammina', false, 0);
     G.posa(guerrino, SOGLIA[0], SOGLIA[1], Math.PI / 2);   // è già lì
     yCam = camera.position.y; yGue = G.suolo(guerrino.x, guerrino.z);
     G.apriPorta();

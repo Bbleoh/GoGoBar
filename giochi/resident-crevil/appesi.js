@@ -24,6 +24,7 @@ export function creaAppesi(THREE, { ps1, ragdoll, passoRag, seguiRag, ossa, quot
     const via = new Set(), figli = o => { via.add(o); o.children.forEach(c => c.isBone && figli(c)); };
     const tagli = taglia.map(n => ({ n, p: dove(n), verso: (() => { const f = O[n].children.find(c => c.isBone); return f ? f.getWorldPosition(V()).sub(qui).sub(dove(n)).normalize() : new THREE.Vector3(0, -1, 0); })() }));
     const aperti = squarci.map(([n, r, av]) => ({ r, p: dove(n).add(new THREE.Vector3(0, 0, av).applyQuaternion(O[n].getWorldQuaternion(new THREE.Quaternion()))) }));
+    const muso = O.Head.getWorldQuaternion(new THREE.Quaternion()), alta = p.altezza / 1.4, verso = new THREE.Vector3(0, 0, 1).applyQuaternion(muso), bocca = dove('Head').addScaledVector(verso, 0.13 * alta).addScaledVector(new THREE.Vector3(0, 1, 0).applyQuaternion(muso), 0.04 * alta);
     const resto = { pos: [], uv: [], col: [] }, arti = taglia.map(() => ({ pos: [], uv: [], col: [] }));
     let mappa = null;
     p.corpo.traverse(o => {
@@ -71,7 +72,7 @@ export function creaAppesi(THREE, { ps1, ragdoll, passoRag, seguiRag, ossa, quot
     p.rag = null; p.mixer.stopAllAction(); p.corrente = null; p.nomeAz = ''; g.position.copy(prima); g.rotation.copy(giro); g.updateMatrixWorld(true);
     // il pezzo staccato, col taglio all'origine
     const pezzi = arti.map((M, i) => { const z = mesh(M); z.geometry.translate(-tagli[i].p.x, -tagli[i].p.y, -tagli[i].p.z); const h = new THREE.Group(); h.add(z); z.quaternion.setFromUnitVectors(tagli[i].verso, new THREE.Vector3(1, 0, 0)); const s = new THREE.Mesh(new THREE.IcosahedronGeometry(0.065, 1), carne); h.add(s); return h; });
-    return { gruppo, lungo: -giu, pezzi };
+    return { gruppo, lungo: -giu, pezzi, bocca, verso };
   }
 
   // il gancio: piastra sul muro, braccio, catena e uncino. Sta fermo, il corpo ci pende sotto

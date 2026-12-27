@@ -27,7 +27,7 @@
   function prepara(c) {
     c.zitto(); c.salta('caccia'); c.caro.morto = c.bimba.morto = true;
     c.io.fogli = 10; c.io.tuttiFogli = true; c.io.roncola = true; c.io.batteria = 1; c.io.torcia = true; c.BOSS.vita = 1;
-    c.io.x = c.CASA.x - 1; c.io.z = c.CASA.z + 0.5; c.io.pitch = 0; c.apriPorta(true); c.entraCasa(); c.guarda(c.CASA.x + 3.1, c.CASA.z);
+    c.io.x = c.CASA.x - 1; c.io.z = c.CASA.z + 0.5; c.io.pitch = 0; c.apriPorta(true); c.entraCasa(0, true); c.guarda(c.CASA.x + 3.1, c.CASA.z);
     c.papi.g.updateMatrixWorld(true); c.ragdoll(c.papi, { x: 4.6, y: 1.6, z: 0 }); c.papi.rag.fuori = c.BOSSO().fuori; c.BOSS.vita = 0; c.BOSS.stato = 'morto'; c.BOSS.t = 3;
   }
   function tasto(n) {
