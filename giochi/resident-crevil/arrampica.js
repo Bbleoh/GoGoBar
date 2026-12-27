@@ -51,7 +51,7 @@ export function creaRagno(THREE, { papi, ossa, puntaOsso, testaVerso, tocco }) {
       if (!O[a.alto] || !O[a.punta]) continue;
       O[a.alto].getWorldPosition(casa); casa.addScaledVector(f, a.av).addScaledVector(l, a.la * a.lato);
       if (!R.su) {   // in volo: braccia avanti e gambe raccolte, sotto di sé
-        casa.addScaledVector(n, -0.38); a.p.lerp(casa, 1 - Math.exp(-dt * 16)); a.piantato = false; a.n.copy(n); a.t = -1;
+        casa.addScaledVector(n, -0.38); a.p.lerp(casa, 1 - Math.exp(-dt * 16)); if (R.fuori && R.fuori(a.p, 0.24, w)) a.p.add(w); a.piantato = false; a.n.copy(n); a.t = -1;
       } else {
         R.su(casa, a, v, a.n);
         if (R.fissi) { a.p.lerp(v, a.piantato ? 1 : 1 - Math.exp(-dt * 22)); if (a.p.distanceTo(v) < 0.1) a.piantato = true; }

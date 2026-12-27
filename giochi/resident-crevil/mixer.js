@@ -1,6 +1,6 @@
 /* Il mixer di Resident Crevil: un fader per canale (mix.js), anteprima dei suoni, mix salvato nel
    browser e mandato in diretta al gioco aperto in un'altra scheda. */
-import { CANALI, PEZZI, GIRO, INIZIO_GIRO, CHIAVE, CANALE_DIRETTA, caricaMix, lineare } from './mix.js?v=17';
+import { CANALI, PEZZI, GIRO, INIZIO_GIRO, CHIAVE, CANALE_DIRETTA, caricaMix, lineare } from './mix.js?v=18';
 
 const $ = id => document.getElementById(id);
 const MIN = -48, MAX = 12;           // in fondo al fader = spento
@@ -62,7 +62,7 @@ function stato() {
 }
 
 /* ── l'anteprima ── */
-let ctx = null, uscita = null, busMusica = null, eco = null, rumoreBuf = null, blipBuf = null, t0Musica = null;
+let ctx = null, uscita = null, busMusica = null, rumoreBuf = null, blipBuf = null, t0Musica = null;
 const buffer = {}, nodi = {}, attivi = {};
 function audio() {
   if (ctx) return ctx;
@@ -75,17 +75,7 @@ function audio() {
     g.connect(an); g.connect(c.id.startsWith('mus-') ? busMusica : uscita);
     nodi[c.id] = { g, an, dati: new Float32Array(512) };
   }
-  // l'eco del bosco, come nel gioco (vedi eco() in gioco.js)
-  const R = ctx.sampleRate, n = R * 2.6 | 0, ir = ctx.createBuffer(2, n, R);
-  for (let ch = 0; ch < 2; ch++) {
-    const d = ir.getChannelData(ch); let basso = 0;
-    for (let i = 0; i < n; i++) {
-      const t = i / R, k = Math.min(1, t / 0.05);
-      basso += (Math.random() * 2 - 1 - basso) * (0.5 - 0.42 * t / 2.6);
-      d[i] = basso * k * Math.exp(-t * 2.4) * (i < R * 0.012 ? 0 : 1);
-    }
-  }
-  eco = ir;
+  const R = ctx.sampleRate;
   rumoreBuf = ctx.createBuffer(1, R * 2, R);
   const r = rumoreBuf.getChannelData(0); for (let i = 0; i < r.length; i++) r[i] = Math.random() * 2 - 1;
   const nb = R * 0.05 | 0; blipBuf = ctx.createBuffer(1, nb, R);
@@ -105,12 +95,11 @@ async function carica(file) {
   if (!buffer[file]) buffer[file] = fetch(file).then(r => { if (!r.ok) throw new Error(file); return r.arrayBuffer(); }).then(a => ctx.decodeAudioData(a));
   return buffer[file];
 }
-// un suono nel canale: vol e velocità come nel gioco, con l'eco se serve
-function sorgente(id, buf, { vol = 1, rate = 1, eco: conEco = false, loop = false, da = 0, lung, quando = 0 } = {}) {
+// un suono nel canale: vol e velocità come nel gioco
+function sorgente(id, buf, { vol = 1, rate = 1, loop = false, da = 0, lung, quando = 0 } = {}) {
   const s = ctx.createBufferSource(), g = ctx.createGain();
   s.buffer = buf; s.playbackRate.value = rate; s.loop = loop; g.gain.value = vol;
   s.connect(g); g.connect(nodi[id].g);
-  if (conEco) { const cv = ctx.createConvolver(), u = ctx.createGain(); cv.buffer = eco; u.gain.value = 0.5; g.connect(cv); cv.connect(u); u.connect(nodi[id].g); }
   if (lung) s.start(ctx.currentTime + quando, da, lung); else s.start(ctx.currentTime + quando, da);
   return s;
 }
@@ -148,7 +137,7 @@ async function suona(c) {
         if (inOrdine) n = p.caselle[i++ % p.caselle.length];
         else { do n = p.caselle[Math.random() * p.caselle.length | 0]; while (p.caselle.length > 1 && n === ultimo); }
         ultimo = n;
-        sorgente(c.id, buf, { vol: p.vol, rate: (p.rate || 1) * (0.94 + Math.random() * 0.12), eco: p.eco, da: n * casella, lung });
+        sorgente(c.id, buf, { vol: p.vol, rate: (p.rate || 1) * (0.94 + Math.random() * 0.12), da: n * casella, lung });
         a.timer = setTimeout(giro, (inOrdine && i % p.caselle.length === 0 ? 0.9 : ogni) * 1000);
       };
       giro();

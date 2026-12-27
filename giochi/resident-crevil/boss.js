@@ -2,7 +2,7 @@
    Tre pezzi: il CORPO (dove sbatte: muri, colonne, lettini, pavimento), la LOTTA (cosa fa Papi) e le COSE (candele e
    sassi che volano, Caro e Bimba appesi che dondolano). I suoni, il sangue e la tua fine li fa gioco.js, via `G`.
    Le misure sono in metri dal centro della sala: x verso i lettini, z di lato; il pavimento sta PAVIMENTO sopra la quota. */
-import { creaRagno, ALTO } from './arrampica.js?v=2';
+import { creaRagno, ALTO } from './arrampica.js?v=3';
 export const PAVIMENTO = 0.18;
 const MURI = { x: 6, z: 8 };
 const COLONNE = [-2.5, 1.5].flatMap(x => [-3.6, 3.6].map(z => ({ x, z, a: 0.35, b: 0.35, h: 9 })));
@@ -121,9 +121,24 @@ export function creaBoss(THREE, G) {
   };
   // un balzo da dove sta a un altro appiglio: il corpo gira su sé stesso in aria
   function balza(c, n, f, T, alto, poi) { B.volo = { da: RG.c.clone(), a: c.clone(), n0: RG.n.clone(), f0: RG.f.clone(), n: n.clone(), f: f.clone(), T, alto, t: 0, poi }; RG.su = null; RG.fissi = false; RG.k = Math.max(RG.k, 0.4); }
+  // in volo è lungo cinque metri: se una gamba o la testa sta per entrare in una colonna, tutto il corpo si scosta
+  function scosta(o, k, dt) {
+    const O = ossa(papi), s = o.scarto = o.scarto || [0, 0]; let ex = 0, ez = 0; papi.g.updateMatrixWorld(true);
+    for (const n in BUSTO) { if (!O[n]) continue; O[n].getWorldPosition(v);
+      for (const c of COLONNE) {
+        if (k < 0.4 && Math.hypot(o.da.x - X - c.x, o.da.z - Z - c.z) < 1.6) continue;   // quella da cui si stacca
+        const x = v.x - X - c.x, z = v.z - Z - c.z, a = c.a + 0.3 - Math.abs(x), b = c.b + 0.3 - Math.abs(z); if (a <= 0 || b <= 0) continue;
+        // dalla parte dove sta il corpo, non dove sta l'osso
+        const lx = Math.sign(RG.c.x - X - c.x) || 1, lz = Math.sign(RG.c.z - Z - c.z) || 1, px = lx * (c.a + 0.3) - x, pz = lz * (c.b + 0.3) - z;
+        if (Math.abs(px) < Math.abs(pz)) { if (Math.abs(px) > Math.abs(ex)) ex = px; } else if (Math.abs(pz) > Math.abs(ez)) ez = pz;
+      } }
+    const q = Math.min(1, dt * 30); s[0] = Math.max(-1.2, Math.min(1.2, s[0] + ex * q)); s[1] = Math.max(-1.2, Math.min(1.2, s[1] + ez * q));
+    RG.c.x += s[0]; RG.c.z += s[1];
+  }
   function vola(dt) {
     const o = B.volo; o.t += dt; const k = Math.min(1, o.t / o.T);
     RG.c.lerpVectors(o.da, o.a, k); RG.c.y += Math.sin(Math.PI * k) * o.alto;
+    if (o.gira) { const b = 2 * k * (1 - k); RG.c.x += o.gira[0] * b; RG.c.z += o.gira[1] * b; scosta(o, k, dt); }
     const e = dolce(k * 1.25); RG.n.copy(o.n0).lerp(o.n, e); if (RG.n.lengthSq() < 0.05) RG.n.addScaledVector(o.f, 0.4); RG.n.normalize(); RG.f.copy(o.f0).lerp(o.f, e); if (RG.f.lengthSq() < 0.05) RG.f.copy(o.f);
     if (k >= 1) { B.volo = null; o.poi(); }
   }
@@ -134,9 +149,32 @@ export function creaBoss(THREE, G) {
   const largo = (x, z) => { for (let k = 0; k < 3; k++) { const e = esce(x - X, z - Z, 0.5, 1.05); if (!e) break; x += e[0]; z += e[1]; } return [x, z]; };
   // da qui a te c'è una colonna di mezzo?
   const libera = () => { const ax = RG.c.x - X, az = RG.c.z - Z, bx = io.x - X - ax, bz = io.z - Z - az, l2 = bx * bx + bz * bz || 1; return !COLONNE.some(s => { const k = Math.max(0, Math.min(1, ((s.x - ax) * bx + (s.z - az) * bz) / l2)); return Math.hypot(ax + bx * k - s.x, az + bz * k - s.z) < 1.05; }); };
+  /* da un appiglio a terra senza passare nelle colonne (Leo, 27/12): la strada fa una curva. Dice di quanto scostare il
+     punto di mezzo, e quanto spazio resta */
+  function curva(x0, z0, x1, z1) {
+    const dx = x1 - x0, dz = z1 - z0, l = Math.hypot(dx, dz) || 1; let meglio = [0, 0], spazio = -1;
+    for (const s of [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6]) {
+      const gx = -dz / l * s, gz = dx / l * s; let m = 9;
+      for (let i = 1; i <= 24; i++) {
+        const k = i / 24, b = 2 * k * (1 - k), x = x0 + dx * k + gx * b - X, z = z0 + dz * k + gz * b - Z;
+        if (Math.abs(x) > MURI.x - 0.9 || Math.abs(z) > MURI.z - 0.85) m = Math.min(m, 0.2);
+        for (const c of COLONNE) { const q = Math.hypot(Math.max(0, Math.abs(x - c.x) - c.a), Math.max(0, Math.abs(z - c.z) - c.b)), q0 = Math.hypot(Math.max(0, Math.abs(x0 - X - c.x) - c.a), Math.max(0, Math.abs(z0 - Z - c.z) - c.b)); m = Math.min(m, q0 < 1.15 && k < 0.45 && q >= q0 - 0.05 ? 9 : q); }   // la colonna da cui parte: basta che se ne allontani
+      }
+      if (m > spazio + 0.02) { spazio = m; meglio = [gx, gz]; } if (spazio > 1.4) break;
+    }
+    return [meglio, spazio];
+  }
+  // dove atterra: addosso a te se ci arriva, sennò il punto più vicino a te dove ci arriva
+  function atterraggio() {
+    let bene = null, bd = 1e9;
+    for (const r of [0, 0.8, 1.6, 2.4, 3.2]) { for (let i = 0; i < (r ? 12 : 1); i++) {
+      const an = i / 12 * 6.283, [x, z] = largo(B.meta[0] + Math.sin(an) * r, B.meta[1] + Math.cos(an) * r), [g, s] = curva(RG.c.x, RG.c.z, x, z), voto = Math.max(0, 1.4 - s) * 6 + Math.hypot(x - B.meta[0], z - B.meta[1]);
+      if (voto < bd) { bd = voto; bene = [x, z, g]; } } if (bd < r + 0.4) break; }
+    return bene;
+  }
   // si butta giù su di te
   function piomba() {
-    const [x, z] = largo(B.meta[0], B.meta[1]), dx = x - RG.c.x, dz = z - RG.c.z, l = Math.hypot(dx, dz), f = l > 0.3 ? new THREE.Vector3(dx / l, 0, dz / l) : new THREE.Vector3(Math.sin(papi.rot), 0, Math.cos(papi.rot));
+    const [x, z, curvo] = atterraggio(), dx = x - RG.c.x, dz = z - RG.c.z, l = Math.hypot(dx, dz), f = l > 0.3 ? new THREE.Vector3(dx / l, 0, dz / l) : new THREE.Vector3(Math.sin(papi.rot), 0, Math.cos(papi.rot));
     B.dir = [f.x, f.z]; passa('piomba'); G.verso('salto');
     balza(new THREE.Vector3(x, y0() + ALTO, z), SU, f, Math.max(0.5, Math.min(0.72, 0.34 + l * 0.055)), 0.5, () => {
       atterra(); const ox = io.x - x, oz = io.z - z, d = Math.hypot(ox, oz) || 0.01;
@@ -145,6 +183,7 @@ export function creaBoss(THREE, G) {
       G.polvere(x, y0() + 0.1, z, 0, 0); spinta(x, z, 5, 4);
       if (d < 0.95) G.prendi(); else if (d < 2.3) G.ferisci(ox / d, oz / d);
     });
+    B.volo.gira = curvo;
   }
   // la mossa che comincia da terra: corre a quattro zampe verso l'appiglio
   function arrampica(m) {
@@ -341,6 +380,12 @@ export function creaBoss(THREE, G) {
   }
   // prima di lui: la sala è vuota e giri fra i corpi (gioco.js, aggiornaIspezione)
   function ispeziona() { entra(); passa('ispeziona'); }
+  // il figlio in mano arriva fino a te, o c'è una colonna in mezzo?
+  function tiroLibero() {
+    const p = B.figlio.g.position, bx = io.x - p.x, bz = io.z - p.z, l2 = bx * bx + bz * bz || 1;
+    return !COLONNE.some(c => { const k = Math.max(0, Math.min(1, ((X + c.x - p.x) * bx + (Z + c.z - p.z) * bz) / l2)); return Math.hypot(p.x + bx * k - X - c.x, p.z + bz * k - Z - c.z) < 1; });
+  }
+  function prendiLaMira() { passa('mira'); B.libero = B.graffio = 0; B.az = G.recita('urlo', true, 0.2); G.verso('carica'); }
   function scegli(d) {
     const f = ferite(); let m;
     // quelle già viste possono tornare, una volta ogni tanto
@@ -452,7 +497,13 @@ export function creaBoss(THREE, G) {
       const p = B.figlio; gira(p.nz > 0 ? Math.PI : 0, dt, 10);
       if (B.t > 0.5 && !B.fatto) { B.fatto = true; p.stato = 'mano'; G.strappo(p.casa, p.nz); frusta(0, p.nz, 5); }
       if (B.az && B.az.time > 0.6) { B.az.time = 0.6; B.az.timeScale = 0; }   // resta con le braccia in alto
-      if (B.t > 0.95) { passa('mira'); G.verso('carica'); }
+      if (B.t > 0.95) { if (tiroLibero()) prendiLaMira(); else { passa('cerca'); B.graffio = B.libero = 0; G.recita('avanza', false, 0.25); G.verso('grugnito'); } }
+    } else if (s === 'cerca') {   // hai una colonna davanti: non lo spreca, ti viene addosso col figlio in mano finché non ti ha a tiro
+      gira(verso, dt, 6); const [mx, mz] = schiva(dx / d, dz / d), fiata = B.t < (B.graffio || 0) - 1, vv = fiata ? 0 : Math.min(4.2, 2.2 + 0.35 * f + B.t * 0.25); papi.vel = vv; B.dir = [mx, mz];
+      if (d > 1.3) { papi.x += mx * vv * dt; papi.z += mz * vv * dt; }
+      B.libero = tiroLibero() ? (B.libero || 0) + dt : 0;
+      if (d < 1.9 && B.t > (B.graffio || 0)) { B.graffio = B.t + 2.4; frusta(dx / d, dz / d, 4); G.verso('artiglio'); G.ferisci(dx / d, dz / d); return; }
+      if (B.libero > 0.25 && d > 2.2) prendiLaMira();
     } else if (s === 'mira') {
       const lungo = 1.25 / foga(); if (B.az) { B.az.time = 0.6; B.az.timeScale = 0; }
       if (B.t < lungo - 0.15) { gira(verso, dt, 7); B.meta = [io.x, io.z]; B.dir = [dx / d, dz / d]; }
