@@ -20,6 +20,18 @@
 (function () {
   'use strict';
 
+  // Azzeramento del lancio (27/12/2026): il database è stato svuotato. Qui si buttano, una volta sola per browser,
+  // le copie locali di account, saldi, record e partite, se no i giochi le rimanderebbero online.
+  // Restano le impostazioni (audio, volumi, lingua, radio). Per un altro azzeramento: svuota il database e cambia EPOCA.
+  var EPOCA = '2026-12-27', EPOCA_MEM = 'gogobar.epoca';
+  var DATI = /^(gogobarAccount\.|gogoldbar\.|biscaTromba\.|biscaClassificaPendenti\.|corriMarf\.(nome|giocatori|record|corsetta)$|residentcrevil\.(partita|nome)$|ritorno\.(livelli|intro|partite|lingotti)\.|gogo_poker_(wallet|stats|torneo))/;
+  try {
+    if (localStorage.getItem(EPOCA_MEM) !== EPOCA) {
+      Object.keys(localStorage).forEach(function (k) { if (DATI.test(k)) localStorage.removeItem(k); });
+      localStorage.setItem(EPOCA_MEM, EPOCA);
+    }
+  } catch (e) {}
+
   var URL_DB = 'https://gogobar-ed267-default-rtdb.europe-west1.firebasedatabase.app';
   var QUERY = '';
   // solo per i test con gli emulatori Firebase (vedi risorse/js/account.js)
