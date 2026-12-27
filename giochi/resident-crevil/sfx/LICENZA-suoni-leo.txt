@@ -4,3 +4,4 @@ tempesta.mp3, tuono1.mp3, tuono2.mp3: temporale e tuoni forniti da Leo (storm.wa
 colpo.mp3: montato dai pugni di Leo (colpi.mp3) e da tuono2.mp3, abbassati di tono.
 fendente.mp3: il fruscio della roncola, ricavato dal vento di storm.wav (Leo) con un filtro (22/12/2026).
 portone.mp3, stanga.mp3: il portone di Papi che sbatte e la stanga che cade, montati dai pugni e dalle roncolate di Leo (colpi.mp3), da colpo.mp3 e da tuono2.mp3, abbassati di tono, con l'eco della sala (26/12/2026).
+macerie.mp3: Papi che sbatte contro una colonna, tonfo e pietre che cascano, montato da colpo.mp3, colpi.mp3 e tuono2.mp3 (suoni di Leo), con un fruscio di ghiaia generato e l'eco della sala (27/12/2026).

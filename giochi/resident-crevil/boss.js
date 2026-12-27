@@ -339,6 +339,8 @@ export function creaBoss(THREE, G) {
     for (const c of candele) { c.volo = null; c.accesa = true; c.fiamma.visible = true; c.cera.position.set(c.x, 0.29, c.z); c.cera.rotation.set(0, 0, 0); }
     sassi.length = 0; mS.count = 0; iS = 0;
   }
+  // prima di lui: la sala è vuota e giri fra i corpi (gioco.js, aggiornaIspezione)
+  function ispeziona() { entra(); passa('ispeziona'); }
   function scegli(d) {
     const f = ferite(); let m;
     // quelle già viste possono tornare, una volta ogni tanto
@@ -354,7 +356,7 @@ export function creaBoss(THREE, G) {
   // il colpo di roncola: 'danno', 'morte' o 'striscio'
   function colpito(dx, dz) {
     const scoperto = B.stato === 'scoperto' || B.stato === 'sbatte' || (B.stato === 'prepara' && B.mossa === 'artiglio') || (B.stato === 'artiglio' && !B.fatto);
-    if (B.stato === 'morto' || B.stato === 'entra' || inAria()) return null;
+    if (['morto', 'entra', 'ispeziona', 'compone'].includes(B.stato) || inAria()) return null;
     if (!scoperto) { frusta(dx, dz, 2.2); B.vx += dx * 1.4; B.vz += dz * 1.4; return 'striscio'; }
     if (B.togli() <= 0) { passa('morto'); return 'morte'; }
     frusta(dx, dz, 8.5); B.vx += dx * 7.5; B.vz += dz * 7.5; B.alto = 0; passa('colpito'); G.recita('guardia', false, 0.12);
@@ -364,7 +366,7 @@ export function creaBoss(THREE, G) {
     passa('sbatte', 2.3 - ferite() * 0.15); const l = Math.hypot(u.dx, u.dz) || 1, nx = u.dx / l, nz = u.dz / l;
     B.vx = nx * 3; B.vz = nz * 3; papi.vel = 0; frusta(-nx, -nz, 7);
     if (u.chi !== 'muro' && !(u.chi.h > 2)) rompi(u.x, y0() + 0.4, u.z, nx, nz, 5); else rompi(u.x - nx * 0.3, y0() + 1.7, u.z - nz * 0.3, nx, nz, 22);
-    spinta(u.x, u.z, 4, 3); G.schianto(1); const c = G.recita('urlo', true, 0.12); if (c) { c.time = 1.5; c.timeScale = 0.35; }
+    spinta(u.x, u.z, 4, 3); G.schianto(1); if (u.chi.h > 2) G.macerie(); const c = G.recita('urlo', true, 0.12); if (c) { c.time = 1.5; c.timeScale = 0.35; }
   }
   function aggiorna(dt) {
     B.t += dt;
@@ -474,6 +476,6 @@ export function creaBoss(THREE, G) {
     for (const n of [...Object.keys(BUSTO), 'LeftHand', 'RightHand', 'LeftForeArm', 'RightForeArm']) { if (!O[n]) continue; O[n].getWorldPosition(v); const e = esce(v.x - CASA.x, v.z - CASA.z, v.y - pav, 0.1); if (e) { const l = Math.hypot(e[0], e[1]); if (l > peggio) { peggio = l; chi = n; } } giu = Math.max(giu, pav - v.y); }
     return { muri: +peggio.toFixed(2), chi, pavimento: +giu.toFixed(2) };
   }
-  Object.assign(B, { visto: {}, inAria, arrampica, RG, entra, aggiorna, corpo, muoviCose, colpito, fuori, dentro, appendi, rimettiAppesi, APPESI, dondola, spinta, frusta, candele, esce, COLONNE });
+  Object.assign(B, { visto: {}, inAria, arrampica, RG, entra, ispeziona, passa, aggiorna, corpo, muoviCose, colpito, fuori, dentro, appendi, rimettiAppesi, APPESI, dondola, spinta, frusta, candele, esce, COLONNE });
   return B;
 }
