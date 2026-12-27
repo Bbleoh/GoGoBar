@@ -9,8 +9,8 @@
                             ordinata dal tempo più BASSO; [] se qualcosa va storto (non lancia mai)
    salva(nome, secondi, modo) → Promise<void>: tiene il tempo migliore (più basso) per ogni nome
 
-   modo: 'normale' (predefinito) o 'incubo', che ha la sua classifica.
-   Database: Firebase Realtime Database, percorsi residentcrevil/classifica e residentcrevil/classificaIncubo
+   modo: 'normale' (predefinito), 'difficile' o 'incubo': ognuno ha la sua classifica.
+   Database: Firebase Realtime Database, percorsi residentcrevil/classifica, classificaDifficile e classificaIncubo
    (regole in firebase/regole.json: si può scrivere solo un tempo più basso del precedente).
 ════════════════════════════════════════════════════════════════ */
 (function () {
@@ -25,8 +25,9 @@
   function chiaveDa(nome) { return DB.chiave(nome); }
   function richiesta(url, opzioni) { return DB.richiesta(url, opzioni, NEGATO); }
 
-  // due classifiche: Normale (residentcrevil/classifica) e Incubo (residentcrevil/classificaIncubo)
-  function percorso(modo) { return modo === 'incubo' ? PERCORSO + 'Incubo' : PERCORSO; }
+  // una classifica per difficoltà
+  var CODA = { difficile: 'Difficile', incubo: 'Incubo' };
+  function percorso(modo) { return PERCORSO + (CODA[modo] || ''); }
 
   function carica(limite, modo) {
     limite = limite || 10;
