@@ -23,11 +23,13 @@
      perClick()             → GGB guadagnate a ogni click sul maneki neko
      clic()                 → registra un click; ritorna le GGB guadagnate (0 senza account)
      aggiungi(n)            → Promise<saldo>: n positivo o negativo (la bisca); rifiuta se il saldo andrebbe sotto zero
-     sbloccato(id)          → true se 'corrimarf' / 'reedit' è già sbloccato
+     sbloccato(id)          → true se quel gioco o album (id di SBLOCCHI) è già sbloccato
      sblocca(id)            → Promise: paga e sblocca
      chiediSblocco(id)      → apre la finestra "Sblocca per N GGB"; Promise<true se sbloccato>
      albumBloccato(nome)    → true se l'album è a pagamento e non ancora sbloccato
      sbloccoDi(album)       → id dello sblocco che apre quell'album (o null)
+     sbloccoGioco(link)     → id dello sblocco che apre il gioco di quel link (o null)
+     cancello(id)           → nella pagina di un gioco a pagamento: rimanda alla sala giochi chi non l'ha sbloccato
      segui(audio, fn)       → conta i brani ascoltati su quell'<audio>; fn() = file del brano in corso
      trofeo(id)             → assegna un trofeo (una volta sola)
      trovato(id)            → true se quella GoGoldBar nascosta è già stata presa da questo account
@@ -36,7 +38,7 @@
      ascoltato(file)        → un brano ascoltato fino in fondo
      visto(idYoutube)       → un video visto fino in fondo
      catalogo()             → [{ id, nome, desc, valore, gruppo, ok, data, fatti, totale }]
-     SBLOCCHI               → { id: { nome, prezzo, album? } }
+     SBLOCCHI               → { id: { nome, prezzo, album?, gioco? } }
      formatta(n)            → '1.234'
      valuta(n)              → '1.234 ' + simbolo (il glifo GoGoldBar, carattere U+E000 col mini font del glifo)
      icona, glifo           → <svg> del glifo GoGoldBar, da mettere in innerHTML
@@ -51,7 +53,9 @@
   var radice = me ? new URL('../../', me.src).href : '/';
 
   var SBLOCCHI = {
-    corrimarf: { nome: 'Corri Marf!', prezzo: 5000 },
+    corrimarf: { nome: 'Corri Marf!', prezzo: 5000, gioco: 'corri-marf' },
+    crevil:    { nome: 'Resident Crevil', prezzo: 10000, gioco: 'resident-crevil' },
+    ritorno:   { nome: 'Ritorno al GoGoBar', prezzo: 5000, gioco: 'ritorno-al-gogobar' },
     reedit:    { nome: 'Re-edit 2026', prezzo: 10000, album: 'Re-edit 2026' }
   };
   var MEM = 'gogoldbar.v1';          // copia del portafogli per mostrarlo subito e tra le schede
@@ -286,19 +290,56 @@
     return Object.keys(SBLOCCHI).some(function (s) { return SBLOCCHI[s].album === nome && !sbloccato(s); });
   }
 
-  // Corri Marf! era gratis: chi ha già dei progressi salvati lo trova sbloccato (scelta di Leo)
+  /* chi aveva già giocato quando il gioco era gratis lo trova sbloccato (scelta di Leo per Corri Marf!, dic 2026 anche
+     per gli altri due). Ogni voce: Promise<true se ci ha già giocato> */
+  function suDispositivo(k) { try { return !!localStorage.getItem(k); } catch (e) { return false; } }
+  function inClassifica(percorsi, ck) {
+    return Promise.all(percorsi.map(function (p) { return A.leggi(p + '/' + ck).catch(function () { return null; }); }))
+      .then(function (r) { return r.some(function (x) { return x && x.punti > 0; }); });
+  }
+  var GIOCATO = {
+    corrimarf: function (ck) {
+      return Promise.all([A.leggi('corrimarf/giocatori/' + ck), inClassifica(['corrimarf/classifica'], ck)]).then(function (r) {
+        var g = r[0] || {};
+        var upg = g.upg && Object.keys(g.upg).some(function (u) { return g.upg[u] > 0; });
+        return (g.record || 0) > 0 || (g.canne || 0) > 0 || !!upg || r[1];
+      });
+    },
+    crevil: function (ck) {
+      if ((d.trofei && d.trofei.rc_fogli) || suDispositivo('residentcrevil.partita')) return Promise.resolve(true);
+      return inClassifica(['residentcrevil/classifica', 'residentcrevil/classificaDifficile', 'residentcrevil/classificaIncubo'], ck);
+    },
+    ritorno: function (ck) {
+      if (Object.keys(d.tesori || {}).some(function (t) { return /^ritorno_/.test(t); }) ||
+        suDispositivo('ritorno.livelli.v1') || suDispositivo('ritorno.intro.vista.v1')) return Promise.resolve(true);
+      return Promise.all([db('ritorno/' + id), inClassifica(['ritornoclassifica'], ck)]).then(function (r) { return !!r[0] || r[1]; });
+    }
+  };
   var vecchiP = null;
   function controllaVecchi() {
-    if (!id || !d || sbloccato('corrimarf') || !A.leggi) return Promise.resolve();
+    if (!id || !d || !A.leggi) return Promise.resolve();
     if (vecchiP) return vecchiP;
-    var acc = A.stato().account;
-    var ck = A.chiave(acc.nome);
-    vecchiP = Promise.all([A.leggi('corrimarf/giocatori/' + ck), A.leggi('corrimarf/classifica/' + ck).catch(function () { return null; })]).then(function (r) {
-      var g = r[0] || {}, c = r[1] || {};
-      var upg = g.upg && Object.keys(g.upg).some(function (u) { return g.upg[u] > 0; });
-      if ((g.record || 0) > 0 || (g.canne || 0) > 0 || upg || (c.punti || 0) > 0) return regala('corrimarf');
-    }).catch(function () { vecchiP = null; });
+    var ck = A.chiave(A.stato().account.nome), mio = id, errore = false;
+    vecchiP = Promise.all(Object.keys(GIOCATO).filter(function (sid) { return !sbloccato(sid); }).map(function (sid) {
+      return GIOCATO[sid](ck).then(function (si) { if (si && id === mio) return regala(sid); }).catch(function () { errore = true; });
+    })).then(function () { if (errore) vecchiP = null; });
     return vecchiP;
+  }
+
+  /* ── giochi a pagamento ── */
+  function sbloccoGioco(link) {
+    return Object.keys(SBLOCCHI).find(function (s) { return SBLOCCHI[s].gioco && String(link || '').indexOf('giochi/' + SBLOCCHI[s].gioco + '/') >= 0; }) || null;
+  }
+  // nella pagina di un gioco: chi non l'ha sbloccato torna alla sala giochi, davanti al lucchetto.
+  // Libero in locale e nelle pagine di prova (il gioco dentro un iframe)
+  function cancello(sid) {
+    if (!A || !A.attivo || sbloccato(sid) || window !== window.top || /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return;
+    var pagina = document.documentElement;
+    pagina.style.visibility = 'hidden';
+    pronto.then(function () {
+      if (sbloccato(sid)) pagina.style.visibility = '';
+      else location.replace(radice + 'giochi/#' + SBLOCCHI[sid].gioco);
+    });
   }
 
   /* ── trofei ── */
@@ -479,14 +520,14 @@
       if ((acc && acc.id) !== id) { vecchiP = null; carica().then(controllaVecchi); }
     });
   }
-  // se i dati arrivano dopo (o cambia account) ricontrollo anche i vecchi giocatori di Corri Marf
+  // se i dati arrivano dopo (o cambia account) ricontrollo anche chi aveva già giocato
   ascoltatori.push(function () { if (d && id) controllaVecchi(); });
 
   window.GoGoldBar = {
     pronto: pronto, stato: stato,
     saldo: function () { return stato().saldo; },
     perClick: perClick, clic: clic, aggiungi: aggiungi,
-    sbloccato: sbloccato, sblocca: sblocca, chiediSblocco: chiediSblocco, albumBloccato: albumBloccato, sbloccoDi: sbloccoDi, segui: segui,
+    sbloccato: sbloccato, sblocca: sblocca, chiediSblocco: chiediSblocco, albumBloccato: albumBloccato, sbloccoDi: sbloccoDi, sbloccoGioco: sbloccoGioco, cancello: cancello, segui: segui,
     trofeo: trofeo, catalogo: catalogo, annuncia: annuncia, trovato: trovato, tesoro: tesoro,
     ascoltato: function (file) { segna('brani', slugBrano(file)); },
     visto: function (yt) { segna('video', chiaveVideo(yt)); },

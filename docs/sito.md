@@ -26,7 +26,7 @@ Ogni volta che lo cambi, alza `contenuti.js?v=N` in tutte le pagine.
 
 - Un portafogli per account, uguale su tutto il sito: `ggb/<idAccount>` `{ saldo, click, guadagnati, spesi, trofei, sbloccati, brani, video }`. I numeri cambiano solo con incrementi lato server.
 - Si guadagna cliccando il maneki neko in home: 1 GGB a clic più i trofei (+1 per album base ascoltato tutto, +1 per playlist vista tutta, +1 per il "+1" raro nel ticker, +5 per gruppi di trofei di Corri Marf e della Bisca).
-- Sblocchi a pagamento: Corri Marf 5.000 GGB (gratis per chi aveva già progressi), Re-edit 2026 10.000 GGB.
+- Sblocchi a pagamento: Corri Marf e Ritorno al GoGoBar 5.000 GGB, Resident Crevil 10.000 GGB (gratis per chi ci aveva già giocato), Re-edit 2026 10.000 GGB. Prezzi in `SBLOCCHI`; nella pagina del gioco `GoGoldBar.cancello(id)` rimanda alla sala giochi chi non l'ha sbloccato (libero su localhost e negli iframe delle demo).
 - La Bisca usa GGB: il buy-in esce dal portafogli e il cash-out ci torna.
 - Il simbolo è solo il glifo di Leo (font di un carattere a U+E000 dentro il file, `GoGoldBar.valuta(n)`). Niente lingotto: è stato provato e tolto.
 - I clic in attesa stanno in `localStorage` `gogoldbar.click.v1` e partono con `keepalive`.

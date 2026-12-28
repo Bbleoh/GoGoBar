@@ -527,7 +527,7 @@
       </li>
       <li class="passo">
         <h3>Togli i lucchetti</h3>
-        <p>Con le GoGoldBar apri la roba col 🔒: <b>Corri Marf!</b> costa <span data-prezzo="corrimarf">5.000</span>, l'album <b>Re-edit 2026</b> <span data-prezzo="reedit">10.000</span>. Alla <b>Bisca der Tromba</b> invece te le giochi a carte. Occhio.</p>
+        <p>Con le GoGoldBar apri la roba col 🔒: <b>Corri Marf!</b> costa <span data-prezzo="corrimarf">5.000</span>, <b>Ritorno al GoGoBar</b> <span data-prezzo="ritorno">5.000</span>, <b>Resident Crevil</b> <span data-prezzo="crevil">10.000</span>, l'album <b>Re-edit 2026</b> <span data-prezzo="reedit">10.000</span>. Alla <b>Bisca der Tromba</b> invece te le giochi a carte. Occhio.</p>
         <a class="azione" href="giochi/bisca-del-tromba/">🃏 Vai alla Bisca</a>
       </li>
       <li class="passo">
@@ -576,7 +576,7 @@
 <script src="risorse/js/database.js?v=2"></script>
 <script src="risorse/js/account.js?v=6"></script>
 <script src="risorse/js/account-ui.js?v=8"></script>
-<script src="risorse/js/gogoldbar.js?v=11"></script>
+<script src="risorse/js/gogoldbar.js?v=12"></script>
 <script>
   // dai giochi (es. la bisca) si arriva con #account: apre subito il pannello 👤
   if (location.hash === '#account' && window.GoGoAccountUI && window.GoGoAccount && GoGoAccount.attivo) {
@@ -808,7 +808,7 @@
 <script>
 /* ════════════════════════════════════════════════════════════════
    GOGOLDBAR IN HOME: clicker sul maneki neko, saldo nel menu,
-   lucchetti su Corri Marf! e Re-edit 2026 (il +1 raro sta col ticker, in alto)
+   lucchetti su giochi e album a pagamento (il +1 raro sta col ticker, in alto)
 ════════════════════════════════════════════════════════════════ */
 (function () {
   const G = window.GoGoldBar;
@@ -900,16 +900,18 @@
   });
   neko.addEventListener('contextmenu', e => e.preventDefault());
 
-  // lucchetti: Corri Marf! (gioco) e Re-edit 2026 (album)
+  // lucchetti: giochi e album a pagamento (SBLOCCHI in gogoldbar.js)
   const SOLDI = n => G.formatta(n) + ' ' + G.icona;
   function lucchetti() {
-    document.querySelectorAll('a[href*="giochi/corri-marf"]').forEach(a => {
-      const chiuso = !G.sbloccato('corrimarf');
+    document.querySelectorAll('a[href*="giochi/"]').forEach(a => {
+      const id = G.sbloccoGioco(a.getAttribute('href'));
+      if (!id) return;
+      const chiuso = !G.sbloccato(id);
       a.classList.toggle('bloccato', chiuso);
       let l = a.querySelector('.lucchetto');
       if (chiuso && !l && a.querySelector('.card-media')) {
         l = document.createElement('span'); l.className = 'lucchetto';
-        l.innerHTML = '🔒 ' + SOLDI(G.SBLOCCHI.corrimarf.prezzo);
+        l.innerHTML = '🔒 ' + SOLDI(G.SBLOCCHI[id].prezzo);
         a.querySelector('.card-media').append(l);
       }
       if (!chiuso && l) l.remove();
@@ -935,9 +937,9 @@
   document.addEventListener('click', function (e) {
     const a = e.target.closest('a');
     if (!a) return;
-    let id = null;
-    if (/giochi\/corri-marf/.test(a.getAttribute('href') || '') && !G.sbloccato('corrimarf')) id = 'corrimarf';
-    else if (a.dataset.album && a.dataset.sblocco) id = a.dataset.sblocco;
+    let id = G.sbloccoGioco(a.getAttribute('href'));
+    if (id && G.sbloccato(id)) id = null;
+    if (!id && a.dataset.album && a.dataset.sblocco) id = a.dataset.sblocco;
     if (!id) return;
     e.preventDefault(); e.stopPropagation();
     G.chiediSblocco(id).then(ok => { if (ok) location.href = a.href; });

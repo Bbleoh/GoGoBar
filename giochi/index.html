@@ -13,7 +13,7 @@
   <style>
     /*
      * SALA GIOCHI, stile arcade anni '80 (schermata di selezione: la pagina è un monitor a tubo, in alto l'anteprima del gioco scelto (si "mette a fuoco" a pixel), sotto la griglia per sceglierlo).
-     * I giochi vengono da contenuti.js (sezione giochi). Corri Marf! ha il lucchetto (GoGoldBar); il link giochi/#slug apre su quel gioco.
+     * I giochi vengono da contenuti.js (sezione giochi). I giochi a pagamento hanno il lucchetto (GoGoldBar); il link giochi/#slug apre su quel gioco.
      */
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
@@ -139,7 +139,7 @@
 <script src="../risorse/js/database.js?v=2"></script>
 <script src="../risorse/js/account.js?v=6"></script>
 <script src="../risorse/js/account-ui.js?v=8"></script>
-<script src="../risorse/js/gogoldbar.js?v=11"></script>
+<script src="../risorse/js/gogoldbar.js?v=12"></script>
 <script>
 (function () {
   // ── i giochi: GoGoBarty dopo la Bisca, Corri Marf! col lucchetto ──
@@ -155,7 +155,7 @@
   const corto = g => g.titolo.replace(/:.*$/, '');
   const foto = g => g.immagine ? '../' + g.immagine : '';
   const G = window.GoGoldBar;
-  const sblocco = g => (/corri-marf/.test(g.link) && G && G.SBLOCCHI && G.SBLOCCHI.corrimarf) ? 'corrimarf' : null;
+  const sblocco = g => G ? G.sbloccoGioco(g.link) : null;
   const chiuso = g => { const s = sblocco(g); return !!s && !G.sbloccato(s); };
   const prezzo = g => G.formatta(G.SBLOCCHI[sblocco(g)].prezzo) + ' ' + G.icona;
   function el(tag, cls, testo) { const e = document.createElement(tag); if (cls) e.className = cls; if (testo != null) e.textContent = testo; return e; }
