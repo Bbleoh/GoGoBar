@@ -39,25 +39,26 @@ export function creaFeticci(THREE, { scena, papi, recita, posto, quota, nebbia, 
     m.visible = false; scena.add(m); tutti.push({ m, t: -1, dura: 0 });
   }
   const nero = new THREE.Color(0x020303), colore = new THREE.Color(), fumo = dritto ? creaFumo(THREE, { scena, forma: dritto, scala }) : null;
-  let prossimo = 0;
+  let prossimo = 12;
   const verso = q => Math.atan2(q.io.x - q.x, q.io.z - q.z);
   return {
     tutti, fumo,
     // un lampo: la sagoma netta, in piedi e lontana, che ti guarda; dura quanto la luce
     lampo() {
-      if (!dritto || Math.random() < 0.25) return;
+      if (!dritto || Math.random() < 0.6) return;   // di rado (Leo, 29/12)
       const f = tutti.find(o => o.t < 0), q = f && posto(18, 30, 0.6); if (!q) return;
       f.m.position.set(q.x, quota(q.x, q.z), q.z); f.m.rotation.y = verso(q); f.t = 0; f.dura = 0.45;
     },
+    subito() { prossimo = 0; },   // per la pagina di prova
     pulisci() { for (const f of tutti) { f.t = -1; f.m.visible = false; } fumo?.ferma(); },
-    aggiorna(dt, { io, luce, fitta }) {
+    aggiorna(dt, { io, luce, fitta, solo = true }) {   // solo = Papi vero non c'è: mai due insieme
       // nella nebbia: si compone di fumo, resta un attimo e il vento se lo porta
-      if (fumo && fumo.t < 0 && fitta > 0.55 && (prossimo -= dt) <= 0) {
-        prossimo = 6 + Math.random() * 12; const q = posto(18, 27, 0.6);
+      if (fumo && fumo.t < 0 && solo && fitta > 0.55 && (prossimo -= dt) <= 0) {
+        prossimo = 28 + Math.random() * 34; const q = posto(15, 22, 0.6);
         if (q) { const r = verso(q), s = Math.cos(r) * 0.93 + Math.sin(r) * 0.37 > 0 ? 1 : -1; fumo.parti(q.x, quota(q.x, q.z), q.z, r, Math.cos(r) * s, -Math.sin(r) * s); }   // il vento di traverso, dalla parte da cui tira stanotte
       }
       if (fumo && fumo.t >= 0) {
-        const d = Math.hypot(fumo.position.x - io.x, fumo.position.z - io.z); if (d < 14 || fitta < 0.4) fumo.sciogli();   // gli vai incontro: si disfa
+        const d = Math.hypot(fumo.position.x - io.x, fumo.position.z - io.z); if (d < 9 || fitta < 0.4 || !solo) fumo.sciogli();   // gli vai incontro: si disfa
         fumo.aggiorna(dt, colore.copy(nero).lerp(scena.fog.color, nebbia(d)));
       }
       for (const f of tutti) {
