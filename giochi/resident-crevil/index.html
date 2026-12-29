@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../../risorse/css/tasti.css?v=1">
-  <link rel="stylesheet" href="stile.css?v=31"/>
+  <link rel="stylesheet" href="stile.css?v=32"/>
 </head>
 <body class="carica">
   <canvas id="scena"></canvas>
@@ -33,7 +33,8 @@
     <button id="pausa-btn" class="tondo" aria-label="Pausa">II</button>
   </div>
   <div id="prendi" class="nascosto">Prendi la Polaroid <kbd>E</kbd></div>
-  <button id="qte" class="nascosto" tabindex="-1"><b></b></button>
+  <div id="vuoto" class="nascosto"></div>
+  <button id="qte" class="nascosto" tabindex="-1"><b></b><i></i></button>
   <div id="dialogo" class="nascosto"><b id="chi">Guerrino</b><p id="battuta"></p></div>
   <div id="didascalia" class="nascosto"></div>
   <div id="nome-boss" class="nascosto">Papi</div>
@@ -161,7 +162,7 @@
   </section>
 
   <section id="vittoria" class="schermo nascosto">
-    <h2>Sei uscito dal greppo</h2>
+    <h2>Sei uscito dal Vagno Scuro</h2>
     <p id="vittoria-testo" class="sotto"></p>
     <div id="salva-box">
       <input id="nome" maxlength="20" placeholder="Il tuo nome" autocomplete="off"/>
@@ -182,6 +183,6 @@
   <script src="../../risorse/js/gogoldbar.js?v=11"></script>
   <script src="classifica.js?v=5" onerror="window.ResidentCrevilClassifica = null"></script>
   <script type="importmap">{ "imports": { "three": "./lib/three.module.min.js" } }</script>
-  <script type="module" src="gioco.js?v=86"></script>
+  <script type="module" src="gioco.js?v=92"></script>
 </body>
 </html>

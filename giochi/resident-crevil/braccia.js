@@ -128,12 +128,12 @@ export function creaBraccio(THREE, modello, LUCE, ps1) {
 }
 
 /* Le prese (Leo, 29/12: "come tiene il telefono e la roncola non è realistico"): angoli calcolati chiudendo le dita finché
-   la pelle tocca l'oggetto, senza entrarci. Roncola a martello, col pollice che chiude davanti; telefono appoggiato sul
-   palmo, dita sul bordo e pollice sulla cornice. Se cambia il modello di mano, manico o telefono vanno rifatti. */
-const RONCOLA = { centro: [0.1, 0.0046, 0.0236], y: [0.193, -0.981, -0.021], x: [0.777, 0.166, -0.607],
-  dita: { indice: [0.856, 0.735, 0.472], medio: [0.994, 0.734, 0.58], anulare: [1.018, 0.669, 0.357], mignolo: [0.836, 0.47, 0.299], pollice: [-0.359, -0.267, -0.299, 0.544, 1.131] } };
-const TELEFONO = { centro: [0.0983, -0.0283, 0.0393], y: [0.613, -0.78, 0.127], x: [-0.789, -0.613, 0.043],
-  dita: { indice: [-0.032, 0.02, 0.716], medio: [-0.084, 1.232, 1.15], anulare: [0.039, 1.38, 0.941], mignolo: [0.138, 1.184, 0.968], pollice: [0.251, -0.012, -0.127, 0.263, 0.904] } };
+   la pelle tocca l'oggetto, senza entrarci. Roncola a martello, col pollice che chiude davanti; telefono nel palmo, indice
+   dietro, tre dita su un bordo e il pollice disteso lungo l'altro. Se cambia il modello di mano, manico o telefono vanno rifatti. */
+const RONCOLA = { centro: [0.0971, 0.02, 0.0282], y: [0.209, -0.977, 0.035], x: [0.91, 0.181, -0.372],
+  dita: { indice: [0.949, 0.66, 0.449], medio: [1.13, 0.624, 0.594], anulare: [1.082, 0.638, 0.431], mignolo: [1.018, 0.327, 0.361], pollice: [-0.3, -0.45, -0.2, 0.991, 0.998] } };
+const TELEFONO = { centro: [0.111, -0.0193, 0.0432], y: [0.718, -0.674, 0.175], x: [-0.691, -0.719, 0.066],
+  dita: { indice: [-0.107, 0.163, 0], medio: [-0.15, 0.644, 1.11], anulare: [-0.084, 1.097, 1.16], mignolo: [-0.112, 1.088, 0.947], pollice: [0.021, 0.183, -0.3, 0.124, 0] } };
 // un foglio fra pollice e dita, preso dall'angolo in basso a destra: le dita dietro, il pollice davanti
 const POLAROID = { centro: [0.17, 0.018, 0.03], y: [0.8, -0.6, 0], x: [-0.6, -0.8, 0],
   dita: { indice: [-0.4, 0.05, 0.05], medio: [-0.4, 0.03, 0.03], anulare: [-0.4, 0.05, 0.05], mignolo: [-0.35, 0.1, 0.1], pollice: [-0.5, 0.9, 0, 0, 0] } };
