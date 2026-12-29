@@ -184,7 +184,9 @@
     var mio = !!io && io.id === m.account;
     li.className = mio ? 'mio' : '';
     var t = el('time', '', quando(m.quando)); t.dateTime = new Date(m.quando).toISOString();
-    testa.append(el('span', 'nome', m.nome), t);
+    var nome = el('span', 'nome', m.nome), testo = el('p', 'testo', m.testo);
+    nome.translate = testo.translate = false;          // quello che scrivono le persone non si traduce (lingua.js)
+    testa.append(nome, t);
     if (mio || (io && A.chiave(io.nome) === CAPO)) {
       var via = el('button', 'via', '×'); via.type = 'button'; via.setAttribute('aria-label', TESTI.cancella);
       via.onclick = function () {
@@ -198,7 +200,7 @@
       };
       testa.append(via);
     }
-    li.append(testa, el('p', 'testo', m.testo));
+    li.append(testa, testo);
     return li;
   }
   function disegna(inFondo) {
