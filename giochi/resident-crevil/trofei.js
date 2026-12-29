@@ -38,7 +38,7 @@ export const TROFEI = [
   { id: 'nascosto', nome: 'Nascondarella', desc: 'Resta nascosto con Papi a meno di 5 metri', segreto: true },
   { id: 'compagnia', nome: 'Compagnia', desc: 'Resta due minuti a guardare Guerrino che mena l\'albero', segreto: true },
   { id: 'capre', nome: 'Come le capre', desc: 'Casca di sotto', segreto: true },
-  { id: 'scarico', nome: 'Un per cento', desc: 'Resta col telefono scarico', segreto: true },
+  { id: 'scarico', nome: 'Morto er telefono', desc: 'Resta col telefono scarico', segreto: true },
   { id: 'corndog', nome: 'Stomaco pieno', desc: 'Mangia due corndog', segreto: true },
   { id: 'cibo', nome: 'Pasto completo', desc: 'Muori 10 volte in una partita', segreto: true },
 ];
