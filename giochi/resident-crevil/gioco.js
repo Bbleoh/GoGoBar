@@ -27,12 +27,13 @@ import { creaPulviscolo } from './pulviscolo.js?v=1';
 import { arreda, tele, uvMetri } from './casa.js?v=2';
 import { creaAppesi } from './appesi.js?v=2';
 import { creaAvambraccio, creaManiGreppo } from './mani-greppo.js?v=1';
+import { creaGraffito, creaStatua, CORTE, fessura } from './chicche.js?v=1';
 import { creaFinale } from './finale.js?v=3';
 import { creaFeticci } from './feticci.js?v=3';
 import { creaVocePapi, FILE_VOCE } from './voce-papi.js?v=1';
 import { MODI, modoValido, modoDopo, creaSegnale } from './modi.js?v=1';
 import { creaRive, maglieRive } from './rive.js?v=1';
-import { creaArredo } from './arredo.js?v=1';
+import { creaArredo } from './arredo.js?v=2';
 import { PEZZI, GIRO, INIZIO_GIRO, CANALE_DIRETTA, caricaMix, lineare } from './mix.js?v=18';
 
 const VELOCE = /veloce/.test(location.search);
@@ -106,7 +107,7 @@ const BATTUTE = {
   mena: ["Pija questa!", "E questa è pe' mi' cognato!", "Nun me guardà, cerca le foto!", "Quarant'anni che me guardi storto!", "Ahia. Vabbè, continuo.", "Er fiato nun ce l'ho, ma er pugno sì."],
   indietro: ["Daje, che c'hai le gambe de ricotta?", "Ahò, de qua!", "Nun me fa' tornà indietro.", "Sbrighete, che fa freddo."],
   caccia: ["CRIVO! È ARIVATA L'ALTRA BESTIA!"],   // una volta sola a partita (Leo, 27/12)
-  cascato: ["Er Greppo nun perdona. Manco io ce vado più.", "Te l'avevo detto de guardà 'ndo metti i piedi.", "Giù dar Greppo ce so' cascate pure le capre."],
+  cascato: ["Er Vagno Scuro nun perdona. Manco io ce vado più.", "Te l'avevo detto de guardà 'ndo metti i piedi.", "Giù dar Vagno Scuro ce so' cascate pure le capre."],
   preso: ["L'altra bestia è arta quattro metri e mezzo. Tu no.", "L'altra bestia s'è ripresa le foto.", "Guerrino nun ha manco smesso de menà l'albero.", "Te l'avevo detto: nun la guardà fissa.", "L'altra bestia nun corre. L'altra bestia arriva."],
 };
 
@@ -1896,7 +1897,7 @@ function muoviGiocatore(dt) {
     const ddx = p.x - t.x, ddz = p.z - t.z, d = Math.hypot(ddx, ddz), m = t.r + 0.32;
     if (d < m && d > 0.0001) { p.x = t.x + ddx / d * m; p.z = t.z + ddz / d * m; }
   });
-  spingiFuoriCase(p, 0.35);
+  spingiFuoriCase(p, fessura(p.x, p.z) ? 0.28 : 0.35);
   // Guerrino è ciccia e ossa: non gli passi attraverso
   if (guerrino.mixer) {
     const gx = p.x - guerrino.x, gz = p.z - guerrino.z, gd = Math.hypot(gx, gz), gm = 0.62;
@@ -4957,7 +4958,7 @@ function aggiornaCaduta(dt) {
       if (T > QTE.a) { C.stato = 'morto'; C.buio = C.fatto = false; fase = 'morto'; io.morti++; }
     } else {
       if (T > QTE.a + 0.45 && !C.buio) { C.buio = true; suono('giuS', 0.9, 0.6, 'salto'); ui.buio.style.opacity = 1; }
-      if (T > QTE.a + 1.1) { C.t = -1; mostraMorte('Sei cascato dal Greppo', pesca(BATTUTE.cascato)); }
+      if (T > QTE.a + 1.1) { C.t = -1; mostraMorte('Sei cascato dal Vagno Scuro', pesca(BATTUTE.cascato)); }
     }
   } else if (C.stato === 'presa') {
     const gira = Math.atan2(Math.sin(C.gira - C.yaw), Math.cos(C.gira - C.yaw)), kg = dolce(T / 0.4);
@@ -6181,6 +6182,9 @@ function costruisci(bin, bosco, colori, osm, modello, roncola, modelloPapi, texA
   preparaNebbiaMappa();
   preparaSfondo(bosco);
   creaGuerrino(modello, roncola);
+  const STATUA = creaStatua(THREE, { scena, ps1, quota, guerrino, aggiungiTronco, texPietra: TEX.ciottoli });
+  recita(guerrino, 'cammina', false, 0.01);
+  const GRAFFITO = creaGraffito(THREE, { scena, ps1, p: PONTI[0], arco: arcoP(PONTI[0]), quota });
   creaPapi(modelloPapi);
   FETICCI = creaFeticci(THREE, { scala: () => renderer.getDrawingBufferSize(_v2d).y / (2 * Math.tan(camera.fov * Math.PI / 360)), ossa, puntaOsso, scena, papi, recita, quota, ps1, posto: postoFeticcio, nebbia: d => (1 - Math.exp(-Math.pow(scena.fog.density * d, 2))) * 0.4 });
   recita(papi, 'gattona');
@@ -6195,7 +6199,7 @@ function costruisci(bin, bosco, colori, osm, modello, roncola, modelloPapi, texA
   mostra('caricamento', false); mostra('menu', true);
   document.body.classList.remove('carica'); document.body.classList.add('fuori', 'lobby');
   disegnaClassifica($('classifica-menu'));
-  window.__crevil = { ARREDO, regole, SEGNALE, durata, perSempre, interesse, tempoRabbia, VOCE: () => VOCE, FINALE: () => FINALE, ISPEZIONE, PULVISCOLO: () => PULVISCOLO, toccaFiglio, davantiAlFiglio, iniziaFinale, ragdoll, BOSSO: () => BOSSO, roncolaBoss, apriPorta, guarisci, MANI, QTE, RIPIDO, inSu, tieneA, prendiPowerUp, checkpoint, FURIA, infuria, NASC, nasconditi, FETICCI: () => FETICCI, FISCHIO, VERDE, fiumeTra, coperture, INTRO, RADIO, REGIA, quiete, sottoPonte: () => PONTE_SOTTO && PONTI.indexOf(PONTE_SOTTO), JUMP, SFARFALLA, RIFLESSO, verdeVisto, LUCE_OMBRA, FINTO, sceltaInfestata, prendi: i => { foglioVicino = FOGLI[i]; provaPrendere(); }, papiVede, disgregaPapi: () => disgregaPapi(tGioco), preparaApparizione, vedoPapi, lineaLibera, DISGREGA, SPETTRO, VOLTO, zitto: () => { coda.length = 0; parlando = null; }, nascostoQui, cambiaVolo, buf, CESPUGLI, preso, caro, bimba, stendimi: () => stendimi(tGioco), ferisci: (p = caro) => ferisci(tGioco, p), FERITA, SCONTRO, sorpresaGuerrino, corrente: (x, z) => corrente(x, z), OCCHI, PRESA, PROVA, quota, EV, lanciaEvento: c => lanciaEvento(c, tGioco), GREPPO, cadi, PARETE, CADUTA, SCALATA, afferra, pendenza, suoloIo, MODO: () => MODO, PONTI, FOGLI_ANCORE, PROFILI, sulPonte, RONCOLA, guarda: (x, z) => { io.yaw = Math.atan2(-(x - io.x), -(z - io.z)); }, info: () => renderer.info.render, io, guerrino, papi, recita, posa, disegna, scena, camera, renderer, salta: s => { storia = s; tStoria = 0; }, caccia: () => { iniziaCaccia(tGioco); papi.prossimo = 0; }, tel, apriTelefono, scansiona, RETE, NEBBIA_MAPPA, TEL3D, CASA, BOSS, POWER, cambiaTorcia, colpisci, entraCasa: (_, subito) => entraCasa(tGioco, subito), dammiRoncola, BUIO, pad, apriPannello, chiudiPannello, toccaSchermo, disegnaSfondo, MIX, sfondo: o => { preparaSfondo(SFONDO.bosco, o); return SFONDO.base.toDataURL(); }, FONTE, FOGLI, MUS, cinghiale, tronchiVicini, statico: v => { staticoOb = v; }, lanciaCinghiale: () => lanciaCinghiale(tGioco), papiInPiedi, mostraPapi, PAPI_FERMO, suSentiero, distFosso, alSicuro, FOSSI, stato: () => ({ storia, scontro: SCONTRO.chi?.nome, caro: caro.stato + ' ' + caro.vita, bimba: bimba.stato + ' ' + bimba.vita, boss: BOSS.stato, vita: BOSS.vita, roncola: !!io.roncola, fase, attesa, livello, staticoV, faseG: guerrino.fase, az: guerrino.nomeAz, papi: papi.stato, vis: papi.vis, pres: papi.pres, visto: papi.visto, dPapi: Math.round(Math.hypot(io.x - papi.x, io.z - papi.z)), mus: Object.fromEntries(Object.entries(MUS.pezzi).map(([n, z]) => [n, z.pronto ? +z.ob.toFixed(2) : 'carico'])) }) };
+  window.__crevil = { STATUA, GRAFFITO, CORTE, ARREDO, regole, SEGNALE, durata, perSempre, interesse, tempoRabbia, VOCE: () => VOCE, FINALE: () => FINALE, ISPEZIONE, PULVISCOLO: () => PULVISCOLO, toccaFiglio, davantiAlFiglio, iniziaFinale, ragdoll, BOSSO: () => BOSSO, roncolaBoss, apriPorta, guarisci, MANI, QTE, RIPIDO, inSu, tieneA, prendiPowerUp, checkpoint, FURIA, infuria, NASC, nasconditi, FETICCI: () => FETICCI, FISCHIO, VERDE, fiumeTra, coperture, INTRO, RADIO, REGIA, quiete, sottoPonte: () => PONTE_SOTTO && PONTI.indexOf(PONTE_SOTTO), JUMP, SFARFALLA, RIFLESSO, verdeVisto, LUCE_OMBRA, FINTO, sceltaInfestata, prendi: i => { foglioVicino = FOGLI[i]; provaPrendere(); }, papiVede, disgregaPapi: () => disgregaPapi(tGioco), preparaApparizione, vedoPapi, lineaLibera, DISGREGA, SPETTRO, VOLTO, zitto: () => { coda.length = 0; parlando = null; }, nascostoQui, cambiaVolo, buf, CESPUGLI, preso, caro, bimba, stendimi: () => stendimi(tGioco), ferisci: (p = caro) => ferisci(tGioco, p), FERITA, SCONTRO, sorpresaGuerrino, corrente: (x, z) => corrente(x, z), OCCHI, PRESA, PROVA, quota, EV, lanciaEvento: c => lanciaEvento(c, tGioco), GREPPO, cadi, PARETE, CADUTA, SCALATA, afferra, pendenza, suoloIo, MODO: () => MODO, PONTI, FOGLI_ANCORE, PROFILI, sulPonte, RONCOLA, guarda: (x, z) => { io.yaw = Math.atan2(-(x - io.x), -(z - io.z)); }, info: () => renderer.info.render, io, guerrino, papi, recita, posa, disegna, scena, camera, renderer, salta: s => { storia = s; tStoria = 0; }, caccia: () => { iniziaCaccia(tGioco); papi.prossimo = 0; }, tel, apriTelefono, scansiona, RETE, NEBBIA_MAPPA, TEL3D, CASA, BOSS, POWER, cambiaTorcia, colpisci, entraCasa: (_, subito) => entraCasa(tGioco, subito), dammiRoncola, BUIO, pad, apriPannello, chiudiPannello, toccaSchermo, disegnaSfondo, MIX, sfondo: o => { preparaSfondo(SFONDO.bosco, o); return SFONDO.base.toDataURL(); }, FONTE, FOGLI, MUS, cinghiale, tronchiVicini, statico: v => { staticoOb = v; }, lanciaCinghiale: () => lanciaCinghiale(tGioco), papiInPiedi, mostraPapi, PAPI_FERMO, suSentiero, distFosso, alSicuro, FOSSI, stato: () => ({ storia, scontro: SCONTRO.chi?.nome, caro: caro.stato + ' ' + caro.vita, bimba: bimba.stato + ' ' + bimba.vita, boss: BOSS.stato, vita: BOSS.vita, roncola: !!io.roncola, fase, attesa, livello, staticoV, faseG: guerrino.fase, az: guerrino.nomeAz, papi: papi.stato, vis: papi.vis, pres: papi.pres, visto: papi.visto, dPapi: Math.round(Math.hypot(io.x - papi.x, io.z - papi.z)), mus: Object.fromEntries(Object.entries(MUS.pezzi).map(([n, z]) => [n, z.pronto ? +z.ob.toFixed(2) : 'carico'])) }) };
   Object.assign(window.__crevil, { didascalia, caroSubito: () => { caro.prossimo = 0; if (caro.stato === 'assente' && !caro.morto) { const q = postoNascosto(10, 14) || { x: io.x - Math.sin(io.yaw) * 10, z: io.z - Math.cos(io.yaw) * 10 }; nasceFiglio(caro, q, tGioco); avanzaCaro(tGioco); } }, BIMBA, RAMO, provaBimba: () => provaBimba(tGioco), illuminata: () => illuminata(bimba), nasceSullAlbero, alberoPerCaro, ruggisce: () => ruggisce(bimba, tGioco), feriscoFiglio: p => feriscoFiglio(p, tGioco), CATTURA, gore, provaGore, tGioco: () => tGioco, riprova });
   Object.assign(window.__crevil, { RONCOLA, tGioco: () => tGioco, nasceFiglio, feriscoFiglio: p => feriscoFiglio(p, tGioco) });
 }
