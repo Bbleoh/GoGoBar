@@ -341,7 +341,10 @@
 
 
     /* ── FOOTER: la firma grande ── */
-    footer { position: relative; overflow: hidden; border-top: 1px solid var(--line); background: var(--surface); padding: 2.5rem var(--pad) 0; }
+    footer { position: relative; overflow: hidden; border-top: 1px solid var(--line); background: var(--surface); padding: 4rem var(--pad) 0; }
+    /* il tasto Suggerimenti sta metà sopra e metà sotto la linea del footer */
+    .a-cavallo { position: relative; z-index: 2; height: 0; display: flex; align-items: center; justify-content: center; }
+    .a-cavallo .tasto { flex: none; }
     /* banda in basso: tre colonne (scritta · logo · link), una sotto l'altra e centrate sul telefono */
     .footer-riga { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 1rem 2rem;
       font-family: var(--mono); font-size: .87rem; line-height: 1.5; letter-spacing: .04em; color: var(--muted); }
@@ -408,8 +411,8 @@
       .hero-logo { margin: 0 auto; }
       .hero-text { transform-origin: center; }
       .cta { justify-content: center; }
-      .hero .cta { width: min(100%, 23rem); flex-wrap: nowrap; gap: .75rem; }
-      .hero .cta .tasto.grande { min-width: 0; flex: 1 1 auto; font-size: clamp(1rem, 5vw, 1.25rem); padding-left: .5rem; padding-right: .5rem; }
+      .hero .cta { width: min(100%, 23rem); flex-wrap: nowrap; }
+      .hero .cta .tasto.grande { min-width: 0; flex: 1 1 0; padding-left: .5rem; padding-right: .5rem; }
       .novita-lista li { grid-template-columns: 1fr; gap: 0; padding: .4rem 0; }
       .porta svg { width: 24vw; filter: drop-shadow(4px 4px 0 var(--red)); }
       .passi { grid-auto-columns: 86%; }
@@ -474,7 +477,6 @@
     <div class="cta">
       <a class="tasto grande" href="#porte">Entra</a>
       <button type="button" class="tasto grande nero" id="novita-tasto" aria-haspopup="dialog">Novità!</button>
-      <a class="tasto grande nero" href="suggerimenti/">Suggerimenti</a>
     </div>
   </div>
 
@@ -576,6 +578,8 @@
     <li>Rumori forti</li>
   </ul>
 </section>
+
+<div class="a-cavallo"><a class="tasto grande" href="suggerimenti/">Suggerimenti</a></div>
 
 <footer>
   <div class="footer-riga">
