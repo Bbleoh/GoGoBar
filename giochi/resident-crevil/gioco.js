@@ -28,7 +28,8 @@ import { arreda, tele, uvMetri } from './casa.js?v=2';
 import { creaAppesi } from './appesi.js?v=2';
 import { creaAvambraccio, creaManiGreppo } from './mani-greppo.js?v=1';
 import { creaFinale } from './finale.js?v=3';
-import { creaFeticci } from './feticci.js?v=4';
+import { URLO } from './fumo.js?v=2';
+import { creaFeticci } from './feticci.js?v=6';
 import { creaVocePapi, FILE_VOCE } from './voce-papi.js?v=1';
 import { MODI, modoValido, modoDopo, creaSegnale } from './modi.js?v=1';
 import { creaRive, maglieRive } from './rive.js?v=1';
@@ -1345,7 +1346,7 @@ function occhiPapi() {
 // stacca); da vicino, alla torcia, si vede com'è. Compare e sparisce sfumando nella nebbia.
 function aspettoPapi(dt) {
   // allo sfarfallio della torcia è a due metri: la testa fine, come nella presa
-  if (papi.testaHD && PRESA.t < 0) papi.testaHD.visible = papiAllaTorcia() || papi.stato === 'grida';
+  if (papi.testaHD && PRESA.t < 0) papi.testaHD.visible = papiAllaTorcia();
   occhiPapi();
   if (!papi.g.visible) return;
   const passo = dt / 1.1;
@@ -1353,8 +1354,7 @@ function aspettoPapi(dt) {
   if (papi.pres <= 0 && papi.presV <= 0) { papi.g.visible = false; return; }
   const d = Math.hypot(io.x - papi.x, io.z - papi.z);
   let luce = fase === 'morto' ? 1 : papi.buio ? 0 : Math.max(0, Math.min(1, (10 - d) / 5));   // nella presa: il viso scuro
-  if (papi.stato === 'grida') luce = 1;   // nel fascio della torcia lo vedi in faccia anche da lontano
-  else if (papiOmbra()) luce *= papi.stato === 'preso' ? LUCE_OMBRA.presa : papiAllaTorcia() ? LUCE_OMBRA.torcia : LUCE_OMBRA.resto;
+  if (papiOmbra()) luce *= papi.stato === 'preso' ? LUCE_OMBRA.presa : papiAllaTorcia() ? LUCE_OMBRA.torcia : LUCE_OMBRA.resto;
   const nebbia = (1 - Math.exp(-Math.pow(scena.fog.density * d, 2))) * 0.4;
   for (const m of papi.mat) {
     m.color.setHex(papi.tinta).multiplyScalar(luce * papi.pres);
@@ -1393,7 +1393,7 @@ function animaPapi(dt) {
   }
   if (papi.rag) { aggiornaRagdoll(papi, dt); return; }
   if (papi.stato !== 'disgrega' && !(papi.gelo > 0 && INCHIODABILE.includes(papi.stato))) papi.mixer.update(dt);   // mentre si disfa resta com'era
-  if (papi.stato === 'preso' || ((papi.stato === 'apparizione' || papi.stato === 'grida') && papi.testa)) testaVerso(papi.stato === 'preso' || papi.buio ? 0.06 : 0.22, papi.stato === 'preso' ? PRESA.guarda : 1);
+  if (papi.stato === 'preso' || (papi.stato === 'apparizione' && papi.testa)) testaVerso(papi.stato === 'preso' || papi.buio ? 0.06 : 0.22, papi.stato === 'preso' ? PRESA.guarda : 1);
   if (papi.stato === 'boss' && BOSSO) BOSSO.corpo(dt);
 }
 // l'osso della testa girato dritto verso di te (un po' storto, 'piega' in radianti): nei jumpscare e nella presa ti fissa
@@ -2993,7 +2993,7 @@ const fumoInGiro = () => !!FETICCI?.fumo && FETICCI.fumo.t >= 0;
 
 /* ── la torcia addosso al Papi di fumo (Leo, 29/12): urla, si sfalda in un vortice che ti viene addosso,
    e per un minuto vedi come in fondo a un tunnel ── */
-const GRIDA = { t: -1, urlo: 1.15, volo: 1.25 };
+const GRIDA = { t: -1 };
 const TUNNEL = { resta: 0, dura: 60, k: 0, battito: 0, vista: $('tunnel') };
 // il fascio della torcia lo prende?
 function fumoIlluminato() {
@@ -3007,34 +3007,22 @@ function fumoIlluminato() {
 const _v2t = new THREE.Vector3();
 function fumoUrla() {
   const F = FETICCI.fumo, p = F.position;
-  posa(papi, p.x, p.z, 0); papi.rot = guardaVerso(io.x, io.z, papi); disegna(papi); FETICCI.pulisci();
-  Object.assign(papi, { andatura: '', nervoso: 0, buio: false, stato: 'grida', pres: 1, presV: 1, vel: 0, gelo: 0 }); papi.g.visible = true;
-  recita(papi, 'avanza', false, 0.01); papi.mixer.update(0.3);
-  GRIDA.t = 0; GRIDA.da = [p.x, p.z]; GRIDA.sotto = Math.max(0, 1 - 2.6 / Math.max(2.6, Math.hypot(p.x - io.x, p.z - io.z)));
+  F.urla(); GRIDA.t = 0;
+  // Papi non c'è: il suo posto serve solo al grido, che viene da lì e ti corre incontro
+  posa(papi, p.x, p.z, 0); disegna(papi); Object.assign(papi, { andatura: '', nervoso: 0, buio: false, stato: 'grida', vel: 0, gelo: 0 }); papi.g.visible = false; GRIDA.da = [p.x, p.z];
   if (papiGrida && buf['papi-urlo']) { if (papiGrida.isPlaying) papiGrida.stop(); papiGrida.setBuffer(buf['papi-urlo']); papiGrida.setPlaybackRate(1.18); papiGrida.setVolume(2.2 * mixG('jumpscare')); papiGrida.play(); }
+  suono('frasche', 1, 0.6, 'jumpscare');
 }
 function aggiornaGrida(dt) {
   if (fase === 'gioco') {
     if (GRIDA.t < 0 && fumoIlluminato()) fumoUrla();
     TUNNEL.resta = Math.max(0, TUNNEL.resta - dt);
-  } else if (fase !== 'pausa' && GRIDA.t >= 0) { GRIDA.t = -1; GRIDA.preso = false; if (PRESA.t < 0) BOCCA.apre.value = 0; }
+  } else if (fase !== 'pausa' && GRIDA.t >= 0) { GRIDA.t = -1; GRIDA.preso = false; if (papi.stato === 'grida') papi.stato = 'assente'; }
   if (GRIDA.t >= 0 && fase === 'gioco') {
     const T = GRIDA.t += dt;
-    if (papi.stato === 'grida') {
-      const k = Math.min(1, T / 0.35), va = Math.pow(Math.min(1, T / GRIDA.urlo), 2.2) * GRIDA.sotto;
-      papi.x = GRIDA.da[0] + (io.x - GRIDA.da[0]) * va; papi.z = GRIDA.da[1] + (io.z - GRIDA.da[1]) * va; papi.rot = guardaVerso(io.x, io.z, papi); disegna(papi);   // scivola verso di te urlando
-      papi.g.rotation.y = papi.rot + (Math.random() - 0.5) * 0.12 * k; papi.g.rotation.order = 'YXZ'; papi.g.rotation.x = 0.12 * k + 0.85 * va;   // si piega su di te, e trema
-      if (papi.testa) {   // la faccia ti scende all'altezza degli occhi, e una luce sua la tira fuori dal buio
-        const bocca = () => { papi.g.updateMatrixWorld(true); return papi.testa.localToWorld(_testa.set(VOLTO.mezzo, OCCHI[1] + VOLTO.bocca, OCCHI[2] + 0.01)); };
-        const q = Math.min(1, va * 1.15); bocca();
-        papi.g.position.x += (papi.x - _testa.x) * q; papi.g.position.z += (papi.z - _testa.z) * q; papi.g.position.y += (camera.position.y + 0.12 - _testa.y) * q; bocca();
-        PRESA.luce.position.copy(camera.worldToLocal(_vl.copy(_testa).lerp(camera.position, 0.35))); PRESA.luce.intensity = 3 + 5 * k;
-        BOCCA.centro.value.copy(_testa.applyMatrix4(camera.matrixWorldInverse)); }
-      BOCCA.apre.value = 0.001 + 1.5 * k * k;
-      if (T > GRIDA.urlo) { BOCCA.apre.value = 0; suono('frasche', 1, 0.6, 'jumpscare'); disgregaPapi(tGioco, () => { papi.g.rotation.x = 0; finitoSpavento(tGioco); }); DISGREGA.vortice.value = 1; }
-    }
-    if (T > GRIDA.urlo + GRIDA.volo * 0.72 && !GRIDA.preso) { GRIDA.preso = true; TUNNEL.resta = TUNNEL.dura; suono('espiro', 1, 0.8, 'jumpscare'); }
-    if (T > GRIDA.urlo + GRIDA.volo + 1.2) { GRIDA.t = -1; GRIDA.preso = false; }
+    if (papi.stato === 'grida') { const k = Math.pow(Math.min(1, T / URLO), 2); papi.x = GRIDA.da[0] + (io.x - GRIDA.da[0]) * k; papi.z = GRIDA.da[1] + (io.z - GRIDA.da[1]) * k; disegna(papi); papi.g.visible = false; }
+    if (T > URLO * 0.88 && !GRIDA.preso) { GRIDA.preso = true; TUNNEL.resta = TUNNEL.dura; suono('espiro', 1, 0.8, 'jumpscare'); }
+    if (T > URLO + 0.4) { GRIDA.t = -1; GRIDA.preso = false; if (papi.stato === 'grida') { viaPapi(true); papi.stato = 'assente'; finitoSpavento(tGioco); } }
   }
   // il tunnel: si chiude in fretta, pulsa col cuore, si riapre piano negli ultimi secondi
   const ob = fase === 'gioco' || fase === 'pausa' ? Math.min(1, TUNNEL.resta / 9) : 0;
@@ -5225,7 +5213,7 @@ function preso() {
    e non si teletrasporta: si sfalda in una nube di polvere scura che il vento si porta via. Poi torna, ma lontano
    e fuori vista, come sempre. La stessa cosa nel jumpscare della prima Polaroid: te lo trovi alle spalle e,
    appena lo vedi, si disfa. */
-const DISGREGA = { prog: { value: 0 }, base: { value: new THREE.Vector3() }, vento: { value: new THREE.Vector3(1, 0, 0) }, alto: { value: 5 }, vortice: { value: 0 }, mira: { value: new THREE.Vector3() },
+const DISGREGA = { prog: { value: 0 }, base: { value: new THREE.Vector3() }, vento: { value: new THREE.Vector3(1, 0, 0) }, alto: { value: 5 },
   t: -1, tPolvere: 0, DURATA: 2.1, CODA: 3.4, punti: null, semi: 1500, grani: 8, sbuffi: 260, dopo: null };
 // quando parte ogni granello: dal lato da cui tira il vento e dalla testa in giù, come lo shader (shaderSfalda)
 function chiaveDisgrega(x, y, z) {
@@ -5242,28 +5230,20 @@ function preparaPolvere() {
   g.setAttribute('seme', new THREE.BufferAttribute(new Float32Array(n * 4), 4));
   const m = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false,
-    uniforms: { t: { value: 0 }, vortice: D.vortice, mira: D.mira, vento: D.vento, base: D.base, forza: { value: 1 }, scala: { value: 300 }, nebbiaC: { value: NEBBIA }, nebbiaD: { value: 0.03 }, luce: { value: 0 } },
-    vertexShader: `attribute vec4 seme; varying float vA, vT, vF, vS; uniform float t, scala, nebbiaD, forza, vortice; uniform vec3 vento, base, mira;
+    uniforms: { t: { value: 0 }, vento: D.vento, base: D.base, forza: { value: 1 }, scala: { value: 300 }, nebbiaC: { value: NEBBIA }, nebbiaD: { value: 0.03 }, luce: { value: 0 } },
+    vertexShader: `attribute vec4 seme; varying float vA, vT, vF, vS; uniform float t, scala, nebbiaD, forza; uniform vec3 vento, base;
       vec3 vortici(vec3 q, float s) { return vec3(sin(q.y * 1.7 + s) + sin(q.z * 2.9 - s * 1.3), 0.6 * sin(q.x * 2.1 + s * 0.8) + 0.4 * sin(q.z * 3.7 + s), sin(q.x * 1.9 - s * 0.9) + sin(q.y * 3.1 + s * 1.1)); }
       void main() {
         float e = t - seme.x, k = e / seme.y; vT = seme.z; vS = seme.w;
-        if (vortice < 0.5 && (e < 0.0 || k >= 1.0)) { vA = 0.0; gl_PointSize = 0.0; gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+        if (e < 0.0 || k >= 1.0) { vA = 0.0; gl_PointSize = 0.0; gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
         // si stacca piano, poi il vento se lo prende
         float corsa = (0.35 * e + 0.55 * e * e) * (0.7 + 0.6 * seme.z) * forza;
         vec3 q = position - base;
         vec3 p = position + vento * corsa + vec3(0.0, 0.18 * e + 0.1 * e * e, 0.0) + vortici(q + vento * corsa * 0.6, t * 1.4) * (0.05 + 0.2 * min(e, 2.0)) * min(1.0, e * 1.5);
-        float buca = 1.0;
-        if (vortice > 0.5) {   // un imbuto che gira e ti viene in faccia
-          float c = clamp((t - seme.x * 0.2) / (0.75 + 0.5 * seme.z), 0.0, 1.0), av = c * c * (1.6 - 0.6 * c);
-          vec3 asse = normalize(mira - base - vec3(0.0, 2.6, 0.0)), lato = normalize(cross(asse, vec3(0.0, 1.0, 0.0))), su = cross(lato, asse);
-          float g = seme.z * 44.0 + seme.x * 5.0 + av * 13.0, raggio = mix(0.5 + 1.1 * fract(seme.z * 17.0), 0.35 + 0.5 * fract(seme.z * 17.0), av) * smoothstep(0.0, 0.25, c);
-          p = mix(position, mira + asse * 1.2, av) * 1.0 + (lato * cos(g) + su * sin(g)) * raggio;
-          p = mix(position, p, smoothstep(0.0, 0.2, c)); buca = 1.0 - smoothstep(0.96, 1.0, c); k = 0.0; e = c * 1.5;
-        }
         vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv;
         bool fumo = seme.w > 0.0;
         gl_PointSize = fumo ? seme.w * (1.0 + 1.3 * e) * scala / -mv.z : clamp(0.007 * scala / -mv.z, 1.0, 1.7);
-        vA = min(1.0, e * (fumo ? 1.8 : 7.0)) * (1.0 - k) * (1.0 - k * 0.5) * (fumo ? (vortice > 0.5 ? 0.34 * smoothstep(0.2, 1.0, -mv.z) : 0.2 * smoothstep(0.6, 2.0, -mv.z)) : 0.55) * buca;
+        vA = min(1.0, e * (fumo ? 1.8 : 7.0)) * (1.0 - k) * (1.0 - k * 0.5) * (fumo ? 0.2 * smoothstep(0.6, 2.0, -mv.z) : 0.55);
         float fd = nebbiaD * -mv.z; vF = 1.0 - exp(-fd * fd); }`,
     fragmentShader: `varying float vA, vT, vF, vS; uniform vec3 nebbiaC; uniform float luce, t;
       float caso(vec2 q) { return fract(sin(dot(q, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -5291,7 +5271,7 @@ function ventoDisgrega() {
 function disgregaPapi(t, dopo = null) {
   if (!papi.corpo || papi.stato === 'disgrega') return;
   if (!DISGREGA.punti) preparaPolvere();
-  DISGREGA.vortice.value = 0; papi.stato = 'disgrega'; papi.vel = 0; papi.nervoso = 0; papi.tronco = null;
+  papi.stato = 'disgrega'; papi.vel = 0; papi.nervoso = 0; papi.tronco = null;
   DISGREGA.t = 0; DISGREGA.dopo = dopo; DISGREGA.prog.value = 0.001;
   DISGREGA.base.value.set(papi.x, quota(papi.x, papi.z), papi.z);
   DISGREGA.vento.value.copy(ventoDisgrega());
@@ -5327,7 +5307,7 @@ function aggiornaDisgrega(dt) {
   if (!D.punti || !D.punti.visible) return;
   if (D.t >= 0 && papi.stato !== 'disgrega') { D.t = -1; D.prog.value = 0; D.dopo = null; }   // l'ha interrotto qualcos'altro (presa, morte, boss)
   if (D.t >= 0) {
-    D.t += dt * (D.vortice.value ? 3.5 : 1);
+    D.t += dt;
     D.prog.value = Math.min(1.05, D.t / D.DURATA);
     if (D.prog.value >= 1.05) {
       D.t = -1; D.prog.value = 0;
@@ -5337,7 +5317,7 @@ function aggiornaDisgrega(dt) {
   }
   D.tPolvere += dt;
   if (D.tPolvere > D.DURATA + D.CODA) { D.punti.visible = false; return; }
-  const u = D.punti.material.uniforms; if (D.vortice.value) D.mira.value.copy(camera.position);
+  const u = D.punti.material.uniforms;
   u.t.value = D.tPolvere; u.forza.value = EV.attivo === 'temporale' ? 1.6 : 1;
   u.scala.value = renderer.getDrawingBufferSize(_v2d).y / (2 * Math.tan(camera.fov * Math.PI / 360));
   u.nebbiaD.value = scena.fog.density || 0.03;
@@ -6393,7 +6373,7 @@ function ciclo() {
   if (fase === 'scena') { animaSorpresa(dt); aggiornaDialogo(dt); }
   if (fase === 'gioco' || fase === 'morto' || fase === 'steso' || fase === 'scena' || fase === 'finale') { disegnaStatico(dt); animaGuerrino(dt); animaPapi(dt); animaFigli(dt); if (fase === 'morto') animaPresa(dt); aspettoPapi(dt); aggiornaVistaPapi(dt); if (fase === 'gioco' && !PROVA.scena) aggiornaApparizione(dt, tGioco); aggiornaDisgrega(dt); aggiornaScossi(dt); }
   aggiornaGrida(dt); aggiornaFuria(dt); VOCE?.aggiorna(dt);
-  if (FETICCI && fase !== 'pausa') FETICCI.aggiorna(dt, { io, luce: EV.lampo, solo: papi.stato === 'assente' && SPETTRO.attesa < 0 && SFARFALLA.t < 0, fitta: (storia === 'solo' || storia === 'caccia') && !alSicuro() ? EV.nebbia : 0 });
+  if (FETICCI && fase !== 'pausa') FETICCI.aggiorna(dt, { io, occhio: camera.position, luce: EV.lampo, solo: papi.stato === 'assente' && SPETTRO.attesa < 0 && SFARFALLA.t < 0, fitta: (storia === 'solo' || storia === 'caccia') && !alSicuro() ? EV.nebbia : 0 });
   if (fase !== 'menu') { aggiornaMusica(dt); aggiornaRadioCaro(); }
   animaTelefono(dt);
   // accendi solo i pezzi di bosco vicini
