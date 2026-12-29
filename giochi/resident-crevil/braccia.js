@@ -64,14 +64,14 @@ export function creaBraccio(THREE, modello, LUCE, ps1) {
   const vp = bind.pollice3.clone().sub(bind.pollice2).normalize();
   asse.pollice = V().crossVectors(vp, n.clone().addScaledVector(k, 0.9).normalize()).normalize(); asse.opponi = f.clone(); asse.allarga = n.clone();
 
-  /* i pezzi: pelle nuda, manica (l'avambraccio gonfiato di un dito), guanto */
+  /* i pezzi: la mano e la manica (l'avambraccio gonfiato di un dito) */
   const geo = pelle0.geometry, P = geo.attributes.position, N = geo.attributes.normal, SI = geo.attributes.skinIndex, SW = geo.attributes.skinWeight, I = geo.index.array;
   const polsoN = nomi.indexOf('polso'), peso = i => { let s = 0; for (let c = 0; c < 4; c++) if (SI.getComponent(i, c) >= polsoN) s += SW.getComponent(i, c); return s; };
   const asseB = bind.polso.clone().sub(bind.gomito).normalize(), lungo = i => V().fromBufferAttribute(P, i).sub(bind.polso).dot(asseB);   // metri oltre il polso (meno = verso il gomito)
-  function pezzo(tieni, gonfia, metri) {
+  function pezzo(tieni, gonfia, metri, orlo) {
     const ind = []; for (let i = 0; i < I.length; i += 3) if (tieni(I[i]) && tieni(I[i + 1]) && tieni(I[i + 2])) ind.push(I[i], I[i + 1], I[i + 2]);
     const q = geo.clone(); q.setIndex(ind);
-    if (gonfia) { const p = q.attributes.position = P.clone(), v = V(), m = V(); for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).addScaledVector(m.fromBufferAttribute(N, i), gonfia(i)); p.setXYZ(i, v.x, v.y, v.z); } }
+    if (gonfia) { const p = q.attributes.position = P.clone(), v = V(), m = V(); for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).addScaledVector(m.fromBufferAttribute(N, i), gonfia(i)); if (orlo && lungo(i) > orlo) v.addScaledVector(asseB, orlo - lungo(i)); p.setXYZ(i, v.x, v.y, v.z); } }
     if (metri) {   // la stoffa: cilindro attorno all'avambraccio
       const uv = new Float32Array(P.count * 2), u = n.clone(), w = V().crossVectors(asseB, u).normalize(), v = V();
       for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).sub(bind.polso); uv[i * 2] = Math.atan2(v.dot(u), v.dot(w)) / 6.2832 * 2; uv[i * 2 + 1] = v.dot(asseB) * metri; }
@@ -82,22 +82,17 @@ export function creaBraccio(THREE, modello, LUCE, ps1) {
   const mat = o => materiale(THREE, LUCE, ps1, o);
   const mappa = pelle0.material.map; mappa.magFilter = mappa.minFilter = THREE.NearestFilter; mappa.generateMipmaps = false;
   const stoffa = tela(THREE, 64, 64, (c, w, h, r) => { c.fillStyle = '#4a5140'; c.fillRect(0, 0, w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = 0.75 + 0.25 * ((x + y) % 4 < 2) + (r() - 0.5) * 0.25; c.fillStyle = `rgb(${74 * v | 0},${81 * v | 0},${62 * v | 0})`; c.fillRect(x, y, 1, 1); } for (let i = 0; i < 7; i++) { c.fillStyle = 'rgba(20,20,12,.35)'; c.fillRect(r() * w, r() * h, 12 + r() * 20, 2); } });
-  const cuoio = tela(THREE, 64, 64, (c, w, h, r) => { for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = 0.8 + r() * 0.35; c.fillStyle = `rgb(${128 * v | 0},${98 * v | 0},${62 * v | 0})`; c.fillRect(x, y, 1, 1); } for (let i = 0; i < 26; i++) { c.fillStyle = 'rgba(40,24,12,.4)'; c.fillRect(r() * w, r() * h, 2 + r() * 7, 1 + r() * 4); } });
-  const VESTI = {
-    nuda: [[geo, mat({ map: mappa })]],
-    manica: [[pezzo(i => lungo(i) > -0.075), mat({ map: mappa })],
-      [pezzo(i => lungo(i) < -0.028, i => 0.009 + 0.0035 * Math.sin(lungo(i) * 95) + (lungo(i) > -0.055 ? 0.003 : 0), 6), mat({ map: stoffa })]],
-    guanti: [[pezzo(i => lungo(i) > -0.06, i => 0.0022 + (peso(i) < 0.7 ? 0.004 : 0), 9), mat({ map: cuoio })],
-      [pezzo(i => lungo(i) < -0.035, i => 0.0085 + 0.003 * Math.sin(lungo(i) * 95), 6), mat({ map: stoffa })]]
-  };
-  const pezzi = {}; for (const v in VESTI) pezzi[v] = VESTI[v].map(([q, m]) => { const x = aggiungi(q, m); x.visible = v === 'manica'; return x; });
+  aggiungi(pezzo(i => lungo(i) > -0.075), mat({ map: mappa }));
+  // il polsino: i vertici oltre l'orlo tornano indietro sull'orlo, così il taglio è dritto
+  const ORLO = -0.03;
+  aggiungi(pezzo(i => lungo(i) < ORLO + 0.02, i => 0.009 + 0.0035 * Math.sin(lungo(i) * 95) + (lungo(i) > -0.055 ? 0.003 : 0), 6, ORLO), mat({ map: stoffa }));
 
   /* mettere il braccio: spalla, polso e gomito in un colpo */
   const AB = bind.gomito.clone().sub(bind.spalla), BC = bind.polso.clone().sub(bind.gomito), a = AB.length(), b = BC.length(), cerniera = V().crossVectors(AB, BC).normalize();
   const M = new THREE.Matrix4(), t1 = V(), t2 = V(), t3 = V(), base = (d, h, q) => { t1.copy(d).normalize(); t2.copy(h).addScaledVector(t1, -h.dot(t1)).normalize(); t3.crossVectors(t1, t2); return q.setFromRotationMatrix(M.makeBasis(t1, t2, t3)); };
   const qA0 = base(AB, cerniera, Q()).invert(), qB0 = base(BC, cerniera, Q()).invert(), assB = BC.clone().normalize();
   const S = V(), E = V(), D = V(), H = V(), qs = Q(), qg = Q(), qt = Q(), qx = Q(), r = V();
-  const B = { g, ossa, ASSI, bind, pezzi, veste(v) { for (const x in pezzi) for (const m of pezzi[x]) m.visible = x === v; } };
+  const B = { g, ossa, ASSI, bind };
   // spalla, polso: punti; mano: come è girata (dagli assi del modello); gomito: da che parte sta
   B.metti = (spalla, polso, mano, gomito) => {
     S.copy(spalla); D.copy(polso).sub(S); let l = D.length();
@@ -132,8 +127,11 @@ export function creaBraccio(THREE, modello, LUCE, ps1) {
   return B;
 }
 
-const RONCOLA = { centro: [0.086, 0.008, 0.029], y: [0.35, -1, 0.05], x: [1, 0.3, 0.15],
-  dita: { indice: [1.0, 1.25, 0.7], medio: [1.15, 1.35, 0.8], anulare: [1.2, 1.4, 0.8], mignolo: [1.25, 1.4, 0.8], pollice: [0.3, 0, 1.0, 0.9, 0.9] } };
-const TELEFONO = { centro: [0.095, -0.006, 0.03], y: [0.68, -0.73, 0], x: [-0.73, -0.68, 0],
-  dita: { indice: [-0.14, 0.15, 0.15], medio: [0.1, 1.0, 0.95], anulare: [0.14, 1.05, 0.95], mignolo: [0.18, 1.0, 0.95], pollice: [0.35, -0.05, 0.05, 0.15, 0.35] } };
+/* Le prese (Leo, 29/12: "come tiene il telefono e la roncola non è realistico"): angoli calcolati chiudendo le dita finché
+   la pelle tocca l'oggetto, senza entrarci. Roncola a martello, col pollice che chiude davanti; telefono appoggiato sul
+   palmo, dita sul bordo e pollice sulla cornice. Se cambia il modello di mano, manico o telefono vanno rifatti. */
+const RONCOLA = { centro: [0.1, 0.0046, 0.0236], y: [0.193, -0.981, -0.021], x: [0.777, 0.166, -0.607],
+  dita: { indice: [0.856, 0.735, 0.472], medio: [0.994, 0.734, 0.58], anulare: [1.018, 0.669, 0.357], mignolo: [0.836, 0.47, 0.299], pollice: [-0.359, -0.267, -0.299, 0.544, 1.131] } };
+const TELEFONO = { centro: [0.0983, -0.0283, 0.0393], y: [0.613, -0.78, 0.127], x: [-0.789, -0.613, 0.043],
+  dita: { indice: [-0.032, 0.02, 0.716], medio: [-0.084, 1.232, 1.15], anulare: [0.039, 1.38, 0.941], mignolo: [0.138, 1.184, 0.968], pollice: [0.251, -0.012, -0.127, 0.263, 0.904] } };
 export const PRESE = { roncola: RONCOLA, telefono: TELEFONO };

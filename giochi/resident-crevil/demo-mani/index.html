@@ -17,21 +17,18 @@
 <body>
 <iframe id="gioco" title="Resident Crevil" src="../?veloce&demo" allow="fullscreen; gamepad; autoplay" allowfullscreen></iframe>
 <div id="tasti">
-  <div><button class="tasto" data-m="manica">1 · Manica</button><button class="tasto" data-m="nuda">2 · Braccia nude</button><button class="tasto" data-m="guanti">3 · Guanti</button></div>
-  <div><button class="tasto" data-s="alto">4 · Dall'alto</button><button class="tasto" data-s="combo">5 · Combo</button><button class="tasto" data-s="corto">6 · Corto</button></div>
-  <div><button class="tasto" data-t="albero">7 · Albero</button><button class="tasto" data-t="lento">8 · Rallentatore</button><button class="tasto" data-t="buio">9 · Notte fonda</button></div>
+  <div><button class="tasto" data-t="albero">1 · Albero</button><button class="tasto" data-t="lento">2 · Rallentatore</button><button class="tasto" data-t="buio">3 · Notte fonda</button><button class="tasto" data-t="mappa">4 · Mappa</button></div>
 </div>
 <script>
-// Il gioco vero (PROVA.scena = 'roncola'): Caro che balla davanti a te, e si cambiano mani e colpi al volo
+// Il gioco vero (PROVA.scena = 'roncola'): Caro che balla davanti a te, per guardare le mani e la combo
 (function () {
   var telaio = document.getElementById('gioco'), pronto = false, buio = 0;
   function gioco() { return telaio.contentWindow && telaio.contentWindow.__crevil; }
   function accendi(c) {
-    document.querySelectorAll('[data-m]').forEach(function (b) { b.classList.toggle('su', c.BRACCIA.veste === b.dataset.m); });
-    document.querySelectorAll('[data-s]').forEach(function (b) { b.classList.toggle('su', c.RONCOLA.stile === b.dataset.s); });
     document.querySelector('[data-t=albero]').classList.toggle('su', !!c.PROVA.albero);
     document.querySelector('[data-t=lento]').classList.toggle('su', c.PROVA.tempo !== 1);
     document.querySelector('[data-t=buio]').classList.toggle('su', !!buio);
+    document.querySelector('[data-t=mappa]').classList.toggle('su', !!c.tel.aperto);
   }
   function albero(c) {
     var io = c.io, best = null, bd = 1e9;
@@ -41,11 +38,10 @@
   }
   function premi(d) {
     var c = gioco(); if (!c || !pronto) return;
-    if (d.m) c.vestiBraccia(d.m);
-    if (d.s) c.RONCOLA.stile = d.s;
     if (d.t === 'albero' && (c.PROVA.albero = !c.PROVA.albero)) albero(c);
     if (d.t === 'lento') c.PROVA.tempo = c.PROVA.tempo === 1 ? 0.2 : 1;
     if (d.t === 'buio') buio = buio ? 0 : 1;
+    if (d.t === 'mappa') { var su = !c.tel.aperto; if (c.io.torcia === su) c.cambiaTorcia(); c.apriTelefono(su); }
     accendi(c);
   }
   telaio.addEventListener('load', function () {
