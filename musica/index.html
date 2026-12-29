@@ -32,10 +32,12 @@
     button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
     input[type=range] { -webkit-appearance: none; appearance: none; background: none; width: 100%; cursor: pointer; }
     .top { position: relative; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .9rem var(--pad); }
+    .top-dx { display: flex; align-items: center; gap: .7rem; }
+    .tasto[hidden] { display: none; }
     .top a.logo { display: inline-flex; align-items: center; gap: .45rem; font-family: 'Fredoka', 'Archivo', sans-serif; font-size: 1.5rem; line-height: 1; font-weight: 700; color: inherit; text-decoration: none; }
     .top a.logo img { width: 1.15em; height: 1.15em; display: block; }
+    @media (max-width: 385px) { .top a.logo { font-size: 0; gap: 0; } .top a.logo img { width: 1.8rem; height: 1.8rem; } }
     .logo em { color: var(--gold); font-style: normal; }
-    .top-dx { display: flex; align-items: center; gap: .7rem; }
     .vuoto { padding: 4rem var(--pad); font-family: var(--mono); font-weight: 700; }
     .ggb-ico { position: static !important; width: .9em; height: .85em; vertical-align: -.1em; }
 
@@ -175,6 +177,7 @@
   <div class="top-dx">
     <button type="button" class="tasto-lingua" data-gogobar-lingua aria-label="Lingua"></button>
     <a class="tasto" href="../">← Home</a>
+    <button type="button" class="tasto q" data-gogobar-bacheca hidden aria-label="Bacheca" title="Bacheca"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 4.5h17v11.5H11l-4.5 4v-4h-3z"/><path d="M7.5 8.7h9M7.5 12h6"/></svg></button>
   </div>
 </div>
 <main class="sala">
@@ -200,6 +203,7 @@
 <script src="../risorse/js/copertina.js?v=4"></script>
 <script src="../risorse/js/database.js?v=2"></script>
 <script src="../risorse/js/account.js?v=7"></script>
+<script src="../risorse/js/bacheca.js?v=1"></script>
 <script src="../risorse/js/gogoldbar.js?v=12"></script>
 <script src="../risorse/js/radio.js?v=17"></script>
 <script src="../risorse/js/crivo.js?v=10"></script>

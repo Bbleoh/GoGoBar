@@ -52,6 +52,14 @@ Il lettore unico del sito, con UI in shadow DOM.
 - "Staffetta": `localStorage` `gogobarSuona.v1` `{ file, t, suona, ts }` fa riprendere la musica dopo un caricamento pieno (es. home → gioco).
 - La pagina Musica è solo una vista sulla radio (niente `<audio>` suo). `body data-radio="nascosta"` nasconde il pulsante.
 
+## Bacheca (risorse/js/bacheca.js)
+
+- Pannello aperto dal pulsante `data-gogobar-bacheca` (home, Musica, Video). Il pulsante resta nascosto finché il database non risponde, quindi anche senza le regole nuove.
+- Leggono tutti, scrive chi ha un account. 300 caratteri al massimo, 5 secondi tra due messaggi, restano gli ultimi 200. Ognuno cancella i suoi, l'account col nome `leo` tutti.
+- Collegamento dal vivo (EventSource) solo a pannello aperto e scheda visibile: il piano gratuito ne regge 100.
+- Database: `bacheca/messaggi`, `bacheca/conta`, `bacheca/ultimi/<idAccount>`, scritti insieme in un solo PATCH. Per bloccare qualcuno: dalla console `bacheca/bloccati/<idAccount>` = `true` (l'id è in `nomi/<nome>`).
+- Tutte le scritte sono in `TESTI`, in testa al file.
+
 ## Filodiffusione (risorse/js/filodiffusione.js)
 
 Navigazione senza ricaricare la pagina tra home, musica, video, profilo e chi-siamo, così la musica non si ferma. I giochi si caricano sempre per intero.
@@ -65,7 +73,7 @@ Navigazione senza ricaricare la pagina tra home, musica, video, profilo e chi-si
 ## Firebase
 
 - Progetto `gogobar-ed267`, database `https://gogobar-ed267-default-rtdb.europe-west1.firebasedatabase.app`.
-- Rami: `bisca`, `corrimarf`, `residentcrevil`, `account`, `uid2account`, `nomi`, `abbinamenti`, `ggb`.
+- Rami: `bisca`, `corrimarf`, `residentcrevil`, `account`, `uid2account`, `nomi`, `abbinamenti`, `ggb`, `bacheca`.
 - Le regole sono in `firebase/regole.json`. Non c'è deploy automatico: **Leo le incolla a mano** in Console Firebase → Realtime Database → Regole. Chi le cambia lo scrive nella PR.
 - Le classifiche hanno lettura pubblica e scrittura solo se il punteggio è valido (e di solito solo se migliora). Niente cancellazioni dal client.
 - Accesso alla console Firebase: chiedere a Leo.

@@ -41,6 +41,7 @@ Leo vuole limitare l'uso. Valgono sempre:
 | `risorse/js/account.js`, `risorse/js/account-ui.js` | Account senza password (Firebase Anonymous Auth + codice di abbinamento) |
 | `risorse/js/gogoldbar.js` | Valuta del sito GoGoldBar (GGB), trofei, paywall |
 | `risorse/js/radio.js` | Il lettore unico del sito (radio) |
+| `risorse/js/bacheca.js` | La bacheca: messaggi dal vivo su home, Musica e Video |
 | `risorse/js/filodiffusione.js` | Navigazione "morbida" tra le pagine così la musica non si ferma |
 | `risorse/js/lingua.js`, `risorse/lingue/` | Cambio lingua (it, en, es, el, tr) con la bandiera in alto; le traduzioni sono in `testi.js` (regola 12) |
 | `risorse/js/copertina.js` | Copertine segnaposto disegnate per gli album senza immagine |
@@ -73,7 +74,7 @@ Leo vuole limitare l'uso. Valgono sempre:
     - Niente `?v=` da alzare. È JSON: virgola tra le voci, non dopo l'ultima. Controlla con `python3 -m json.tool novita.json > /dev/null`.
 12. **Ogni testo nuovo del sito va tradotto.** Nelle pagine si scrive solo in italiano; `risorse/js/lingua.js` lo sostituisce da solo con la riga di `risorse/lingue/testi.js`. Nella stessa PR: aggiungi la riga con le 4 traduzioni (come si scrive è in testa al file), alza `lingua.js?v=N` in tutte le pagine e lancia `python3 risorse/lingue/controlla.py`. Se cambi un testo italiano, cambia anche la sua chiave.
     - Vale anche per le battute di Crivo (`risorse/crivo/guida.json`): la voce resta in italiano, si traduce il fumetto.
-    - Quello che scrivono gli utenti (nomi, messaggi) sta in un elemento con `translate="no"`. Titoli di giochi, brani e video, nomi e "Schimicare"/"Bombolò" non si traducono.
+    - Quello che scrivono gli utenti (nomi, messaggi) sta in un elemento con `translate="no"`. Titoli di giochi, brani e video, nomi, "M.I.A.O." e "MInchia Anche Org!" non si traducono.
     - I giochi per ora restano in italiano e non caricano `lingua.js`.
 
 ## Segreti e cosa NON committare
