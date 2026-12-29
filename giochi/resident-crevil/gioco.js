@@ -18,15 +18,15 @@ import { MeshoptDecoder } from './lib/addons/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
 import { ritargetta } from './animazioni-papi.js?v=3';
 import { creaPoseCaro, SALTO, voloCaro } from './animazioni-caro.js?v=2';
-import { creaRoncola } from './roncola.js?v=5';
-import { creaMano } from './mano-roncola.js?v=2';
+import { creaRoncola } from './roncola.js?v=6';
+import { creaBraccio, creaLuce, materiale, PRESE } from './braccia.js?v=1';
 import { creaGore } from './gore.js?v=2';
 import { creaFerita } from './ferita.js?v=1';
 import { creaBoss, PAVIMENTO, RAGGI_RAG } from './boss.js?v=6';
 import { creaPulviscolo } from './pulviscolo.js?v=1';
 import { arreda, tele, uvMetri } from './casa.js?v=2';
 import { creaAppesi } from './appesi.js?v=2';
-import { creaAvambraccio, creaManiGreppo } from './mani-greppo.js?v=1';
+import { creaManiGreppo } from './mani-greppo.js?v=2';
 import { creaFinale } from './finale.js?v=3';
 import { creaFeticci } from './feticci.js?v=4';
 import { creaVocePapi, FILE_VOCE } from './voce-papi.js?v=1';
@@ -268,7 +268,7 @@ const pronto = Promise.all([
 ]).then(([bin, bosco, colori, osm, modello, roncola, modelloPapi, ...resto]) => {
   TEX_PS1.forEach((n, i) => { TEX[n] = texPs1(resto[i]); });
   costruisci(bin, bosco, colori, osm, modello, roncola, modelloPapi, [TEX.corteccia, TEX.fronde]);
-  promessa(gltf, 'modelli/mano-telefono.glb').then(creaManoTelefono, e => console.warn('mano col telefono non caricata', e));
+  Promise.all([promessa(gltf, 'modelli/mano-telefono.glb'), promessa(gltf, 'modelli/braccio.glb')]).then(([m, b]) => { creaManoTelefono(m); creaBraccia(b); }, e => console.warn('mani non caricate', e));
   promessa(gltf, 'modelli/papi-testa.glb').then(creaTestaPapi, e => console.warn('testa di Papi non caricata', e));
   for (const s of FILE_VOCE) promessa(caricaAudio, 'sfx/' + s + '.mp3').then(b => { buf[s] = b; }, e => console.warn('voce di Papi non caricata', e));
   // i figli di Papi arrivano dopo, mentre giochi già
@@ -3889,8 +3889,7 @@ TEL3D.tex.colorSpace = THREE.SRGBColorSpace; TEL3D.tex.minFilter = THREE.LinearM
    (PHONE_screen_inner) ci metto la stessa canvas di prima, con le UV fatte qui in piano. */
 function creaManoTelefono(m) {
   // il modello non ha le normali: facce piatte, da low poly
-  const pelle = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), plastica = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
-  pelle.onBeforeCompile = plastica.onBeforeCompile = sh => ps1ShaderMano(sh);
+  const plastica = materiale(THREE, LUCE_MANI, ps1ShaderMano, { vertexColors: true });   // la stessa luce delle mani
   m.scene.traverse(o => {
     if (!o.isMesh) return;
     o.frustumCulled = false;
@@ -3903,18 +3902,38 @@ function creaManoTelefono(m) {
       o.material = new THREE.MeshBasicMaterial({ map: TEL3D.tex, fog: false });
       o.material.onBeforeCompile = sh => ps1ShaderMano(sh, 0.12);   // un filo di filigrana anche sullo schermo (Leo, 17/11)
       o.position.z += 0.004;   // un filo sopra il vetro
-    } else o.material = /^HAND/.test(o.name) ? pelle : plastica;
+    } else { o.material = plastica; o.visible = !/^HAND/.test(o.name); }
   });
   for (const o of TEL3D.g.children) o.visible = false;
   m.scene.scale.setScalar(0.045);   // il suo telefono è largo 1,75: così fa 8 cm
   TEL3D.g.add(m.scene);
-  TEL3D.pelle = pelle; TEL3D.plastica = plastica; TEL3D.leo = true; TEL3D.modello = m.scene; TEL3D.braccio = creaAvambraccio(THREE, m.scene, pelle); montaMano();
-  scenaTel.add(new THREE.HemisphereLight(0xffffff, 0x50443c, 1.0));
-  const d = new THREE.DirectionalLight(0xffffff, 0.85); d.position.set(0.4, 1, 0.8); scenaTel.add(d);
+  TEL3D.leo = true; TEL3D.modello = m.scene;
 }
+/* Le braccia (braccia.js): la sinistra col telefono sta sulla tela del telefono, la destra con la roncola nel bosco.
+   La luce è la stessa per tutt'e due ed è quella del posto dove sei: a torcia spenta sono buie come gli alberi. */
+const LUCE_MANI = creaLuce(THREE);
+const BRACCIA = { sx: null, dx: null, veste: 'manica', spalla: new THREE.Vector3(0.2, -0.34, 0.1), gomito: new THREE.Vector3(0.55, -0.8, 0.1), spallaT: new THREE.Vector3(0.24, -0.36, 0.08), p: new THREE.Vector3(), q: new THREE.Quaternion(), qi: new THREE.Quaternion() };
+function creaBraccia(m) {
+  const B = BRACCIA;
+  B.dx = creaBraccio(THREE, m.scene, LUCE_MANI, ps1Shader); B.dx.dita(PRESE.roncola.dita); camera.add(B.dx.g); B.presaR = B.dx.presa(PRESE.roncola);
+  B.sx = creaBraccio(THREE, m.scene, LUCE_MANI, ps1ShaderMano); B.sx.dita(PRESE.telefono.dita); B.sx.g.scale.x = -1; scenaTel.add(B.sx.g); B.presaT = B.sx.presa(PRESE.telefono);
+  vestiBraccia(B.veste);
+}
+function vestiBraccia(v) { BRACCIA.veste = v; BRACCIA.dx?.veste(v); BRACCIA.sx?.veste(v); }
+function luceMani() {
+  const L = LUCE_MANI, q = BRACCIA.qi.copy(camera.quaternion).invert(), k = torcia.intensity / TORCIA_MAX;
+  L.su.value.set(0, 1, 0).applyQuaternion(q); L.luna.value.copy(luna.position).normalize().applyQuaternion(q);
+  L.cielo.value.copy(cielo.color).multiplyScalar(cielo.intensity); L.terra.value.copy(cielo.groundColor).multiplyScalar(cielo.intensity);
+  L.lunaC.value.copy(luna.color).multiplyScalar(luna.intensity);
+  if (storia === 'casa' && CASA.lume) L.cielo.value.add(BRACCIA.lume.copy(CASA.lume.color).multiplyScalar(CASA.lume.intensity * 0.12));
+  L.torciaC.value.copy(torcia.color).multiplyScalar(0.32 * k);
+  const s = TEL3D.su * (io.batteria > 0 ? 1 : 0); L.schermoC.value.setRGB(0.5, 0.62, 0.95).multiplyScalar(1.1 * s); L.schermo.value.copy(TEL3D.g.position).add(BRACCIA.p.set(0, 0, 0.1));
+}
+BRACCIA.lume = new THREE.Color();
 function schermoNero() { const g = TEL3D.cv.getContext('2d'); g.fillStyle = '#030404'; g.fillRect(0, 0, TEL3D.cv.width, TEL3D.cv.height); TEL3D.tex.needsUpdate = true; }
 const _qTel = new THREE.Quaternion(), _qOcchio = new THREE.Quaternion();
 function animaTelefono(dt) {
+  luceMani();
   let ob = !MANI_GIU.ob && (tel.aperto || io.torcia || chiamaPapi() || appeso()) && fase !== 'menu' && fase !== 'morto' ? 1 : 0, scossa = 0;   // con la torcia accesa il telefono resta in mano; quando chiama Papi lo tiri su
   if (TEL3D.gesto >= 0) {
     const k = TEL3D.gesto += dt;
@@ -3929,13 +3948,9 @@ function animaTelefono(dt) {
   }
   TEL3D.su += (ob - TEL3D.su) * Math.min(1, dt * 9);
   const s = TEL3D.su, g = TEL3D.g;
-  g.visible = s > 0.01;
+  g.visible = s > 0.01; if (BRACCIA.sx) BRACCIA.sx.g.visible = g.visible;
   TEL3D.luce.intensity = 0.7 * s * s;
   if (!g.visible) return;
-  // la mano: la luce dello schermo, più la torcia se è accesa, meno il buio della notte; stringe un po' mentre scuoti
-  const luceMano = 0.55 + (io.torcia ? 0.35 : 0) - BUIO.k * 0.2;
-  if (TEL3D.leo) { TEL3D.pelle.color.setScalar(luceMano * 0.5); TEL3D.plastica.color.setScalar(0.16 + luceMano * 0.3); }   // più scura (Leo, 17/11)
-  else TEL3D.pelle.color.setHex(0xb08068).multiplyScalar(luceMano);
   const bob = Math.sin(io.dondolo) * 0.004 * Math.min(1, io.vel);
   // in basso a sinistra; sullo schermo stretto (telefono in verticale) si avvicina al centro
   const mezzoL = 0.2 * Math.tan(camTel.fov * Math.PI / 360) * camera.aspect, px = Math.max(0.015, Math.min(0.15, mezzoL - 0.06));
@@ -3949,7 +3964,11 @@ function animaTelefono(dt) {
     _qTel.copy(g.quaternion); g.lookAt(0, 0, 0); g.rotateX(-(1 - s) * 0.6);
     _qOcchio.copy(g.quaternion); g.quaternion.slerpQuaternions(_qTel, _qOcchio, v);
   }
-  MANI.telefono(g); if (TEL3D.braccio) TEL3D.braccio.visible = MANI.k > 0;
+  MANI.telefono(g);
+  if (BRACCIA.sx) {   // nello specchio: la sinistra è una destra coi conti rigirati
+    BRACCIA.p.set(-g.position.x, g.position.y, g.position.z); BRACCIA.q.set(g.quaternion.x, -g.quaternion.y, -g.quaternion.z, g.quaternion.w);
+    BRACCIA.sx.tieni(BRACCIA.presaT, BRACCIA.p, BRACCIA.q, BRACCIA.spallaT, BRACCIA.gomito);
+  }
 }
 // dove sta lo schermo del telefono sullo schermo vero (per lo zoom col dito)
 function toccaSchermo(x, y) {
@@ -4542,11 +4561,9 @@ const PORTATA = { figli: 2.1, papi: 3.3, legno: 1.3 };   // Papi: alla casa ti p
 let RONCOLA = null;   // il gesto, la scia e lo schermo che trema stanno in roncola.js
 function creaRoncolaMia(r) {
   const c = r.clone(true);
-  c.traverse(o => { if (o.isMesh) { o.material = new THREE.MeshBasicMaterial({ map: o.material.map, color: 0x77736b }); o.frustumCulled = false; } });
-  RONCOLA = creaRoncola(THREE, c, camera); montaMano();
+  c.traverse(o => { if (o.isMesh) { o.material = materiale(THREE, LUCE_MANI, ps1Shader, { map: o.material.map }); o.frustumCulled = false; } });
+  RONCOLA = creaRoncola(THREE, c, camera);
 }
-// la mano destra è quella del telefono, richiusa sul manico (mano-roncola.js): si monta quando ci sono tutt'e due
-function montaMano() { if (TEL3D.modello && RONCOLA && !RONCOLA.mano) RONCOLA.metti(creaMano(THREE, TEL3D.modello, ps1Shader)); }
 function dammiRoncola() {
   io.roncola = true;
   if (guerrino.roncola) guerrino.roncola.visible = false;
@@ -4613,7 +4630,7 @@ function muoviMani(dt) {
 function maniDavanti(si) {
   if (MANI.davanti === si) return; MANI.davanti = si;
   const gl = renderer.getContext();
-  RONCOLA.g.traverse(o => { if (o.isMesh) { o.onBeforeRender = si ? () => gl.depthRange(0, 0.001) : () => {}; o.onAfterRender = si ? () => gl.depthRange(0, 1) : () => {}; } });
+  for (const g of [RONCOLA.g, BRACCIA.dx?.g]) g?.traverse(o => { if (o.isMesh) { o.onBeforeRender = si ? () => gl.depthRange(0, 0.001) : () => {}; o.onAfterRender = si ? () => gl.depthRange(0, 1) : () => {}; } });
 }
 function animaRoncola(dt, vero) {
   if (!RONCOLA) return;
@@ -4621,11 +4638,12 @@ function animaRoncola(dt, vero) {
   muoviMani(dt);
   RONCOLA.g.visible = !!io.roncola || MANI.k > 0.02;   // nella destra: il telefono sta nella sinistra (Leo, 16/12)
   RONCOLA.ferro.visible = !!io.roncola;                // senza roncola ti arrampichi a mano nuda
+  if (BRACCIA.dx) BRACCIA.dx.g.visible = RONCOLA.g.visible;
   if (!RONCOLA.g.visible) return;
-  if (RONCOLA.prenota && RONCOLA.t < 0) { RONCOLA.prenota = false; colpisci(); }
+  if (RONCOLA.prenota && (RONCOLA.t < 0 || RONCOLA.t >= RONCOLA.colpo.ancora)) { RONCOLA.prenota = false; colpisci(); }
   RONCOLA.aggiorna(dt, vero, Math.sin(io.dondolo) * 0.012 * Math.min(1, io.vel), colpoAndato);
-  MANI.roncola(RONCOLA.g, RONCOLA.mano); RONCOLA.g.position.y -= MANI_GIU.k * 0.8; maniDavanti(MANI.k > 0);
-  if (RONCOLA.mano && TEL3D.pelle) RONCOLA.mano.pelle.color.copy(TEL3D.pelle.color);   // stessa luce della sinistra
+  MANI.roncola(RONCOLA.g); RONCOLA.g.position.y -= MANI_GIU.k * 0.8; maniDavanti(MANI.k > 0);
+  if (BRACCIA.dx) BRACCIA.dx.tieni(BRACCIA.presaR, RONCOLA.g.position, RONCOLA.g.quaternion, BRACCIA.spalla, BRACCIA.gomito);
   RONCOLA.scuoti();
 }
 // la botta: più suoni di Leo uno sull'altro (la roncola, un pugno basso, il tonfo) e il controller che vibra
@@ -5215,7 +5233,7 @@ function preso() {
   Object.assign(PRESA, { t: 0, yaw0: io.yaw, dy, pitch0: io.pitch, dietro: Math.abs(dy) > 1.1, fatto: false, guarda: 0, mira: 0, x0: papi.x, z0: papi.z, y0: papi.g.position.y });
   PRESA.giro = PRESA.dietro ? 0.34 : 0.18; PRESA.luce.position.set(0, -0.15, -0.05);
   papi.g.visible = true; papi.pres = papi.presV = 1; papi.vel = 5; papi.stato = 'preso'; papi.nervoso = 0; papi.buio = false;
-  if (RONCOLA.g) RONCOLA.g.visible = false; $('hud').style.opacity = 0;   // restate solo tu e lui
+  if (RONCOLA.g) RONCOLA.g.visible = false; if (BRACCIA.dx) BRACCIA.dx.g.visible = false; $('hud').style.opacity = 0;   // restate solo tu e lui
   recita(papi, 'avanza', false, 0.22);   // dalla corsa, le braccia avanti: ti afferra
   PRESA.neb0 = scena.fog.density; PRESA.torcia0 = torcia.intensity;
   suono('espiro', 1, 1, 'jumpscare');   // niente cigolio (Leo, 23/12)
@@ -6273,7 +6291,7 @@ function costruisci(bin, bosco, colori, osm, modello, roncola, modelloPapi, texA
   mostra('caricamento', false); mostra('menu', true);
   document.body.classList.remove('carica'); document.body.classList.add('fuori', 'lobby');
   disegnaClassifica($('classifica-menu'));
-  window.__crevil = { eventi: () => aggiornaEventi(0.016, tGioco), GRIDA, TUNNEL, fumoUrla, colpoAndato, ARREDO, regole, SEGNALE, durata, perSempre, interesse, tempoRabbia, VOCE: () => VOCE, FINALE: () => FINALE, ISPEZIONE, PULVISCOLO: () => PULVISCOLO, toccaFiglio, davantiAlFiglio, iniziaFinale, ragdoll, BOSSO: () => BOSSO, roncolaBoss, apriPorta, guarisci, MANI, QTE, RIPIDO, inSu, tieneA, prendiPowerUp, checkpoint, FURIA, infuria, NASC, nasconditi, FETICCI: () => FETICCI, FISCHIO, VERDE, fiumeTra, coperture, INTRO, RADIO, REGIA, quiete, sottoPonte: () => PONTE_SOTTO && PONTI.indexOf(PONTE_SOTTO), JUMP, SFARFALLA, RIFLESSO, verdeVisto, LUCE_OMBRA, FINTO, sceltaInfestata, prendi: i => { foglioVicino = FOGLI[i]; provaPrendere(); }, papiVede, disgregaPapi: () => disgregaPapi(tGioco), preparaApparizione, vedoPapi, lineaLibera, DISGREGA, SPETTRO, VOLTO, zitto: () => { coda.length = 0; parlando = null; }, nascostoQui, cambiaVolo, buf, CESPUGLI, preso, caro, bimba, stendimi: () => stendimi(tGioco), ferisci: (p = caro) => ferisci(tGioco, p), FERITA, SCONTRO, sorpresaGuerrino, corrente: (x, z) => corrente(x, z), OCCHI, PRESA, PROVA, quota, EV, caricaPapi: () => caricaPapi(tGioco), escePapiDallaFoto, compareFermo, posto: postoFeticcio, lanciaEvento: c => lanciaEvento(c, tGioco), GREPPO, cadi, PARETE, CADUTA, SCALATA, afferra, pendenza, suoloIo, MODO: () => MODO, PONTI, FOGLI_ANCORE, PROFILI, sulPonte, RONCOLA, guarda: (x, z) => { io.yaw = Math.atan2(-(x - io.x), -(z - io.z)); }, info: () => renderer.info.render, io, guerrino, papi, recita, posa, disegna, scena, camera, renderer, salta: s => { storia = s; tStoria = 0; }, caccia: () => { iniziaCaccia(tGioco); papi.prossimo = 0; }, tel, apriTelefono, scansiona, RETE, NEBBIA_MAPPA, TEL3D, CASA, BOSS, POWER, cambiaTorcia, colpisci, entraCasa: (_, subito) => entraCasa(tGioco, subito), dammiRoncola, BUIO, pad, apriPannello, chiudiPannello, toccaSchermo, disegnaSfondo, MIX, sfondo: o => { preparaSfondo(SFONDO.bosco, o); return SFONDO.base.toDataURL(); }, FONTE, FOGLI, MUS, cinghiale, tronchiVicini, statico: v => { staticoOb = v; }, lanciaCinghiale: () => lanciaCinghiale(tGioco), papiInPiedi, mostraPapi, PAPI_FERMO, suSentiero, distFosso, alSicuro, FOSSI, stato: () => ({ storia, scontro: SCONTRO.chi?.nome, caro: caro.stato + ' ' + caro.vita, bimba: bimba.stato + ' ' + bimba.vita, boss: BOSS.stato, vita: BOSS.vita, roncola: !!io.roncola, fase, attesa, livello, staticoV, faseG: guerrino.fase, az: guerrino.nomeAz, papi: papi.stato, vis: papi.vis, pres: papi.pres, visto: papi.visto, dPapi: Math.round(Math.hypot(io.x - papi.x, io.z - papi.z)), mus: Object.fromEntries(Object.entries(MUS.pezzi).map(([n, z]) => [n, z.pronto ? +z.ob.toFixed(2) : 'carico'])) }) };
+  window.__crevil = { BRACCIA, vestiBraccia, LUCE_MANI, PRESE, eventi: () => aggiornaEventi(0.016, tGioco), GRIDA, TUNNEL, fumoUrla, colpoAndato, ARREDO, regole, SEGNALE, durata, perSempre, interesse, tempoRabbia, VOCE: () => VOCE, FINALE: () => FINALE, ISPEZIONE, PULVISCOLO: () => PULVISCOLO, toccaFiglio, davantiAlFiglio, iniziaFinale, ragdoll, BOSSO: () => BOSSO, roncolaBoss, apriPorta, guarisci, MANI, QTE, RIPIDO, inSu, tieneA, prendiPowerUp, checkpoint, FURIA, infuria, NASC, nasconditi, FETICCI: () => FETICCI, FISCHIO, VERDE, fiumeTra, coperture, INTRO, RADIO, REGIA, quiete, sottoPonte: () => PONTE_SOTTO && PONTI.indexOf(PONTE_SOTTO), JUMP, SFARFALLA, RIFLESSO, verdeVisto, LUCE_OMBRA, FINTO, sceltaInfestata, prendi: i => { foglioVicino = FOGLI[i]; provaPrendere(); }, papiVede, disgregaPapi: () => disgregaPapi(tGioco), preparaApparizione, vedoPapi, lineaLibera, DISGREGA, SPETTRO, VOLTO, zitto: () => { coda.length = 0; parlando = null; }, nascostoQui, cambiaVolo, buf, CESPUGLI, preso, caro, bimba, stendimi: () => stendimi(tGioco), ferisci: (p = caro) => ferisci(tGioco, p), FERITA, SCONTRO, sorpresaGuerrino, corrente: (x, z) => corrente(x, z), OCCHI, PRESA, PROVA, quota, EV, caricaPapi: () => caricaPapi(tGioco), escePapiDallaFoto, compareFermo, posto: postoFeticcio, lanciaEvento: c => lanciaEvento(c, tGioco), GREPPO, cadi, PARETE, CADUTA, SCALATA, afferra, pendenza, suoloIo, MODO: () => MODO, PONTI, FOGLI_ANCORE, PROFILI, sulPonte, RONCOLA, guarda: (x, z) => { io.yaw = Math.atan2(-(x - io.x), -(z - io.z)); }, info: () => renderer.info.render, io, guerrino, papi, recita, posa, disegna, scena, camera, renderer, salta: s => { storia = s; tStoria = 0; }, caccia: () => { iniziaCaccia(tGioco); papi.prossimo = 0; }, tel, apriTelefono, scansiona, RETE, NEBBIA_MAPPA, TEL3D, CASA, BOSS, POWER, cambiaTorcia, colpisci, entraCasa: (_, subito) => entraCasa(tGioco, subito), dammiRoncola, BUIO, pad, apriPannello, chiudiPannello, toccaSchermo, disegnaSfondo, MIX, sfondo: o => { preparaSfondo(SFONDO.bosco, o); return SFONDO.base.toDataURL(); }, FONTE, FOGLI, MUS, cinghiale, tronchiVicini, statico: v => { staticoOb = v; }, lanciaCinghiale: () => lanciaCinghiale(tGioco), papiInPiedi, mostraPapi, PAPI_FERMO, suSentiero, distFosso, alSicuro, FOSSI, stato: () => ({ storia, scontro: SCONTRO.chi?.nome, caro: caro.stato + ' ' + caro.vita, bimba: bimba.stato + ' ' + bimba.vita, boss: BOSS.stato, vita: BOSS.vita, roncola: !!io.roncola, fase, attesa, livello, staticoV, faseG: guerrino.fase, az: guerrino.nomeAz, papi: papi.stato, vis: papi.vis, pres: papi.pres, visto: papi.visto, dPapi: Math.round(Math.hypot(io.x - papi.x, io.z - papi.z)), mus: Object.fromEntries(Object.entries(MUS.pezzi).map(([n, z]) => [n, z.pronto ? +z.ob.toFixed(2) : 'carico'])) }) };
   Object.assign(window.__crevil, { didascalia, caroSubito: () => { caro.prossimo = 0; if (caro.stato === 'assente' && !caro.morto) { const q = postoNascosto(10, 14) || { x: io.x - Math.sin(io.yaw) * 10, z: io.z - Math.cos(io.yaw) * 10 }; nasceFiglio(caro, q, tGioco); avanzaCaro(tGioco); } }, BIMBA, RAMO, provaBimba: () => provaBimba(tGioco), illuminata: () => illuminata(bimba), nasceSullAlbero, alberoPerCaro, ruggisce: () => ruggisce(bimba, tGioco), feriscoFiglio: p => feriscoFiglio(p, tGioco), CATTURA, gore, provaGore, tGioco: () => tGioco, riprova });
   Object.assign(window.__crevil, { RONCOLA, tGioco: () => tGioco, nasceFiglio, feriscoFiglio: p => feriscoFiglio(p, tGioco) });
 }

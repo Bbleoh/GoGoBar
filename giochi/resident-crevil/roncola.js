@@ -3,44 +3,54 @@
    sangue stanno in gioco.js, che a CONTATTO dice cosa ha trovato la lama: null (aria), 'carne', 'morte' o 'legno'.
    Tutto è nello spazio della camera: x destra, y alto, -z avanti. */
 const PULITA = 200;   // secondi per tornare pulita da zuppa (Leo, 26/12: "col tempo lentamente si pulisce")
-export const TEMPI = { carica: 0.2, contatto: 0.29, fine: 0.86, ancora: 0.6 };   // secondi; da `ancora` puoi rimenare
-
-// una posa = dove sta la mano, dove punta la lama (dal manico alla punta) e dove guarda il filo
-const POSE = {
-  riposo:   { m: [0.31, -0.30, -0.46], a: [0.34, 0.92, -0.12], f: [-0.45, 0.05, -0.9] },
-  carico:   { m: [0.33, 0.03, -0.44], a: [0.62, 0.66, 0.42], f: [-0.35, 0.6, -0.7] },
-  parte:    { m: [0.34, 0.08, -0.48], a: [0.72, 0.62, -0.3], f: [-0.55, 0.3, -0.75] },
-  contatto: { m: [0.10, -0.13, -0.47], a: [-0.52, 0.6, -0.62], f: [-0.8, -0.55, 0.1] },
-  passa:    { m: [-0.24, -0.27, -0.46], a: [-0.93, -0.08, -0.36], f: [-0.2, -0.75, 0.6] },
-  fondo:    { m: [-0.36, -0.42, -0.34], a: [-0.86, -0.42, 0.28], f: [0.2, -0.75, 0.6] },
-  torna:    { m: [0.12, -0.52, -0.42], a: [-0.2, 0.9, -0.38], f: [-0.7, 0.05, -0.7] }
-};
-// la testa che accompagna il braccio: [imbardata (+ sinistra), beccheggio (+ su), rollio, in avanti in metri]
-const TESTA = { riposo: [0, 0, 0, 0], carico: [-0.075, 0.035, -0.045, -0.05], parte: [-0.05, 0.03, -0.03, 0], contatto: [0.03, -0.025, 0.03, 0.1], passa: [0.085, -0.06, 0.06, 0.09], fondo: [0.09, -0.065, 0.055, 0.05], torna: [0.03, -0.02, 0.015, 0] };
-const piano = k => k * k * (3 - 2 * k), esce = k => 1 - Math.pow(1 - k, 3), dritto = k => k;
-// [secondi, posa, come ci arriva]
-const FENDENTE = [[0, 'riposo'], [TEMPI.carica, 'carico', esce], [0.245, 'parte', k => k * k], [TEMPI.contatto, 'contatto', dritto], [0.335, 'passa', dritto], [0.45, 'fondo', esce], [0.62, 'torna', piano], [TEMPI.fine, 'riposo', piano]];
+const piano = k => k * k * (3 - 2 * k), esce = k => 1 - Math.pow(1 - k, 3), entra = k => k * k, dritto = k => k;
+// una posa = dove sta la mano (m), dove punta la lama dal manico alla punta (a), dove guarda il filo (f), e la testa che
+// accompagna (t): [imbardata (+ sinistra), beccheggio (+ su), rollio, in avanti in metri]
+const RIPOSO = { m: [0.27, -0.225, -0.46], a: [0.16, 0.9, -0.38], f: [-0.3, 0.1, -0.95], t: [0, 0, 0, 0] };
+// un colpo = [secondi, posa, come ci arriva]; `contatto` è quando la lama arriva, da `ancora` puoi rimenare
+const ALTO = { contatto: 0.36, ancora: 0.66, fine: 0.98, scia: [0.29, 0.46], giri: [[0, RIPOSO],
+  [0.25, { m: [0.31, 0.07, -0.33], a: [0.3, 0.72, 0.62], f: [-0.15, 0.65, -0.74], t: [-0.05, 0.06, -0.04, -0.06] }, esce],
+  [0.3, { m: [0.27, 0.11, -0.4], a: [0.2, 0.96, 0.05], f: [-0.2, 0.05, -0.97], t: [-0.03, 0.05, -0.02, 0] }, entra],
+  [0.36, { m: [0.1, -0.06, -0.5], a: [-0.22, 0.25, -0.94], f: [-0.25, -0.95, -0.2], t: [0.02, -0.05, 0.02, 0.12] }, dritto],
+  [0.42, { m: [-0.02, -0.26, -0.44], a: [-0.42, -0.5, -0.75], f: [-0.2, -0.8, 0.55], t: [0.05, -0.1, 0.04, 0.11] }, dritto],
+  [0.56, { m: [-0.06, -0.44, -0.36], a: [-0.45, -0.8, -0.4], f: [-0.1, -0.4, 0.9], t: [0.05, -0.1, 0.035, 0.06] }, esce],
+  [0.76, { m: [0.2, -0.47, -0.4], a: [0.0, 0.85, -0.5], f: [-0.3, -0.1, -0.9], t: [0.01, -0.02, 0.01, 0] }, piano], [0.98, RIPOSO, piano]] };
+const DRITTO = { contatto: 0.26, ancora: 0.46, fine: 0.86, scia: [0.19, 0.36], giri: [[0, RIPOSO],
+  [0.17, { m: [0.38, -0.07, -0.33], a: [0.78, 0.55, 0.3], f: [0.2, 0.2, -0.95], t: [-0.09, 0.01, -0.03, -0.04] }, esce],
+  [0.21, { m: [0.33, -0.05, -0.43], a: [0.75, 0.4, -0.5], f: [-0.5, 0, -0.85], t: [-0.05, 0.01, -0.02, 0.02] }, entra],
+  [0.26, { m: [0.1, -0.1, -0.5], a: [-0.25, 0.3, -0.92], f: [-0.95, -0.2, 0.2], t: [0.03, -0.01, 0.02, 0.1] }, dritto],
+  [0.32, { m: [-0.16, -0.16, -0.43], a: [-0.9, 0.1, -0.42], f: [-0.4, -0.2, 0.9], t: [0.09, -0.03, 0.04, 0.09] }, dritto],
+  [0.44, { m: [-0.22, -0.2, -0.36], a: [-0.88, 0.3, 0.1], f: [0.1, -0.2, 0.97], t: [0.1, -0.03, 0.04, 0.05] }, esce],
+  [0.66, { m: [0.1, -0.42, -0.4], a: [-0.2, 0.9, -0.38], f: [-0.6, 0, -0.8], t: [0.02, -0.01, 0.01, 0] }, piano], [0.86, RIPOSO, piano]] };
+const ROVESCIO = { contatto: 0.2, ancora: 0.44, fine: 0.84, scia: [0.13, 0.3], giri: [[0, DRITTO.giri[5][1]],
+  [0.11, { m: [-0.22, -0.1, -0.35], a: [-0.8, 0.55, 0.2], f: [0.1, 0.1, -0.98], t: [0.1, 0, 0.03, -0.03] }, esce],
+  [0.15, { m: [-0.16, -0.09, -0.43], a: [-0.72, 0.42, -0.55], f: [0.5, 0.1, -0.85], t: [0.06, 0, 0.02, 0.02] }, entra],
+  [0.2, { m: [0.06, -0.11, -0.5], a: [0.1, 0.32, -0.94], f: [0.95, -0.2, 0.1], t: [-0.02, -0.01, -0.02, 0.1] }, dritto],
+  [0.26, { m: [0.28, -0.15, -0.43], a: [0.8, 0.2, -0.55], f: [0.55, -0.2, 0.8], t: [-0.08, -0.02, -0.04, 0.08] }, dritto],
+  [0.4, { m: [0.36, -0.2, -0.36], a: [0.8, 0.55, -0.1], f: [0.3, -0.1, 0.9], t: [-0.08, -0.02, -0.03, 0.04] }, esce], [0.84, RIPOSO, piano]] };
+const CORTO = { contatto: 0.17, ancora: 0.34, fine: 0.56, scia: [0.12, 0.22], giri: [[0, RIPOSO],
+  [0.1, { m: [0.3, -0.12, -0.35], a: [0.4, 0.85, 0.32], f: [-0.3, 0.35, -0.88], t: [-0.025, 0.02, -0.015, -0.03] }, esce],
+  [0.17, { m: [0.12, -0.11, -0.52], a: [-0.3, 0.42, -0.86], f: [-0.5, -0.8, -0.25], t: [0.02, -0.03, 0.015, 0.09] }, entra],
+  [0.23, { m: [0.07, -0.2, -0.48], a: [-0.5, 0.02, -0.86], f: [-0.4, -0.88, 0.2], t: [0.03, -0.045, 0.02, 0.07] }, esce], [0.56, RIPOSO, piano]] };
 // nel legno la lama si pianta: resta lì, poi la strappi via
-const PIANTATA = [[TEMPI.contatto, 'contatto'], [0.44, 'contatto', dritto], [0.56, 'parte', piano], [TEMPI.fine, 'riposo', piano]];
+for (const c of [ALTO, DRITTO, ROVESCIO, CORTO]) {
+  const i = c.giri.findIndex(x => x[0] === c.contatto); c.piantata = [[c.contatto, c.giri[i][1]], [c.contatto + 0.13, c.giri[i][1], dritto], [c.contatto + 0.25, c.giri[i - 1][1], piano], [c.fine, RIPOSO, piano]];
+}
+// i modi di menare: ogni colpo di seguito passa al prossimo della lista
+const STILI = { alto: [ALTO], combo: [DRITTO, ROVESCIO, ALTO], corto: [CORTO] };
 // quanto dura il fermo del mondo sulla botta, quanto trema lo schermo e quanto ti strattona
 const BOTTA = { carne: { fermo: 0.075, trema: 0.05, strappo: 1 }, morte: { fermo: 0.12, trema: 0.075, strappo: 1.5 }, legno: { fermo: 0.06, trema: 0.055, strappo: -0.8 } };
 
 export function creaRoncola(THREE, modello, camera) {
   const V = a => new THREE.Vector3(...a);
-  const pose = {};
-  for (const n in POSE) {
-    const y = V(POSE[n].a).normalize(), x = V(POSE[n].f); x.addScaledVector(y, -x.dot(y)).normalize();
-    const z = new THREE.Vector3().crossVectors(x, y);
-    pose[n] = { m: V(POSE[n].m), q: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z)), t: TESTA[n] };
+  for (const l of Object.values(STILI)) for (const c of l) for (const [, p] of [...c.giri, ...c.piantata]) if (!p.q) {
+    const y = V(p.a).normalize(), x = V(p.f); x.addScaledVector(y, -x.dot(y)).normalize(); const z = new THREE.Vector3().crossVectors(x, y);
+    p.p = V(p.m); p.q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
   }
   const SCALA = 0.22, LAMA = 1.6 * SCALA;
   modello.position.set(0, -1.65, 0);            // il punto del manico che sta nel palmo
   const giro = new THREE.Group(); giro.add(modello); giro.rotation.set(Math.PI, Math.PI / 2, 0); giro.scale.setScalar(SCALA);
   const g = new THREE.Group(); g.add(giro); g.visible = false; camera.add(g);
-
-  const SPALLA = new THREE.Vector3(0.36, -0.62, -0.02);
-  // la mano (mano-roncola.js): arriva quando il suo modello è carico
-  let mano = null; const verso = new THREE.Vector3(), qm = new THREE.Quaternion();
 
   // la scia: una striscia fra la punta e il collo della lama, che sbiadisce
   let piena = false;
@@ -52,14 +62,14 @@ export function creaRoncola(THREE, modello, camera) {
   scia.frustumCulled = false; scia.visible = false; camera.add(scia);
 
   const testa = [0, 0, 0, 0], m = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler(), qe = new THREE.Quaternion(), v = new THREE.Vector3();
-  const R = { g, scia, ferro: giro, t: -1, trovato: null, fermo: 0, trema: 0, strappo: 0, orologio: 0, prenota: false };
+  const R = { g, scia, ferro: giro, t: -1, trovato: null, fermo: 0, trema: 0, strappo: 0, orologio: 0, prenota: false, stile: 'alto', n: 0, colpo: ALTO };
 
   // la posa al secondo t
   function posa(t) {
-    const giri = R.trovato === 'legno' && t >= TEMPI.contatto ? PIANTATA : FENDENTE;
+    const giri = R.trovato === 'legno' && t >= R.colpo.contatto ? R.colpo.piantata : R.colpo.giri;
     let i = 1; while (i < giri.length - 1 && t > giri[i][0]) i++;
-    const da = giri[i - 1], a = giri[i], k = (a[2] || dritto)(Math.max(0, Math.min(1, (t - da[0]) / (a[0] - da[0])))), A = pose[da[1]], B = pose[a[1]];
-    m.lerpVectors(A.m, B.m, k); q.slerpQuaternions(A.q, B.q, k);
+    const da = giri[i - 1], a = giri[i], k = (a[2] || dritto)(Math.max(0, Math.min(1, (t - da[0]) / (a[0] - da[0])))), A = i === 1 && R.da ? R.da : da[1], B = a[1];
+    m.lerpVectors(A.p, B.p, k); q.slerpQuaternions(A.q, B.q, k);
     for (let n = 0; n < 4; n++) testa[n] = A.t[n] + (B.t[n] - A.t[n]) * k;
   }
   function segna(t) {
@@ -82,7 +92,9 @@ export function creaRoncola(THREE, modello, camera) {
 
   // mena; se sei quasi a fine colpo il prossimo parte appena può
   R.colpisci = () => {
-    if (R.t >= 0 && R.t < TEMPI.ancora) { R.prenota = R.t > TEMPI.contatto; return false; }
+    if (R.t >= 0 && R.t < R.colpo.ancora) { R.prenota = R.t > R.colpo.contatto; return false; }
+    const l = STILI[R.stile]; R.n = R.t >= 0 && R.trovato !== 'legno' ? (R.n + 1) % l.length : 0; R.colpo = l[R.n];   // di seguito: il colpo dopo
+    R.da = { p: m.clone(), q: q.clone(), t: testa.slice() };   // si parte da dove sta la mano adesso
     R.t = 0; R.trovato = null; R.toccato = false; R.prenota = false; storia.length = 0; return true;
   };
   // la botta: chiamala quando la lama trova qualcosa
@@ -94,13 +106,13 @@ export function creaRoncola(THREE, modello, camera) {
   R.aggiorna = (dt, vero, passo, contatto) => {
     if (R.t >= 0) {
       const prima = R.t; let dopo = prima + dt;
-      if (!R.toccato && dopo >= TEMPI.contatto) dopo = TEMPI.contatto;   // la botta si vede sempre, anche a pochi fotogrammi
-      for (let k = 1; k <= 4; k++) { const t = prima + (dopo - prima) * k / 4; posa(t); if (dt > 0 && t > 0.215 && t < 0.4) segna(t); }
+      if (!R.toccato && dopo >= R.colpo.contatto) dopo = R.colpo.contatto;   // la botta si vede sempre, anche a pochi fotogrammi
+      for (let k = 1; k <= 4; k++) { const t = prima + (dopo - prima) * k / 4; posa(t); if (dt > 0 && t > R.colpo.scia[0] && t < R.colpo.scia[1]) segna(t); }
       R.t = dopo;
-      if (!R.toccato && dopo >= TEMPI.contatto) { R.toccato = true; const cosa = contatto(); R.botta(cosa); if (cosa === 'carne') R.sporca(0.2); else if (cosa === 'morte') R.sporca(0.45); }
+      if (!R.toccato && dopo >= R.colpo.contatto) { R.toccato = true; const cosa = contatto(); R.botta(cosa); if (cosa === 'carne') R.sporca(0.2); else if (cosa === 'morte') R.sporca(0.45); }
       disegnaScia(dopo);
-      if (R.t >= TEMPI.fine) R.t = -1;
-    } else { posa(0); storia.length = 0; disegnaScia(0); }
+      if (R.t >= R.colpo.fine) R.t = -1;
+    } else { R.colpo = STILI[R.stile][0]; R.da = null; posa(0); storia.length = 0; disegnaScia(0); }
     asciuga(dt); R.orologio += vero;
     R.trema *= Math.exp(-vero * 8.5); if (R.trema < 0.0006) R.trema = 0;
     R.strappo *= Math.exp(-vero * 11);
@@ -108,11 +120,6 @@ export function creaRoncola(THREE, modello, camera) {
     g.position.copy(m); g.position.y += passo;
     // la lama vibra nella mano
     qe.setFromEuler(e.set(Math.sin(T * 97) * s * 1.6, 0, Math.sin(T * 83 + 1) * s * 1.6)); g.quaternion.copy(q).multiply(qe);
-    if (mano) {
-      // il gomito sta dalla parte opposta al filo, tirato verso la spalla: così il polso si piega poco
-      v.copy(SPALLA).sub(g.position).normalize(); verso.set(-1, 0, 0).applyQuaternion(g.quaternion).addScaledVector(v, 0.8);
-      mano.braccio(verso.applyQuaternion(qm.copy(g.quaternion).invert()));
-    }
   };
   // da chiamare dopo che il gioco ha messo la camera: ci somma la testa, lo strattone e il tremito
   R.scuoti = () => {
@@ -125,8 +132,9 @@ export function creaRoncola(THREE, modello, camera) {
   // il sangue: un disegno sulla lama (non uno strato sopra), parte dal filo e dalla punta e copre sempre di più. Poi si asciuga e sbiadisce piano
   const sangue = { value: 0 }, fresco = { value: 0 }; R.sangue = 0;
   modello.traverse(o => {
-    if (!o.isMesh) return; const M = o.material, QUANTI = o.getWorldScale(new THREE.Vector3()).x / SCALA; const scala9 = QUANTI.toFixed(9);   // il modello è compresso: riporto in metri
+    if (!o.isMesh) return; const M = o.material, prima = M.onBeforeCompile, QUANTI = o.getWorldScale(new THREE.Vector3()).x / SCALA; const scala9 = QUANTI.toFixed(9);   // il modello è compresso: riporto in metri
     M.onBeforeCompile = sh => {
+      prima.call(M, sh);
       sh.uniforms.sangue = sangue; sh.uniforms.fresco = fresco;
       sh.vertexShader = 'varying vec3 vLama;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvLama = position * ' + scala9 + ';');
       sh.fragmentShader = `uniform float sangue, fresco; varying vec3 vLama;
@@ -150,7 +158,6 @@ float macchiaL(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0
   R.pulita = () => { R.sangue = 0; };
   const asciuga = dt => { R.sangue = Math.max(0, R.sangue - dt / PULITA); fresco.value *= Math.exp(-dt / 25); sangue.value += (R.sangue - sangue.value) * Math.min(1, dt * 9); };
   R.asciuga = asciuga;
-  R.metti = m => { mano = R.mano = m; g.add(m.g); };
   posa(0);
   return R;
 }
