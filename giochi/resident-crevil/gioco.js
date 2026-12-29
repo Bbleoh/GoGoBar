@@ -3925,7 +3925,7 @@ function schermoNero() { const g = TEL3D.cv.getContext('2d'); g.fillStyle = '#03
 const _qTel = new THREE.Quaternion(), _qOcchio = new THREE.Quaternion();
 function animaTelefono(dt) {
   luceMani();
-  let ob = !MANI_GIU.ob && (tel.aperto || io.torcia || chiamaPapi() || appeso()) && fase !== 'menu' && fase !== 'morto' ? 1 : 0, scossa = 0;   // con la torcia accesa il telefono resta in mano; quando chiama Papi lo tiri su
+  let ob = !MANI_GIU.ob && !(PRESINA.t >= 0 && camera.aspect < 0.9) && (tel.aperto || io.torcia || chiamaPapi() || appeso()) && fase !== 'menu' && fase !== 'morto' ? 1 : 0, scossa = 0;   // con la torcia accesa il telefono resta in mano; quando chiama Papi lo tiri su
   if (TEL3D.gesto >= 0) {
     const k = TEL3D.gesto += dt;
     ob = 1;
@@ -4590,7 +4590,7 @@ function cartaInMano(n, infestata) {
 }
 function prendiPolaroid(f, { daGuerrino, infestata }) {
   const P = PRESINA; P.via(); cartaInMano(f.n, infestata);
-  P.t = 0; P.f = f; P.modo = daGuerrino ? 'guerrino' : infestata ? 'papi' : ''; P.preso = P.detto = P.dato = P.botto = P.girata = P.messo = false; P.papi = false;
+  P.t = 0; P.f = f; P.modo = daGuerrino ? 'guerrino' : infestata ? 'papi' : ''; P.preso = P.detto = P.dato = P.botto = P.girata = P.messo = false; P.papi = false; P.verso = null; P.yaw2 = null;
   fase = 'scena'; io.ultimaCarta = f.n; f.m.visible = true; mostra('prendi', false); mostra('t-prendi', false);
   if (RONCOLA) { RONCOLA.t = -1; RONCOLA.prenota = false; }
   P.x0 = io.x; P.z0 = io.z; P.y0 = camera.position.y; P.yaw0 = io.yaw; P.pitch0 = io.pitch; P.s0 = suoloIo(io.x, io.z);
@@ -4661,7 +4661,8 @@ function aggiornaPresina(dt) {
   c.visible = true; c.position.copy(TIENI); c.position.y += Math.sin(T * 2.2) * 0.0015; c.rotation.z = -0.05; c.scale.setScalar(1);
   if (P.modo === 'papi') {
     if (!P.papi) { P.papi = true; if (!escePapiDallaFoto()) P.modo = ''; else JUMP.albero = true; }
-    else if (T > 1.5) {
+    if (P.verso !== null) { P.yaw2 ??= io.yaw; occhiScena(P.yaw2 + (girato(P.yaw2, P.verso) - P.yaw2) * morbido(1, 1.9, T), io.pitch); }
+    if (P.modo && T > 1.5) {
       // dove sono i suoi occhi, e quanto è grande lui da qui: la figura stampata gli va sopra
       papi.rot = guardaVerso(io.x, io.z, papi); disegna(papi); papi.g.updateMatrixWorld(true);
       pupilla(-1, _of).add(pupilla(1, _vl)).multiplyScalar(0.5); camera.worldToLocal(_of);
@@ -5684,12 +5685,12 @@ function coperture(x, z) {
    finché la figura stampata combacia con lui, occhi su occhi e a grandezza vera; poi la foto svanisce e lui resta */
 const FOTO = { occhi: [60.5 / 88, 17.5 / 106], metri: 8.45 };   // occhi nella carta (0-1), larghezza della carta in metri di bosco
 const _of = new THREE.Vector3();
-function postoFoto() {
+function postoFoto(largo) {
   const av = avanti(), base = Math.atan2(av.x, av.z);
   // fuori dal cerchio della torcia ma dentro lo schermo (Leo, 22/12); prima a destra, come nella foto
   // (Leo, 29/12) sta nel mondo come tutto il resto: quindi lo metto dove non lo coprono nemmeno le fronde
   let meglio = null, meno = 9, prove = 0;
-  const bordo = Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect) - 0.14, da = Math.min(0.5, bordo * 0.85), a1 = Math.min(0.66, bordo);
+  const bordo = Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect) - 0.14, da = largo ? 0.5 : Math.min(0.5, bordo * 0.85), a1 = largo ? 1.5 : Math.min(0.66, bordo);
   for (let k = 0; k < 240; k++) {
     // abbastanza lontano da starci tutto; nessun tronco davanti, né alla testa né ai fianchi
     const a = base + (k % 160 < 110 ? -1 : 1) * (da + Math.random() * Math.max(0, a1 - da)), d = (k < 160 ? 9 : 7) + Math.random() * 3.5;
@@ -5705,7 +5706,8 @@ function postoFoto() {
 }
 function escePapiDallaFoto() {
   if (papi.stato !== 'assente' || !papi.corpo || SCONTRO.chi || alSicuro()) return false;
-  const p = postoFoto(); if (!p) return false;
+  let p = camera.aspect < 0.9 ? null : postoFoto();
+  if (!p) { if (!(p = postoFoto(true))) return false; PRESINA.verso = Math.atan2(io.x - p.x, io.z - p.z); }   // non ci sta nello schermo: ti giri tu verso di lui
   SPETTRO.tipo = 'albero'; compareFermo(p);
   papi.g.visible = false; SPETTRO.foto = 0;
   return true;
