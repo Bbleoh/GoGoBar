@@ -177,3 +177,30 @@ body.finale #hud, body.finale #touch, body.finale #didascalia, body.finale #qte 
 #titoli i { position: absolute; width: 31vh; aspect-ratio: 88/106; background: url(texture/ps1/polaroid.png) 0 0 / 500% 200% no-repeat; image-rendering: pixelated; box-shadow: 0 6px 30px #000; }
 #titoli i.sx { left: max(3vw, calc(13vw - 15.5vh)); }
 #titoli i.dx { right: max(3vw, calc(13vw - 15.5vh)); }
+
+/* ── achievement (trofei.js) ── */
+#trofeo { position: fixed; z-index: 6; right: max(76px, calc(env(safe-area-inset-right) + 60px)); top: max(12px, env(safe-area-inset-top)); max-width: 60vw; padding: 9px 16px 7px; font-size: 19px; letter-spacing: .04em; color: var(--carta); background: rgba(5,6,7,.82); border: 1px solid rgba(233,228,214,.55); outline: 1px solid rgba(233,228,214,.2); outline-offset: 3px; pointer-events: none; opacity: 0; transition: opacity .45s; }
+#trofeo.su { opacity: 1; }
+.trofei { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
+.trofeo { padding: 9px 11px; border: 1px solid rgba(233,228,214,.16); color: var(--muted); }
+.trofeo b { display: block; font: 400 17px/1.15 var(--scritta); }
+.trofeo small { display: block; margin-top: 3px; font-size: 12px; line-height: 1.35; }
+.trofeo.preso { border-color: rgba(233,228,214,.6); color: #c9c3b2; }
+.trofeo.preso b { color: var(--carta); }
+.voce .conto-trofei { font: 13px var(--mono); letter-spacing: 0; color: var(--muted); }
+
+/* ── i comandi a ogni nuovo gioco (comandi.js): un progetto a linee bianche su nero ── */
+#comandi { z-index: 4; padding: max(10px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); gap: 0; background: linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px) 0 0 / 100% 24px, linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px) 0 0 / 24px 100%, #000; color: #fff; cursor: pointer; overflow: hidden; }
+#comandi .tavole { flex: 1; min-height: 0; width: min(1240px, 100%); display: flex; align-items: center; justify-content: center; gap: 2%; }
+#comandi svg { display: block; flex: 1 1 0; min-width: 0; height: 100%; max-height: 700px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#comandi svg + svg { flex-grow: 1.15; }
+#comandi svg text { fill: #fff; stroke: none; font: 21px var(--mono); }
+#comandi svg .t { font-weight: 500; font-size: 20px; text-anchor: middle; dominant-baseline: central; }
+#comandi svg .fine { stroke-width: 1; opacity: .75; }
+#comandi svg .tratto { stroke-width: 1; stroke-dasharray: 7 6; opacity: .7; }
+#comandi svg .pieno { fill: #fff; stroke: none; }
+#comandi svg .nero { fill: #000; }
+#comandi-via { flex: none; width: auto; min-width: 200px; color: #fff; border: 1px solid #fff; background: #000; padding: 9px 26px 7px; }
+#comandi-via:hover, #comandi-via:focus-visible, #comandi-via.fuoco { background: #fff; color: #000; border-color: #fff; }
+#comandi-via:hover::before, #comandi-via:focus-visible::before, #comandi-via.fuoco::before { content: none; }
+@media (orientation: portrait) { #comandi .tavole { flex-direction: column; } #comandi svg { width: 100%; } }

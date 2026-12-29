@@ -33,6 +33,8 @@ import { creaVocePapi, FILE_VOCE } from './voce-papi.js?v=1';
 import { MODI, modoValido, modoDopo, creaSegnale } from './modi.js?v=1';
 import { creaRive, maglieRive } from './rive.js?v=1';
 import { creaArredo } from './arredo.js?v=1';
+import { creaTrofei } from './trofei.js?v=1';
+import { creaComandi } from './comandi.js?v=1';
 import { PEZZI, GIRO, INIZIO_GIRO, CANALE_DIRETTA, caricaMix, lineare } from './mix.js?v=18';
 
 const VELOCE = /veloce/.test(location.search);
@@ -4551,7 +4553,7 @@ function animaRoncola(dt, vero) {
   RONCOLA.ferro.visible = !!io.roncola;                // senza roncola ti arrampichi a mano nuda
   if (!RONCOLA.g.visible) return;
   if (RONCOLA.prenota && RONCOLA.t < 0) { RONCOLA.prenota = false; colpisci(); }
-  RONCOLA.aggiorna(dt, vero, Math.sin(io.dondolo) * 0.012 * Math.min(1, io.vel), colpoAndato);
+  RONCOLA.aggiorna(dt, vero, Math.sin(io.dondolo) * 0.012 * Math.min(1, io.vel), colpoContato);
   MANI.roncola(RONCOLA.g, RONCOLA.mano); RONCOLA.g.position.y -= MANI_GIU.k * 0.8; maniDavanti(MANI.k > 0);
   if (RONCOLA.mano && TEL3D.pelle) RONCOLA.mano.pelle.color.copy(TEL3D.pelle.color);   // stessa luce della sinistra
   RONCOLA.scuoti();
@@ -4610,6 +4612,31 @@ function colpoAndato() {
   else return null;
   suonaBotta('carne'); return 'carne';
 }
+
+/* ════════ ACHIEVEMENT (trofei.js) ════════ */
+function colpoContato() {
+  const tr = troncoATiro(), suGuerrino = guerrino.g.visible && aTiro(guerrino.x, guerrino.z, PORTATA.figli), cosa = colpoAndato();
+  TROFEI.colpo(cosa, tr, suGuerrino);
+  return cosa;
+}
+const TROFEI = creaTrofei({
+  demo: DEMO || !!PROVA.scena, suona: () => suono('foglio', 0.5, 0.7, 'interfaccia'),
+  leggi: () => ({
+    fase, storia, modo: MODO, morti: io.morti, fogli: io.fogli, tFoglio: io.tFoglio, torcia: io.torcia, batteria: io.batteria, roncola: !!io.roncola, y: suoloIo(io.x, io.z),
+    caro: caro.morto, bimba: bimba.morto, boss: BOSS.stato, corndog: presi('corndog'), furia: FURIA.attiva, nascosto: !!io.dentro,
+    papi: papi.g.visible ? Math.hypot(papi.x - io.x, papi.z - io.z) : 99,
+    cinghiale: cinghiale.attivo ? Math.hypot(cinghiale.x - io.x, cinghiale.z - io.z) : 99,
+    guerrino: guerrino.mena && !guerrino.nascosto ? Math.hypot(guerrino.x - io.x, guerrino.z - io.z) : 99,
+    parete: PARETE.su, caduta: CADUTA.t >= 0 ? CADUTA.stato : '', squilla: EV.attivo === 'telefono', graffito: vedoGraffito(),
+  }),
+});
+// il gatto sotto al ponte (chicche.js): ci stai davanti, sotto l'arco, e lo guardi
+function vedoGraffito() {
+  const G = window.__crevil?.GRAFFITO; if (!G) return false;
+  _v.set(G.x, G.y, G.z).sub(camera.position); if (Math.abs(_v.y) > 1.6 || _v.length() > 5) return false;
+  return (io.torcia || EV.lampo > 0.3) && _v.normalize().dot(camera.getWorldDirection(_vG)) > 0.8;
+}
+const _vG = new THREE.Vector3();
 
 /* ── il boss: Papi in fondo alla sala. (Leo, 25/12) Ti gira intorno, poi carica dritto, artiglia o ti salta addosso.
    Si vede da come si prepara, e si schiva: se manca resta scoperto, se finisce contro una colonna si pianta.
@@ -5952,7 +5979,8 @@ let pannelloDa = 'menu';
 function apriPannello(nome) {
   pannelloDa = fase === 'pausa' ? 'pausa' : 'menu';
   for (const pg of document.querySelectorAll('#pannello .pagina')) pg.classList.toggle('su', pg.id === 'p-' + nome);
-  $('pannello-titolo').textContent = { controlli: 'Controlli', impostazioni: 'Impostazioni', crediti: 'Crediti' }[nome];
+  $('pannello-titolo').textContent = { controlli: 'Controlli', impostazioni: 'Impostazioni', crediti: 'Crediti', achievement: 'Achievement' }[nome];
+  if (nome === 'achievement') TROFEI.disegna();
   mostra(pannelloDa, false); mostra('pannello', true);
   if (pad.attivo) fuocoPad(vociMenu()[0]);
 }
@@ -6024,6 +6052,7 @@ function leggiPad(dt) {
     if (!spinta) pad.tieni = -1;
     else if (pad.tieni < 0) { pad.tieni = 0.35; muovi = true; }
     else if ((pad.tieni -= dt) <= 0) { pad.tieni = 0.12; muovi = true; }
+    if (!$('pannello').classList.contains('nascosto')) $('pannello').querySelector('.cornice').scrollTop += vy * dt * 700;   // gli elenchi lunghi scorrono con la levetta
     if (muovi) {
       const el = voci[qui];
       if (spinta[0] === 'x' && el && el.type === 'range') {
@@ -6031,7 +6060,8 @@ function leggiPad(dt) {
       } else if (spinta[0] === 'y') fuocoPad(qui < 0 ? voci[0] : voci[(qui + spinta[1] + voci.length) % voci.length]);
     }
     if (nuovo(0)) { const el = voci[qui]; if (!el) fuocoPad(voci[0]); else if (el.type !== 'range') el.click(); }
-    if (nuovo(1)) { if (!$('pannello').classList.contains('nascosto')) chiudiPannello(); else if (fase === 'pausa') pausa(false); }
+    if (nuovo(1) && COMANDI.aperta) COMANDI.chiudi();
+    else if (nuovo(1)) { if (!$('pannello').classList.contains('nascosto')) chiudiPannello(); else if (fase === 'pausa') pausa(false); }
     if (nuovo(9)) { if (fase === 'finale') FINALE.finisci(); else if (fase === 'pausa') pausa(false); else if (fase === 'menu' && !$('menu').classList.contains('nascosto')) ($('continua').classList.contains('nascosto') ? $('gioca') : $('continua')).click(); }
   } finally { pad.prima = giu; }
 }
@@ -6197,7 +6227,7 @@ function costruisci(bin, bosco, colori, osm, modello, roncola, modelloPapi, texA
   disegnaClassifica($('classifica-menu'));
   window.__crevil = { ARREDO, regole, SEGNALE, durata, perSempre, interesse, tempoRabbia, VOCE: () => VOCE, FINALE: () => FINALE, ISPEZIONE, PULVISCOLO: () => PULVISCOLO, toccaFiglio, davantiAlFiglio, iniziaFinale, ragdoll, BOSSO: () => BOSSO, roncolaBoss, apriPorta, guarisci, MANI, QTE, RIPIDO, inSu, tieneA, prendiPowerUp, checkpoint, FURIA, infuria, NASC, nasconditi, FETICCI: () => FETICCI, FISCHIO, VERDE, fiumeTra, coperture, INTRO, RADIO, REGIA, quiete, sottoPonte: () => PONTE_SOTTO && PONTI.indexOf(PONTE_SOTTO), JUMP, SFARFALLA, RIFLESSO, verdeVisto, LUCE_OMBRA, FINTO, sceltaInfestata, prendi: i => { foglioVicino = FOGLI[i]; provaPrendere(); }, papiVede, disgregaPapi: () => disgregaPapi(tGioco), preparaApparizione, vedoPapi, lineaLibera, DISGREGA, SPETTRO, VOLTO, zitto: () => { coda.length = 0; parlando = null; }, nascostoQui, cambiaVolo, buf, CESPUGLI, preso, caro, bimba, stendimi: () => stendimi(tGioco), ferisci: (p = caro) => ferisci(tGioco, p), FERITA, SCONTRO, sorpresaGuerrino, corrente: (x, z) => corrente(x, z), OCCHI, PRESA, PROVA, quota, EV, lanciaEvento: c => lanciaEvento(c, tGioco), GREPPO, cadi, PARETE, CADUTA, SCALATA, afferra, pendenza, suoloIo, MODO: () => MODO, PONTI, FOGLI_ANCORE, PROFILI, sulPonte, RONCOLA, guarda: (x, z) => { io.yaw = Math.atan2(-(x - io.x), -(z - io.z)); }, info: () => renderer.info.render, io, guerrino, papi, recita, posa, disegna, scena, camera, renderer, salta: s => { storia = s; tStoria = 0; }, caccia: () => { iniziaCaccia(tGioco); papi.prossimo = 0; }, tel, apriTelefono, scansiona, RETE, NEBBIA_MAPPA, TEL3D, CASA, BOSS, POWER, cambiaTorcia, colpisci, entraCasa: (_, subito) => entraCasa(tGioco, subito), dammiRoncola, BUIO, pad, apriPannello, chiudiPannello, toccaSchermo, disegnaSfondo, MIX, sfondo: o => { preparaSfondo(SFONDO.bosco, o); return SFONDO.base.toDataURL(); }, FONTE, FOGLI, MUS, cinghiale, tronchiVicini, statico: v => { staticoOb = v; }, lanciaCinghiale: () => lanciaCinghiale(tGioco), papiInPiedi, mostraPapi, PAPI_FERMO, suSentiero, distFosso, alSicuro, FOSSI, stato: () => ({ storia, scontro: SCONTRO.chi?.nome, caro: caro.stato + ' ' + caro.vita, bimba: bimba.stato + ' ' + bimba.vita, boss: BOSS.stato, vita: BOSS.vita, roncola: !!io.roncola, fase, attesa, livello, staticoV, faseG: guerrino.fase, az: guerrino.nomeAz, papi: papi.stato, vis: papi.vis, pres: papi.pres, visto: papi.visto, dPapi: Math.round(Math.hypot(io.x - papi.x, io.z - papi.z)), mus: Object.fromEntries(Object.entries(MUS.pezzi).map(([n, z]) => [n, z.pronto ? +z.ob.toFixed(2) : 'carico'])) }) };
   Object.assign(window.__crevil, { didascalia, caroSubito: () => { caro.prossimo = 0; if (caro.stato === 'assente' && !caro.morto) { const q = postoNascosto(10, 14) || { x: io.x - Math.sin(io.yaw) * 10, z: io.z - Math.cos(io.yaw) * 10 }; nasceFiglio(caro, q, tGioco); avanzaCaro(tGioco); } }, BIMBA, RAMO, provaBimba: () => provaBimba(tGioco), illuminata: () => illuminata(bimba), nasceSullAlbero, alberoPerCaro, ruggisce: () => ruggisce(bimba, tGioco), feriscoFiglio: p => feriscoFiglio(p, tGioco), CATTURA, gore, provaGore, tGioco: () => tGioco, riprova });
-  Object.assign(window.__crevil, { RONCOLA, tGioco: () => tGioco, nasceFiglio, feriscoFiglio: p => feriscoFiglio(p, tGioco) });
+  Object.assign(window.__crevil, { TROFEI, RONCOLA, tGioco: () => tGioco, nasceFiglio, feriscoFiglio: p => feriscoFiglio(p, tGioco) });
 }
 pronto.catch(e => { console.error(e); $('prog-testo').textContent = 'Il bosco non si carica: ricarica la pagina.'; });
 
@@ -6262,7 +6292,17 @@ function avviaPartita(salvato) {
     ui.buio.style.transition = 'opacity .9s'; requestAnimationFrame(() => { ui.buio.style.opacity = 0; setTimeout(() => { ui.buio.style.transition = ''; }, 1000); });
   });
 }
-$('gioca').addEventListener('click', () => avviaPartita(null));
+// a ogni nuovo gioco, prima di partire: i comandi (comandi.js)
+const COMANDI = creaComandi({
+  via: () => { mostra('comandi', false); avviaPartita(null); },
+  indietro: () => { mostra('comandi', false); mostra('menu', true); if (pad.attivo) fuocoPad($('gioca')); },
+});
+$('gioca').addEventListener('click', () => {
+  if (LOBBY.tuffo >= 0 || fase !== 'menu') return;
+  if (DEMO) { avviaPartita(null); return; }
+  mostra('menu', false); mostra('comandi', true); COMANDI.apri();
+  if (pad.attivo) fuocoPad($('comandi-via'));
+});
 $('continua').addEventListener('click', () => avviaPartita(leggiSalvataggio()));
 pronto.then(() => {
   const s = leggiSalvataggio();
@@ -6314,6 +6354,7 @@ function ciclo() {
   if (fase === 'steso') { animaSteso(dt); if (storia === 'casa' && BOSSO) BOSSO.muoviCose(dt); }
   if (fase === 'scena') { animaSorpresa(dt); aggiornaDialogo(dt); }
   if (fase === 'gioco' || fase === 'morto' || fase === 'steso' || fase === 'scena' || fase === 'finale') { disegnaStatico(dt); animaGuerrino(dt); animaPapi(dt); animaFigli(dt); if (fase === 'morto') animaPresa(dt); aspettoPapi(dt); aggiornaVistaPapi(dt); if (fase === 'gioco' && !PROVA.scena) aggiornaApparizione(dt, tGioco); aggiornaDisgrega(dt); aggiornaScossi(dt); }
+  TROFEI.guarda(dt);
   aggiornaFuria(dt); VOCE?.aggiorna(dt);
   if (FETICCI && fase !== 'pausa') FETICCI.aggiorna(dt, { io, luce: EV.lampo, fitta: (storia === 'solo' || storia === 'caccia') && !alSicuro() ? EV.nebbia : 0 });
   if (fase !== 'menu') { aggiornaMusica(dt); aggiornaRadioCaro(); }
