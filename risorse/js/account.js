@@ -13,6 +13,11 @@
      K7M-4QX, valido 5 minuti, e lo si scrive sull'altro.
    - Il nome dell'account è "prenotato": solo i suoi dispositivi possono
      scrivere classifiche e salvataggi dei giochi con quel nome.
+   - Google è una chiave in più, che resta anche se si svuota il browser:
+     sta tra i dispositivi dell'account col nome "Google" e un uid suo.
+     Collegarlo non tocca l'accesso dei dispositivi che ci sono già; chi
+     rientra con Google riceve un uid anonimo nuovo, aggiunto all'account.
+     Si va su Google e si torna su profilo/ (niente script di Google).
 
    Database (Realtime Database, regole in firebase/regole.json)
      account/<id>          = { nome, creato, dispositivi: { <uid>: { nome, data, codice? } } }
@@ -27,9 +32,13 @@
      GoGoAccount.crea(nome)            → Promise<stato>
      GoGoAccount.codice()              → Promise<{ codice, mostra, scade }>
      GoGoAccount.usaCodice(testo)      → Promise<stato>
-     GoGoAccount.dispositivi()         → Promise<[{ uid, nome, data, questo }]>
+     GoGoAccount.dispositivi()         → Promise<[{ uid, nome, data, questo, google }]>
      GoGoAccount.togli(uid)            → Promise<void>  (scollega un altro dispositivo)
      GoGoAccount.esci()                → Promise<stato> (scollega questo dispositivo)
+     GoGoAccount.googleAttivo          → false finché manca GOOGLE_ID
+     GoGoAccount.collegaGoogle()       → va su Google per collegarlo all'account di questo dispositivo
+     GoGoAccount.entraGoogle()         → va su Google per rientrare nell'account
+     GoGoAccount.ritorno               → Promise<null | { azione, errore? }>: com'è andata, tornati da Google
      GoGoAccount.token()               → Promise<string|null>, solo se c'è un account
      GoGoAccount.chiave(nome)          → chiave usata in nomi/ e nelle classifiche
      GoGoAccount.nomeLibero(nome)      → Promise<boolean>: false se il nome è di un altro account
@@ -45,6 +54,9 @@
   if (window.GoGoAccount) return;
 
   var API_KEY = 'AIzaSyB-sscNzrRcgPXjHdo-6QE2KKB219PbjOY';  // Chiave API web di Firebase (Impostazioni progetto → Generali). Vuota = account spenti
+  // ID client OAuth web di Google (pubblico). Vuoto = Google spento, il resto degli account funziona uguale
+  var GOOGLE_ID = '65594167572-am2cpso6pelupdivdnre257dhm9de6s5.apps.googleusercontent.com';
+  var GOOGLE_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
   var DB = window.GoGoDB;                // risorse/js/database.js, da caricare prima di questo file
   var DB_URL = DB ? DB.URL : '';
   var AUTH_URL = 'https://identitytoolkit.googleapis.com/v1';
@@ -52,10 +64,13 @@
   var DB_QUERY = '';
   // solo per i test con gli emulatori Firebase (non serve sul sito)
   var T = window.GOGOBAR_ACCOUNT_TEST;
-  if (T) { API_KEY = T.apiKey || 'test'; AUTH_URL = T.auth; TOKEN_URL = T.token; DB_QUERY = T.dbQuery || ''; }
+  if (T) { API_KEY = T.apiKey || 'test'; AUTH_URL = T.auth; TOKEN_URL = T.token; DB_QUERY = T.dbQuery || ''; GOOGLE_ID = T.googleId || ''; GOOGLE_URL = T.googleUrl || GOOGLE_URL; }
   if (!DB) API_KEY = '';                 // senza database gli account restano spenti, invece di rompere la pagina
 
+  var RITORNO = (document.currentScript ? new URL('../../', document.currentScript.src).href : location.origin + '/') + 'profilo/';
+
   var MEM = 'gogobarAccount.v1';
+  var MEM_GOOGLE = 'gogobarGoogle.v1';   // sessionStorage: cosa si stava facendo quando si è andati su Google
   var TIMEOUT_MS = 8000;
   var DURATA_CODICE = 5 * 60 * 1000;
   var ALFABETO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // niente I, O, 0, 1: non si confondono
@@ -136,7 +151,8 @@
       scriviMem();
       return mem;
     }, function (e) {
-      if (e.status === 400 || e.status === 401 || e.status === 403) {   // utente cancellato: si riparte da zero
+      // solo se l'accesso non esiste più si riparte da zero: con ogni altro errore l'account resta sul dispositivo
+      if (/USER_NOT_FOUND|USER_DISABLED|TOKEN_EXPIRED|INVALID_REFRESH_TOKEN/.test(e.message)) {
         var aveva = !!mem.account;
         mem = {}; scriviMem(); if (aveva) avvisa();
         return nuovoAccesso();
@@ -157,18 +173,19 @@
 
   /* ── Database ── */
   function db(percorso, metodo, corpo, extra) {
-    return sessione().then(function (m) {
-      var url = DB_URL + '/' + percorso + '.json?auth=' + encodeURIComponent(m.token) + (DB_QUERY ? '&' + DB_QUERY : '');
-      var opz = { method: metodo || 'GET' };
-      if (extra && extra.keepalive) opz.keepalive = true;   // la richiesta arriva anche se intanto cambi pagina
-      if (corpo !== undefined) { opz.headers = { 'Content-Type': 'application/json' }; opz.body = JSON.stringify(corpo); }
-      return http(url, opz).catch(function (e) {
-        if (e.status === 401 || e.status === 403) {
-          e.negato = true;
-          e.message = 'Il database ha rifiutato la richiesta: forse le regole Firebase non sono ancora aggiornate.';
-        }
-        throw e;
-      });
+    return sessione().then(function (m) { return dbCon(m.token, percorso, metodo, corpo, extra); });
+  }
+  function dbCon(tok, percorso, metodo, corpo, extra) {
+    var url = DB_URL + '/' + percorso + '.json?auth=' + encodeURIComponent(tok) + (DB_QUERY ? '&' + DB_QUERY : '');
+    var opz = { method: metodo || 'GET' };
+    if (extra && extra.keepalive) opz.keepalive = true;   // la richiesta arriva anche se intanto cambi pagina
+    if (corpo !== undefined) { opz.headers = { 'Content-Type': 'application/json' }; opz.body = JSON.stringify(corpo); }
+    return http(url, opz).catch(function (e) {
+      if (e.status === 401 || e.status === 403) {
+        e.negato = true;
+        e.message = 'Il database ha rifiutato la richiesta: forse le regole Firebase non sono ancora aggiornate.';
+      }
+      throw e;
     });
   }
   var ORA = { '.sv': 'timestamp' };
@@ -290,7 +307,7 @@
     return db('account/' + mem.account.id + '/dispositivi').then(function (d) {
       d = d || {};
       return Object.keys(d).map(function (u) {
-        return { uid: u, nome: String((d[u] && d[u].nome) || 'Dispositivo'), data: Number(d[u] && d[u].data) || 0, questo: u === mem.uid };
+        return { uid: u, nome: String((d[u] && d[u].nome) || 'Dispositivo'), data: Number(d[u] && d[u].data) || 0, questo: u === mem.uid, google: !!d[u] && d[u].nome === 'Google' };
       }).sort(function (a, b) { return (b.questo - a.questo) || (a.data - b.data); });
     }, function (e) {
       if (e.negato) return controlla().then(function () { return []; });
@@ -321,6 +338,115 @@
     });
   }
 
+  /* ── Google ── */
+  function caso() {
+    var a = new Uint8Array(24);
+    (window.crypto || window.msCrypto).getRandomValues(a);
+    return [].map.call(a, function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+  }
+  function sha256(t) {
+    return crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)).then(function (h) {
+      return [].map.call(new Uint8Array(h), function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+    });
+  }
+  function vaiSuGoogle(azione) {
+    if (!GOOGLE_ID) return Promise.reject(errore('Google non è ancora attivo.'));
+    var g = { azione: azione, stato: caso(), nonce: caso(), account: mem.account ? mem.account.id : null };
+    return sha256(g.nonce).then(function (n) {
+      try { sessionStorage.setItem(MEM_GOOGLE, JSON.stringify(g)); }
+      catch (e) { throw errore('Il browser blocca la memoria del sito: così Google non può funzionare.'); }
+      location.href = GOOGLE_URL + '?' + new URLSearchParams({
+        client_id: GOOGLE_ID, redirect_uri: RITORNO, response_type: 'id_token', scope: 'openid email',
+        state: g.stato, nonce: n, prompt: 'select_account'
+      });
+      return new Promise(function () {});    // la pagina sta cambiando
+    });
+  }
+  function collegaGoogle() {
+    if (!mem.account) return Promise.reject(errore('Prima crea un account o entra con un codice.'));
+    return vaiSuGoogle('collega');
+  }
+  function entraGoogle() {
+    if (mem.account) return Promise.reject(errore('Questo dispositivo è già nell\'account ' + mem.account.nome + '. Esci prima.'));
+    return vaiSuGoogle('entra');
+  }
+
+  // Si torna su profilo/#id_token=...&state=...: legge la risposta e pulisce subito l'indirizzo
+  function rispostaGoogle() {
+    if (!/[#&]state=/.test(location.hash)) return null;
+    var h = new URLSearchParams(location.hash.slice(1)), g = null;
+    try { g = JSON.parse(sessionStorage.getItem(MEM_GOOGLE)); sessionStorage.removeItem(MEM_GOOGLE); } catch (e) {}
+    try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) {}
+    if (!g || g.stato !== h.get('state')) return null;      // non l'ha chiesto questa scheda: si ignora
+    g.token = h.get('id_token'); g.rifiuto = h.get('error');
+    return g;
+  }
+
+  // Accesso Firebase dell'utente Google, separato da quello del dispositivo e mai salvato
+  function accessoGoogle(g) {
+    return http(AUTH_URL + '/accounts:signInWithIdp?key=' + API_KEY, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        postBody: new URLSearchParams({ id_token: g.token, providerId: 'google.com', nonce: g.nonce }).toString(),
+        requestUri: RITORNO, returnSecureToken: true
+      })
+    }).then(function (j) {
+      if (!j || !j.idToken || !j.localId) throw errore('Google non ha confermato l\'accesso, riprova.');
+      return { uid: j.localId, token: j.idToken };
+    }, function (e) {
+      if (/OPERATION_NOT_ALLOWED/.test(e.message)) throw errore('Google non è ancora attivo su Firebase.');
+      if (e.status) throw errore('Google non ha confermato l\'accesso, riprova.', e.status);
+      throw e;
+    });
+  }
+  // L'account a cui porta questo Google: { id, nome } oppure null
+  function accountDi(u) {
+    return dbCon(u.token, 'uid2account/' + u.uid).then(function (id) {
+      if (!id) return null;
+      return dbCon(u.token, 'account/' + id).then(function (a) {
+        return a && a.dispositivi && a.dispositivi[u.uid] ? { id: id, nome: String(a.nome || '') } : null;
+      }, function (e) { if (e.negato) return null; throw e; });    // era stato scollegato
+    });
+  }
+  // Google senza un account GoGoBar: su Firebase non resta niente (nemmeno l'email)
+  function dimenticaGoogle(u) {
+    return http(AUTH_URL + '/accounts:delete?key=' + API_KEY, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idToken: u.token })
+    }).catch(function () {});
+  }
+
+  function finisciCollega(g) {
+    var acc = mem.account, u;
+    if (!acc || acc.id !== g.account) return Promise.reject(errore('L\'account su questo dispositivo è cambiato, riprova.'));
+    return accessoGoogle(g).then(function (x) { u = x; return accountDi(u); }).then(function (suo) {
+      if (suo && suo.id !== acc.id) throw errore('Questo Google è già dell\'account ' + suo.nome + '.');
+      if (suo) return;
+      return db('account/' + acc.id + '/dispositivi/' + u.uid, 'PUT', { nome: 'Google', data: ORA }).then(function () {
+        return dbCon(u.token, 'uid2account/' + u.uid, 'PUT', acc.id).catch(function (e) {
+          // senza questo passo Google non riporterebbe all'account: meglio non farlo sembrare collegato
+          return db('account/' + acc.id + '/dispositivi/' + u.uid, 'DELETE').catch(function () {}).then(function () { throw e; });
+        });
+      });
+    });
+  }
+
+  function finisciEntra(g) {
+    var u, acc, uid;
+    if (mem.account) return Promise.reject(errore('Questo dispositivo è già nell\'account ' + mem.account.nome + '. Esci prima.'));
+    return accessoGoogle(g).then(function (x) { u = x; return accountDi(u); }).then(function (a) {
+      if (!a) return dimenticaGoogle(u).then(function () { throw errore('Nessun account GoGoBar è collegato a questo Google.'); });
+      acc = a;
+      return sessione();
+    }).then(function (m) {
+      uid = m.uid;
+      return dbCon(u.token, 'account/' + acc.id + '/dispositivi/' + uid, 'PUT', { nome: etichetta(), data: ORA });
+    }).then(function () {
+      return db('uid2account/' + uid, 'PUT', acc.id);
+    }).then(function () {
+      mem.account = acc; scriviMem(); avvisa();
+    });
+  }
+
   // Promise<boolean>: true se il nome è libero o è di questo account; false se è di un altro account.
   // Se Firebase non risponde dice true: tanto le regole impediscono comunque di salvarci sopra.
   function nomeLibero(nome) {
@@ -339,10 +465,19 @@
     return sessione().then(function (m) { return m.token; }, function () { return null; });
   }
 
+  var daGoogle = API_KEY && GOOGLE_ID ? rispostaGoogle() : null;
   var pronto = controlla();
+  var ritorno = Promise.resolve(null);
+  if (daGoogle && !daGoogle.rifiuto) {     // con un rifiuto (annullato su Google) non c'è niente da dire
+    ritorno = pronto.then(function () {
+      if (!daGoogle.token) throw errore('Google non ha confermato l\'accesso, riprova.');
+      return daGoogle.azione === 'collega' ? finisciCollega(daGoogle) : finisciEntra(daGoogle);
+    }).then(function () { return { azione: daGoogle.azione }; }, function (e) { return { azione: daGoogle.azione, errore: e.message }; });
+    pronto = ritorno.then(stato);
+  }
 
   window.GoGoAccount = {
-    attivo: !!API_KEY, pronto: pronto, stato: stato, crea: crea, codice: codice, usaCodice: usaCodice,
+    attivo: !!API_KEY, googleAttivo: !!(API_KEY && GOOGLE_ID), collegaGoogle: collegaGoogle, entraGoogle: entraGoogle, ritorno: ritorno, pronto: pronto, stato: stato, crea: crea, codice: codice, usaCodice: usaCodice,
     db: db, leggi: function (p) { return http(DB_URL + '/' + p + '.json' + (DB_QUERY ? '?' + DB_QUERY : '')); },
     dispositivi: dispositivi, togli: togli, esci: esci, token: token, chiave: chiave, nomeLibero: nomeLibero, nomePreso: nomePreso, controlla: controlla,
     suCambio: function (fn) {

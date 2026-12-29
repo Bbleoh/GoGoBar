@@ -41,6 +41,7 @@ Leo vuole limitare l'uso. Valgono sempre:
 | `risorse/js/account.js`, `risorse/js/account-ui.js` | Account senza password (Firebase Anonymous Auth + codice di abbinamento) |
 | `risorse/js/gogoldbar.js` | Valuta del sito GoGoldBar (GGB), trofei, paywall |
 | `risorse/js/radio.js` | Il lettore unico del sito (radio) |
+| `risorse/js/bacheca.js` | La bacheca: messaggi dal vivo su home, Musica e Video |
 | `risorse/js/filodiffusione.js` | Navigazione "morbida" tra le pagine così la musica non si ferma |
 | `risorse/js/copertina.js` | Copertine segnaposto disegnate per gli album senza immagine |
 | `firebase/regole.json` | Regole del database. **Leo le incolla a mano** nella console Firebase |
