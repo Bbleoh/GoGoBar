@@ -1,0 +1,8 @@
+Texture del recinto, tutte CC0 1.0 Universal (pubblico dominio), rimpicciolite e ritoccate per il gioco.
+
+ruggine, e la ruggine dei fili: "Old metal fence" su OpenGameArt (https://opengameart.org/node/140412), CC0.
+rete, rete-rotta: "Fence006" e "Fence004" di ambientCG (https://ambientcg.com), CC0.
+cemento, muretto, palo: "Concrete Wall 008", "Broken Wall" e "Old Planks 02" di Poly Haven (https://polyhaven.com), CC0.
+rete-saldata: disegnata per il gioco sopra la ruggine.
+
+Licenza: https://creativecommons.org/publicdomain/zero/1.0/
