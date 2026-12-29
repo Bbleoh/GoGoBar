@@ -408,8 +408,8 @@
       .hero-logo { margin: 0 auto; }
       .hero-text { transform-origin: center; }
       .cta { justify-content: center; }
-      .hero .cta { width: min(100%, 23rem); flex-wrap: nowrap; }
-      .hero .cta .tasto.grande { min-width: 0; flex: 1 1 0; padding-left: .5rem; padding-right: .5rem; }
+      .hero .cta { width: min(100%, 23rem); flex-wrap: nowrap; gap: .75rem; }
+      .hero .cta .tasto.grande { min-width: 0; flex: 1 1 auto; font-size: clamp(1rem, 5vw, 1.25rem); padding-left: .5rem; padding-right: .5rem; }
       .novita-lista li { grid-template-columns: 1fr; gap: 0; padding: .4rem 0; }
       .porta svg { width: 24vw; filter: drop-shadow(4px 4px 0 var(--red)); }
       .passi { grid-auto-columns: 86%; }
@@ -474,6 +474,7 @@
     <div class="cta">
       <a class="tasto grande" href="#porte">Entra</a>
       <button type="button" class="tasto grande nero" id="novita-tasto" aria-haspopup="dialog">Novità!</button>
+      <a class="tasto grande nero" href="suggerimenti/">Suggerimenti</a>
     </div>
   </div>
 

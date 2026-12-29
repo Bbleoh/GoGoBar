@@ -309,6 +309,103 @@
         ".write": "newData.exists() && (!root.child('nomi/' + $giocatore).exists() || (auth != null && root.child('account/' + root.child('nomi/' + $giocatore).val() + '/dispositivi/' + auth.uid).exists()))",
         ".validate": "newData.hasChildren(['nome', 'punti']) && newData.child('nome').isString() && newData.child('nome').val().length > 0 && newData.child('nome').val().length <= 20 && newData.child('punti').isNumber() && newData.child('punti').val() > 0 && newData.child('punti').val() <= 360000 && (!data.exists() || newData.child('punti').val() < data.child('punti').val())"
       }
+    },
+    "bacheca": {
+      "conta": {
+        ".read": true,
+        ".write": "auth != null && newData.exists()",
+        ".validate": "newData.hasChildren(['n', 'msg']) && newData.child('n').isNumber() && newData.child('msg').isString() && ((!data.exists() && newData.child('n').val() == 1) || newData.child('n').val() == data.child('n').val() + 1) && newData.parent().child('messaggi/' + newData.child('msg').val() + '/n').val() == newData.child('n').val()",
+        "n": {
+          ".validate": true
+        },
+        "msg": {
+          ".validate": "newData.val().matches(/^[a-z0-9]{10,24}$/)"
+        },
+        "$altro": {
+          ".validate": false
+        }
+      },
+      "ultimi": {
+        "$id": {
+          ".write": "auth != null && newData.exists() && root.child('account/' + $id + '/dispositivi/' + auth.uid).exists()",
+          ".validate": "newData.val() == now && (!data.exists() || data.val() + 5000 <= now)"
+        }
+      },
+      "messaggi": {
+        ".read": true,
+        ".indexOn": [
+          "n"
+        ],
+        "$m": {
+          ".write": "auth != null && ((!data.exists() && newData.exists() && root.child('account/' + newData.child('account').val() + '/dispositivi/' + auth.uid).exists()) || (data.exists() && !newData.exists() && (root.child('account/' + data.child('account').val() + '/dispositivi/' + auth.uid).exists() || root.child('account/' + root.child('nomi/leo').val() + '/dispositivi/' + auth.uid).exists() || (data.child('n').val() <= root.child('bacheca/conta/n').val() - 200 && root.child('uid2account/' + auth.uid).exists()))))",
+          ".validate": "newData.hasChildren(['account', 'chiave', 'nome', 'testo', 'quando', 'n']) && newData.parent().parent().child('conta/msg').val() == $m && newData.parent().parent().child('conta/n').val() == newData.child('n').val() && newData.parent().parent().child('ultimi/' + newData.child('account').val()).val() == now",
+          "account": {
+            ".validate": "newData.isString() && !root.child('bacheca/bloccati/' + newData.val()).exists()"
+          },
+          "chiave": {
+            ".validate": "newData.isString() && newData.val().length > 0 && !newData.val().contains('/') && root.child('nomi/' + newData.val()).val() == newData.parent().child('account').val()"
+          },
+          "nome": {
+            ".validate": "newData.isString() && newData.val().length <= 20 && newData.val().toLowerCase().replace(' ', '_').replace('__', '_').replace('__', '_').replace('__', '_').replace('__', '_') == newData.parent().child('chiave').val().replace('__', '_').replace('__', '_').replace('__', '_').replace('__', '_')"
+          },
+          "testo": {
+            ".validate": "newData.isString() && newData.val().length <= 300 && newData.val().replace(' ', '').length > 0"
+          },
+          "quando": {
+            ".validate": "newData.val() == now"
+          },
+          "n": {
+            ".validate": "newData.isNumber()"
+          },
+          "$altro": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "suggerimenti": {
+      ".read": "auth != null && root.child('account/' + root.child('nomi/leo').val() + '/dispositivi/' + auth.uid).exists()",
+      "$id": {
+        ".read": "auth != null && root.child('account/' + $id + '/dispositivi/' + auth.uid).exists()",
+        "ultimo": {
+          ".write": "auth != null && newData.exists() && root.child('account/' + $id + '/dispositivi/' + auth.uid).exists()",
+          ".validate": "newData.hasChildren(['voce', 'quando'])",
+          "voce": {
+            ".validate": "newData.isString() && newData.parent().parent().child('voci/' + newData.val()).exists()"
+          },
+          "quando": {
+            ".validate": "newData.val() == now && (!data.exists() || data.val() + 30000 <= now)"
+          },
+          "$altro": {
+            ".validate": false
+          }
+        },
+        "voci": {
+          "$v": {
+            ".write": "auth != null && ((!data.exists() && newData.exists() && root.child('account/' + $id + '/dispositivi/' + auth.uid).exists() && newData.parent().parent().child('ultimo/voce').val() == $v && newData.parent().parent().child('ultimo/quando').val() == now) || (data.exists() && !newData.exists() && (root.child('account/' + $id + '/dispositivi/' + auth.uid).exists() || root.child('account/' + root.child('nomi/leo').val() + '/dispositivi/' + auth.uid).exists())))",
+            ".validate": "$v.length <= 20 && newData.hasChildren(['nome', 'dove', 'testo', 'data'])",
+            "nome": {
+              ".validate": "newData.isString() && newData.val() == root.child('account/' + $id + '/nome').val()"
+            },
+            "dove": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 60"
+            },
+            "testo": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 1000"
+            },
+            "data": {
+              ".validate": "newData.val() == now"
+            },
+            "fatto": {
+              ".write": "auth != null && root.child('account/' + root.child('nomi/leo').val() + '/dispositivi/' + auth.uid).exists()",
+              ".validate": "newData.val() == true && root.child('account/' + root.child('nomi/leo').val() + '/dispositivi/' + auth.uid).exists()"
+            },
+            "$altro": {
+              ".validate": false
+            }
+          }
+        }
+      }
     }
   }
 }

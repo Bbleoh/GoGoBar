@@ -7,7 +7,7 @@
   },
   {
    "id": "casa",
-   "pagine": "giochi,musica,video,chi-siamo,profilo",
+   "pagine": "giochi,musica,video,chi-siamo,profilo,suggerimenti",
    "sel": ".logo, .top a.tasto, .indietro"
   },
   {

@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="it" data-filodiffusione>
+<head>
+  <meta charset="UTF-8" />
+  <!-- filodiffusione: tra le pagine con data-filodiffusione la musica non si ferma (vedi risorse/js/filodiffusione.js) -->
+  <script src="../risorse/js/filodiffusione.js?v=2"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Suggerimenti · GoGoBar</title>
+  <meta name="theme-color" content="#0f0d0a">
+  <link rel="icon" href="../favicon.ico" sizes="48x48">
+  <link rel="icon" type="image/png" sizes="32x32" href="../risorse/img/icone/favicon-32.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Fredoka:wght@700&family=Archivo:wght@400;500;700&family=Courier+Prime:wght@400;700&family=Permanent+Marker&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0f0d0a; --line: #3a3226; --ivory: #f0ead6; --cream: #cfc4a8;
+      --gold: #e4b33c; --gold-2: #f6d77a; --red: #d2452f; --carta: #f2ead6; --inchiostro: #1a1408;
+      --mono: 'Courier Prime', 'Courier New', monospace; --display: 'Anton', 'Archivo', Impact, sans-serif; --sans: 'Archivo', system-ui, sans-serif;
+      --mano: 'Permanent Marker', 'Archivo', cursive;
+      --pad: clamp(1rem, 4vw, 4rem);
+    }
+    html { font-synthesis: none; }
+    body { background: var(--bg); color: var(--ivory); font-family: var(--sans); min-height: 100vh; overflow-x: clip; }
+    ::selection { background: var(--gold); color: var(--inchiostro); }
+
+    .top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.2rem var(--pad); border-bottom: 1px solid var(--line); }
+    .top a.logo { display: inline-flex; align-items: center; gap: .4rem; font-family: 'Fredoka', 'Archivo', sans-serif; font-size: 1.4rem; font-weight: 700; color: var(--ivory); text-decoration: none; }
+    .top a.logo img { width: 1.15em; height: 1.15em; display: block; }
+    .logo em { color: var(--gold); font-style: normal; }
+    .top-dx { display: flex; align-items: center; gap: .7rem; }
+
+    main { max-width: 46rem; margin: 0 auto; padding: clamp(1.6rem, 5vh, 3.2rem) var(--pad) 7rem; }
+    h1 { font-family: var(--display); font-weight: 400; font-size: clamp(2.5rem, 9vw, 4.6rem); line-height: 1.05; text-transform: uppercase; color: var(--gold); margin-bottom: 1.4rem; }
+
+    /* il foglio su cui scrivi */
+    .foglio { background: var(--carta); color: var(--inchiostro); padding: clamp(1.1rem, 4vw, 1.9rem); box-shadow: 8px 8px 0 var(--red); }
+    .dove { border: 0; display: flex; flex-wrap: wrap; gap: .45rem; }
+    .dove legend { font-family: var(--mono); font-weight: 700; font-size: 1rem; margin-bottom: .5rem; }
+    .dove label { position: relative; cursor: pointer; }
+    .dove input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; cursor: pointer; }
+    .dove span { display: block; border: 2px solid var(--inchiostro); padding: .5rem .7rem; font-family: var(--mono); font-weight: 700; font-size: .92rem; line-height: 1.15; }
+    .dove input:checked + span { background: var(--inchiostro); color: var(--gold-2); }
+    .dove input:focus-visible + span { outline: 3px solid var(--red); outline-offset: 2px; }
+    .foglio textarea { display: block; width: 100%; min-height: 12.6rem; margin: 1.3rem 0 1.1rem; padding: 0 .2rem; resize: vertical; border: 0; border-radius: 0; color: var(--inchiostro);
+      font-family: var(--mano); font-size: 1.2rem; line-height: 2.1rem;
+      background: repeating-linear-gradient(transparent 0 calc(2.1rem - 2px), #cdbf9d calc(2.1rem - 2px) 2.1rem) local; }
+    .foglio textarea::placeholder { color: #6d624a; opacity: 1; }
+    .foglio textarea:focus-visible { outline: 3px solid var(--inchiostro); outline-offset: 6px; }
+    .invio { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1.2rem; }
+    .esito { flex: 1 1 12rem; font-weight: 700; line-height: 1.35; }
+    .esito.male { color: #a32a17; }
+
+    /* i foglietti già mandati */
+    .mandati { margin-top: 3.4rem; }
+    .mandati-testa { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .8rem; margin-bottom: 1.2rem; }
+    h2 { font-family: var(--display); font-weight: 400; font-size: 2rem; line-height: 1.1; text-transform: uppercase; }
+    .foglietti { list-style: none; display: grid; gap: 1.1rem; }
+    .foglietti li { background: var(--carta); color: var(--inchiostro); padding: 1rem 1.1rem; }
+    .foglietti .capo { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2rem 1rem; font-family: var(--mono); font-size: .9rem; margin-bottom: .5rem; }
+    .foglietti .testo { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; font-size: 1.05rem; }
+    .foglietti .piede { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem; margin-top: .9rem; }
+    .foglietti li.fatto { background: #b9ae92; }
+    .foglietti .timbro { font-family: var(--display); font-size: 1.15rem; line-height: 1; text-transform: uppercase; color: #8f2413; border: 3px solid; padding: .25rem .5rem; transform: rotate(-4deg); }
+    .vuoto { color: var(--cream); }
+    [hidden] { display: none !important; }
+    @media (max-width: 480px) { .top a.logo { font-size: 1.15rem; } .top-dx { gap: .5rem; } .top-dx .tasto { padding: .5rem .6rem; font-size: .8rem; } .top-dx .gga-txt { display: none; } }
+  </style>
+  <link rel="stylesheet" href="../risorse/css/tasti.css?v=1">
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="../"><img src="../risorse/img/icone/icona-96.png" alt="" width="40" height="40">Go<em>Go</em>Bar</a>
+  <div class="top-dx">
+    <a class="tasto" href="../">← Home</a>
+    <button type="button" class="tasto q" data-gogobar-radio aria-label="Radio GoGoBar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="12" rx="2.5"/><path d="M7 8l10-4"/><circle cx="15.5" cy="14" r="2.6"/><path d="M6.5 12.5h4M6.5 15.5h4"/></svg></button>
+    <button type="button" class="tasto" data-gogobar-account hidden>👤 Entra</button>
+  </div>
+</header>
+
+<main>
+  <h1>Suggerimenti</h1>
+  <form class="foglio" id="foglio">
+    <fieldset class="dove" id="dove"><legend>Dove?</legend></fieldset>
+    <textarea id="testo" maxlength="1000" required aria-label="Il tuo suggerimento" placeholder="Questa cosa dovrebbe essere così..."></textarea>
+    <div class="invio">
+      <button class="tasto grande" id="manda">Manda</button>
+      <p class="esito" id="esito" role="status"></p>
+    </div>
+  </form>
+
+  <section class="mandati" id="mandati" hidden>
+    <div class="mandati-testa">
+      <h2 id="mandati-titolo"></h2>
+      <button type="button" class="tasto" id="copia" hidden>Copia tutto</button>
+    </div>
+    <ul class="foglietti" id="foglietti"></ul>
+    <p class="vuoto" id="vuoto" hidden></p>
+  </section>
+</main>
+
+<script src="../contenuti.js?v=40"></script>
+<script src="../risorse/js/database.js?v=2"></script>
+<script src="../risorse/js/account.js?v=6"></script>
+<script src="../risorse/js/account-ui.js?v=8"></script>
+<script src="../risorse/js/gogoldbar.js?v=12"></script>
+<script src="../risorse/js/radio.js?v=17"></script>
+<script src="../risorse/js/crivo.js?v=9"></script>
+<script>
+/*
+ * SUGGERIMENTI: database suggerimenti/<idAccount> { ultimo: { voce, quando }, voci/<id>: { nome, dove, testo, data, fatto? } }
+ * Ognuno legge solo i suoi; l'account che possiede il nome "leo" li legge tutti, li segna fatti e li butta.
+ * Le regole (firebase/regole.json) accettano un suggerimento ogni 30 secondi per account: ultimo serve a quello.
+ */
+(function () {
+  const A = window.GoGoAccount;
+  const $ = id => document.getElementById(id);
+  const foglio = $('foglio'), testo = $('testo'), esito = $('esito'), manda = $('manda');
+  const BOZZA = 'gogobar.suggerimento', ATTESA = 30000;
+  const el = (tag, classe, scritta) => { const e = document.createElement(tag); if (classe) e.className = classe; if (scritta != null) e.textContent = scritta; return e; };
+  const di = (scritta, male) => { esito.textContent = scritta; esito.classList.toggle('male', !!male); };
+
+  ['Tutto il sito', 'Home', 'Musica', 'Video'].concat(CONTENUTI.giochi.map(g => g.titolo)).forEach((nome, i) => {
+    const l = el('label'), r = el('input');
+    r.type = 'radio'; r.name = 'dove'; r.value = nome.slice(0, 60); r.checked = !i;
+    l.append(r, el('span', '', nome)); $('dove').append(l);
+  });
+
+  // quello che stai scrivendo non si perde se cambi pagina o ti fermi a creare l'account
+  try { testo.value = sessionStorage.getItem(BOZZA) || ''; } catch (e) {}
+  const salvaBozza = () => { try { sessionStorage.setItem(BOZZA, testo.value); } catch (e) {} };
+  testo.addEventListener('input', () => { salvaBozza(); di(''); });
+
+  let ultimoInvio = 0;
+  foglio.addEventListener('submit', e => {
+    e.preventDefault();
+    const scritto = testo.value.trim();
+    if (!scritto) { testo.value = ''; testo.reportValidity(); return; }
+    const io = A && A.stato().account;
+    if (!io) {
+      if (window.GoGoAccountUI) GoGoAccountUI.apri(); else di('Gli account GoGoBar non sono attivi.', true);
+      return;
+    }
+    const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8), ora = { '.sv': 'timestamp' };
+    manda.disabled = true; di('');
+    A.db('suggerimenti/' + io.id, 'PATCH', {
+      ultimo: { voce: id, quando: ora },
+      ['voci/' + id]: { nome: io.nome, dove: foglio.elements.dove.value, testo: scritto, data: ora }
+    }).then(() => {
+      ultimoInvio = Date.now();
+      testo.value = ''; salvaBozza();
+      di('Mandato!');
+      carica();
+    }, err => di(err.negato && Date.now() - ultimoInvio < ATTESA + 5000 ? 'Aspetta mezzo minuto e rimanda.' : err.negato ? 'Non è partito, riprova tra poco.' : err.message, true))
+      .then(() => { manda.disabled = false; });
+  });
+
+  /* ── I foglietti: i tuoi, oppure tutti se sei Leo ── */
+  let voci = [], gestore = false, giro = 0;
+  const quando = t => new Date(t).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
+
+  function carica() {
+    const io = A && A.stato().account, mio = ++giro;
+    if (!io) { $('mandati').hidden = true; return; }
+    A.leggi('nomi/leo').then(id => id === io.id).then(capo =>
+      A.db('suggerimenti' + (capo ? '' : '/' + io.id)).then(dati => {
+        if (mio !== giro) return;
+        gestore = capo;
+        const tutti = capo ? dati || {} : { [io.id]: dati || {} };
+        voci = Object.keys(tutti).flatMap(a => Object.entries(tutti[a].voci || {}).map(([k, v]) => ({ ...v, via: 'suggerimenti/' + a + '/voci/' + k })));
+        voci.sort((a, b) => !!a.fatto - !!b.fatto || b.data - a.data);
+        disegna();
+      })
+    ).catch(() => { if (mio === giro && gestore) { $('mandati').hidden = false; $('vuoto').hidden = false; $('vuoto').textContent = 'Non si sono caricati. Ricarica la pagina.'; } });
+  }
+
+  function disegna() {
+    $('mandati').hidden = !voci.length && !gestore;
+    $('mandati-titolo').textContent = gestore ? 'Tutti (' + voci.length + ')' : 'I tuoi';
+    $('copia').hidden = !gestore || !voci.some(v => !v.fatto);
+    $('vuoto').hidden = !!voci.length;
+    $('vuoto').textContent = 'Ancora niente.';
+    $('foglietti').replaceChildren(...voci.map(v => {
+      const li = el('li', v.fatto ? 'fatto' : ''), capo = el('div', 'capo'), piede = el('div', 'piede');
+      capo.append(el('b', '', (gestore ? v.nome + ' · ' : '') + v.dove), el('span', '', quando(v.data)));
+      if (v.fatto) piede.append(el('span', 'timbro', 'Fatto'));
+      if (gestore) {
+        const f = el('button', 'tasto', v.fatto ? 'Riapri' : 'Fatto'); f.type = 'button';
+        f.onclick = () => cambia(f, A.db(v.via + '/fatto', v.fatto ? 'DELETE' : 'PUT', v.fatto ? undefined : true));
+        piede.append(f);
+      }
+      const b = el('button', 'tasto rosso', 'Butta'); b.type = 'button';
+      b.onclick = () => {
+        if (!b.dataset.sicuro) { b.dataset.sicuro = '1'; b.textContent = 'Sicuro?'; return; }
+        cambia(b, A.db(v.via, 'DELETE'));
+      };
+      piede.append(b);
+      li.append(capo, el('p', 'testo', v.testo), piede);
+      return li;
+    }));
+  }
+  function cambia(tasto, fatto) {
+    tasto.disabled = true;
+    fatto.then(carica, () => { tasto.disabled = false; tasto.textContent = 'Riprova'; });
+  }
+
+  $('copia').onclick = () => {
+    const lista = voci.filter(v => !v.fatto).map(v => '- [' + v.dove + '] ' + v.nome + ', ' + quando(v.data) + ': ' + v.testo).join('\n');
+    navigator.clipboard.writeText(lista).then(() => { $('copia').textContent = 'Copiato!'; }, () => { $('copia').textContent = 'Non copiato'; });
+  };
+
+  if (A) { A.suCambio(carica); A.pronto.then(carica); }
+})();
+</script>
+</body>
+</html>
