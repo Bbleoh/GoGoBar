@@ -183,7 +183,11 @@
     $('vuoto').textContent = 'Ancora niente.';
     $('foglietti').replaceChildren(...voci.map(v => {
       const li = el('li', v.fatto ? 'fatto' : ''), capo = el('div', 'capo'), piede = el('div', 'piede');
-      capo.append(el('b', '', (gestore ? v.nome + ' · ' : '') + v.dove), el('span', '', quando(v.data)));
+      const chi = el('b'), corpo = el('p', 'testo', v.testo);
+      corpo.translate = false;   // quello che scrivono gli utenti non si traduce
+      if (gestore) { const n = el('span', '', v.nome); n.translate = false; chi.append(n, ' · '); }
+      chi.append(el('span', '', v.dove));
+      capo.append(chi, el('span', '', quando(v.data)));
       if (v.fatto) piede.append(el('span', 'timbro', 'Fatto'));
       if (gestore) {
         const f = el('button', 'tasto', v.fatto ? 'Riapri' : 'Fatto'); f.type = 'button';
@@ -196,7 +200,7 @@
         cambia(b, A.db(v.via, 'DELETE'));
       };
       piede.append(b);
-      li.append(capo, el('p', 'testo', v.testo), piede);
+      li.append(capo, corpo, piede);
       return li;
     }));
   }
