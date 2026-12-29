@@ -3906,7 +3906,7 @@ function creaManoTelefono(m) {
 /* Le braccia (braccia.js): la sinistra col telefono sta sulla tela del telefono, la destra con la roncola nel bosco.
    La luce è la stessa per tutt'e due ed è quella del posto dove sei: a torcia spenta sono buie come gli alberi. */
 const LUCE_MANI = creaLuce(THREE);
-const BRACCIA = { sx: null, dx: null, spallaT: new THREE.Vector3(0.3, -0.3, 0.1), gomitoT: new THREE.Vector3(0.6, -0.8, 0.1), spallaP: new THREE.Vector3(0.2, -0.34, 0.1), gomitoP: new THREE.Vector3(0.55, -0.8, 0.1), p: new THREE.Vector3(), q: new THREE.Quaternion(), qi: new THREE.Quaternion() };
+const BRACCIA = { sx: null, dx: null, spallaT: new THREE.Vector3(0.3, -0.3, 0.1), gomitoT: new THREE.Vector3(0.6, -0.8, 0.1), spallaP: new THREE.Vector3(0.32, -0.32, 0.08), gomitoP: new THREE.Vector3(0.34, -0.94, 0.1), p: new THREE.Vector3(), q: new THREE.Quaternion(), qi: new THREE.Quaternion() };
 function creaBraccia(m) {
   const B = BRACCIA;
   B.dx = creaBraccio(THREE, m.scene, LUCE_MANI, ps1Shader); B.dx.dita(PRESE.roncola.dita); camera.add(B.dx.g); B.presaR = B.dx.presa(PRESE.roncola);
