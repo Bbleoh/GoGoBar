@@ -9,7 +9,7 @@
  *  In italiano non fa niente e non scarica niente.
  *
  *  Per metterlo in una pagina, nel <head> subito dopo filodiffusione.js:
- *      <script src="risorse/js/lingua.js?v=1"></script>            (con ../ se la pagina è in una cartella)
+ *      <script src="risorse/js/lingua.js?v=2"></script>            (con ../ se la pagina è in una cartella)
  *  e in alto il tasto con la bandiera:
  *      <button type="button" class="tasto-lingua" data-gogobar-lingua aria-label="Lingua"></button>
  *
@@ -170,7 +170,7 @@
   }
   function vedi(el) {
     if (el.nodeType === 1) {
-      if (el.matches(SALTA)) return;
+      if (el.matches(SALTA)) { if (el.tagName === 'TEXTAREA' && !el.closest('[translate="no"]')) vediAttributi(el); return; }   // del campo solo la scritta grigia, non quello che scrivi
       vediAttributi(el);
       vediMisto(el);
       if (el.shadowRoot && radici.indexOf(el.shadowRoot) < 0) segui(el.shadowRoot);

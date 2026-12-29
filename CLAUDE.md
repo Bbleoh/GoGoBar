@@ -37,7 +37,7 @@ Leo vuole limitare l'uso. Valgono sempre:
 | `index.html` | Home: hero con mascotte (maneki neko), sezioni giochi/video/musica, carosello classifiche (`GIOCHI_CLASSIFICA`), clic sul neko = GGB |
 | `contenuti.js` | **L'unica fonte dei contenuti**: `CONTENUTI.giochi`, `.video` (playlist), `.musica` (album), `.chiSiamo`. Istruzioni in testa al file |
 | `novita.json` | Le voci della lista **Novità!** in home. Si aggiorna in ogni PR (regola 11) |
-| `video/`, `musica/`, `profilo/`, `chi-siamo/` | Pagine Video, Musica (giradischi e scaffale album), Area personale, Chi siamo |
+| `video/`, `musica/`, `profilo/`, `chi-siamo/`, `suggerimenti/` | Pagine Video, Musica (giradischi e scaffale album), Area personale, Chi siamo, Suggerimenti |
 | `risorse/js/account.js`, `risorse/js/account-ui.js` | Account senza password (Firebase Anonymous Auth + codice di abbinamento) |
 | `risorse/js/gogoldbar.js` | Valuta del sito GoGoldBar (GGB), trofei, paywall |
 | `risorse/js/radio.js` | Il lettore unico del sito (radio) |
@@ -60,7 +60,7 @@ Leo vuole limitare l'uso. Valgono sempre:
 2. **Firebase.** Se cambi un percorso del database o la forma dei dati, aggiorna `firebase/regole.json` e scrivi nella PR che Leo deve incollarle nella console. Senza le regole nuove le scritture falliscono in silenzio (es. Bisca a 0 GGB, Corri Marf bloccato per tutti).
 3. **Il database è quello vero.** Anche in locale (`localhost`) le scritture vanno sulle classifiche e sui portafogli reali. Per provare usa le modalità test dei giochi (sotto) o gli emulatori Firebase; non lasciare punteggi finti in classifica.
 4. **JS classico, niente dipendenze npm** sul sito (unica eccezione: Resident Crevil usa moduli ES, `gioco.js` con three.js da `lib/`). Ogni pagina ha il suo codice inline in una IIFE `(function () { ... })()`. Le librerie esterne vanno copiate nella repo (come three.js in `giochi/resident-crevil/lib/`), mai da CDN.
-5. **Pagine in filodiffusione** (home, musica, video, profilo, chi-siamo): il codice inline viene rieseguito a ogni visita. Dentro una IIFE, pulizia con `GoGoFilo.alUscita(fn)`, e `history.replaceState(history.state, ...)` mai con `null`. Istruzioni in testa a `risorse/js/filodiffusione.js`.
+5. **Pagine in filodiffusione** (home, musica, video, profilo, chi-siamo, suggerimenti): il codice inline viene rieseguito a ogni visita. Dentro una IIFE, pulizia con `GoGoFilo.alUscita(fn)`, e `history.replaceState(history.state, ...)` mai con `null`. Istruzioni in testa a `risorse/js/filodiffusione.js`.
 6. **Account e nomi.** L'account è globale sul sito, niente ospiti e niente omonimi nei giochi (`GoGoAccount.nomeLibero`). Le classifiche sono indicizzate per nome tramite `GoGoAccount.chiave(nome)`.
 7. **Footer senza link GitHub.**
 8. **Suoni:** reali/foley con licenza CC0 o CC BY (licenze in file `LICENZA*.txt` nella cartella `sfx/`), mai 8-bit. Mai inventare asset sostitutivi senza dirlo: meglio un segnaposto chiaro.

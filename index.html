@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <!-- filodiffusione: tra le pagine con data-filodiffusione la musica non si ferma (vedi risorse/js/filodiffusione.js) -->
   <script src="risorse/js/filodiffusione.js?v=2"></script>
-  <script src="risorse/js/lingua.js?v=1"></script>
+  <script src="risorse/js/lingua.js?v=2"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>GoGoBar · Collettivo M.I.A.O.</title>
   <meta name="description" content="Video, musica e giochi del Collettivo M.I.A.O.">
@@ -343,7 +343,10 @@
 
 
     /* ── FOOTER: la firma grande ── */
-    footer { position: relative; overflow: hidden; border-top: 1px solid var(--line); background: var(--surface); padding: 2.5rem var(--pad) 0; }
+    footer { position: relative; overflow: hidden; border-top: 1px solid var(--line); background: var(--surface); padding: 4rem var(--pad) 0; }
+    /* il tasto Suggerimenti sta metà sopra e metà sotto la linea del footer */
+    .a-cavallo { position: relative; z-index: 2; height: 0; display: flex; align-items: center; justify-content: center; }
+    .a-cavallo .tasto { flex: none; }
     /* banda in basso: tre colonne (scritta · logo · link), una sotto l'altra e centrate sul telefono */
     .footer-riga { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 1rem 2rem;
       font-family: var(--mono); font-size: .87rem; line-height: 1.5; letter-spacing: .04em; color: var(--muted); }
@@ -583,6 +586,8 @@
     <li>Rumori forti</li>
   </ul>
 </section>
+
+<div class="a-cavallo"><a class="tasto grande" href="suggerimenti/">Suggerimenti</a></div>
 
 <footer>
   <div class="footer-riga">
