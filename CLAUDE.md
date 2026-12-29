@@ -67,7 +67,7 @@ Leo vuole limitare l'uso. Valgono sempre:
 11. **Ogni cambiamento va nelle Novità! (regola di Leo).** Ogni PR che cambia qualcosa che si vede, si sente o si gioca (funzioni nuove, cambiamenti ai giochi, bug sistemati, contenuti) aggiunge la sua voce in cima a `novita.json`, nella stessa PR. Restano fuori solo documentazione e lavori interni che nessuno nota. Una riga per voce:
     `{"data": "2026-12-29", "dove": "Corri Marf!", "tipo": "nuovo", "testo": "..."},`
     - `data`: giorno in cui va online (se il merge slitta, correggila). `dove`: nome del gioco o della pagina, scritto come nelle altre voci. `tipo`: `nuovo`, `cambiato` o `sistemato` (bug).
-    - `testo`: una frase corta per gli amici, senza punto finale, numeri di PR o termini tecnici. Niente spoiler sui giochi.
+    - `testo`: una frase corta per gli amici, senza punto finale, numeri di PR o termini tecnici. Per i giochi resta sul generico: di' quale ambito è cambiato (es. "Cambiamenti a Papi e alle apparizioni"), mai cosa cambia di preciso, sennò si rovina la sorpresa a chi gioca. Più ritocchi allo stesso ambito nello stesso giorno stanno in una voce sola.
     - Niente `?v=` da alzare. È JSON: virgola tra le voci, non dopo l'ultima. Controlla con `python3 -m json.tool novita.json > /dev/null`.
 
 ## Segreti e cosa NON committare
