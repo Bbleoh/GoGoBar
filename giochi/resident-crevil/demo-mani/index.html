@@ -17,14 +17,14 @@
 <body>
 <iframe id="gioco" title="Resident Crevil" src="../?veloce&demo" allow="fullscreen; gamepad; autoplay" allowfullscreen></iframe>
 <div id="tasti">
-  <div><button class="tasto" data-m="manica">A · Manica</button><button class="tasto" data-m="nuda">B · Braccia nude</button><button class="tasto" data-m="guanti">C · Guanti</button></div>
-  <div><button class="tasto" data-s="alto">1 · Dall'alto</button><button class="tasto" data-s="combo">2 · Combo</button><button class="tasto" data-s="corto">3 · Corto</button></div>
-  <div><button class="tasto" data-t="albero">4 · Albero</button><button class="tasto" data-t="lento">5 · Rallentatore</button><button class="tasto" data-t="buio">6 · Notte fonda</button></div>
+  <div><button class="tasto" data-m="manica">1 · Manica</button><button class="tasto" data-m="nuda">2 · Braccia nude</button><button class="tasto" data-m="guanti">3 · Guanti</button></div>
+  <div><button class="tasto" data-s="alto">4 · Dall'alto</button><button class="tasto" data-s="combo">5 · Combo</button><button class="tasto" data-s="corto">6 · Corto</button></div>
+  <div><button class="tasto" data-t="albero">7 · Albero</button><button class="tasto" data-t="lento">8 · Rallentatore</button><button class="tasto" data-t="buio">9 · Notte fonda</button></div>
 </div>
 <script>
 // Il gioco vero (PROVA.scena = 'roncola'): Caro che balla davanti a te, e si cambiano mani e colpi al volo
 (function () {
-  var telaio = document.getElementById('gioco'), pronto = false, MODI = ['alto', 'combo', 'corto'], buio = 0;
+  var telaio = document.getElementById('gioco'), pronto = false, buio = 0;
   function gioco() { return telaio.contentWindow && telaio.contentWindow.__crevil; }
   function accendi(c) {
     document.querySelectorAll('[data-m]').forEach(function (b) { b.classList.toggle('su', c.BRACCIA.veste === b.dataset.m); });
@@ -50,8 +50,8 @@
   }
   telaio.addEventListener('load', function () {
     telaio.contentWindow.addEventListener('keydown', function (e) {
-      var n = +e.code.replace('Digit', '');
-      if (n >= 1 && n <= 3) premi({ s: MODI[n - 1] }); if (n >= 4 && n <= 6) premi({ t: ['albero', 'lento', 'buio'][n - 4] });
+      var n = +e.code.replace('Digit', ''), b = n && document.querySelectorAll('.tasto')[n - 1];
+      if (b) premi(b.dataset);
     });
   });
   document.querySelectorAll('.tasto').forEach(function (b) { b.addEventListener('click', function () { premi(b.dataset); telaio.focus(); }); });
