@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resident Crevil · prova delle Polaroid</title>
+<link rel="stylesheet" href="../../../risorse/css/tasti.css?v=1">
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; }
+  #tasti { position: fixed; top: .5rem; left: 9rem; right: 4.5rem; display: none; flex-wrap: wrap; justify-content: center; gap: .4rem; z-index: 2; }
+  #tasti .tasto { min-height: 2rem; padding: .3rem .7rem; font-size: .72rem; white-space: nowrap; opacity: .6; }
+  #tasti .tasto.su { opacity: 1; }
+</style>
+</head>
+<body>
+<iframe id="gioco" title="Resident Crevil" src="../?veloce&demo" allow="fullscreen; gamepad; autoplay" allowfullscreen></iframe>
+<div id="tasti">
+  <div><button class="tasto" data-t="normale">1 · Una Polaroid</button><button class="tasto" data-t="papi">2 · Quella con Papi</button><button class="tasto" data-t="guerrino">3 · La terza</button><button class="tasto" data-t="ponte">4 · Sotto l'arco</button></div>
+</div>
+<script>
+// Il gioco vero, davanti a una Polaroid ancora attaccata: la prendi tu (E)
+(function () {
+  var telaio = document.getElementById('gioco'), pronto = false;
+  function gioco() { return telaio.contentWindow && telaio.contentWindow.__crevil; }
+  function premi(t) {
+    var c = gioco(); if (!c || !pronto || c.stato().fase !== 'gioco') return;
+    c.PRESINA.via(); c.salta('caccia');
+    c.papi.stato = 'assente'; c.papi.g.visible = false; c.papi.prossimo = 1e9; c.caro.morto = c.bimba.morto = true; c.guerrino.torna = false; c.guerrino.g.visible = false;
+    c.SPETTRO.attesa = c.SPETTRO.foto = -1; c.JUMP.albero = t !== 'papi'; c.JUMP.torcia = true; c.EV.prossimo = 1e9;
+    c.FOGLI.forEach(function (f) { f.preso = false; f.m.visible = true; });
+    if (t === 'guerrino') { c.io.roncola = false; c.io.fogli = 2; } else { c.dammiRoncola(); c.io.fogli = 4; }
+    if (!c.io.torcia) c.io.torcia = true;
+    var infestata = c.sceltaInfestata(), alberi = c.FOGLI.filter(function (f) { return f.albero && f.n !== infestata; });
+    var f = t === 'papi' ? c.FOGLI.find(function (f) { return f.n === infestata; }) : t === 'ponte' ? c.FOGLI.find(function (f) { return !f.albero && f.m.position.y > c.quota(f.x, f.z) + 1; }) || c.FOGLI[3] : alberi[t === 'guerrino' ? 1 : 0];
+    var v = f.m.position, r = f.m.rotation.y; c.io.x = v.x + Math.sin(r) * 1.7; c.io.z = v.z + Math.cos(r) * 1.7; c.io.pitch = 0; c.guarda(v.x, v.z);
+    document.querySelectorAll('.tasto').forEach(function (b) { b.classList.toggle('su', b.dataset.t === t); });
+  }
+  window.prova = premi;
+  telaio.addEventListener('load', function () {
+    telaio.contentWindow.addEventListener('keydown', function (e) {
+      var n = +e.code.replace('Digit', ''), b = n && document.querySelectorAll('.tasto')[n - 1];
+      if (b) premi(b.dataset.t);
+    });
+  });
+  document.querySelectorAll('.tasto').forEach(function (b) { b.addEventListener('click', function () { premi(b.dataset.t); telaio.focus(); }); });
+  setInterval(function () {
+    var c = gioco(); if (!c || pronto || c.stato().fase !== 'gioco' || !c.BRACCIA.dx) return;
+    pronto = true; document.getElementById('tasti').style.display = 'flex'; premi('normale');
+  }, 200);
+})();
+</script>
+</body>
+</html>

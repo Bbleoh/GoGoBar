@@ -134,4 +134,7 @@ const RONCOLA = { centro: [0.0971, 0.02, 0.0282], y: [0.209, -0.977, 0.035], x: 
   dita: { indice: [0.949, 0.66, 0.449], medio: [1.13, 0.624, 0.594], anulare: [1.082, 0.638, 0.431], mignolo: [1.018, 0.327, 0.361], pollice: [-0.3, -0.45, -0.2, 0.991, 0.998] } };
 const TELEFONO = { centro: [0.111, -0.0193, 0.0432], y: [0.718, -0.674, 0.175], x: [-0.691, -0.719, 0.066],
   dita: { indice: [-0.107, 0.163, 0], medio: [-0.15, 0.644, 1.11], anulare: [-0.084, 1.097, 1.16], mignolo: [-0.112, 1.088, 0.947], pollice: [0.021, 0.183, -0.3, 0.124, 0] } };
-export const PRESE = { roncola: RONCOLA, telefono: TELEFONO };
+// un foglio fra pollice e dita, preso dall'angolo in basso a destra: le dita dietro, il pollice davanti
+const POLAROID = { centro: [0.17, 0.018, 0.03], y: [0.8, -0.6, 0], x: [-0.6, -0.8, 0],
+  dita: { indice: [-0.4, 0.05, 0.05], medio: [-0.4, 0.03, 0.03], anulare: [-0.4, 0.05, 0.05], mignolo: [-0.35, 0.1, 0.1], pollice: [-0.5, 0.9, 0, 0, 0] } };
+export const PRESE = { roncola: RONCOLA, telefono: TELEFONO, polaroid: POLAROID };
