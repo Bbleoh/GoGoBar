@@ -36,6 +36,7 @@ Leo vuole limitare l'uso. Valgono sempre:
 | --- | --- |
 | `index.html` | Home: hero con mascotte (maneki neko), sezioni giochi/video/musica, carosello classifiche (`GIOCHI_CLASSIFICA`), clic sul neko = GGB |
 | `contenuti.js` | **L'unica fonte dei contenuti**: `CONTENUTI.giochi`, `.video` (playlist), `.musica` (album), `.chiSiamo`. Istruzioni in testa al file |
+| `novita.json` | Le voci della lista **Novità!** in home. Si aggiorna in ogni PR (regola 11) |
 | `video/`, `musica/`, `profilo/`, `chi-siamo/` | Pagine Video, Musica (giradischi e scaffale album), Area personale, Chi siamo |
 | `risorse/js/account.js`, `risorse/js/account-ui.js` | Account senza password (Firebase Anonymous Auth + codice di abbinamento) |
 | `risorse/js/gogoldbar.js` | Valuta del sito GoGoldBar (GGB), trofei, paywall |
@@ -63,6 +64,11 @@ Leo vuole limitare l'uso. Valgono sempre:
 8. **Suoni:** reali/foley con licenza CC0 o CC BY (licenze in file `LICENZA*.txt` nella cartella `sfx/`), mai 8-bit. Mai inventare asset sostitutivi senza dirlo: meglio un segnaposto chiaro.
 9. **Mai didascalici (regola categorica di Leo).** In giochi e sito niente scritte, didascalie o messaggi che spiegano quello che il giocatore o l'utente capisce da solo. Esempio bocciato: "Si riparte dall'ultima Polaroid" sulla schermata di morte di Resident Crevil. Nel dubbio non aggiungere la scritta, o chiedi a Leo.
 10. **Corri Marf: non limitare mai i controlli del giocatore**, neanche durante il boss. Gli exploit si risolvono col design degli attacchi.
+11. **Ogni cambiamento va nelle Novità! (regola di Leo).** Ogni PR che cambia qualcosa che si vede, si sente o si gioca (funzioni nuove, cambiamenti ai giochi, bug sistemati, contenuti) aggiunge la sua voce in cima a `novita.json`, nella stessa PR. Restano fuori solo documentazione e lavori interni che nessuno nota. Una riga per voce:
+    `{"data": "2026-12-29", "dove": "Corri Marf!", "tipo": "nuovo", "testo": "..."},`
+    - `data`: giorno in cui va online (se il merge slitta, correggila). `dove`: nome del gioco o della pagina, scritto come nelle altre voci. `tipo`: `nuovo`, `cambiato` o `sistemato` (bug).
+    - `testo`: una frase corta per gli amici, senza punto finale, numeri di PR o termini tecnici. Niente spoiler sui giochi.
+    - Niente `?v=` da alzare. È JSON: virgola tra le voci, non dopo l'ultima. Controlla con `python3 -m json.tool novita.json > /dev/null`.
 
 ## Segreti e cosa NON committare
 
@@ -77,7 +83,7 @@ Leo vuole limitare l'uso. Valgono sempre:
 1. Riparti sempre da `main` aggiornato: `git fetch origin main && git checkout -B <ramo> origin/main`.
 2. Un ramo per richiesta, PR piccole e su un'area sola. Nomi ramo con prefisso di chi lavora (es. `leo/...`, `marco/...`, `claude/...`).
 3. Prova in locale con un server statico dalla radice della repo (vedi sotto) e, se cambi la grafica, guarda la pagina con Playwright o nel browser, anche a larghezza telefono (~390 px).
-4. Commit e PR in italiano su `Bbleoh/GoGoBar`, verso `main`. Nella descrizione: cosa cambia, come provarlo, se servono regole Firebase nuove.
+4. Commit e PR in italiano su `Bbleoh/GoGoBar`, verso `main`. Nella descrizione: cosa cambia, come provarlo, se servono regole Firebase nuove. La voce in `novita.json` c'è già (regola 11).
 5. Merge **squash**, solo dopo l'ok esplicito di Leo (da dicembre 2026 il merge automatico non c'è più). In caso di dubbio su un cambio grosso o su un'area di un altro, chiedi prima.
 6. Dopo il merge controlla il workflow "pages build and deployment" (`gh api repos/Bbleoh/GoGoBar/actions/runs?per_page=3`). A volte va in timeout lato GitHub e il sito resta vecchio: un re-run può restare in coda per sempre, meglio mergiare un piccolo commit nuovo.
 
