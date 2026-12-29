@@ -47,7 +47,13 @@
     '.gga li small{color:#877d66;font-family:"Courier Prime","DM Mono",monospace;font-size:.84rem}' +
     '.gga li button{background:none;border:1px solid #3a3226;border-radius:0;color:#c9c0a9;font:inherit;font-size:.86rem;padding:.3rem .7rem;cursor:pointer}' +
     '.gga li button:hover{border-color:#d2452f;color:#ff8b77}' +
-    '.gga-sez{display:flex;flex-direction:column;gap:.5rem}';
+    '.gga-sez{display:flex;flex-direction:column;gap:.5rem}' +
+    '.gga-sez[hidden]{display:none}' +
+    '.gga-invito{position:fixed;z-index:60;left:16px;right:16px;bottom:16px;margin:0 auto;max-width:560px;display:flex;flex-wrap:wrap;align-items:center;gap:.7rem 1rem;padding:.9rem 1rem;' +
+    'background:#18150f;color:#f4efe2;border:2px solid #e4b33c;box-shadow:6px 6px 0 #000;font-family:Archivo,"DM Sans",system-ui,sans-serif;font-size:1.03rem}' +
+    '.gga-invito span{flex:1 1 13rem}' +
+    '.gga-invito .gga-btn{width:auto;font-size:1.05rem;padding:.5rem .9rem}' +
+    '.gga-invito .gga-poi{background:none;border:0;color:#c9c0a9;font:inherit;padding:.5rem .3rem;cursor:pointer;text-decoration:underline}';
 
   var st = document.createElement('style'); st.textContent = CSS; st.setAttribute('data-resta', ''); document.head.appendChild(st);
 
@@ -93,7 +99,7 @@
   }
 
   /* ── Senza account: crea oppure entra con un codice ── */
-  function disegnaOspite(scheda) {
+  function disegnaOspite(scheda, errore) {
     scheda = scheda || 'crea';
     var box = el('div', 'gga-in');
     box.append(testa('Il tuo account <span>GoGoBar</span>'));
@@ -128,20 +134,42 @@
           .then(function () { disegna(disegnaAccount(false, true)); }, function () {});
       });
       inp2.addEventListener('keydown', function (e) { if (e.key === 'Enter') entra.click(); });
+      if (A.googleAttivo) {
+        var conG = bottone('Entra con Google', '', function () {
+          attendi(conG, err, 'Apro Google...', A.entraGoogle).catch(function () {});
+        });
+        sez.append(conG);
+      }
       sez.append(el('p', null, 'Sul dispositivo dove hai già l\'account apri 👤 e tocca "Collega un dispositivo": ti dà un codice valido 5 minuti.'), lab2, entra, err);
       setTimeout(function () { inp2.focus(); }, 30);
     }
+    if (errore) err.textContent = errore;
     box.append(sez);
     return box;
   }
 
   /* ── Con account: codice per gli altri dispositivi, elenco, uscita ── */
-  function disegnaAccount(appenaCreato, appenaEntrato) {
+  function disegnaAccount(appenaCreato, appenaEntrato, daGoogle) {
     var s = A.stato(), box = el('div', 'gga-in');
     box.append(testa('Ciao, <span></span>'));
     box.querySelector('h2 span').textContent = s.account.nome;
     if (appenaCreato) box.append(el('p', 'gga-ok', 'Account creato! Da ora i giochi usano questo nome.'));
     if (appenaEntrato) box.append(el('p', 'gga-ok', 'Dispositivo collegato. Bentornato!'));
+
+    if (daGoogle && !daGoogle.errore) box.append(el('p', 'gga-ok', 'Google collegato.'));
+
+    // Google: compare solo se l'account non ce l'ha ancora (lo dice l'elenco dei dispositivi)
+    var errG = el('p', 'gga-err'), google = el('div', 'gga-sez');
+    google.hidden = true;
+    if (A.googleAttivo) {
+      var btnG = bottone('Collega Google', '', function () {
+        attendi(btnG, errG, 'Apro Google...', A.collegaGoogle).catch(function () {});
+      });
+      google.append(el('p', null, 'Se svuoti il browser o cambi telefono, rientri con Google.'), btnG);
+      if (daGoogle && daGoogle.errore) errG.textContent = daGoogle.errore;
+      google.append(errG);
+      box.append(google);
+    }
 
     // area personale: GoGoldBar, statistiche e trofei
     var area = el('a', 'gga-btn', '📊 Area personale');
@@ -187,6 +215,7 @@
       A.dispositivi().then(function (lista) {
         if (!A.stato().account) return disegna(disegnaOspite('codice'));
         ul.replaceChildren();
+        google.hidden = lista.some(function (d) { return d.google; });
         unico = lista.filter(function (d) { return !d.questo; }).length === 0;
         lista.forEach(function (d) {
           var li = el('li'), t = el('span', null, d.nome + ' ');
@@ -220,9 +249,10 @@
   }
 
   function disegna(contenuto) { dlg.replaceChildren(contenuto); }
-  function apri() {
+  function apri() { mostraPannello(A.stato().account ? disegnaAccount() : disegnaOspite()); }
+  function mostraPannello(contenuto) {
     clearInterval(timerCodice);
-    disegna(A.stato().account ? disegnaAccount() : disegnaOspite());
+    disegna(contenuto);
     if (!dlg.open) { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', ''); }
   }
 
@@ -246,6 +276,43 @@
     if (dlg.open && !A.stato().account) disegna(disegnaOspite('crea'));
   });
   A.pronto.then(aggiornaPulsanti);
+
+  // tornati da Google: il pannello si riapre con l'esito
+  A.ritorno.then(function (r) {
+    if (!r) return;
+    if (!A.stato().account) return mostraPannello(disegnaOspite('codice', r.errore));
+    if (r.azione === 'entra') { if (!r.errore) mostraPannello(disegnaAccount(false, true)); return; }
+    mostraPannello(disegnaAccount(false, false, r));
+  });
+
+  /* ── Invito a collegare Google: solo a chi ha l'account su un dispositivo solo ── */
+  var MEM_INVITO = 'gogobar.invitoGoogle', POI = 7 * 24 * 3600 * 1000, invito = null;
+  function togliInvito() { if (invito) { invito.remove(); invito = null; } }
+  function forseInvita() {
+    if (!A.googleAttivo || !A.stato().account) return togliInvito();
+    var fino = 0;
+    try { fino = Number(localStorage.getItem(MEM_INVITO)) || 0; } catch (e) {}
+    if (invito || fino > Date.now()) return;
+    A.dispositivi().then(function (lista) {
+      if (invito || lista.length !== 1 || !A.stato().account) return;
+      invito = el('div', 'gga-invito'); invito.setAttribute('data-resta', ''); invito.setAttribute('role', 'region');
+      invito.setAttribute('aria-label', 'Collega Google');
+      var testo = el('span', null, 'Se svuoti il browser perdi l\'account ' + A.stato().account.nome + '.');
+      var si = bottone('Collega Google', '', function () {
+        si.disabled = true;
+        A.collegaGoogle().catch(function (e) { si.disabled = false; testo.textContent = e.message; });
+      });
+      var poi = el('button', 'gga-poi', 'Più tardi'); poi.type = 'button';
+      poi.addEventListener('click', function () {
+        try { localStorage.setItem(MEM_INVITO, String(Date.now() + POI)); } catch (e) {}
+        togliInvito();
+      });
+      invito.append(testo, si, poi);
+      document.body.appendChild(invito);
+    }, function () {});
+  }
+  A.ritorno.then(function (r) { if (!r) forseInvita(); });
+  A.suCambio(function () { if (!A.stato().account) togliInvito(); });
   document.addEventListener('gogofilo:pagina', aggiornaPulsanti);   // pagina nuova, pulsanti 👤 nuovi
 
   window.GoGoAccountUI = { apri: apri };
