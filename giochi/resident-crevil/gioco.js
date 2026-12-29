@@ -18,7 +18,7 @@ import { MeshoptDecoder } from './lib/addons/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
 import { ritargetta } from './animazioni-papi.js?v=3';
 import { creaPoseCaro, SALTO, voloCaro } from './animazioni-caro.js?v=2';
-import { creaRoncola } from './roncola.js?v=8';
+import { creaRoncola } from './roncola.js?v=9';
 import { creaBraccio, creaLuce, materiale, PRESE } from './braccia.js?v=4';
 import { creaGore } from './gore.js?v=2';
 import { creaFerita } from './ferita.js?v=1';
