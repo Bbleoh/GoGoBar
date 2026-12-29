@@ -190,16 +190,19 @@ body.finale #hud, body.finale #touch, body.finale #didascalia, body.finale #qte 
 .voce .conto-trofei { font: 13px var(--mono); letter-spacing: 0; color: var(--muted); }
 
 /* ── i comandi a ogni nuovo gioco (comandi.js): un progetto a linee bianche su nero ── */
-#comandi { z-index: 4; padding: max(10px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); gap: 0; background: linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px) 0 0 / 100% 24px, linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px) 0 0 / 24px 100%, #000; color: #fff; cursor: pointer; overflow: hidden; }
+#comandi { z-index: 4; padding: max(10px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); gap: 0; background: linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px) 0 0 / 100% 24px, linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px) 0 0 / 24px 100%, rgba(0,0,0,.12); color: #fff; cursor: pointer; overflow: hidden; }
+#comandi:not(.nascosto) { animation: entraComandi .9s ease-out both; }
+@keyframes entraComandi { from { opacity: 0; } }
 #comandi .tavole { flex: 1; min-height: 0; width: min(1240px, 100%); display: flex; align-items: center; justify-content: center; gap: 2%; }
 #comandi svg { display: block; flex: 1 1 0; min-width: 0; height: 100%; max-height: 700px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 #comandi svg + svg { flex-grow: 1.15; }
-#comandi svg text { fill: #fff; stroke: none; font: 21px var(--mono); }
+#comandi svg text { fill: #fff; stroke: rgba(0,0,0,.75); stroke-width: 4; paint-order: stroke; font: 21px var(--mono); }
 #comandi svg .t { font-weight: 500; font-size: 20px; text-anchor: middle; dominant-baseline: central; }
-#comandi svg .fine { stroke-width: 1; opacity: .75; }
+#comandi svg .fine { stroke-width: 1; opacity: .85; }
 #comandi svg .tratto { stroke-width: 1; stroke-dasharray: 7 6; opacity: .7; }
 #comandi svg .pieno { fill: #fff; stroke: none; }
-#comandi svg .nero { fill: #000; }
+#comandi svg .nero { fill: #050607; }
+#comandi svg .velo { fill: rgba(5,6,7,.5); }
 #comandi-via { flex: none; width: auto; min-width: 200px; color: #fff; border: 1px solid #fff; background: #000; padding: 9px 26px 7px; }
 #comandi-via:hover, #comandi-via:focus-visible, #comandi-via.fuoco { background: #fff; color: #000; border-color: #fff; }
 #comandi-via:hover::before, #comandi-via:focus-visible::before, #comandi-via.fuoco::before { content: none; }

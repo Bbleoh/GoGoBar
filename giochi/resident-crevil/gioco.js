@@ -23,7 +23,7 @@ import { creaMano } from './mano-roncola.js?v=2';
 import { creaGore } from './gore.js?v=2';
 import { creaFerita } from './ferita.js?v=1';
 import { creaTrofei } from './trofei.js?v=1';
-import { creaComandi } from './comandi.js?v=1';
+import { creaComandi } from './comandi.js?v=2';
 import { creaBoss, PAVIMENTO, RAGGI_RAG } from './boss.js?v=6';
 import { creaPulviscolo } from './pulviscolo.js?v=1';
 import { arreda, tele, uvMetri } from './casa.js?v=2';
@@ -6236,10 +6236,12 @@ pronto.catch(e => { console.error(e); $('prog-testo').textContent = 'Il bosco no
 
 /* ── la lobby: la mappa vista dall'alto a 45°, con la camera che va piano (Leo, 17/11).
    Quando premi Gioca la camera cade in picchiata dentro la mappa, fino agli occhi di Crivo, e sfuma a nero. */
-const LOBBY = { tuffo: -1, fine: null, da: null, q: new THREE.Quaternion(), m: new THREE.Matrix4(), su: new THREE.Vector3(0, 1, 0), p1: new THREE.Vector3(), mira: new THREE.Vector3(), cx: 0, cz: 0 };
-function posaLobby(t) {
+const LOBBY = { vicino: 0, tuffo: -1, fine: null, da: null, q: new THREE.Quaternion(), m: new THREE.Matrix4(), su: new THREE.Vector3(0, 1, 0), p1: new THREE.Vector3(), mira: new THREE.Vector3(), cx: 0, cz: 0 };
+function posaLobby(t, dt) {
+  // coi comandi davanti si avvicina, piano; tornando al menu risale
+  LOBBY.vicino += ((COMANDI.aperta ? 1 : 0) - LOBBY.vicino) * (1 - Math.exp(-dt * 1.7));
   // il punto guardato gira lento sulla mappa, e la camera gli gira intorno, sempre a 45°
-  const cx = Math.sin(t * 0.021) * 110 - 10, cz = Math.sin(t * 0.013 + 1.3) * 120 + 10, yaw = t * 0.03 + 0.6, D = 185;
+  const cx = Math.sin(t * 0.021) * 110 - 10, cz = Math.sin(t * 0.013 + 1.3) * 120 + 10, yaw = t * 0.03 + 0.6, D = 185 - 80 * LOBBY.vicino;
   const ty = quota(cx, cz);
   camLobby.position.set(cx + Math.sin(yaw) * D * Math.SQRT1_2, ty + D * Math.SQRT1_2, cz + Math.cos(yaw) * D * Math.SQRT1_2);
   camLobby.lookAt(cx, ty, cz);
@@ -6264,7 +6266,7 @@ function animaTuffo(dt) {
 function disegnaLobby(dt, t) {
   scena.fog.color.copy(BUIO.chiaro); scena.fog.density = LOBBY.tuffo >= 0 ? 0.0042 + Math.pow(Math.min(1, LOBBY.tuffo / 2.1), 3) * 0.03 : 0.0042;
   cielo.intensity = 1.8; luna.intensity = 0.55; torcia.intensity = 0; alone.intensity = 0;   // dall'alto un filo più chiaro
-  if (LOBBY.tuffo >= 0) animaTuffo(dt); else posaLobby(t);
+  if (LOBBY.tuffo >= 0) animaTuffo(dt); else posaLobby(t, dt);
   const LB = HALF / NB, R = (LOBBY.tuffo >= 0 ? 160 : 190) * (TOCCO ? 0.75 : 1);   // sul telefono un po' meno bosco
   for (const p of PEZZI_RIVE) p.visible = true;
   for (const b of BLOCCHI) b.visible = Math.hypot(Math.max(0, Math.abs(b.userData.cx - LOBBY.cx) - LB), Math.max(0, Math.abs(b.userData.cz - LOBBY.cz) - LB)) < R;

@@ -1,6 +1,6 @@
 /* ════════════════════════════════════════════════════════════════
    LA SCHERMATA DEI COMANDI (Leo, 29/12/2026)
-   Compare a ogni nuovo gioco: un progetto a linee bianche su nero. A sinistra la mano col telefono (il contorno è
+   Compare a ogni nuovo gioco, a linee bianche sopra alla mappa vista dall'alto (la camera si avvicina, LOBBY.vicino). A sinistra la mano col telefono (il contorno è
    ricalcato da modelli/mano-telefono.glb), a destra quello che hai in mano tu: controller, tastiera o dita.
    Le tre versioni ci sono sempre tutte: quale si vede lo decide il body (in-pad, in-tastiera, in-tocco), come nel
    pannello Controlli. Se cambi un tasto in gioco.js (TASTI, leggiPad), cambialo anche qui.
@@ -54,7 +54,7 @@ function mano() {
     + linea(curva([[126, 404], [104, 376], [80, 342], [61, 292], [53, 238], [53, 192], [61, 160], [77, 146], [100, 142], [122, 146], [136, 158], [140, 174], [135, 204], [127, 232], [118, 256]]))
     + linea(otto(118, 11, 373, 522, 22), 'nero') + linea(otto(127, 20, 364, 513, 17), 'fine')
     // il pezzo di pollice che passa sopra al bordo, con l'unghia
-    + `<path d="${curva(PUNTA)}L112 256L112 145Z" fill="#000" stroke="none"/>` + linea(curva(PUNTA))
+    + `<path d="${curva(PUNTA)}L112 256L112 145Z" fill="#050607" stroke="none"/>` + linea(curva(PUNTA))
     + linea(curva([[96, 153], [113, 151], [126, 159], [130, 175], [122, 190], [106, 191], [95, 179], [92, 164]], true), 'fine') + linea(curva([[66, 224], [80, 230], [97, 229]]), 'fine')
     // altoparlante, sensori, tasti
     + '<rect x="215" y="47" width="60" height="13" rx="6.5"/><circle cx="187" cy="53" r="6"/><circle cx="304" cy="53" r="7"/><rect x="225" y="463" width="40" height="36" rx="7"/><rect x="160" y="479" width="34" height="10" rx="5"/><rect x="297" y="479" width="34" height="10" rx="5"/>'
@@ -91,7 +91,7 @@ function controller() {
   const stelo = (x, y) => `<circle cx="${x}" cy="${y}" r="35" class="nero"/><circle cx="${x}" cy="${y}" r="23"/><circle cx="${x}" cy="${y}" r="15" class="fine"/>`;
   return linea('M250 212C252 176 292 168 304 202', 'nero') + linea('M536 202C548 168 588 176 590 212', 'nero')   // LT e RT
     + linea('M226 250C236 214 280 200 330 214L324 236Z', 'nero') + linea('M510 214C560 200 604 214 614 250L516 236Z', 'nero')   // LB e RB
-    + linea('M326 232C300 212 248 214 226 250C190 312 160 412 168 468C176 516 224 514 256 478C280 446 304 430 340 430H500C536 430 560 446 584 478C616 514 664 516 672 468C680 412 650 312 614 250C592 214 540 212 514 232Q420 244 326 232Z', 'nero')
+    + linea('M326 232C300 212 248 214 226 250C190 312 160 412 168 468C176 516 224 514 256 478C280 446 304 430 340 430H500C536 430 560 446 584 478C616 514 664 516 672 468C680 412 650 312 614 250C592 214 540 212 514 232Q420 244 326 232Z', 'velo')
     + linea('M182 440C196 404 206 360 214 318M658 440C644 404 634 360 626 318', 'fine')
     + stelo(286, 302) + stelo(484, 384) + '<circle cx="420" cy="272" r="17"/><circle cx="420" cy="272" r="11" class="fine"/><rect x="372" y="298" width="22" height="12" rx="6"/><rect x="446" y="298" width="22" height="12" rx="6"/>'
     + '<circle cx="356" cy="384" r="34" class="fine"/>' + linea('M347 358h18v17h17v18h-17v17h-18v-17h-17v-18h17z')
@@ -118,7 +118,7 @@ function tastiera() {
 }
 function dita() {
   const freccia = (x, y, r) => `<path d="M0 -40V-62M-7 -54L0 -63L7 -54" transform="translate(${x} ${y}) rotate(${r})"/>`, croce = (x, y) => [0, 90, 180, 270].map(r => freccia(x, y, r)).join('');
-  return '<rect x="50" y="190" width="740" height="372" rx="40" class="nero"/><rect x="92" y="206" width="656" height="340" rx="10" class="fine"/><rect x="66" y="346" width="10" height="60" rx="5" class="fine"/>'
+  return '<rect x="50" y="190" width="740" height="372" rx="40" class="velo"/><rect x="92" y="206" width="656" height="340" rx="10" class="fine"/><rect x="66" y="346" width="10" height="60" rx="5" class="fine"/>'
     + linea('M390 206V546', 'tratto')
     + '<circle cx="224" cy="380" r="34"/><circle cx="224" cy="380" r="15" class="pieno"/>' + croce(224, 380) + testo(224, 490, 'cammina', 'middle')
     + '<circle cx="520" cy="290" r="13" class="pieno"/>' + croce(520, 290).replaceAll('-40V-62M-7 -54L0 -63L7 -54', '-24V-46M-7 -38L0 -47L7 -38') + testo(604, 290, 'guarda')
