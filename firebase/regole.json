@@ -362,6 +362,50 @@
           }
         }
       }
+    },
+    "suggerimenti": {
+      ".read": "auth != null && root.child('account/' + root.child('nomi/leo').val() + '/dispositivi/' + auth.uid).exists()",
+      "$id": {
+        ".read": "auth != null && root.child('account/' + $id + '/dispositivi/' + auth.uid).exists()",
+        "ultimo": {
+          ".write": "auth != null && newData.exists() && root.child('account/' + $id + '/dispositivi/' + auth.uid).exists()",
+          ".validate": "newData.hasChildren(['voce', 'quando'])",
+          "voce": {
+            ".validate": "newData.isString() && newData.parent().parent().child('voci/' + newData.val()).exists()"
+          },
+          "quando": {
+            ".validate": "newData.val() == now && (!data.exists() || data.val() + 30000 <= now)"
+          },
+          "$altro": {
+            ".validate": false
+          }
+        },
+        "voci": {
+          "$v": {
+            ".write": "auth != null && ((!data.exists() && newData.exists() && root.child('account/' + $id + '/dispositivi/' + auth.uid).exists() && newData.parent().parent().child('ultimo/voce').val() == $v && newData.parent().parent().child('ultimo/quando').val() == now) || (data.exists() && !newData.exists() && (root.child('account/' + $id + '/dispositivi/' + auth.uid).exists() || root.child('account/' + root.child('nomi/leo').val() + '/dispositivi/' + auth.uid).exists())))",
+            ".validate": "$v.length <= 20 && newData.hasChildren(['nome', 'dove', 'testo', 'data'])",
+            "nome": {
+              ".validate": "newData.isString() && newData.val() == root.child('account/' + $id + '/nome').val()"
+            },
+            "dove": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 60"
+            },
+            "testo": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 1000"
+            },
+            "data": {
+              ".validate": "newData.val() == now"
+            },
+            "fatto": {
+              ".write": "auth != null && root.child('account/' + root.child('nomi/leo').val() + '/dispositivi/' + auth.uid).exists()",
+              ".validate": "newData.val() == true && root.child('account/' + root.child('nomi/leo').val() + '/dispositivi/' + auth.uid).exists()"
+            },
+            "$altro": {
+              ".validate": false
+            }
+          }
+        }
+      }
     }
   }
 }
