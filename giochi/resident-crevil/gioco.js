@@ -22,6 +22,8 @@ import { creaRoncola } from './roncola.js?v=5';
 import { creaMano } from './mano-roncola.js?v=2';
 import { creaGore } from './gore.js?v=2';
 import { creaFerita } from './ferita.js?v=1';
+import { creaTrofei } from './trofei.js?v=1';
+import { creaComandi } from './comandi.js?v=1';
 import { creaBoss, PAVIMENTO, RAGGI_RAG } from './boss.js?v=6';
 import { creaPulviscolo } from './pulviscolo.js?v=1';
 import { arreda, tele, uvMetri } from './casa.js?v=2';
@@ -33,8 +35,6 @@ import { creaVocePapi, FILE_VOCE } from './voce-papi.js?v=1';
 import { MODI, modoValido, modoDopo, creaSegnale } from './modi.js?v=1';
 import { creaRive, maglieRive } from './rive.js?v=1';
 import { creaArredo } from './arredo.js?v=1';
-import { creaTrofei } from './trofei.js?v=1';
-import { creaComandi } from './comandi.js?v=1';
 import { PEZZI, GIRO, INIZIO_GIRO, CANALE_DIRETTA, caricaMix, lineare } from './mix.js?v=18';
 
 const VELOCE = /veloce/.test(location.search);
