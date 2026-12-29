@@ -30,6 +30,7 @@
      sbloccoDi(album)       → id dello sblocco che apre quell'album (o null)
      segui(audio, fn)       → conta i brani ascoltati su quell'<audio>; fn() = file del brano in corso
      trofeo(id)             → assegna un trofeo (una volta sola)
+     medaglia(id)           → salva l'achievement di un gioco fra i trofei, senza annuncio e senza GGB (id rcm_...)
      trovato(id)            → true se quella GoGoldBar nascosta è già stata presa da questo account
      tesoro(id, valore)     → Promise<true se nuova>: prende una GoGoldBar nascosta e aggiunge valore al saldo,
                               una volta sola (le regole del database rifiutano la seconda)
@@ -76,7 +77,7 @@
 
   /* ── trofei ── */
   // valore in GGB per click, deciso dall'id: così vale anche nelle pagine senza contenuti.js
-  function valore(tid) { return /^(cm_|bisca_|rc_)/.test(tid) ? 5 : 1; }
+  function valore(tid) { return /^rcm_/.test(tid) ? 0 : /^(cm_|bisca_|rc_)/.test(tid) ? 5 : 1; }   // rcm_ = gli achievement di Resident Crevil: si salvano qui ma non valgono GGB
   var TROFEI_GIOCHI = [
     { id: 'cm_epico',          gruppo: 'Giochi', nome: 'Corri Marf! · Platino',     desc: 'Completa tutti gli achievement comuni, rari ed epici di Corri Marf!' },
     { id: 'cm_leggendario',    gruppo: 'Giochi', nome: 'Corri Marf! · Leggenda',    desc: 'Completa tutti gli achievement leggendari di Corri Marf!' },
@@ -487,7 +488,7 @@
     saldo: function () { return stato().saldo; },
     perClick: perClick, clic: clic, aggiungi: aggiungi,
     sbloccato: sbloccato, sblocca: sblocca, chiediSblocco: chiediSblocco, albumBloccato: albumBloccato, sbloccoDi: sbloccoDi, segui: segui,
-    trofeo: trofeo, catalogo: catalogo, annuncia: annuncia, trovato: trovato, tesoro: tesoro,
+    trofeo: trofeo, medaglia: function (tid) { if (id && d) segna('trofei', tid); }, catalogo: catalogo, annuncia: annuncia, trovato: trovato, tesoro: tesoro,
     ascoltato: function (file) { segna('brani', slugBrano(file)); },
     visto: function (yt) { segna('video', chiaveVideo(yt)); },
     SBLOCCHI: SBLOCCHI, formatta: formatta, valuta: valuta, simbolo: G, icona: ICONA, glifo: ICONA,
