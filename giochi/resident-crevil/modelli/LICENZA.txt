@@ -1,3 +1,5 @@
 mano-telefono.glb: la mano col telefono, low poly, di Leo (Bbleoh).
 
 guerrino.glb, papi.glb, caro.glb, bimba.glb, roncola.glb: modelli di Leo (Bbleoh).
+
+braccio.glb: braccio destro ricavato dal corpo di MakeHuman (makehumancommunity.org), modello e pelle rilasciati in CC0 1.0. Ossa e ritaglio della pelle rifatti per il gioco.

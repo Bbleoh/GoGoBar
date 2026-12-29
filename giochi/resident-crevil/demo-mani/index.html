@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resident Crevil · prova delle mani</title>
+<link rel="stylesheet" href="../../../risorse/css/tasti.css?v=1">
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; }
+  #tasti { position: fixed; top: .5rem; left: .5rem; right: .5rem; display: none; flex-wrap: wrap; justify-content: center; gap: .4rem 1.2rem; z-index: 2; }
+  #tasti div { display: flex; gap: .4rem; }
+  #tasti .tasto { min-height: 2rem; padding: .3rem .7rem; font-size: .72rem; white-space: nowrap; opacity: .6; }
+  #tasti .tasto.su { opacity: 1; }
+</style>
+</head>
+<body>
+<iframe id="gioco" title="Resident Crevil" src="../?veloce&demo" allow="fullscreen; gamepad; autoplay" allowfullscreen></iframe>
+<div id="tasti">
+  <div><button class="tasto" data-m="manica">A · Manica</button><button class="tasto" data-m="nuda">B · Braccia nude</button><button class="tasto" data-m="guanti">C · Guanti</button></div>
+  <div><button class="tasto" data-s="alto">1 · Dall'alto</button><button class="tasto" data-s="combo">2 · Combo</button><button class="tasto" data-s="corto">3 · Corto</button></div>
+  <div><button class="tasto" data-t="albero">4 · Albero</button><button class="tasto" data-t="lento">5 · Rallentatore</button><button class="tasto" data-t="buio">6 · Notte fonda</button></div>
+</div>
+<script>
+// Il gioco vero (PROVA.scena = 'roncola'): Caro che balla davanti a te, e si cambiano mani e colpi al volo
+(function () {
+  var telaio = document.getElementById('gioco'), pronto = false, MODI = ['alto', 'combo', 'corto'], buio = 0;
+  function gioco() { return telaio.contentWindow && telaio.contentWindow.__crevil; }
+  function accendi(c) {
+    document.querySelectorAll('[data-m]').forEach(function (b) { b.classList.toggle('su', c.BRACCIA.veste === b.dataset.m); });
+    document.querySelectorAll('[data-s]').forEach(function (b) { b.classList.toggle('su', c.RONCOLA.stile === b.dataset.s); });
+    document.querySelector('[data-t=albero]').classList.toggle('su', !!c.PROVA.albero);
+    document.querySelector('[data-t=lento]').classList.toggle('su', c.PROVA.tempo !== 1);
+    document.querySelector('[data-t=buio]').classList.toggle('su', !!buio);
+  }
+  function albero(c) {
+    var io = c.io, best = null, bd = 1e9;
+    c.tronchiVicini(io.x, io.z, 25, function (t) { var d = Math.hypot(t.x - io.x, t.z - io.z); if (!t.basso && t.r > 0.15 && d < bd) { bd = d; best = t; } });
+    if (!best) return;
+    io.x = best.x + (io.x - best.x) / bd * (best.r + 1); io.z = best.z + (io.z - best.z) / bd * (best.r + 1); io.pitch = 0; c.guarda(best.x, best.z);
+  }
+  function premi(d) {
+    var c = gioco(); if (!c || !pronto) return;
+    if (d.m) c.vestiBraccia(d.m);
+    if (d.s) c.RONCOLA.stile = d.s;
+    if (d.t === 'albero' && (c.PROVA.albero = !c.PROVA.albero)) albero(c);
+    if (d.t === 'lento') c.PROVA.tempo = c.PROVA.tempo === 1 ? 0.2 : 1;
+    if (d.t === 'buio') buio = buio ? 0 : 1;
+    accendi(c);
+  }
+  telaio.addEventListener('load', function () {
+    telaio.contentWindow.addEventListener('keydown', function (e) {
+      var n = +e.code.replace('Digit', '');
+      if (n >= 1 && n <= 3) premi({ s: MODI[n - 1] }); if (n >= 4 && n <= 6) premi({ t: ['albero', 'lento', 'buio'][n - 4] });
+    });
+  });
+  document.querySelectorAll('.tasto').forEach(function (b) { b.addEventListener('click', function () { premi(b.dataset); telaio.focus(); }); });
+  setInterval(function () {
+    var c = gioco(); if (!c) return;
+    if (pronto) { c.io.tempo = buio ? 600 : 0; return; }
+    if (c.stato().fase !== 'gioco' || !c.BRACCIA.dx) return;
+    pronto = true;
+    c.salta('caccia'); c.papi.stato = 'assente'; c.papi.g.visible = false; c.guerrino.g.visible = false;
+    c.io.x = -60; c.io.z = 100; c.io.pitch = -0.05;
+    if (!c.io.roncola) c.dammiRoncola();
+    if (!c.io.torcia) c.cambiaTorcia();
+    c.PROVA.scena = 'roncola'; accendi(c);
+    document.getElementById('tasti').style.display = 'flex';
+  }, 200);
+})();
+</script>
+</body>
+</html>
