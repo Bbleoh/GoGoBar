@@ -175,6 +175,7 @@ body.in-tocco .per-tastiera, body.in-tocco .per-pad { display: none; }
 /* il sangue che ti arriva in faccia: lo disegna gore.js */
 #sangue { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; z-index: 2; image-rendering: pixelated; }
 /* i bordi rossi da ferito: li disegna ferita.js */
+#tunnel { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(circle at 50% 47%, transparent 0, transparent calc(var(--buco, 60vmin) * .45), rgba(0,0,0,.72) var(--buco, 60vmin), rgba(0,0,0,.97) calc(var(--buco, 60vmin) * 1.5)); }
 #ferita { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; image-rendering: pixelated; }
 #morte-pena { color: #c9a24a; margin-top: -.4em; }
 

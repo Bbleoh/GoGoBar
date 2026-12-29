@@ -28,19 +28,22 @@ import { arreda, tele, uvMetri } from './casa.js?v=2';
 import { creaAppesi } from './appesi.js?v=2';
 import { creaAvambraccio, creaManiGreppo } from './mani-greppo.js?v=1';
 import { creaFinale } from './finale.js?v=3';
-import { creaFeticci } from './feticci.js?v=3';
+import { URLO } from './fumo.js?v=2';
+import { creaFeticci } from './feticci.js?v=6';
 import { creaVocePapi, FILE_VOCE } from './voce-papi.js?v=1';
 import { MODI, modoValido, modoDopo, creaSegnale } from './modi.js?v=1';
 import { creaRive, maglieRive } from './rive.js?v=1';
 import { creaArredo } from './arredo.js?v=1';
 import { PEZZI, GIRO, INIZIO_GIRO, CANALE_DIRETTA, caricaMix, lineare } from './mix.js?v=18';
 
+import { creaRecinto } from './recinto.js?v=1';
+
 const VELOCE = /veloce/.test(location.search);
 const DEMO = /[?&]demo/.test(location.search);   // le pagine di prova: non toccano il salvataggio né la classifica di chi gioca
 const DEV = /[?&]dev\b/.test(location.search);   // modalità dev provvisoria (Leo, 17/11): con ?dev, V per volare
 const PROVA = { congela: false, tempo: 1, scena: null };   // per i test: ferma la storia (Guerrino e Papi), accelera il tempo; scena = 'bimba' o 'caro': c'è solo lei/lui (pagine di prova)
 const SCALA = 0.5;   // quanto è rimpicciolita la mappa vera
-const HALF = 650 * SCALA, N = 261, CELLA = 5 * SCALA, LIMITE = 615 * SCALA;
+const HALF = 650 * SCALA, N = 261, CELLA = 5 * SCALA, LIMITE = 615 * SCALA, FERMO_BORDO = LIMITE - 0.2;   // FERMO_BORDO = dove ti fermi tu: non proprio su una riga della griglia, che lì il terreno davanti spariva
 const NB = 13;       // il bosco è a blocchi di 50 m
 const TOCCO = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 if (TOCCO) document.body.classList.add('tocco');
@@ -153,7 +156,7 @@ const PS1 = { altezza: 270, ris: { value: new THREE.Vector2(240, 135) } };
 function ps1Shader(sh) {
   sh.uniforms.ps1Ris = PS1.ris;
   sh.vertexShader = 'uniform vec2 ps1Ris;\n' + sh.vertexShader.replace('#include <project_vertex>',
-    '#include <project_vertex>\n\tgl_Position.xy = floor(gl_Position.xy / gl_Position.w * ps1Ris + 0.5) / ps1Ris * gl_Position.w;');
+    '#include <project_vertex>\n\tif (gl_Position.w > 0.05) gl_Position.xy = floor(gl_Position.xy / gl_Position.w * ps1Ris + 0.5) / ps1Ris * gl_Position.w;');
   sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
 	{
 		const mat4 retino = mat4(0., 8., 2., 10., 12., 4., 14., 6., 3., 11., 1., 9., 15., 7., 13., 5.);
@@ -167,7 +170,7 @@ PS1.pixTel = { value: 0.5 };
 function ps1ShaderMano(sh, grana = 0.22) {
   sh.uniforms.ps1Ris = PS1.ris; sh.uniforms.ps1Pix = PS1.pixTel;
   sh.vertexShader = 'uniform vec2 ps1Ris;\n' + sh.vertexShader.replace('#include <project_vertex>',
-    '#include <project_vertex>\n\tgl_Position.xy = floor(gl_Position.xy / gl_Position.w * ps1Ris + 0.5) / ps1Ris * gl_Position.w;');
+    '#include <project_vertex>\n\tif (gl_Position.w > 0.05) gl_Position.xy = floor(gl_Position.xy / gl_Position.w * ps1Ris + 0.5) / ps1Ris * gl_Position.w;');
   sh.fragmentShader = 'uniform float ps1Pix;\n' + sh.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
 	{
 		const mat4 retino = mat4(0., 8., 2., 10., 12., 4., 14., 6., 3., 11., 1., 9., 15., 7., 13., 5.);
@@ -513,9 +516,10 @@ function creaBosco(bosco, osm, fogliPos, texAlberi) {
   const PASSO = 5.2;
   for (let z = -HALF + 2; z < HALF - 2; z += PASSO) for (let x = -HALF + 2; x < HALF - 2; x += PASSO) {
     const px = x + r() * PASSO, pz = z + r() * PASSO;
-    const bordo = Math.max(Math.abs(px), Math.abs(pz)) > LIMITE - 10 ? 1 : 0;   // bordo della mappa: muro di alberi
-    if (r() > Math.max(dens(px, pz), bordo) || !libero(px, pz) || vicinoCasa(px, pz) || suStrada(px, pz)) continue;
+    const orlo = Math.max(Math.abs(px), Math.abs(pz)) - LIMITE, bordo = orlo > -10 ? 1 : 0, caso = r();   // fuori dal recinto: muro di alberi
+    if (caso > Math.max(dens(px, pz), bordo) || !libero(px, pz) || vicinoCasa(px, pz) || suStrada(px, pz)) continue;
     const q = r(); const tipo = q < 0.5 ? 0 : q < 0.72 ? 1 : 2, scala = 0.75 + r() * 0.6, rot = r() * 6.28;
+    if (orlo > -2.2 && orlo < 2.4 || orlo < 0 && caso > dens(px, pz)) continue;   // lungo il recinto si vede bene, e dentro il bosco è quello vero
     if (distFosso(px, pz) > 2.5) lista.push([px, pz, tipo, scala, rot]);   // niente tronchi piantati in mezzo all'acqua
   }
   for (let z = -HALF + 2; z < HALF - 2; z += 7) for (let x = -HALF + 2; x < HALF - 2; x += 7) {
@@ -1042,7 +1046,7 @@ function lanciaCinghiale(t) {
     if (a.isPlaying) a.stop();
     a.setBuffer(buf[nome]); a.setPlaybackRate(0.95 + Math.random() * 0.1); a.setVolume(mixG('cinghiale')); a.play();
   }
-  cinghiale.prossimo = t + (VELOCE ? 40 : 480) + Math.random() * (VELOCE ? 20 : 360);
+  cinghiale.prossimo = t + (VELOCE ? 40 : 660) + Math.random() * (VELOCE ? 20 : 480);
 }
 function aggiornaCinghiale(dt, t) {
   if (!cinghiale.attivo) {
@@ -1391,7 +1395,7 @@ function animaPapi(dt) {
     if (v >= 0.05) a.timeScale = Math.min(3, v / (papi.v0[papi.nomeAz] || 1));
   }
   if (papi.rag) { aggiornaRagdoll(papi, dt); return; }
-  if (papi.stato !== 'disgrega') papi.mixer.update(dt);   // mentre si disfa resta com'era
+  if (papi.stato !== 'disgrega' && !(papi.gelo > 0 && INCHIODABILE.includes(papi.stato))) papi.mixer.update(dt);   // mentre si disfa resta com'era
   if (papi.stato === 'preso' || (papi.stato === 'apparizione' && papi.testa)) testaVerso(papi.stato === 'preso' || papi.buio ? 0.06 : 0.22, papi.stato === 'preso' ? PRESA.guarda : 1);
   if (papi.stato === 'boss' && BOSSO) BOSSO.corpo(dt);
 }
@@ -1581,7 +1585,7 @@ function aggiornaMusica(dt) {
   if (storia === 'solo' || storia === 'caccia') { caricaPezzo('prossimita'); caricaPezzo('papi-in-vista'); }
   const ce = papi.stato !== 'assente' && papi.g.visible && fase !== 'vinto';
   ob.prossimita = ce ? lim((30 - Math.hypot(io.x - papi.x, io.z - papi.z)) / 28) * papi.pres : 0;
-  if (['apparizione', 'disgrega', 'riflesso', 'finto'].includes(papi.stato)) ob.prossimita = 0;   // il jumpscare alle spalle: zitto finché non ti giri
+  if (['apparizione', 'disgrega', 'riflesso', 'finto', 'grida'].includes(papi.stato)) ob.prossimita = 0;   // il jumpscare alle spalle: zitto finché non ti giri
   // il battito: sale mentre consumi il fiato, scende mentre lo recuperi; ma solo se Papi è nei dintorni (Leo, 17/11)
   const vicino = storia === 'casa' ? 1 : ce ? lim((45 - Math.hypot(io.x - papi.x, io.z - papi.z)) / 15) : 0;
   ob.fiato = FURIA.attiva ? 1 : FERITA.resta > 0 ? 0 : lim((1 - io.fiato) * 1.3) * vicino;   // da ferito il cuore batte per conto suo (aggiornaFerita)
@@ -1759,7 +1763,7 @@ function vola(dt) {
   const s = Math.sin(io.yaw), c = Math.cos(io.yaw), cp = Math.cos(io.pitch), sp = Math.sin(io.pitch);
   // avanti segue anche lo sguardo in su e in giù
   io.x += (ax * c + az * s * cp) * v; io.z += (-ax * s + az * c * cp) * v; io.voloY += (-az * sp + ay) * v;
-  io.x = Math.max(-LIMITE, Math.min(LIMITE, io.x)); io.z = Math.max(-LIMITE, Math.min(LIMITE, io.z));
+  io.x = Math.max(-FERMO_BORDO, Math.min(FERMO_BORDO, io.x)); io.z = Math.max(-FERMO_BORDO, Math.min(FERMO_BORDO, io.z));
   io.voloY = Math.max(suoloIo(io.x, io.z) + 0.6, Math.min(400, io.voloY));
   io.vel = 0; io.fiato = 1; io.sfinito = false;
   camera.position.set(io.x, io.voloY, io.z);
@@ -1905,7 +1909,7 @@ function muoviGiocatore(dt) {
     const gx = p.x - guerrino.x, gz = p.z - guerrino.z, gd = Math.hypot(gx, gz), gm = 0.62;
     if (gd < gm && gd > 1e-4) { p.x = guerrino.x + gx / gd * gm; p.z = guerrino.z + gz / gd * gm; }
   }
-  p.x = Math.max(-LIMITE, Math.min(LIMITE, p.x)); p.z = Math.max(-LIMITE, Math.min(LIMITE, p.z));
+  p.x = Math.max(-FERMO_BORDO, Math.min(FERMO_BORDO, p.x)); p.z = Math.max(-FERMO_BORDO, Math.min(FERMO_BORDO, p.z));
   // giù dal ciglio: sulla parete del Greppo non si sta in piedi (e a saltarci oltre si casca lo stesso)
   if (sulPonte(p.x, p.z) === null && pendenza(p.x, p.z) > 1.4 && vuotoSotto(p.x, p.z) > 4
     && suoloIo(p.x, p.z) < (io.alto ? io.qSalto - 1.5 : suoloIo(io.x, io.z) - 0.02)) { io.x = p.x; io.z = p.z; cadi(); return; }
@@ -2247,13 +2251,13 @@ function aggiornaStoria(dt, t) {
         storia = 'solo'; tStoria = 0;
         checkpoint();   // il primo: Guerrino s'è messo a menare
         attesa = VELOCE ? 25 : 240;
-        cinghiale.prossimo = t + (VELOCE ? 8 : 180 + Math.random() * 180);
+        cinghiale.prossimo = t + (VELOCE ? 8 : 260 + Math.random() * 240);
       }
       disegna(guerrino);
     }
     return;
   }
-  const spettro = ['apparizione', 'disgrega', 'riflesso', 'finto'].includes(papi.stato) || SPETTRO.attesa >= 0 || SFARFALLA.t >= 0;
+  const spettro = ['apparizione', 'disgrega', 'riflesso', 'finto', 'grida'].includes(papi.stato) || SPETTRO.attesa >= 0 || SFARFALLA.t >= 0;
   if (storia === 'solo') {
     attesa -= dt;
     if (attesa <= 0 && !spettro) iniziaCaccia(t);
@@ -2410,7 +2414,7 @@ function nascePapi(posto, t) {
 }
 // carica: basta nascondersi, viene a prenderti (corsa, scatto, tuffo)
 function caricaPapi(t) {
-  papi.stato = 'carica'; papi.agganciato = true; papi.tVisto = -1; papi.tronco = null; papi.andatura = '';
+  papi.stato = 'carica'; papi.agganciato = true; papi.tVisto = -1; papi.tronco = null; papi.andatura = ''; papi.tAndatura = tGioco + 1;
   andaturaPapi(andaturaVoluta(Math.hypot(io.x - papi.x, io.z - papi.z)));
   versoPapi('frasche', 1, 0.6);
 }
@@ -2418,22 +2422,36 @@ const strisciaPapi = () => papi.andatura === 'striscia' || papi.andatura === 'ga
 // l'escalation della carica (Leo, 17/11, modello nuovo): da lontano a quattro zampe, a metà strada
 // avanza con le braccia tese; da vicino corre curvo, e coi fogli (o nervoso) scatta
 const ANDATURE = ['striscia', 'gattona', 'cammina', 'avanza', 'corsa', 'scatto'];
+// (Leo, 29/12) fino alla seconda Polaroid sta solo a quattro zampe, da lì in poi solo in piedi: mai a mezz'aria fra le due
+const ritto = () => io.fogli >= 2;
+// un angelo piangente: finché non hai cinque Polaroid lo sguardo lo tiene inchiodato; dopo ti viene incontro lo stesso, camminando
+const ANGELO = 5, INCHIODABILE = ['aggira', 'nascosto', 'sbircia', 'rientra', 'carica', 'salta', 'riprova', 'fugge', 'arrende', 'esita'];
+function inchiodato(dt, vis) {
+  if (io.fogli >= ANGELO || !INCHIODABILE.includes(papi.stato)) { papi.gelo = 0; return false; }
+  papi.gelo = vis > 0 ? 0.3 : Math.max(0, (papi.gelo || 0) - dt);   // un ramo che passa davanti non lo libera
+  return papi.gelo > 0;
+}
 function andaturaVoluta(d) {
-  if (d > 26) return 'gattona';
+  if (io.fogli >= ANGELO && papi.tPerso < 0.5) return 'cammina';
   if (d > 15) return livello < 3 ? 'cammina' : 'avanza';
-  return livello >= 6 || (papi.nervoso || 0) > 0.5 ? 'scatto' : 'corsa';
+  return 'scatto';   // la corsa curva non la vuole (Leo, 22/12)
 }
 function velPapi(a) {
   return a === 'striscia' ? 2.0 + livello * 0.04 : a === 'gattona' ? 2.3 + livello * 0.04 : a === 'cammina' ? 2.3 + livello * 0.03
     : a === 'avanza' ? 2.7 + livello * 0.03 : a === 'corsa' ? Math.min(4.0, 3.3 + livello * 0.06) : Math.min(4.5, 4.0 + livello * 0.05);
 }
 function andaturaPapi(a) {
+  if (!ritto()) a = 'gattona'; else if (a === 'gattona' || a === 'striscia') a = 'cammina';
   if (papi.andatura === a) return;
+  const cambia = strisciaPapi() !== (a === 'gattona');
   papi.andatura = a;
-  recita(papi, a, false, a === 'striscia' ? 0.01 : 0.6);
+  recita(papi, a, false, cambia ? 0.01 : 0.6);
 }
 // fermo in piedi (dietro un tronco, o quando lo becchi): dimentica l'andatura così la prossima riparte
-function fermoPapi() { if (papi.andatura !== 'fermo') { papi.andatura = 'fermo'; papiInPiedi(0.35); } }
+function fermoPapi() {
+  if (!ritto()) { andaturaPapi('gattona'); papi.vel = 0; return; }   // a quattro zampe: si blocca a metà passo
+  if (papi.andatura !== 'fermo') { const giu = strisciaPapi(); papi.andatura = 'fermo'; papiInPiedi(giu ? 0.01 : 0.35); }
+}
 function sparisce(t, pausa) {
   viaPapi(true); papi.stato = 'assente'; papi.tronco = null; papi.rabbia = 0;
   if (papi.beffato) { papi.beffato = false; pausa = Math.max(pausa, 50); }   // ti eri nascosto: per un po' non torna
@@ -2490,7 +2508,7 @@ const interesse = () => INTERESSE[Math.min(io.fogli, 9)] * regole().presenza;
 function arrendePapi(stufo = false) {
   papi.stato = 'arrende'; papi.tArr = 0; papi.saltoVia = false; papi.andatura = ''; papi.nervoso = 0; papi.tronco = null;
   papi.ritiro = true; papi.tRiprova = tGioco + 4 + Math.random() * 3;
-  papiGiu(0.3); versoPapi('frasche', 0.8, 0.6);
+  fermoPapi(); versoPapi('frasche', 0.8, 0.6);
 }
 // muove Papi verso di te (o verso meta, o via) schivando i tronchi; ogni tanto fa tremare l'albero che sfiora.
 // Il tronco dietro cui vuole nascondersi non lo schiva, se no non ci arriva mai a ridosso
@@ -2539,6 +2557,7 @@ function nervosoPapi(dt, vis) {
   if (papi.nervoso < 0.15) papi.sbuffato = false;
   if (papi.stato !== 'assente' && papi.nervoso > 0.05) {
     const n = papi.nervoso;
+    if (papi.gelo > 0 && papi.rabbia < 0.55) return;   // immobile davvero; trema solo quando sta per scoppiare
     papi.g.rotation.y = papi.rot + (Math.random() - 0.5) * 0.2 * n;
     papi.g.rotation.z = (Math.random() - 0.5) * 0.07 * n;
   }
@@ -2614,7 +2633,8 @@ function aggiornaAgguato(dt, t, d, vis) {
   papi.minaccia = Math.max(0, papi.minaccia - dt * 0.015);
   const guardato = inVista(papi.x, papi.z, 3);   // è nella tua inquadratura (anche se dietro al tronco)
   const [mx, mz] = papi.mira;
-  if (d < VICINO) { caricaPapi(t); return; }
+  if (d < VICINO || (io.fogli >= ANGELO && vis > 0)) { caricaPapi(t); return; }   // da cinque Polaroid in su, se lo vedi ti viene incontro
+  if (io.fogli < ANGELO && papi.minaccia >= 1) { fuggePapi(); return; }   // l'hai guardato abbastanza: se ne va mentre sei girato
   // ti ha perso: va dove ti ha visto l'ultima volta, e se lì non ci sei se ne va camminando
   if (papi.tCieco > 4 && Math.hypot(papi.x - mx, papi.z - mz) < 12) { fuggePapi(true); return; }
   if (d > 75) { fuggePapi(true); return; }   // si è stancato, o l'hai seminato
@@ -2684,9 +2704,10 @@ function aggiornaCaccia(dt, t) {
   const ner = 1 + (papi.nervoso || 0) * 0.2;
   const pausa = Math.max(8, 26 - livello * 1.6);     // quanto ti lascia in pace quando lo semini
 
-  if (sicuro && papi.stato !== 'assente' && papi.stato !== 'arrende' && papi.stato !== 'fugge') arrendePapi();
+  if (papi.gelo > 0) { /* finché lo guardi non cambia idea */ }
+  else if (sicuro && papi.stato !== 'assente' && papi.stato !== 'arrende' && papi.stato !== 'fugge') arrendePapi();
   // si stufa: il conto parte la prima volta che lo vedi mentre carica; con 10 fogli lascia perdere subito
-  if (!papi.ritiro && papi.stato !== 'assente' && papi.stato !== 'arrende' && papi.stato !== 'fugge') {
+  if (!(papi.gelo > 0) && !papi.ritiro && papi.stato !== 'assente' && papi.stato !== 'arrende' && papi.stato !== 'fugge') {
     if (papi.stato === 'carica' && vis > 0 && papi.tVisto < 0) papi.tVisto = t;
     if (io.fogli >= 10 || (papi.tVisto >= 0 && t - papi.tVisto > interesse())) arrendePapi(true);
   }
@@ -2702,10 +2723,14 @@ function aggiornaCaccia(dt, t) {
   papi.riva = AGGUATO.includes(papi.stato) || INSEGUE.includes(papi.stato) || papi.stato === 'esita' || papi.stato === 'cerca' ? rivaPapi() : null;
   if (papi.riva && (AGGUATO.includes(papi.stato) || INSEGUE.includes(papi.stato)) && distFosso(papi.x, papi.z) < RIVA) esitaPapi();
   if (seguiPapi(dt, t, d, pausa)) return;
+  if (ritto() && strisciaPapi() && vis === 0) fermoPapi();   // la seconda Polaroid: si rialza dove non lo vedi
+  const fermo = inchiodato(dt, papi.visLibera || 0);
   if (papi.stato !== 'assente') tensioneSale(dt, d, vis);
-  if (papi.stato === 'assente') {
+  if (fermo) {   // a metà passo, com'era quando l'hai visto
+    papi.minaccia += dt * 0.12; disegna(papi);
+  } else if (papi.stato === 'assente') {
     segniQuiete(t);
-    if (t > papi.prossimo && !sicuro && io.fogli < 10 && !SCONTRO.chi && !io.dentro) {
+    if (t > papi.prossimo && !sicuro && !fumoInGiro() && io.fogli < 10 && !SCONTRO.chi && !io.dentro) {
       let posto = postoNascosto(36, 50);
       for (let k = 0; k < 6 && posto && fiumeTra(posto.x, posto.z, io.x, io.z); k++) posto = postoNascosto(36, 50) || posto;   // dalla tua parte del fosso, se si può
       if (posto) nascePapi(posto, t); else papi.prossimo = t + 3;
@@ -2720,11 +2745,11 @@ function aggiornaCaccia(dt, t) {
     disegna(papi);
     if (vis === 0 && papi.tPerso > 1 && (d > 30 || papi.tStato > 12)) sparisce(t, papi.lento ? pausa * 0.6 : pausa);
   } else if (papi.stato === 'carica') {
-    // una volta in piedi resta in piedi
+    // non cambia passo più di una volta al secondo
     const vuole = andaturaVoluta(d);
-    if (ANDATURE.indexOf(vuole) > ANDATURE.indexOf(papi.andatura)) andaturaPapi(vuole);
-    const a = papi.andatura, svelto = a === 'corsa' || a === 'scatto';
-    avanzaPapi(dt, velPapi(a) * ner);
+    if (t > (papi.tAndatura || 0) && vuole !== papi.andatura) { papi.tAndatura = t + 1; andaturaPapi(vuole); }
+    const a = papi.andatura, sotto = a === 'gattona' && d < 15, svelto = a === 'corsa' || a === 'scatto' || sotto;
+    avanzaPapi(dt, (sotto ? 3.5 + livello * 0.1 : velPapi(a)) * ner);
     passoPapi(svelto ? 1.9 : 2.4, svelto ? 1 : 0.6);
     disegna(papi);
     if (svelto && d < 7.5 && t > (papi.tSaltoOk || 0)) {
@@ -2758,7 +2783,7 @@ function aggiornaCaccia(dt, t) {
     if (d < 7.5) { papi.stato = 'salta'; papi.tSalto = 0; versoPapi('frasche', 1, 0.6); }
     else if (papi.tRip > 4 || d > 26) { papi.stato = 'arrende'; papi.saltoVia = true; papi.andatura = ''; andaturaPapi('corsa'); papi.tRiprova = t + 5 + Math.random() * 4; }
   } else if (papi.stato === 'arrende') {
-    // si arrende: un attimo fermo a guardarti, poi un salto con l'urlo e se ne torna verso casa sua.
+    // si arrende: un attimo fermo a guardarti, poi se ne torna di corsa verso casa sua.
     // Sparisce solo quando non lo vedi più (Leo, 17/11): se lo segui, lo vedi rientrare
     papi.tArr += dt;
     // verso casa sua; ma se casa sua sta dalla tua parte, prima si allontana da te (non ti passa accanto)
@@ -2769,17 +2794,10 @@ function aggiornaCaccia(dt, t) {
     }
     if (papi.tArr < 0.9) giraVerso(guardaVerso(io.x, io.z, papi), dt, 4, papi);
     else {
-      if (!papi.saltoVia) { papi.saltoVia = true; const s = recita(papi, 'urlo', true, 0.15); if (s) s.timeScale = 1.2; versoPapi('frasche', 0.9, 0.75); }
-      if (papi.nomeAz === 'urlo') {
-        const fr = papi.corrente.time / papi.corrente.getClip().duration;
-        if (fr < 0.12) giraVerso(Math.atan2(casa[0] - papi.x, casa[1] - papi.z), dt, 9, papi);
-        else if (fr < 0.4) avanzaPapi(dt, 8, false, casa);
-        if (fr > 0.8 || finita(papi)) { papi.andatura = ''; andaturaPapi('corsa'); }
-      } else {
-        if (papi.andatura !== 'corsa') { papi.andatura = ''; andaturaPapi('corsa'); }
-        avanzaPapi(dt, 4.2, false, casa); passoPapi(1.9, 0.7);
-        if (!sicuro && d < 20 && t > papi.tRiprova) { papi.stato = 'riprova'; papi.tRip = 0; versoPapi('frasche', 1, 0.6); }
-      }
+      if (!papi.saltoVia) { papi.saltoVia = true; versoPapi('frasche', 0.9, 0.75); }
+      andaturaPapi('corsa');
+      avanzaPapi(dt, 4.2, false, casa); passoPapi(1.9, 0.7);
+      if (!sicuro && d < 20 && t > papi.tRiprova) { papi.stato = 'riprova'; papi.tRip = 0; versoPapi('frasche', 1, 0.6); }
     }
     disegna(papi);
     const pausaVia = papi.pausaVia || (sicuro ? 16 : pausa);
@@ -2815,7 +2833,8 @@ const tempoRabbia = e => regole().rabbia * FURIA.dritto * Math.pow(FURIA.coda / 
 function aggiornaRabbia(dt, t) {
   if (FURIA.attiva) { papi.fissato = false; return; }
   const puo = (AGGUATO.includes(papi.stato) || papi.stato === 'carica') && t > FURIA.calma && !alSicuro() && !io.dentro && io.fogli < 10 && !SCONTRO.chi;
-  const e = puo ? occhiSulloSchermo() : -1;
+  let e = puo ? occhiSulloSchermo() : -1;
+  if (puo && e < 0 && papi.gelo > 0 && papi.vis > 0) e = 1;   // inchiodato di spalle: anche così, se lo fissi troppo, si arrabbia
   papi.tFisso = e >= 0 ? 0 : (papi.tFisso || 0) + dt;
   papi.fissato = puo && papi.tFisso < 0.3;   // una fronda che passa davanti non conta
   papi.rabbia = Math.max(0, Math.min(1, (papi.rabbia || 0) + (e >= 0 ? dt / tempoRabbia(e) : papi.fissato ? 0 : -dt / 8 * regole().sbollire)));
@@ -2824,7 +2843,7 @@ function aggiornaRabbia(dt, t) {
 function infuria() {
   papi.stato = 'furia'; papi.tStato = 0; papi.tronco = null; papi.andatura = ''; papi.ritiro = false; papi.agganciato = true; papi.fissato = false; papi.sfida = false; papi.rabbia = 0;
   FURIA.attiva = true; FURIA.resta = FURIA.durata[Math.min(io.fogli, 9)] * regole().furia;
-  const u = recita(papi, 'urlo', true, 0.12); if (u) u.timeScale = 1.6;
+  fermoPapi();   // s'inchioda e trema (nervosoPapi), poi parte
 }
 function calmaPapi() { if (FURIA.attiva) { FURIA.attiva = false; FURIA.calma = tGioco + 15 * regole().sbollire; } }
 function aggiornaCorsaFuria(dt, t, d, vis) {
@@ -2896,7 +2915,7 @@ function aggiornaEsita(dt, t, d, vis, pausa) {
 
 /* ── nascondersi ── */
 const NASC = { vicino: null, fuori: 0 };
-const LONTANO_DA = ['assente', 'fugge', 'arrende', 'esita', 'preso', 'boss', 'disgrega', 'riflesso', 'finto', 'apparizione'];
+const LONTANO_DA = ['assente', 'fugge', 'arrende', 'esita', 'preso', 'boss', 'disgrega', 'riflesso', 'finto', 'apparizione', 'grida'];
 function cercaNascondiglio() {
   NASC.vicino = null;
   if (io.dentro || storia !== 'caccia' || LONTANO_DA.includes(papi.stato) || SCONTRO.chi || io.alto || appeso() || alSicuro() || Math.hypot(papi.x - io.x, papi.z - io.z) > 45) return;
@@ -2976,6 +2995,50 @@ function aggiornaCerca(dt, t, d) {
 
 /* ── i feticci (feticci.js) ── */
 let FETICCI = null;
+const fumoInGiro = () => !!FETICCI?.fumo && FETICCI.fumo.t >= 0;
+
+/* ── la torcia addosso al Papi di fumo (Leo, 29/12): urla, si sfalda in un vortice che ti viene addosso,
+   e per un minuto vedi come in fondo a un tunnel ── */
+const GRIDA = { t: -1 };
+const TUNNEL = { resta: 0, dura: 60, k: 0, battito: 0, vista: $('tunnel') };
+// il fascio della torcia lo prende?
+function fumoIlluminato() {
+  const F = FETICCI?.fumo;
+  if (!F || F.t < 2.2 || F.t > F.U.via.value + 0.6 || !io.torcia || io.batteria <= 0 || papi.stato !== 'assente' || alSicuro()) return false;
+  const y = quota(F.position.x, F.position.z) + 3, d = Math.hypot(F.position.x - camera.position.x, F.position.z - camera.position.z);
+  if (d > 30) return false;
+  camera.getWorldDirection(_v2t); _v.set(F.position.x, y, F.position.z).sub(camera.position).normalize();
+  return _v.dot(_v2t) > Math.cos(torcia.angle * 0.8) && lineaLibera(F.position.x, y, F.position.z);
+}
+const _v2t = new THREE.Vector3();
+function fumoUrla() {
+  const F = FETICCI.fumo, p = F.position;
+  F.urla(); GRIDA.t = 0;
+  // Papi non c'è: il suo posto serve solo al grido, che viene da lì e ti corre incontro
+  posa(papi, p.x, p.z, 0); disegna(papi); Object.assign(papi, { andatura: '', nervoso: 0, buio: false, stato: 'grida', vel: 0, gelo: 0 }); papi.g.visible = false; GRIDA.da = [p.x, p.z];
+  if (papiGrida && buf['papi-urlo']) { if (papiGrida.isPlaying) papiGrida.stop(); papiGrida.setBuffer(buf['papi-urlo']); papiGrida.setPlaybackRate(1.18); papiGrida.setVolume(2.2 * mixG('jumpscare')); papiGrida.play(); }
+  suono('frasche', 1, 0.6, 'jumpscare');
+}
+function aggiornaGrida(dt) {
+  if (fase === 'gioco') {
+    if (GRIDA.t < 0 && fumoIlluminato()) fumoUrla();
+    TUNNEL.resta = Math.max(0, TUNNEL.resta - dt);
+  } else if (fase !== 'pausa' && GRIDA.t >= 0) { GRIDA.t = -1; GRIDA.preso = false; if (papi.stato === 'grida') papi.stato = 'assente'; }
+  if (GRIDA.t >= 0 && fase === 'gioco') {
+    const T = GRIDA.t += dt;
+    if (papi.stato === 'grida') { const k = Math.pow(Math.min(1, T / URLO), 2); papi.x = GRIDA.da[0] + (io.x - GRIDA.da[0]) * k; papi.z = GRIDA.da[1] + (io.z - GRIDA.da[1]) * k; disegna(papi); papi.g.visible = false; }
+    if (T > URLO * 0.88 && !GRIDA.preso) { GRIDA.preso = true; TUNNEL.resta = TUNNEL.dura; suono('espiro', 1, 0.8, 'jumpscare'); }
+    if (T > URLO + 0.4) { GRIDA.t = -1; GRIDA.preso = false; if (papi.stato === 'grida') { viaPapi(true); papi.stato = 'assente'; finitoSpavento(tGioco); } }
+  }
+  // il tunnel: si chiude in fretta, pulsa col cuore, si riapre piano negli ultimi secondi
+  const ob = fase === 'gioco' || fase === 'pausa' ? Math.min(1, TUNNEL.resta / 9) : 0;
+  TUNNEL.k += (ob - TUNNEL.k) * Math.min(1, dt * (ob > TUNNEL.k ? 5 : 2));
+  if (TUNNEL.k < 0.004) { if (TUNNEL.vista.style.opacity !== '0') TUNNEL.vista.style.opacity = '0'; return; }
+  if (fase === 'gioco') TUNNEL.battito = (TUNNEL.battito + dt * 1.25) % 1;
+  const b = Math.exp(-TUNNEL.battito * 6) + 0.6 * Math.exp(-Math.abs(TUNNEL.battito - 0.28) * 14);
+  TUNNEL.vista.style.opacity = Math.min(1, TUNNEL.k * 1.4).toFixed(3);
+  TUNNEL.vista.style.setProperty('--buco', (64 - 30 * TUNNEL.k - 2.4 * b * TUNNEL.k).toFixed(2) + 'vmin');
+}
 function postoFeticcio(dmin, dmax, apertura) {
   const av = avanti(), base = Math.atan2(av.x, av.z);
   for (let k = 0; k < 10; k++) {
@@ -4321,7 +4384,7 @@ function guerrinoAllAlbero(t) {
   disegna(guerrino);
 }
 function ripristina(S, t) {
-  if (BOSSO) BOSSO.rimettiAppesi(); svegliaPapi(); io.dentro = null; calmaPapi(); FURIA.rosso = 0; if (FETICCI) FETICCI.pulisci();
+  if (BOSSO) BOSSO.rimettiAppesi(); svegliaPapi(); io.dentro = null; calmaPapi(); FURIA.rosso = 0; if (FETICCI) FETICCI.pulisci(); TUNNEL.resta = 0; GRIDA.t = -1; GRIDA.preso = false; papi.gelo = 0; papi.g.rotation.x = 0;
   MODO = modoValido(S.modo); preparaModo();
   Object.assign(io, { x: S.x, z: S.z, yaw: S.yaw, pitch: -0.05, batteria: S.batteria, fogli: S.fogli, tuttiFogli: S.tuttiFogli, roncola: S.roncola, aggeggio: S.aggeggio && regole().perSempre && regole().power, tAggeggio: S.tAggeggio || 0,
     fiato: 1, sfinito: false, alto: 0, vy: 0, giu: false, tCorndog: S.tCorndog || 0, tDrummini: S.tDrummini || 0, torcia: !!S.torcia && S.batteria > 0, check: { x: S.x, z: S.z } });
@@ -4331,7 +4394,7 @@ function ripristina(S, t) {
   const [fv, pv] = S.visti5g || [[], []];
   FOGLI.forEach((f, i) => { f.visto5g = fv.includes(i); }); POWER.forEach((p, i) => { p.visto5g = pv.includes(i); });
   nebbiaDaTesto(S.esplorato); RETE.pronto = t + (S.rete || 0); RETE.onda = -1; RETE.trovati = [];
-  Object.assign(JUMP, { torcia: false, quandoTorcia: -1, riflesso: false, guerrino: false, ritorni: 0, lontano: false, albero: false }, S.spaventi || {});
+  Object.assign(JUMP, { torcia: false, quandoTorcia: -1, riflesso: false, guerrino: false, ritorni: 0, lontano: false, albero: false, telefonata: false }, S.spaventi || {});
   ui.fogli.innerHTML = `Polaroid <b>${io.fogli}</b>/10`;
   storia = S.storia; tStoria = 0; attesa = S.attesa; tCaccia = S.tCaccia;
   // i salvataggi di prima del 16/12: dal terzo foglio la roncola ce l'hai
@@ -4542,7 +4605,7 @@ function muoviMani(dt) {
 }
 // la roccia è a un palmo: le mani si disegnano nella prima fetta della profondità, sennò ci finiscono dentro
 function maniDavanti(si) {
-  if (MANI.davanti === si || FOTO.davanti) return; MANI.davanti = si;
+  if (MANI.davanti === si) return; MANI.davanti = si;
   const gl = renderer.getContext();
   RONCOLA.g.traverse(o => { if (o.isMesh) { o.onBeforeRender = si ? () => gl.depthRange(0, 0.001) : () => {}; o.onAfterRender = si ? () => gl.depthRange(0, 1) : () => {}; } });
 }
@@ -4593,7 +4656,11 @@ function aTiro(x, z, max) {
   return d <= max && (dx * av.x + dz * av.z) / (d || 1) >= 0.45;
 }
 function colpoAndato() {
-  const f = SCONTRO.chi;
+  const f = SCONTRO.chi, fumo = FETICCI?.fumo;
+  // (Leo, 29/12) nel bosco Papi non si mena: chi ci prova viene divorato, anche se quella era solo un'apparizione
+  if (storia !== 'casa' && fumo && fumo.t >= 0 && papi.stato === 'assente' && aTiro(fumo.position.x, fumo.position.z, PORTATA.papi)) {
+    posa(papi, fumo.position.x, fumo.position.z, 0); papi.rot = guardaVerso(io.x, io.z, papi); disegna(papi); FETICCI.pulisci(); preso(); return null;
+  }
   if (f && f.g.visible && f.stato !== 'crolla' && aTiro(f.x, f.z, PORTATA.figli)) { return feriscoFiglio(f, tGioco); }
   if (!papi.g.visible || papi.rag || !aTiro(papi.x, papi.z, PORTATA.papi)) {
     const ap = BOSSO && BOSSO.APPESI.find(a => a.stato === 'appeso' && aTiro(a.g.position.x, a.g.position.z, PORTATA.figli));
@@ -4609,7 +4676,7 @@ function colpoAndato() {
   }
   if (storia === 'casa') {
     return roncolaBoss();
-  } else if (papi.stato !== 'assente') { arrendePapi(true); papi.pausaVia = 20; papi.tRiprova = tGioco + 8; }   // fuori: lo scacci verso casa sua, e per un po' non torna
+  } else if (papi.stato !== 'assente' && papi.stato !== 'riflesso') { suonaBotta('carne'); preso(); return null; }
   else return null;
   suonaBotta('carne'); return 'carne';
 }
@@ -4903,7 +4970,7 @@ function scala(ax, az, dt) {
     if (d < m && d > 0.0001) { p.x = t.x + ddx / d * m; p.z = t.z + ddz / d * m; }
   });
   spingiFuoriCase(p, 0.35);
-  io.x = Math.max(-LIMITE, Math.min(LIMITE, p.x)); io.z = Math.max(-LIMITE, Math.min(LIMITE, p.z));
+  io.x = Math.max(-FERMO_BORDO, Math.min(FERMO_BORDO, p.x)); io.z = Math.max(-FERMO_BORDO, Math.min(FERMO_BORDO, p.z));
   const q = quota(io.x, io.z), qui = inSu(io.x, io.z).p;
   io.vel = Math.abs(q - q0) / Math.max(dt, 1e-4);
   if (qui <= PARETE_DA) { PARETE.saldo.x = io.x; PARETE.saldo.z = io.z; }
@@ -5067,7 +5134,7 @@ function aggiornaEventi(dt, t) {
   if ((storia === 'solo' || storia === 'caccia') && EV.prossimo === Infinity) programmaEvento(t);
   if (!EV.attivo && t > EV.prossimo && (storia === 'solo' || storia === 'caccia') && fase === 'gioco') {
     const scelte = ['nebbia', 'temporale'];
-    if (io.batteria > 0 && !tel.aperto) scelte.push('telefono');
+    if (io.fogli >= 5 && !JUMP.telefonata && io.batteria > 0 && !tel.aperto) scelte.push('telefono', 'telefono');   // Papi chiama una volta sola, dopo la quinta Polaroid (Leo, 29/12)
     lanciaEvento(scelte[Math.random() * scelte.length | 0], t);
   }
   // nebbia: sale in otto secondi, resta, se ne va
@@ -5083,7 +5150,7 @@ function lanciaEvento(cosa, t) {
   EV.attivo = cosa; EV.t = t;
   if (cosa === 'nebbia') { EV.fine = t + 60 + Math.random() * 40; }
   if (cosa === 'temporale') { EV.fine = t + 70 + Math.random() * 40; EV.tLampo = t + 4; avviaPioggia(); }
-  if (cosa === 'telefono') { EV.fine = t + 12; EV.tSquillo = 0; tel.tDis = 0; didascalia(`${tasto('telefono')} per rifiutare.`, 4500); }
+  if (cosa === 'telefono') { JUMP.telefonata = true; EV.fine = t + 12; EV.tSquillo = 0; tel.tDis = 0; didascalia(`${tasto('telefono')} per rifiutare.`, 4500); }
 }
 // il temporale: la registrazione di Leo in loop (pioggia, vento, tuoni lontani) e lampi col tuono che arriva dopo.
 // La scarico quando parte la partita; se non c'è ancora, pioggia finta (rumore filtrato)
@@ -5117,7 +5184,7 @@ function aggiornaTemporale(dt, t) {
   if (t > EV.fine && EV.pioggia) fermaPioggia();
   if (t < EV.fine && t > EV.tLampo) {
     EV.tLampo = t + 6 + Math.random() * 10;
-    EV.lampo = 1; if (FETICCI && !alSicuro()) FETICCI.lampo(); setTimeout(() => { EV.lampo = Math.max(EV.lampo, 0.7); }, 140);
+    EV.lampo = 1; if (FETICCI && !alSicuro() && papi.stato === 'assente' && !fumoInGiro()) FETICCI.lampo(); setTimeout(() => { EV.lampo = Math.max(EV.lampo, 0.7); }, 140);
     EV.tuoni.push(t + 0.6 + Math.random() * 2.6);
   }
   EV.tuoni = EV.tuoni.filter(q => { if (t < q) return true; tuono(); return false; });
@@ -5357,11 +5424,9 @@ function contaVerde(s) {
     U.disegnato = f;
     if (q && gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE)) { U.verde = !!gl.getQueryParameter(q, gl.QUERY_RESULT); gl.deleteQuery(q); q = null; }
     if (!q) { q = gl.createQuery(); corre = true; gl.beginQuery(gl.ANY_SAMPLES_PASSED, q); }
-    if (U.davanti) gl.depthRange(0, 0.02);
   };
   s.onAfterRender = () => {
     if (corre) { gl.endQuery(gl.ANY_SAMPLES_PASSED); corre = false; }
-    if (U.davanti) gl.depthRange(0, 1);
   };
 }
 // Ma un puntino disegnato non è un puntino che si vede: annegato nella nebbia, mangiato dal retino a 15 bit o coperto dal
@@ -5465,7 +5530,7 @@ function seguiPapi(dt, t, d, pausa) {
    - torcia:   dopo la 3ª Polaroid, a caso con la torcia accesa: tre sfarfallii, fra il secondo e il terzo lui arriva nel buio.
    - riflesso: la prima volta che ti affacci sulla vasca della Fonticella, nell'acqua c'è il suo riflesso chino su di te.
    - guerrino: la seconda volta che torni alla Fonticella c'è Papi di spalle al posto di Guerrino; ti avvicini e diventa lui. */
-const JUMP = { torcia: false, quandoTorcia: -1, riflesso: false, guerrino: false, ritorni: 0, lontano: false, albero: false };
+const JUMP = { torcia: false, quandoTorcia: -1, riflesso: false, guerrino: false, ritorni: 0, lontano: false, albero: false, telefonata: false };
 const SPETTRO = { attesa: -1, tipo: '', tVisto: 0, tFermo: 0, posto: null, foto: -1 };
 const POLAROID_INFESTATA = { n: -1 };   // la Polaroid nel bosco (la 7ª casella, quella del ragazzo fra le frasche) se è su un albero
 function sceltaInfestata() {
@@ -5526,15 +5591,21 @@ const _of = new THREE.Vector3();
 function postoFoto() {
   const av = avanti(), base = Math.atan2(av.x, av.z);
   // fuori dal cerchio della torcia ma dentro lo schermo (Leo, 22/12); prima a destra, come nella foto
+  // (Leo, 29/12) sta nel mondo come tutto il resto: quindi lo metto dove non lo coprono nemmeno le fronde
+  let meglio = null, meno = 9, prove = 0;
   const bordo = Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect) - 0.14, da = Math.min(0.5, bordo * 0.85), a1 = Math.min(0.66, bordo);
   for (let k = 0; k < 240; k++) {
     // abbastanza lontano da starci tutto; nessun tronco davanti, né alla testa né ai fianchi
     const a = base + (k % 160 < 110 ? -1 : 1) * (da + Math.random() * Math.max(0, a1 - da)), d = (k < 160 ? 9 : 7) + Math.random() * 3.5;
     const x = io.x + Math.sin(a) * d, z = io.z + Math.cos(a) * d, y = quota(x, z), lx = Math.cos(a) * 0.6, lz = -Math.sin(a) * 0.6;
     if (!postoLibero(x, z) || Math.abs(y - quota(io.x, io.z)) > 1.6) continue;
-    if (lineaLibera(x, y + 3.8, z) && lineaLibera(x, y + 1.2, z) && lineaLibera(x + lx, y + 2, z + lz) && lineaLibera(x - lx, y + 2, z - lz)) return { x, z };
+    if (lineaLibera(x, y + 3.8, z) && lineaLibera(x, y + 1.2, z) && lineaLibera(x + lx, y + 2, z + lz) && lineaLibera(x - lx, y + 2, z - lz)) {
+      const n = coperture(x, z); if (!n) return { x, z };
+      if (n < meno) { meno = n; meglio = { x, z }; }
+      if (++prove > 50) break;
+    }
   }
-  return null;
+  return meno < 3 ? meglio : null;
 }
 function escePapiDallaFoto() {
   if (papi.stato !== 'assente' || !papi.corpo || SCONTRO.chi || alSicuro()) return false;
@@ -5544,16 +5615,6 @@ function escePapiDallaFoto() {
   const c = ui.foglioGrande.firstElementChild; c.style.animation = 'none'; clearTimeout(provaPrendere.via);
   FOTO.largo = c.offsetWidth; fotoViva(0);
   return true;
-}
-// come la figura stampata, le fronde non lo coprono: il suo corpo sta nella prima fetta della profondità
-function davantiAlleFronde(si) {
-  if (FOTO.davanti === si) return; FOTO.davanti = si;
-  const gl = renderer.getContext();
-  const metti = o => { o.onBeforeRender = si ? () => gl.depthRange(0, 0.02) : () => {}; o.onAfterRender = si ? () => gl.depthRange(0, 1) : () => {}; };
-  papi.corpo.traverse(o => { if (o.isMesh) metti(o); }); papi.occhi.forEach(s => { s.userData.davanti = si; });   // i loro onBeforeRender contano il verde
-  if (DISGREGA.punti) metti(DISGREGA.punti);
-  // le tue mani restano davanti a lui
-  if (RONCOLA.g) RONCOLA.g.traverse(o => { if (o.isMesh) { o.onBeforeRender = si ? () => gl.depthRange(0, 0.001) : () => {}; o.onAfterRender = si ? () => gl.depthRange(0, 1) : () => {}; } });
 }
 function fotoViva(dt) {
   const T = SPETTRO.foto += dt, c = ui.foglioGrande.firstElementChild, li = (a, b) => { const x = Math.max(0, Math.min(1, (T - a) / (b - a))); return x * x * (3 - 2 * x); };
@@ -5578,6 +5639,7 @@ function compareFermo(posto) {
   papi.buio = SPETTRO.tipo !== 'torcia';
   if (papi.buio) papiInPiedi(0.01); else papiGiu(0.01);
   papi.mixer.update(0.02); testaVerso(papi.buio ? 0.06 : 0.22);
+  FETICCI?.pulisci();   // mai due Papi insieme
   papi.stato = 'apparizione'; SPETTRO.colpo = false; SPETTRO.tVisto = 0; SPETTRO.tFermo = 0;
   aspettoPapi(0);   // annerito e con gli occhi già dal primo fotogramma
 }
@@ -5595,7 +5657,6 @@ function aggiornaApparizione(dt, t) {
       PRESA.luce.position.copy(camera.worldToLocal(_vl.set(papi.x - (io.x - papi.x) / l * 1.5, papi.g.position.y + 2.6, papi.z - (io.z - papi.z) / l * 1.5)));
     }
   }
-  davantiAlleFronde(dallaFoto);
   aggiornaRiflesso(dt, t);
   aggiornaGuerrinoFinto(dt, t);
   if (SPETTRO.foto >= 0) { fotoViva(dt); return; }
@@ -6207,6 +6268,7 @@ function costruisci(bin, bosco, colori, osm, modello, roncola, modelloPapi, texA
   creaAcqua();
   creaPonti();
   ARREDO = creaArredo(THREE, { scena, quota, ps1, texPs1, TEX, rand, bosco, HALF, LIMITE, strade: osm.strade, suSentiero, suStrada, distFosso, pendenza, PROFILI, PONTI, CASE, tronchiVicini, aggiungiTronco, bloccoDi, libero, vicinoCasa, FONTE, daFonte, CASA, FOGLI_ANCORE, POWER_POS, PERCORSO, FRONDE_MAT, mergeGeometries });
+  creaRecinto(THREE, { quota, ps1, bloccoDi, rand, L: LIMITE + 0.4, carica: f => promessa(caricaTex, f) });
   creaCinghiale();
   creaFogli();
   creaPowerUp();
@@ -6228,7 +6290,7 @@ function costruisci(bin, bosco, colori, osm, modello, roncola, modelloPapi, texA
   mostra('caricamento', false); mostra('menu', true);
   document.body.classList.remove('carica'); document.body.classList.add('fuori', 'lobby');
   disegnaClassifica($('classifica-menu'));
-  window.__crevil = { caricaPapi, posto: postoFeticcio, CADUTA, QTE, cadi, afferra, camera, buf, suono, FOV, PARETE, REGIA, ARREDO, regole, SEGNALE, durata, perSempre, interesse, tempoRabbia, VOCE: () => VOCE, FINALE: () => FINALE, ISPEZIONE, PULVISCOLO: () => PULVISCOLO, toccaFiglio, davantiAlFiglio, iniziaFinale, ragdoll, BOSSO: () => BOSSO, roncolaBoss, apriPorta, guarisci, MANI, QTE, RIPIDO, inSu, tieneA, prendiPowerUp, checkpoint, FURIA, infuria, NASC, nasconditi, FETICCI: () => FETICCI, FISCHIO, VERDE, fiumeTra, coperture, INTRO, RADIO, REGIA, quiete, sottoPonte: () => PONTE_SOTTO && PONTI.indexOf(PONTE_SOTTO), JUMP, SFARFALLA, RIFLESSO, verdeVisto, LUCE_OMBRA, FINTO, sceltaInfestata, prendi: i => { foglioVicino = FOGLI[i]; provaPrendere(); }, papiVede, disgregaPapi: () => disgregaPapi(tGioco), preparaApparizione, vedoPapi, lineaLibera, DISGREGA, SPETTRO, VOLTO, zitto: () => { coda.length = 0; parlando = null; }, nascostoQui, cambiaVolo, buf, CESPUGLI, preso, caro, bimba, stendimi: () => stendimi(tGioco), ferisci: (p = caro) => ferisci(tGioco, p), FERITA, SCONTRO, sorpresaGuerrino, corrente: (x, z) => corrente(x, z), OCCHI, PRESA, PROVA, quota, EV, lanciaEvento: c => lanciaEvento(c, tGioco), GREPPO, cadi, PARETE, CADUTA, SCALATA, afferra, pendenza, suoloIo, MODO: () => MODO, PONTI, FOGLI_ANCORE, PROFILI, sulPonte, RONCOLA, guarda: (x, z) => { io.yaw = Math.atan2(-(x - io.x), -(z - io.z)); }, info: () => renderer.info.render, io, guerrino, papi, recita, posa, disegna, scena, camera, renderer, salta: s => { storia = s; tStoria = 0; }, caccia: () => { iniziaCaccia(tGioco); papi.prossimo = 0; }, tel, apriTelefono, scansiona, RETE, NEBBIA_MAPPA, TEL3D, CASA, BOSS, POWER, cambiaTorcia, colpisci, entraCasa: (_, subito) => entraCasa(tGioco, subito), dammiRoncola, BUIO, pad, apriPannello, chiudiPannello, toccaSchermo, disegnaSfondo, MIX, sfondo: o => { preparaSfondo(SFONDO.bosco, o); return SFONDO.base.toDataURL(); }, FONTE, FOGLI, MUS, cinghiale, tronchiVicini, statico: v => { staticoOb = v; }, lanciaCinghiale: () => lanciaCinghiale(tGioco), papiInPiedi, mostraPapi, PAPI_FERMO, suSentiero, distFosso, alSicuro, FOSSI, stato: () => ({ storia, scontro: SCONTRO.chi?.nome, caro: caro.stato + ' ' + caro.vita, bimba: bimba.stato + ' ' + bimba.vita, boss: BOSS.stato, vita: BOSS.vita, roncola: !!io.roncola, fase, attesa, livello, staticoV, faseG: guerrino.fase, az: guerrino.nomeAz, papi: papi.stato, vis: papi.vis, pres: papi.pres, visto: papi.visto, dPapi: Math.round(Math.hypot(io.x - papi.x, io.z - papi.z)), mus: Object.fromEntries(Object.entries(MUS.pezzi).map(([n, z]) => [n, z.pronto ? +z.ob.toFixed(2) : 'carico'])) }) };
+  window.__crevil = { posto: postoFeticcio, CADUTA, QTE, cadi, afferra, camera, buf, suono, FOV, PARETE, REGIA, ARREDO, regole, SEGNALE, durata, perSempre, interesse, tempoRabbia, VOCE: () => VOCE, FINALE: () => FINALE, ISPEZIONE, PULVISCOLO: () => PULVISCOLO, toccaFiglio, davantiAlFiglio, iniziaFinale, ragdoll, BOSSO: () => BOSSO, roncolaBoss, apriPorta, guarisci, MANI, QTE, RIPIDO, inSu, tieneA, prendiPowerUp, checkpoint, FURIA, infuria, NASC, nasconditi, FETICCI: () => FETICCI, FISCHIO, VERDE, fiumeTra, coperture, INTRO, RADIO, REGIA, quiete, sottoPonte: () => PONTE_SOTTO && PONTI.indexOf(PONTE_SOTTO), JUMP, SFARFALLA, RIFLESSO, verdeVisto, LUCE_OMBRA, FINTO, sceltaInfestata, prendi: i => { foglioVicino = FOGLI[i]; provaPrendere(); }, papiVede, disgregaPapi: () => disgregaPapi(tGioco), preparaApparizione, vedoPapi, lineaLibera, DISGREGA, SPETTRO, VOLTO, zitto: () => { coda.length = 0; parlando = null; }, nascostoQui, cambiaVolo, buf, CESPUGLI, preso, caro, bimba, stendimi: () => stendimi(tGioco), ferisci: (p = caro) => ferisci(tGioco, p), FERITA, SCONTRO, sorpresaGuerrino, corrente: (x, z) => corrente(x, z), OCCHI, PRESA, PROVA, quota, EV, LIMITE, eventi: () => aggiornaEventi(0.016, tGioco), GRIDA, TUNNEL, fumoUrla, colpoAndato, caricaPapi: () => caricaPapi(tGioco), escePapiDallaFoto, compareFermo, lanciaEvento: c => lanciaEvento(c, tGioco), GREPPO, cadi, PARETE, CADUTA, SCALATA, afferra, pendenza, suoloIo, MODO: () => MODO, PONTI, FOGLI_ANCORE, PROFILI, sulPonte, RONCOLA, guarda: (x, z) => { io.yaw = Math.atan2(-(x - io.x), -(z - io.z)); }, info: () => renderer.info.render, io, guerrino, papi, recita, posa, disegna, scena, camera, renderer, salta: s => { storia = s; tStoria = 0; }, caccia: () => { iniziaCaccia(tGioco); papi.prossimo = 0; }, tel, apriTelefono, scansiona, RETE, NEBBIA_MAPPA, TEL3D, CASA, BOSS, POWER, cambiaTorcia, colpisci, entraCasa: (_, subito) => entraCasa(tGioco, subito), dammiRoncola, BUIO, pad, apriPannello, chiudiPannello, toccaSchermo, disegnaSfondo, MIX, sfondo: o => { preparaSfondo(SFONDO.bosco, o); return SFONDO.base.toDataURL(); }, FONTE, FOGLI, MUS, cinghiale, tronchiVicini, statico: v => { staticoOb = v; }, lanciaCinghiale: () => lanciaCinghiale(tGioco), papiInPiedi, mostraPapi, PAPI_FERMO, suSentiero, distFosso, alSicuro, FOSSI, stato: () => ({ storia, scontro: SCONTRO.chi?.nome, caro: caro.stato + ' ' + caro.vita, bimba: bimba.stato + ' ' + bimba.vita, boss: BOSS.stato, vita: BOSS.vita, roncola: !!io.roncola, fase, attesa, livello, staticoV, faseG: guerrino.fase, az: guerrino.nomeAz, papi: papi.stato, vis: papi.vis, pres: papi.pres, visto: papi.visto, dPapi: Math.round(Math.hypot(io.x - papi.x, io.z - papi.z)), mus: Object.fromEntries(Object.entries(MUS.pezzi).map(([n, z]) => [n, z.pronto ? +z.ob.toFixed(2) : 'carico'])) }) };
   Object.assign(window.__crevil, { didascalia, caroSubito: () => { caro.prossimo = 0; if (caro.stato === 'assente' && !caro.morto) { const q = postoNascosto(10, 14) || { x: io.x - Math.sin(io.yaw) * 10, z: io.z - Math.cos(io.yaw) * 10 }; nasceFiglio(caro, q, tGioco); avanzaCaro(tGioco); } }, BIMBA, RAMO, provaBimba: () => provaBimba(tGioco), illuminata: () => illuminata(bimba), nasceSullAlbero, alberoPerCaro, ruggisce: () => ruggisce(bimba, tGioco), feriscoFiglio: p => feriscoFiglio(p, tGioco), CATTURA, gore, provaGore, tGioco: () => tGioco, riprova });
   Object.assign(window.__crevil, { RONCOLA, tGioco: () => tGioco, nasceFiglio, feriscoFiglio: p => feriscoFiglio(p, tGioco) });
 }
@@ -6347,8 +6409,8 @@ function ciclo() {
   if (fase === 'steso') { animaSteso(dt); if (storia === 'casa' && BOSSO) BOSSO.muoviCose(dt); }
   if (fase === 'scena') { animaSorpresa(dt); aggiornaDialogo(dt); }
   if (fase === 'gioco' || fase === 'morto' || fase === 'steso' || fase === 'scena' || fase === 'finale') { disegnaStatico(dt); animaGuerrino(dt); animaPapi(dt); animaFigli(dt); if (fase === 'morto') animaPresa(dt); aspettoPapi(dt); aggiornaVistaPapi(dt); if (fase === 'gioco' && !PROVA.scena) aggiornaApparizione(dt, tGioco); aggiornaDisgrega(dt); aggiornaScossi(dt); }
-  aggiornaFuria(dt); VOCE?.aggiorna(dt);
-  if (FETICCI && fase !== 'pausa') FETICCI.aggiorna(dt, { io, luce: EV.lampo, fitta: (storia === 'solo' || storia === 'caccia') && !alSicuro() ? EV.nebbia : 0 });
+  aggiornaGrida(dt); aggiornaFuria(dt); VOCE?.aggiorna(dt);
+  if (FETICCI && fase !== 'pausa') FETICCI.aggiorna(dt, { io, occhio: camera.position, luce: EV.lampo, solo: papi.stato === 'assente' && SPETTRO.attesa < 0 && SFARFALLA.t < 0, fitta: (storia === 'solo' || storia === 'caccia') && !alSicuro() ? EV.nebbia : 0 });
   if (fase !== 'menu') { aggiornaMusica(dt); aggiornaRadioCaro(); }
   animaTelefono(dt);
   // accendi solo i pezzi di bosco vicini
