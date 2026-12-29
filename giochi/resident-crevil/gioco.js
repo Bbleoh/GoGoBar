@@ -18,8 +18,8 @@ import { MeshoptDecoder } from './lib/addons/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from './lib/addons/utils/BufferGeometryUtils.js';
 import { ritargetta } from './animazioni-papi.js?v=3';
 import { creaPoseCaro, SALTO, voloCaro } from './animazioni-caro.js?v=2';
-import { creaRoncola } from './roncola.js?v=7';
-import { creaBraccio, creaLuce, materiale, PRESE } from './braccia.js?v=3';
+import { creaRoncola } from './roncola.js?v=8';
+import { creaBraccio, creaLuce, materiale, PRESE } from './braccia.js?v=4';
 import { creaGore } from './gore.js?v=2';
 import { creaFerita } from './ferita.js?v=1';
 import { creaBoss, PAVIMENTO, RAGGI_RAG } from './boss.js?v=6';
@@ -3906,7 +3906,7 @@ function creaManoTelefono(m) {
 /* Le braccia (braccia.js): la sinistra col telefono sta sulla tela del telefono, la destra con la roncola nel bosco.
    La luce è la stessa per tutt'e due ed è quella del posto dove sei: a torcia spenta sono buie come gli alberi. */
 const LUCE_MANI = creaLuce(THREE);
-const BRACCIA = { sx: null, dx: null, spalla: new THREE.Vector3(0.2, -0.34, 0.1), gomito: new THREE.Vector3(0.55, -0.8, 0.1), spallaT: new THREE.Vector3(0.24, -0.36, 0.08), p: new THREE.Vector3(), q: new THREE.Quaternion(), qi: new THREE.Quaternion() };
+const BRACCIA = { sx: null, dx: null, spallaT: new THREE.Vector3(0.3, -0.3, 0.1), gomitoT: new THREE.Vector3(0.6, -0.8, 0.1), p: new THREE.Vector3(), q: new THREE.Quaternion(), qi: new THREE.Quaternion() };
 function creaBraccia(m) {
   const B = BRACCIA;
   B.dx = creaBraccio(THREE, m.scene, LUCE_MANI, ps1Shader); B.dx.dita(PRESE.roncola.dita); camera.add(B.dx.g); B.presaR = B.dx.presa(PRESE.roncola);
@@ -3959,7 +3959,7 @@ function animaTelefono(dt) {
   MANI.telefono(g);
   if (BRACCIA.sx) {   // nello specchio: la sinistra è una destra coi conti rigirati
     BRACCIA.p.set(-g.position.x, g.position.y, g.position.z); BRACCIA.q.set(g.quaternion.x, -g.quaternion.y, -g.quaternion.z, g.quaternion.w);
-    BRACCIA.sx.tieni(BRACCIA.presaT, BRACCIA.p, BRACCIA.q, BRACCIA.spallaT, BRACCIA.gomito);
+    BRACCIA.sx.tieni(BRACCIA.presaT, BRACCIA.p, BRACCIA.q, BRACCIA.spallaT, BRACCIA.gomitoT);
   }
 }
 // dove sta lo schermo del telefono sullo schermo vero (per lo zoom col dito)
@@ -4635,7 +4635,7 @@ function animaRoncola(dt, vero) {
   if (RONCOLA.prenota && (RONCOLA.t < 0 || RONCOLA.t >= RONCOLA.colpo.ancora)) { RONCOLA.prenota = false; colpisci(); }
   RONCOLA.aggiorna(dt, vero, Math.sin(io.dondolo) * 0.012 * Math.min(1, io.vel), colpoAndato);
   MANI.roncola(RONCOLA.g); RONCOLA.g.position.y -= MANI_GIU.k * 0.8; maniDavanti(MANI.k > 0);
-  if (BRACCIA.dx) BRACCIA.dx.tieni(BRACCIA.presaR, RONCOLA.g.position, RONCOLA.g.quaternion, BRACCIA.spalla, BRACCIA.gomito);
+  if (BRACCIA.dx) BRACCIA.dx.tieni(BRACCIA.presaR, RONCOLA.g.position, RONCOLA.g.quaternion, RONCOLA.spalla, RONCOLA.gomito);
   RONCOLA.scuoti();
 }
 // la botta: più suoni di Leo uno sull'altro (la roncola, un pugno basso, il tonfo) e il controller che vibra

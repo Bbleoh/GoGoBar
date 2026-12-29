@@ -6,28 +6,30 @@ const PULITA = 200;   // secondi per tornare pulita da zuppa (Leo, 26/12: "col t
 const piano = k => k * k * (3 - 2 * k), esce = k => 1 - Math.pow(1 - k, 3), entra = k => k * k, dritto = k => k;
 // una posa = dove sta la mano (m), dove punta la lama dal manico alla punta (a), dove guarda il filo (f), e la testa che
 // accompagna (t): [imbardata (+ sinistra), beccheggio (+ su), rollio, in avanti in metri]
-const RIPOSO = { m: [0.27, -0.225, -0.46], a: [0.16, 0.9, -0.38], f: [-0.3, 0.1, -0.95], t: [0, 0, 0, 0] };
+// s e g = spalla e gomito (dalla spalla): scelti perché il polso resti in asse con l'avambraccio, come chi mena davvero
+// (al massimo 40 gradi avanti e indietro, 30 di lato, 70 di giro). Se cambi una posa o la presa vanno ricalcolati
+const RIPOSO = { m: [0.26, -0.23, -0.46], a: [0.22, 0.93, -0.3], f: [-0.09, -0.29, -0.95], s: [0.28, -0.31, 0.12], g: [0.02, 0.01, -0.26], t: [0, 0, 0, 0] };
 // un colpo = [secondi, posa, come ci arriva]; `contatto` è quando la lama arriva, da `ancora` puoi rimenare
 const ALTO = { contatto: 0.36, ancora: 0.66, fine: 0.98, scia: [0.29, 0.46], giri: [[0, RIPOSO],
-  [0.25, { m: [0.31, 0.07, -0.33], a: [0.3, 0.72, 0.62], f: [-0.15, 0.65, -0.74], t: [-0.05, 0.06, -0.04, -0.06] }, esce],
-  [0.3, { m: [0.27, 0.11, -0.4], a: [0.2, 0.96, 0.05], f: [-0.2, 0.05, -0.97], t: [-0.03, 0.05, -0.02, 0] }, entra],
-  [0.36, { m: [0.1, -0.06, -0.5], a: [-0.22, 0.25, -0.94], f: [-0.25, -0.95, -0.2], t: [0.02, -0.05, 0.02, 0.12] }, dritto],
-  [0.42, { m: [-0.02, -0.26, -0.44], a: [-0.42, -0.5, -0.75], f: [-0.2, -0.8, 0.55], t: [0.05, -0.1, 0.04, 0.11] }, dritto],
-  [0.56, { m: [-0.06, -0.44, -0.36], a: [-0.45, -0.8, -0.4], f: [-0.1, -0.4, 0.9], t: [0.05, -0.1, 0.035, 0.06] }, esce],
-  [0.76, { m: [0.2, -0.47, -0.4], a: [0.0, 0.85, -0.5], f: [-0.3, -0.1, -0.9], t: [0.01, -0.02, 0.01, 0] }, piano], [0.98, RIPOSO, piano]] };
+  [0.25, { m: [0.3, 0.07, -0.33], a: [0.3, 0.7, 0.65], f: [0.1, 0.65, -0.75], s: [0.24, -0.33, 0.09], g: [0.06, 0.11, -0.22], t: [-0.05, 0.06, -0.04, -0.06] }, esce],
+  [0.3, { m: [0.26, 0.1, -0.4], a: [0.25, 0.95, 0.18], f: [-0.02, 0.19, -0.98], s: [0.23, -0.27, 0.09], g: [0.05, 0.16, -0.24], t: [-0.03, 0.05, -0.02, 0] }, entra],
+  [0.36, { m: [0.08, -0.08, -0.49], a: [0.45, 0.33, -0.83], f: [-0.47, -0.7, -0.54], s: [0.37, -0.22, 0.03], g: [-0.1, 0.04, -0.23], t: [0.02, -0.05, 0.02, 0.12] }, dritto],
+  [0.42, { m: [-0.03, -0.27, -0.4], a: [-0.03, -0.76, -0.65], f: [-0.95, -0.18, 0.26], s: [0.32, -0.4, 0.02], g: [-0.1, 0.14, -0.19], t: [0.05, -0.1, 0.04, 0.11] }, dritto],
+  [0.56, { m: [-0.1, -0.43, -0.34], a: [-0.02, -0.78, -0.62], f: [-0.91, -0.24, 0.33], s: [0.37, -0.36, 0.03], g: [-0.2, -0.05, -0.15], t: [0.05, -0.1, 0.035, 0.06] }, esce],
+  [0.76, { m: [0.19, -0.48, -0.4], a: [0.02, 0.89, -0.45], f: [-0.22, -0.44, -0.87], s: [0.24, -0.3, 0.1], g: [0.08, -0.16, -0.18], t: [0.01, -0.02, 0.01, 0] }, piano], [0.98, RIPOSO, piano]] };
 const DRITTO = { contatto: 0.26, ancora: 0.46, fine: 0.86, scia: [0.19, 0.36], giri: [[0, RIPOSO],
-  [0.17, { m: [0.38, -0.07, -0.33], a: [0.78, 0.55, 0.3], f: [0.2, 0.2, -0.95], t: [-0.09, 0.01, -0.03, -0.04] }, esce],
-  [0.21, { m: [0.33, -0.05, -0.43], a: [0.75, 0.4, -0.5], f: [-0.5, 0, -0.85], t: [-0.05, 0.01, -0.02, 0.02] }, entra],
-  [0.26, { m: [0.1, -0.1, -0.5], a: [-0.25, 0.3, -0.92], f: [-0.95, -0.2, 0.2], t: [0.03, -0.01, 0.02, 0.1] }, dritto],
-  [0.32, { m: [-0.16, -0.16, -0.43], a: [-0.9, 0.1, -0.42], f: [-0.4, -0.2, 0.9], t: [0.09, -0.03, 0.04, 0.09] }, dritto],
-  [0.44, { m: [-0.22, -0.2, -0.36], a: [-0.88, 0.3, 0.1], f: [0.1, -0.2, 0.97], t: [0.1, -0.03, 0.04, 0.05] }, esce],
-  [0.66, { m: [0.1, -0.42, -0.4], a: [-0.2, 0.9, -0.38], f: [-0.6, 0, -0.8], t: [0.02, -0.01, 0.01, 0] }, piano], [0.86, RIPOSO, piano]] };
+  [0.17, { m: [0.38, -0.07, -0.34], a: [0.78, 0.54, 0.33], f: [0.26, 0.19, -0.95], s: [0.19, -0.36, 0.16], g: [0.09, 0.09, -0.23], t: [-0.09, 0.01, -0.03, -0.04] }, esce],
+  [0.21, { m: [0.31, -0.04, -0.43], a: [0.89, 0.29, -0.35], f: [-0.37, 0.02, -0.93], s: [0.3, -0.33, 0.11], g: [0, 0.11, -0.24], t: [-0.05, 0.01, -0.02, 0.02] }, entra],
+  [0.26, { m: [0.08, -0.1, -0.47], a: [0.28, -0.15, -0.95], f: [-0.95, -0.16, -0.25], s: [0.35, -0.37, 0.02], g: [-0.11, 0.08, -0.21], t: [0.03, -0.01, 0.02, 0.1] }, dritto],
+  [0.32, { m: [-0.16, -0.14, -0.41], a: [-0.71, -0.5, -0.49], f: [-0.69, 0.65, 0.33], s: [0.16, -0.44, 0.02], g: [-0.11, 0.12, -0.19], t: [0.09, -0.03, 0.04, 0.09] }, dritto],
+  [0.44, { m: [-0.21, -0.17, -0.34], a: [-0.95, -0.18, 0.25], f: [-0.05, 0.9, 0.44], s: [0.03, -0.48, 0.01], g: [-0.01, 0.07, -0.24], t: [0.1, -0.03, 0.04, 0.05] }, esce],
+  [0.66, { m: [0.1, -0.42, -0.4], a: [-0.19, 0.93, -0.32], f: [-0.41, -0.38, -0.83], s: [0.24, -0.3, 0.09], g: [0.06, -0.13, -0.22], t: [0.02, -0.01, 0.01, 0] }, piano], [0.86, RIPOSO, piano]] };
 const ROVESCIO = { contatto: 0.2, ancora: 0.44, fine: 0.84, scia: [0.13, 0.3], giri: [[0, DRITTO.giri[5][1]],
-  [0.11, { m: [-0.22, -0.1, -0.35], a: [-0.8, 0.55, 0.2], f: [0.1, 0.1, -0.98], t: [0.1, 0, 0.03, -0.03] }, esce],
-  [0.15, { m: [-0.16, -0.09, -0.43], a: [-0.72, 0.42, -0.55], f: [0.5, 0.1, -0.85], t: [0.06, 0, 0.02, 0.02] }, entra],
-  [0.2, { m: [0.17, -0.13, -0.5], a: [-0.1, 0.72, -0.68], f: [0.95, 0.1, 0], t: [-0.02, -0.01, -0.02, 0.1] }, dritto],
-  [0.26, { m: [0.28, -0.15, -0.43], a: [0.8, 0.2, -0.55], f: [0.55, -0.2, 0.8], t: [-0.08, -0.02, -0.04, 0.08] }, dritto],
-  [0.4, { m: [0.36, -0.2, -0.36], a: [0.8, 0.55, -0.1], f: [0.3, -0.1, 0.9], t: [-0.08, -0.02, -0.03, 0.04] }, esce], [0.84, RIPOSO, piano]] };
+  [0.11, { m: [-0.21, -0.1, -0.35], a: [-0.77, 0.57, 0.29], f: [-0.13, 0.31, -0.94], s: [0.16, -0.3, 0.11], g: [-0.15, 0.1, -0.22], t: [0.1, 0, 0.03, -0.03] }, esce],
+  [0.15, { m: [-0.14, -0.1, -0.44], a: [-0.84, 0.53, -0.13], f: [0.35, 0.34, -0.87], s: [0.06, -0.26, 0.13], g: [-0.07, 0.1, -0.25], t: [0.06, 0, 0.02, 0.02] }, entra],
+  [0.2, { m: [0.18, -0.14, -0.5], a: [-0.22, 0.92, -0.34], f: [0.91, 0.07, -0.41], s: [0.12, -0.24, 0.11], g: [0.02, 0.03, -0.28], t: [-0.02, -0.01, -0.02, 0.1] }, dritto],
+  [0.26, { m: [0.3, -0.18, -0.43], a: [0.62, 0.76, -0.19], f: [0.72, -0.65, -0.26], s: [0.06, -0.21, 0.13], g: [0.1, 0.01, -0.24], t: [-0.08, -0.02, -0.04, 0.08] }, dritto],
+  [0.4, { m: [0.37, -0.24, -0.35], a: [0.54, 0.82, 0.21], f: [0.78, -0.57, 0.25], s: [0.11, -0.21, 0.05], g: [-0.05, -0.05, -0.24], t: [-0.08, -0.02, -0.03, 0.04] }, esce], [0.84, RIPOSO, piano]] };
 // ogni colpo di seguito passa al prossimo: dritto, rovescio, dall'alto (Leo, 29/12)
 const COMBO = [DRITTO, ROVESCIO, ALTO];
 // nel legno la lama si pianta: resta lì, poi la strappi via
@@ -41,7 +43,7 @@ export function creaRoncola(THREE, modello, camera) {
   const V = a => new THREE.Vector3(...a);
   for (const c of COMBO) for (const [, p] of [...c.giri, ...c.piantata]) if (!p.q) {
     const y = V(p.a).normalize(), x = V(p.f); x.addScaledVector(y, -x.dot(y)).normalize(); const z = new THREE.Vector3().crossVectors(x, y);
-    p.p = V(p.m); p.q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
+    p.p = V(p.m); p.ps = V(p.s); p.pg = V(p.g); p.q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
   }
   const SCALA = 0.22, LAMA = 1.6 * SCALA;
   modello.position.set(0, -1.65, 0);            // il punto del manico che sta nel palmo
@@ -58,14 +60,14 @@ export function creaRoncola(THREE, modello, camera) {
   scia.frustumCulled = false; scia.visible = false; camera.add(scia);
 
   const testa = [0, 0, 0, 0], m = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler(), qe = new THREE.Quaternion(), v = new THREE.Vector3();
-  const R = { g, scia, ferro: giro, t: -1, trovato: null, fermo: 0, trema: 0, strappo: 0, orologio: 0, prenota: false, n: 0, colpo: DRITTO };
+  const R = { g, scia, ferro: giro, t: -1, trovato: null, fermo: 0, trema: 0, strappo: 0, orologio: 0, prenota: false, n: 0, colpo: DRITTO, spalla: V(RIPOSO.s), gomito: V(RIPOSO.g) };
 
   // la posa al secondo t
   function posa(t) {
     const giri = R.trovato === 'legno' && t >= R.colpo.contatto ? R.colpo.piantata : R.colpo.giri;
     let i = 1; while (i < giri.length - 1 && t > giri[i][0]) i++;
     const da = giri[i - 1], a = giri[i], k = (a[2] || dritto)(Math.max(0, Math.min(1, (t - da[0]) / (a[0] - da[0])))), A = i === 1 && R.da ? R.da : da[1], B = a[1];
-    m.lerpVectors(A.p, B.p, k); q.slerpQuaternions(A.q, B.q, k);
+    m.lerpVectors(A.p, B.p, k); q.slerpQuaternions(A.q, B.q, k); R.spalla.lerpVectors(A.ps, B.ps, k); R.gomito.lerpVectors(A.pg, B.pg, k);
     for (let n = 0; n < 4; n++) testa[n] = A.t[n] + (B.t[n] - A.t[n]) * k;
   }
   function segna(t) {
@@ -90,7 +92,7 @@ export function creaRoncola(THREE, modello, camera) {
   R.colpisci = () => {
     if (R.t >= 0 && R.t < R.colpo.ancora) { R.prenota = R.t > R.colpo.contatto; return false; }
     R.n = R.t >= 0 && R.trovato !== 'legno' ? (R.n + 1) % COMBO.length : 0; R.colpo = COMBO[R.n];   // di seguito: il colpo dopo
-    R.da = { p: m.clone(), q: q.clone(), t: testa.slice() };   // si parte da dove sta la mano adesso
+    R.da = { p: m.clone(), q: q.clone(), ps: R.spalla.clone(), pg: R.gomito.clone(), t: testa.slice() };   // si parte da dove sta la mano adesso
     R.t = 0; R.trovato = null; R.toccato = false; R.prenota = false; storia.length = 0; return true;
   };
   // la botta: chiamala quando la lama trova qualcosa
