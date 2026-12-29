@@ -1783,9 +1783,12 @@ function salta() {
   io.vy = 3.4; io.alto = 0.001; io.fiato = Math.max(0, io.fiato - 0.04);   // mezzo metro, e costa un po' di fiato
 }
 
+// nelle prove automatiche il mouse non si cattura mai: anche da headless Chromium può bloccare il cursore vero del PC
+const AUTOMATICO = navigator.webdriver || /Headless/.test(navigator.userAgent);
+function catturaMouse() { if (!AUTOMATICO) canvas.requestPointerLock?.()?.catch?.(() => {}); }
 canvas.addEventListener('click', () => {
   if (fase !== 'gioco' || TOCCO) return;
-  if (document.pointerLockElement !== canvas) canvas.requestPointerLock?.();
+  if (document.pointerLockElement !== canvas) catturaMouse();
   else provaPrendere();
 });
 document.addEventListener('pointerlockchange', () => {
@@ -5918,7 +5921,7 @@ function riprova() {
   ui.buio.style.opacity = 0; $('hud').style.opacity = '';
   fase = 'gioco';
   if (CATTURA.pena) { CATTURA.pena = false; didascalia(`Tempo: ${mmss(Math.round(io.tempo))}, cinque minuti persi.`, 5000); }
-  if (!TOCCO) canvas.requestPointerLock?.();
+  if (!TOCCO) catturaMouse();
 }
 function vittoria() {
   fase = 'vinto'; storia = 'fine'; apriTelefono(false);
@@ -5946,7 +5949,7 @@ function pausa(si) {
   if (MUS.bus) MUS.bus.gain.setTargetAtTime(si ? 0 : mixG('musica') * IMPOSTA.musica, ascolto.context.currentTime, 0.15);
   if (si && rumore) rumore.setVolume(0);
   if (si) { if (document.pointerLockElement) document.exitPointerLock(); if (pad.attivo) fuocoPad(vociMenu()[0]); }
-  else { mostra('pannello', false); ascolto.context.resume?.(); if (!TOCCO) canvas.requestPointerLock?.()?.catch?.(() => {}); }
+  else { mostra('pannello', false); ascolto.context.resume?.(); if (!TOCCO) catturaMouse(); }
 }
 $('pausa-btn').addEventListener('click', () => pausa(true));
 $('riprendi').addEventListener('click', () => pausa(false));
@@ -6267,7 +6270,7 @@ function avviaPartita(salvato) {
   else { cancellaSalvataggio(); preparaModo(); }
   // schermo intero e mouse vanno chiesti subito, dentro al clic
   if (TOCCO) document.documentElement.requestFullscreen?.().then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {});
-  else canvas.requestPointerLock?.()?.catch?.(() => {});
+  else catturaMouse();
   tuffo(() => {
     document.body.classList.remove('fuori', 'lobby');
     fase = 'gioco'; tStoria = 0;

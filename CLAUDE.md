@@ -103,6 +103,7 @@ python3 -m http.server 8000      # dalla radice della repo
   - Resident Crevil: `window.__crevil` (es. `PROVA.tempo`, `salta`, `caccia`, `stato()`), `?veloce` accorcia le attese.
   - Account con emulatori: `window.GOGOBAR_ACCOUNT_TEST = {apiKey, db, auth, token, dbQuery}` prima di `account.js`; emulatori con `npx firebase-tools emulators:start` (namespace `demo-gogobar-default-rtdb`).
 - Playwright con Chromium headless funziona per screenshot e prove; per il 3D di Resident Crevil va lento (swiftshader, ~5 fps): aspetta gli stati invece dei secondi.
+- **Mai catturare il mouse nelle prove.** Un pointer lock chiesto da un browser di prova, anche headless, può bloccare il cursore vero di Leo in un angolo dello schermo. Resident Crevil non lo chiede se vede un browser automatico (`catturaMouse` in `gioco.js`): ogni pagina nuova che usa il pointer lock deve fare lo stesso. Negli script Playwright, prima del `goto`, metti comunque `await page.addInitScript(() => { Element.prototype.requestPointerLock = function () {}; });` (serve anche per i rami e le anteprime vecchi). Nel browser dell'app e in Chrome non avviare la partita senza aver prima fatto la stessa sostituzione. Per girare la visuale usa `__crevil.guarda(x, z)`.
 
 ## Aggiungere contenuti (i casi più comuni)
 
