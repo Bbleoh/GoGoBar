@@ -42,7 +42,7 @@ const DEMO = /[?&]demo/.test(location.search);   // le pagine di prova: non tocc
 const DEV = /[?&]dev\b/.test(location.search);   // modalità dev provvisoria (Leo, 17/11): con ?dev, V per volare
 const PROVA = { congela: false, tempo: 1, scena: null };   // per i test: ferma la storia (Guerrino e Papi), accelera il tempo; scena = 'bimba' o 'caro': c'è solo lei/lui (pagine di prova)
 const SCALA = 0.5;   // quanto è rimpicciolita la mappa vera
-const HALF = 650 * SCALA, N = 261, CELLA = 5 * SCALA, LIMITE = 615 * SCALA;
+const HALF = 650 * SCALA, N = 261, CELLA = 5 * SCALA, LIMITE = 615 * SCALA, FERMO_BORDO = LIMITE - 0.2;   // FERMO_BORDO = dove ti fermi tu: non proprio su una riga della griglia, che lì il terreno davanti spariva
 const NB = 13;       // il bosco è a blocchi di 50 m
 const TOCCO = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 if (TOCCO) document.body.classList.add('tocco');
@@ -283,7 +283,7 @@ const pronto = Promise.all([
 let Q;   // Float32Array quote
 let RIVE = null;   // le celle fini lungo i fossi (rive.js)
 const PEZZI_RIVE = [];
-let ARREDO = null, RECINTO = null;
+let ARREDO = null;
 function quota(x, z) {
   let fx = (x + HALF) / CELLA, fz = (z + HALF) / CELLA;
   fx = Math.min(N - 1.001, Math.max(0, fx)); fz = Math.min(N - 1.001, Math.max(0, fz));
@@ -1762,7 +1762,7 @@ function vola(dt) {
   const s = Math.sin(io.yaw), c = Math.cos(io.yaw), cp = Math.cos(io.pitch), sp = Math.sin(io.pitch);
   // avanti segue anche lo sguardo in su e in giù
   io.x += (ax * c + az * s * cp) * v; io.z += (-ax * s + az * c * cp) * v; io.voloY += (-az * sp + ay) * v;
-  io.x = Math.max(-LIMITE, Math.min(LIMITE, io.x)); io.z = Math.max(-LIMITE, Math.min(LIMITE, io.z));
+  io.x = Math.max(-FERMO_BORDO, Math.min(FERMO_BORDO, io.x)); io.z = Math.max(-FERMO_BORDO, Math.min(FERMO_BORDO, io.z));
   io.voloY = Math.max(suoloIo(io.x, io.z) + 0.6, Math.min(400, io.voloY));
   io.vel = 0; io.fiato = 1; io.sfinito = false;
   camera.position.set(io.x, io.voloY, io.z);
@@ -1905,7 +1905,7 @@ function muoviGiocatore(dt) {
     const gx = p.x - guerrino.x, gz = p.z - guerrino.z, gd = Math.hypot(gx, gz), gm = 0.62;
     if (gd < gm && gd > 1e-4) { p.x = guerrino.x + gx / gd * gm; p.z = guerrino.z + gz / gd * gm; }
   }
-  p.x = Math.max(-LIMITE, Math.min(LIMITE, p.x)); p.z = Math.max(-LIMITE, Math.min(LIMITE, p.z));
+  p.x = Math.max(-FERMO_BORDO, Math.min(FERMO_BORDO, p.x)); p.z = Math.max(-FERMO_BORDO, Math.min(FERMO_BORDO, p.z));
   // giù dal ciglio: sulla parete del Greppo non si sta in piedi (e a saltarci oltre si casca lo stesso)
   if (sulPonte(p.x, p.z) === null && pendenza(p.x, p.z) > 1.4 && vuotoSotto(p.x, p.z) > 4
     && suoloIo(p.x, p.z) < (io.alto ? io.qSalto - 1.5 : suoloIo(io.x, io.z) - 0.02)) { io.x = p.x; io.z = p.z; cadi(); return; }
@@ -4895,7 +4895,7 @@ function scala(ax, az, dt) {
     if (d < m && d > 0.0001) { p.x = t.x + ddx / d * m; p.z = t.z + ddz / d * m; }
   });
   spingiFuoriCase(p, 0.35);
-  io.x = Math.max(-LIMITE, Math.min(LIMITE, p.x)); io.z = Math.max(-LIMITE, Math.min(LIMITE, p.z));
+  io.x = Math.max(-FERMO_BORDO, Math.min(FERMO_BORDO, p.x)); io.z = Math.max(-FERMO_BORDO, Math.min(FERMO_BORDO, p.z));
   const q = quota(io.x, io.z), qui = inSu(io.x, io.z).p;
   io.vel = Math.abs(q - q0) / Math.max(dt, 1e-4);
   if (qui <= PARETE_DA) { PARETE.saldo.x = io.x; PARETE.saldo.z = io.z; }
@@ -6177,8 +6177,7 @@ function costruisci(bin, bosco, colori, osm, modello, roncola, modelloPapi, texA
   creaAcqua();
   creaPonti();
   ARREDO = creaArredo(THREE, { scena, quota, ps1, texPs1, TEX, rand, bosco, HALF, LIMITE, strade: osm.strade, suSentiero, suStrada, distFosso, pendenza, PROFILI, PONTI, CASE, tronchiVicini, aggiungiTronco, bloccoDi, libero, vicinoCasa, FONTE, daFonte, CASA, FOGLI_ANCORE, POWER_POS, PERCORSO, FRONDE_MAT, mergeGeometries });
-  RECINTO = creaRecinto(THREE, { quota, ps1, bloccoDi, rand, L: LIMITE + 0.4, carica: f => promessa(caricaTex, f) });
-  RECINTO.metti('saldata');
+  creaRecinto(THREE, { quota, ps1, bloccoDi, rand, L: LIMITE + 0.4, carica: f => promessa(caricaTex, f) });
   creaCinghiale();
   creaFogli();
   creaPowerUp();
@@ -6200,7 +6199,7 @@ function costruisci(bin, bosco, colori, osm, modello, roncola, modelloPapi, texA
   mostra('caricamento', false); mostra('menu', true);
   document.body.classList.remove('carica'); document.body.classList.add('fuori', 'lobby');
   disegnaClassifica($('classifica-menu'));
-  window.__crevil = { ARREDO, RECINTO: () => RECINTO, LIMITE, regole, SEGNALE, durata, perSempre, interesse, tempoRabbia, VOCE: () => VOCE, FINALE: () => FINALE, ISPEZIONE, PULVISCOLO: () => PULVISCOLO, toccaFiglio, davantiAlFiglio, iniziaFinale, ragdoll, BOSSO: () => BOSSO, roncolaBoss, apriPorta, guarisci, MANI, QTE, RIPIDO, inSu, tieneA, prendiPowerUp, checkpoint, FURIA, infuria, NASC, nasconditi, FETICCI: () => FETICCI, FISCHIO, VERDE, fiumeTra, coperture, INTRO, RADIO, REGIA, quiete, sottoPonte: () => PONTE_SOTTO && PONTI.indexOf(PONTE_SOTTO), JUMP, SFARFALLA, RIFLESSO, verdeVisto, LUCE_OMBRA, FINTO, sceltaInfestata, prendi: i => { foglioVicino = FOGLI[i]; provaPrendere(); }, papiVede, disgregaPapi: () => disgregaPapi(tGioco), preparaApparizione, vedoPapi, lineaLibera, DISGREGA, SPETTRO, VOLTO, zitto: () => { coda.length = 0; parlando = null; }, nascostoQui, cambiaVolo, buf, CESPUGLI, preso, caro, bimba, stendimi: () => stendimi(tGioco), ferisci: (p = caro) => ferisci(tGioco, p), FERITA, SCONTRO, sorpresaGuerrino, corrente: (x, z) => corrente(x, z), OCCHI, PRESA, PROVA, quota, EV, lanciaEvento: c => lanciaEvento(c, tGioco), GREPPO, cadi, PARETE, CADUTA, SCALATA, afferra, pendenza, suoloIo, MODO: () => MODO, PONTI, FOGLI_ANCORE, PROFILI, sulPonte, RONCOLA, guarda: (x, z) => { io.yaw = Math.atan2(-(x - io.x), -(z - io.z)); }, info: () => renderer.info.render, io, guerrino, papi, recita, posa, disegna, scena, camera, renderer, salta: s => { storia = s; tStoria = 0; }, caccia: () => { iniziaCaccia(tGioco); papi.prossimo = 0; }, tel, apriTelefono, scansiona, RETE, NEBBIA_MAPPA, TEL3D, CASA, BOSS, POWER, cambiaTorcia, colpisci, entraCasa: (_, subito) => entraCasa(tGioco, subito), dammiRoncola, BUIO, pad, apriPannello, chiudiPannello, toccaSchermo, disegnaSfondo, MIX, sfondo: o => { preparaSfondo(SFONDO.bosco, o); return SFONDO.base.toDataURL(); }, FONTE, FOGLI, MUS, cinghiale, tronchiVicini, statico: v => { staticoOb = v; }, lanciaCinghiale: () => lanciaCinghiale(tGioco), papiInPiedi, mostraPapi, PAPI_FERMO, suSentiero, distFosso, alSicuro, FOSSI, stato: () => ({ storia, scontro: SCONTRO.chi?.nome, caro: caro.stato + ' ' + caro.vita, bimba: bimba.stato + ' ' + bimba.vita, boss: BOSS.stato, vita: BOSS.vita, roncola: !!io.roncola, fase, attesa, livello, staticoV, faseG: guerrino.fase, az: guerrino.nomeAz, papi: papi.stato, vis: papi.vis, pres: papi.pres, visto: papi.visto, dPapi: Math.round(Math.hypot(io.x - papi.x, io.z - papi.z)), mus: Object.fromEntries(Object.entries(MUS.pezzi).map(([n, z]) => [n, z.pronto ? +z.ob.toFixed(2) : 'carico'])) }) };
+  window.__crevil = { ARREDO, LIMITE, regole, SEGNALE, durata, perSempre, interesse, tempoRabbia, VOCE: () => VOCE, FINALE: () => FINALE, ISPEZIONE, PULVISCOLO: () => PULVISCOLO, toccaFiglio, davantiAlFiglio, iniziaFinale, ragdoll, BOSSO: () => BOSSO, roncolaBoss, apriPorta, guarisci, MANI, QTE, RIPIDO, inSu, tieneA, prendiPowerUp, checkpoint, FURIA, infuria, NASC, nasconditi, FETICCI: () => FETICCI, FISCHIO, VERDE, fiumeTra, coperture, INTRO, RADIO, REGIA, quiete, sottoPonte: () => PONTE_SOTTO && PONTI.indexOf(PONTE_SOTTO), JUMP, SFARFALLA, RIFLESSO, verdeVisto, LUCE_OMBRA, FINTO, sceltaInfestata, prendi: i => { foglioVicino = FOGLI[i]; provaPrendere(); }, papiVede, disgregaPapi: () => disgregaPapi(tGioco), preparaApparizione, vedoPapi, lineaLibera, DISGREGA, SPETTRO, VOLTO, zitto: () => { coda.length = 0; parlando = null; }, nascostoQui, cambiaVolo, buf, CESPUGLI, preso, caro, bimba, stendimi: () => stendimi(tGioco), ferisci: (p = caro) => ferisci(tGioco, p), FERITA, SCONTRO, sorpresaGuerrino, corrente: (x, z) => corrente(x, z), OCCHI, PRESA, PROVA, quota, EV, lanciaEvento: c => lanciaEvento(c, tGioco), GREPPO, cadi, PARETE, CADUTA, SCALATA, afferra, pendenza, suoloIo, MODO: () => MODO, PONTI, FOGLI_ANCORE, PROFILI, sulPonte, RONCOLA, guarda: (x, z) => { io.yaw = Math.atan2(-(x - io.x), -(z - io.z)); }, info: () => renderer.info.render, io, guerrino, papi, recita, posa, disegna, scena, camera, renderer, salta: s => { storia = s; tStoria = 0; }, caccia: () => { iniziaCaccia(tGioco); papi.prossimo = 0; }, tel, apriTelefono, scansiona, RETE, NEBBIA_MAPPA, TEL3D, CASA, BOSS, POWER, cambiaTorcia, colpisci, entraCasa: (_, subito) => entraCasa(tGioco, subito), dammiRoncola, BUIO, pad, apriPannello, chiudiPannello, toccaSchermo, disegnaSfondo, MIX, sfondo: o => { preparaSfondo(SFONDO.bosco, o); return SFONDO.base.toDataURL(); }, FONTE, FOGLI, MUS, cinghiale, tronchiVicini, statico: v => { staticoOb = v; }, lanciaCinghiale: () => lanciaCinghiale(tGioco), papiInPiedi, mostraPapi, PAPI_FERMO, suSentiero, distFosso, alSicuro, FOSSI, stato: () => ({ storia, scontro: SCONTRO.chi?.nome, caro: caro.stato + ' ' + caro.vita, bimba: bimba.stato + ' ' + bimba.vita, boss: BOSS.stato, vita: BOSS.vita, roncola: !!io.roncola, fase, attesa, livello, staticoV, faseG: guerrino.fase, az: guerrino.nomeAz, papi: papi.stato, vis: papi.vis, pres: papi.pres, visto: papi.visto, dPapi: Math.round(Math.hypot(io.x - papi.x, io.z - papi.z)), mus: Object.fromEntries(Object.entries(MUS.pezzi).map(([n, z]) => [n, z.pronto ? +z.ob.toFixed(2) : 'carico'])) }) };
   Object.assign(window.__crevil, { didascalia, caroSubito: () => { caro.prossimo = 0; if (caro.stato === 'assente' && !caro.morto) { const q = postoNascosto(10, 14) || { x: io.x - Math.sin(io.yaw) * 10, z: io.z - Math.cos(io.yaw) * 10 }; nasceFiglio(caro, q, tGioco); avanzaCaro(tGioco); } }, BIMBA, RAMO, provaBimba: () => provaBimba(tGioco), illuminata: () => illuminata(bimba), nasceSullAlbero, alberoPerCaro, ruggisce: () => ruggisce(bimba, tGioco), feriscoFiglio: p => feriscoFiglio(p, tGioco), CATTURA, gore, provaGore, tGioco: () => tGioco, riprova });
   Object.assign(window.__crevil, { RONCOLA, tGioco: () => tGioco, nasceFiglio, feriscoFiglio: p => feriscoFiglio(p, tGioco) });
 }
