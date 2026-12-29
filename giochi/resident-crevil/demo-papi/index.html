@@ -42,7 +42,7 @@
     if (t === 'nebbia') {
       c.io.fogli = 3; c.io.torcia = false; c.EV.attivo = 'nebbia'; c.EV.nebbia = 1; c.EV.fine = 1e9; c.FETICCI().subito();
     }
-    if (t === 'foto') { c.io.fogli = 4; c.JUMP.albero = false; var n = c.sceltaInfestata(), i = c.FOGLI.findIndex(function (f) { return f.n === n; }); c.FOGLI[i].preso = false; c.prendi(i); }
+    if (t === 'foto') { c.io.fogli = 4; c.JUMP.albero = false; var n = c.sceltaInfestata(), i = c.FOGLI.findIndex(function (f) { return f.n === n; }); var v = c.FOGLI[i].m.position, r = c.FOGLI[i].m.rotation.y; c.FOGLI[i].preso = false; c.io.x = v.x + Math.sin(r) * 1.6; c.io.z = v.z + Math.cos(r) * 1.6; c.guarda(v.x, v.z); setTimeout(function () { c.prendi(i); }, 300); }
   }
   window.prova = premi;
   telaio.addEventListener('load', function () {
