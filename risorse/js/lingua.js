@@ -22,6 +22,7 @@
  *    attuale()                 → 'it' | 'en' | 'es' | 'el' | 'tr'
  *    imposta('en')             → Promise: cambia lingua senza ricaricare
  *    traduci('Entra')          → il testo nella lingua attuale (serve solo dove non c'è un elemento, es. un canvas)
+ *    italiano('Enter')         → il testo di partenza (o com'è, se non lo conosce)
  *    aggiungi(it, [en, es, el, tr])   → una traduzione in più, presa da un file di dati (es. novita.json)
  */
 (function () {
@@ -221,6 +222,7 @@
   }
   window.GoGoLingua = {
     attuale: function () { return lingua; }, imposta: imposta, traduci: traduci, aggiungi: aggiungi,
+    italiano: function (s) { return alContrario.get(pulito(s)) || s; },
     testi: function (tabella) { Object.keys(tabella).forEach(function (k) { aggiungi(k, tabella[k]); }); if (lingua !== 'it') applica(); }
   };
 
