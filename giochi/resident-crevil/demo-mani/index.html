@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resident Crevil · prova delle mani</title>
+<link rel="stylesheet" href="../../../risorse/css/tasti.css?v=1">
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; }
+  #tasti { position: fixed; top: .5rem; left: .5rem; right: .5rem; display: none; flex-wrap: wrap; justify-content: center; gap: .4rem 1.2rem; z-index: 2; }
+  #tasti div { display: flex; gap: .4rem; }
+  #tasti .tasto { min-height: 2rem; padding: .3rem .7rem; font-size: .72rem; white-space: nowrap; opacity: .6; }
+  #tasti .tasto.su { opacity: 1; }
+</style>
+</head>
+<body>
+<iframe id="gioco" title="Resident Crevil" src="../?veloce&demo" allow="fullscreen; gamepad; autoplay" allowfullscreen></iframe>
+<div id="tasti">
+  <div><button class="tasto" data-t="albero">1 · Albero</button><button class="tasto" data-t="lento">2 · Rallentatore</button><button class="tasto" data-t="buio">3 · Notte fonda</button><button class="tasto" data-t="mappa">4 · Mappa</button></div>
+</div>
+<script>
+// Il gioco vero (PROVA.scena = 'roncola'): Caro che balla davanti a te, per guardare le mani e la combo
+(function () {
+  var telaio = document.getElementById('gioco'), pronto = false, buio = 0;
+  function gioco() { return telaio.contentWindow && telaio.contentWindow.__crevil; }
+  function accendi(c) {
+    document.querySelector('[data-t=albero]').classList.toggle('su', !!c.PROVA.albero);
+    document.querySelector('[data-t=lento]').classList.toggle('su', c.PROVA.tempo !== 1);
+    document.querySelector('[data-t=buio]').classList.toggle('su', !!buio);
+    document.querySelector('[data-t=mappa]').classList.toggle('su', !!c.tel.aperto);
+  }
+  function albero(c) {
+    var io = c.io, best = null, bd = 1e9;
+    c.tronchiVicini(io.x, io.z, 25, function (t) { var d = Math.hypot(t.x - io.x, t.z - io.z); if (!t.basso && t.r > 0.15 && d < bd) { bd = d; best = t; } });
+    if (!best) return;
+    io.x = best.x + (io.x - best.x) / bd * (best.r + 1); io.z = best.z + (io.z - best.z) / bd * (best.r + 1); io.pitch = 0; c.guarda(best.x, best.z);
+  }
+  function premi(d) {
+    var c = gioco(); if (!c || !pronto) return;
+    if (d.t === 'albero' && (c.PROVA.albero = !c.PROVA.albero)) albero(c);
+    if (d.t === 'lento') c.PROVA.tempo = c.PROVA.tempo === 1 ? 0.2 : 1;
+    if (d.t === 'buio') buio = buio ? 0 : 1;
+    if (d.t === 'mappa') { var su = !c.tel.aperto; if (c.io.torcia === su) c.cambiaTorcia(); c.apriTelefono(su); }
+    accendi(c);
+  }
+  telaio.addEventListener('load', function () {
+    telaio.contentWindow.addEventListener('keydown', function (e) {
+      var n = +e.code.replace('Digit', ''), b = n && document.querySelectorAll('.tasto')[n - 1];
+      if (b) premi(b.dataset);
+    });
+  });
+  document.querySelectorAll('.tasto').forEach(function (b) { b.addEventListener('click', function () { premi(b.dataset); telaio.focus(); }); });
+  setInterval(function () {
+    var c = gioco(); if (!c) return;
+    if (pronto) { c.io.tempo = buio ? 600 : 0; return; }
+    if (c.stato().fase !== 'gioco' || !c.BRACCIA.dx) return;
+    pronto = true;
+    c.salta('caccia'); c.papi.stato = 'assente'; c.papi.g.visible = false; c.guerrino.g.visible = false;
+    c.io.x = -60; c.io.z = 100; c.io.pitch = -0.05;
+    if (!c.io.roncola) c.dammiRoncola();
+    if (!c.io.torcia) c.cambiaTorcia();
+    c.PROVA.scena = 'roncola'; accendi(c);
+    document.getElementById('tasti').style.display = 'flex';
+  }, 200);
+})();
+</script>
+</body>
+</html>
