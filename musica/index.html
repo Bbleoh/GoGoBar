@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <script src="../risorse/js/filodiffusione.js?v=2"></script>
+  <script src="../risorse/js/lingua.js?v=1"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Musica · GoGoBar</title>
   <meta name="theme-color" content="#0f0d0a">
@@ -34,6 +35,7 @@
     .top a.logo { display: inline-flex; align-items: center; gap: .45rem; font-family: 'Fredoka', 'Archivo', sans-serif; font-size: 1.5rem; line-height: 1; font-weight: 700; color: inherit; text-decoration: none; }
     .top a.logo img { width: 1.15em; height: 1.15em; display: block; }
     .logo em { color: var(--gold); font-style: normal; }
+    .top-dx { display: flex; align-items: center; gap: .7rem; }
     .vuoto { padding: 4rem var(--pad); font-family: var(--mono); font-weight: 700; }
     .ggb-ico { position: static !important; width: .9em; height: .85em; vertical-align: -.1em; }
 
@@ -170,7 +172,10 @@
 
 <div class="top" id="top">
   <a href="../" class="logo"><img src="../risorse/img/icone/icona-96.png" alt="" width="40" height="40">Go<em>Go</em>Bar</a>
-  <a class="tasto" href="../">← Home</a>
+  <div class="top-dx">
+    <button type="button" class="tasto-lingua" data-gogobar-lingua aria-label="Lingua"></button>
+    <a class="tasto" href="../">← Home</a>
+  </div>
 </div>
 <main class="sala">
   <nav class="indice" id="indice" aria-label="Uscite"></nav>
@@ -197,7 +202,7 @@
 <script src="../risorse/js/account.js?v=6"></script>
 <script src="../risorse/js/gogoldbar.js?v=12"></script>
 <script src="../risorse/js/radio.js?v=17"></script>
-<script src="../risorse/js/crivo.js?v=9"></script>
+<script src="../risorse/js/crivo.js?v=10"></script>
 <script>
 (function () {
   const R = window.GoGoBarRadio, brani = R ? R.brani : [], audio = R && R.audio;

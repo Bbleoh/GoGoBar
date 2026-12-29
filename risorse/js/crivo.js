@@ -140,7 +140,7 @@
     fumetto.textContent = b.t; tutto.classList.add('detto', 'parla');
     testa.smorfia(b.s || 'ghigno'); radioGiu();
     if (vecchioUrl) { URL.revokeObjectURL(vecchioUrl); vecchioUrl = null; }
-    var muto = function () { if (inCorso === b) { if (coda.length) setTimeout(function () { if (inCorso === b) dici(coda.shift()); }, 900 + b.t.length * 45); else zitto(false); } };   // senza audio resta il fumetto
+    var muto = function () { if (inCorso === b) { if (coda.length) setTimeout(function () { if (inCorso === b) dici(coda.shift()); }, 900 + b.t.length * 45); else setTimeout(function () { if (inCorso === b) zitto(false); }, b.t.length * 45); } };   // senza audio resta il fumetto
     if (!b.f && !b.audio) return muto();
     if (b.audio && !b.b) (typeof b.audio === 'string' ? fetch(b.audio).then(function (r) { return r.blob(); }) : Promise.resolve(b.audio)).then(labiale).then(function (v) { b.b = v; }).catch(function () {});
     audio.src = b.f ? file('voci/' + b.f + '.mp3') : typeof b.audio === 'string' ? b.audio : (vecchioUrl = URL.createObjectURL(b.audio));
@@ -241,7 +241,7 @@
       while ((q = re.exec(s)) && parole < 90) {
         giro.setStart(t, q.index); giro.setEnd(t, q.index + q[0].length); var r = giro.getBoundingClientRect();
         if (!r.width || coperto(r)) continue;
-        parole++; corpo = Math.max(corpo, parseFloat(c.fontSize) || 0); var x = q[0]; if (c.textTransform === 'uppercase') x = x.toUpperCase(); else if (c.textTransform === 'lowercase') x = x.toLowerCase();
+        parole++; corpo = Math.max(corpo, parseFloat(c.fontSize) || 0); var x = q[0]; if (c.textTransform === 'uppercase') x = x.toLocaleUpperCase((p.closest('[lang]') || {}).lang || 'it'); else if (c.textTransform === 'lowercase') x = x.toLowerCase();
         var l = nodo('text', { x: 0, y: (alto - basso) / 2, 'text-anchor': 'middle', transform: posa(r, gira(p)) }, forma); l.textContent = x; l.style.font = c.font; l.style.letterSpacing = c.letterSpacing; l.style.fill = '#000'; segni.appendChild(l.cloneNode(true));
       }
     }

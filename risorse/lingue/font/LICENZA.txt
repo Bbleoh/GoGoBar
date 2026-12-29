@@ -1,0 +1,5 @@
+Caratteri greci presi da Google Fonts, licenza SIL Open Font License 1.1 (https://openfontlicense.org):
+titoli-el            Sofia Sans Extra Condensed 900, Lettersoup
+testo-el             Commissioner, Kostas Bartsokas
+mono-el, mono-grassetto-el   Cousine, Steve Matteson
+mano-el              Mynerve, Carolina Short
