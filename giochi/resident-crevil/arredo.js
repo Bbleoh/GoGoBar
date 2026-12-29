@@ -5,12 +5,12 @@
    Regola di Leo (25/12): entro 200 m dalla casa di Papi non c'è niente che la annunci. */
 const CARTELLI = [   // dove, e per ogni freccia: scritta, distanza (metri veri, il doppio di quelli di gioco), verso dove punta
   { x: -61, z: 185.6, f: [['Fonticella Petri', '100 m', -37.5, 177]] },
-  { x: -8, z: 163.8, f: [['Capricchia', '250 m', -25, 168.5], ['Greppo', '2,7 km', 28, 169]] },
-  { x: 17, z: 80, f: [['Greppo', '1,9 km', 37, 68], ['Fonticella Petri', '750 m', -8, 95]] },
-  { x: 44.4, z: -15, f: [['Fonticella Petri', '1 km', 44.4, 20], ['Greppo', '1,7 km', 42, -40]] },
-  { x: -29, z: -99.6, f: [['Greppo', '1,5 km', -60, -86], ['Fonticella Petri', '1,2 km', -10, -94]] },
-  { x: -242, z: -61, f: [['Greppo', '1 km', -256, -84], ['Fonticella Petri', '1,6 km', -200, -60]] },
-  { x: -156, z: -266.5, f: [['Greppo', '550 m', -128, -285]] },
+  { x: -8, z: 163.8, f: [['Capricchia', '250 m', -25, 168.5], ['Vagno Scuro', '2,7 km', 28, 169]] },
+  { x: 17, z: 80, f: [['Vagno Scuro', '1,9 km', 37, 68], ['Fonticella Petri', '750 m', -8, 95]] },
+  { x: 44.4, z: -15, f: [['Fonticella Petri', '1 km', 44.4, 20], ['Vagno Scuro', '1,7 km', 42, -40]] },
+  { x: -29, z: -99.6, f: [['Vagno Scuro', '1,5 km', -60, -86], ['Fonticella Petri', '1,2 km', -10, -94]] },
+  { x: -242, z: -61, f: [['Vagno Scuro', '1 km', -256, -84], ['Fonticella Petri', '1,6 km', -200, -60]] },
+  { x: -156, z: -266.5, f: [['Vagno Scuro', '550 m', -128, -285]] },
   { x: -209, z: 54, f: [['Capricchia', '550 m', -200, 72], ['Fonticella Petri', '700 m', -201, 68]] },
   { x: -191, z: 118, f: [['Fonticella Petri', '550 m', -184, 150]] },
 ];
