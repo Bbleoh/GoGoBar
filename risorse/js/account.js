@@ -55,7 +55,7 @@
 
   var API_KEY = 'AIzaSyB-sscNzrRcgPXjHdo-6QE2KKB219PbjOY';  // Chiave API web di Firebase (Impostazioni progetto → Generali). Vuota = account spenti
   // ID client OAuth web di Google (pubblico). Vuoto = Google spento, il resto degli account funziona uguale
-  var GOOGLE_ID = '';
+  var GOOGLE_ID = '65594167572-am2cpso6pelupdivdnre257dhm9de6s5.apps.googleusercontent.com';
   var GOOGLE_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
   var DB = window.GoGoDB;                // risorse/js/database.js, da caricare prima di questo file
   var DB_URL = DB ? DB.URL : '';
