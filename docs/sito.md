@@ -35,6 +35,12 @@ Ogni volta che lo cambi, alza `contenuti.js?v=N` in tutte le pagine.
 - Il simbolo è solo il glifo di Leo (font di un carattere a U+E000 dentro il file, `GoGoldBar.valuta(n)`). Niente lingotto: è stato provato e tolto.
 - I clic in attesa stanno in `localStorage` `gogoldbar.click.v1` e partono con `keepalive`.
 
+## Lingue (risorse/js/lingua.js, risorse/lingue/)
+
+- Italiano, inglese, spagnolo, greco e turco. Si cambia dalla bandiera in alto (`data-gogobar-lingua`), la scelta resta in `localStorage` `gogobar.lingua`. In italiano non si scarica niente.
+- Il codice delle pagine non sa niente delle lingue: un MutationObserver vede i testi italiani che entrano nella pagina (anche nello shadow DOM di radio, Crivo e bacheca) e mette la traduzione di `testi.js`. Per questo i dati e gli script restano in italiano.
+- Il greco manca nei font del sito: `risorse/lingue/font/` ha i glifi greci, agganciati alle stesse famiglie. Il pennarello (Permanent Marker) non ha neanche ğ, ı, ş: in turco le frasi scritte col pennarello vanno formulate senza.
+
 ## Radio (risorse/js/radio.js)
 
 Il lettore unico del sito, con UI in shadow DOM.

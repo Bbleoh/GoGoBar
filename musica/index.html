@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <script src="../risorse/js/filodiffusione.js?v=2"></script>
+  <script src="../risorse/js/lingua.js?v=1"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Musica · GoGoBar</title>
   <meta name="theme-color" content="#0f0d0a">
@@ -174,6 +175,7 @@
 <div class="top" id="top">
   <a href="../" class="logo"><img src="../risorse/img/icone/icona-96.png" alt="" width="40" height="40">Go<em>Go</em>Bar</a>
   <div class="top-dx">
+    <button type="button" class="tasto-lingua" data-gogobar-lingua aria-label="Lingua"></button>
     <a class="tasto" href="../">← Home</a>
     <button type="button" class="tasto q" data-gogobar-bacheca hidden aria-label="Bacheca" title="Bacheca"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 4.5h17v11.5H11l-4.5 4v-4h-3z"/><path d="M7.5 8.7h9M7.5 12h6"/></svg></button>
   </div>
@@ -204,7 +206,7 @@
 <script src="../risorse/js/bacheca.js?v=1"></script>
 <script src="../risorse/js/gogoldbar.js?v=12"></script>
 <script src="../risorse/js/radio.js?v=17"></script>
-<script src="../risorse/js/crivo.js?v=9"></script>
+<script src="../risorse/js/crivo.js?v=10"></script>
 <script>
 (function () {
   const R = window.GoGoBarRadio, brani = R ? R.brani : [], audio = R && R.audio;

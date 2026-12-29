@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <!-- filodiffusione: tra le pagine con data-filodiffusione la musica non si ferma (vedi risorse/js/filodiffusione.js) -->
   <script src="risorse/js/filodiffusione.js?v=2"></script>
+  <script src="risorse/js/lingua.js?v=1"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>GoGoBar · Collettivo M.I.A.O.</title>
   <meta name="description" content="Video, musica e giochi del Collettivo M.I.A.O.">
@@ -292,7 +293,7 @@
       /* denti in fondo: un rettangolo pieno + una fila di triangoli alta 8px (così sotto i denti non resta la riga di 1px) */
       -webkit-mask: linear-gradient(#000 0 0) top / 100% calc(100% - 7px) no-repeat, conic-gradient(from -45deg at 50% 100%, #000 90deg, #0000 0) bottom / 16px 8px repeat-x;
               mask: linear-gradient(#000 0 0) top / 100% calc(100% - 7px) no-repeat, conic-gradient(from -45deg at 50% 100%, #000 90deg, #0000 0) bottom / 16px 8px repeat-x; }
-    .board::before { content: 'GoGoBar · scontrino non fiscale'; display: block; text-align: center; font-family: var(--mono); font-weight: 700; font-size: .82rem;
+    .board::before { content: 'GoGoBar · ' attr(data-scritta); display: block; text-align: center; font-family: var(--mono); font-weight: 700; font-size: .82rem;
       letter-spacing: .08em; text-transform: uppercase; padding-bottom: .6rem; border-bottom: 1px dashed rgba(26,20,8,.45); }
     .board .card-kicker { font-family: var(--mono); font-weight: 700; font-size: .87rem; letter-spacing: .06em; text-transform: uppercase; color: var(--inchiostro); }
     .board .card-kicker::before { content: '** '; }
@@ -463,6 +464,7 @@
     <button type="button" class="nav-icona nav-radio" data-gogobar-radio aria-label="Radio GoGoBar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="12" rx="2.5"/><path d="M7 8l10-4"/><circle cx="15.5" cy="14" r="2.6"/><path d="M6.5 12.5h4M6.5 15.5h4"/></svg></button>
   </div>
   <div class="nav-links nav-destra">
+    <button type="button" class="tasto-lingua" data-gogobar-lingua aria-label="Lingua"></button>
     <a href="profilo/" class="nav-ggb" id="nav-ggb" hidden title="Le tue GoGoldBar: apri l'area personale"></a>
     <button type="button" class="nav-account" data-gogobar-account hidden>👤 Entra</button>
   </div>
@@ -603,7 +605,7 @@
 
 <script src="contenuti.js?v=40"></script>
 <script src="risorse/js/radio.js?v=17"></script>
-<script src="risorse/js/crivo.js?v=9"></script>
+<script src="risorse/js/crivo.js?v=10"></script>
 <script src="risorse/js/copertina.js?v=4"></script>
 <!-- account GoGoBar senza password (👤 nel menu in alto) -->
 <script src="risorse/js/database.js?v=2"></script>
@@ -782,6 +784,7 @@
         link: 'giochi/ritorno-al-gogobar/', cta: 'Parti da Medellín', punti: n => Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0') },
     ];
     const box = el('div', 'card board');
+    box.dataset.scritta = 'scontrino non fiscale';
     const testa = el('div', 'board-head');
     const kicker = el('span', 'card-kicker', 'Classifiche');
     const frecce = el('div', 'board-frecce');
@@ -1116,6 +1119,7 @@
   const giorno = d => new Date(d + 'T12:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
 
   function disegna(voci) {
+    if (window.GoGoLingua) voci.forEach(v => GoGoLingua.aggiungi(v.testo, [v.en, v.es, v.el, v.tr]));
     const giorni = new Map();                              // data → dove → voci, nell'ordine del file
     voci.slice().sort((a, b) => b.data.localeCompare(a.data)).forEach(v => {
       if (!giorni.has(v.data)) giorni.set(v.data, new Map());
