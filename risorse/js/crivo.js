@@ -19,7 +19,7 @@
  *
  *  Per farlo ragionare (un domani, con un modello dietro) basta dargli un cervello; senza, o se non risponde, resta il copione:
  *    GoGoCrivo.cervello = function (richiesta) { return Promise<battuta | [battute]> }
- *      richiesta = { tipo: 'tip' | 'niente' | 'entra' | 'domanda', testo, pagina, oggetto: { id, scritta, copione }, storia: [{ chi, testo }] }
+ *      richiesta = { tipo: 'tip' | 'niente' | 'entra' | 'domanda', testo, pagina, oggetto: { id, scritta, stato, copione }, storia: [{ chi, testo }] }
  *      battuta   = { t: testo, audio: URL o Blob, s: smorfia, b: bocca (se manca si ricava dall'audio) }
  *    GoGoCrivo.chiedi('testo')   domanda libera        GoGoCrivo.parla(battuta, true)   mette in coda: così può parlare mentre pensa il resto
  */
@@ -105,11 +105,15 @@
   }
 
   // ── voce: una battuta alla volta, le altre aspettano in coda ──
-  var audio = new Audio(), inCorso = null, coda = [], quadro = 0, tFumetto = 0, volumeRadio = null, ultima = {}, storia = [], turno = 0, vecchioUrl = null;
-  audio.preload = 'auto';
+  var lettori = [new Audio(), new Audio()], audio = lettori[0], inCorso = null, coda = [], quadro = 0, tFumetto = 0, volumeRadio = null, storia = [], turno = 0, vecchioUrl = null;
   var R = function () { return window.GoGoBarRadio; };
-  function radioGiu() { var r = R(); if (r && volumeRadio === null && !r.audio.paused) { volumeRadio = r.audio.volume; r.audio.volume = volumeRadio * .25; } }
-  function radioSu() { var r = R(); if (r && volumeRadio !== null) r.audio.volume = volumeRadio; volumeRadio = null; }
+  // il volume scivola, non salta (dove il volume non si può toccare, come su iPhone, si ferma e basta)
+  function scivola(a, a2, ms, poi) {
+    var da = a.volume, t0 = performance.now(), io = a.giro = (a.giro || 0) + 1;
+    (function passo() { if (a.giro !== io) return; var k = Math.min(1, (performance.now() - t0) / ms); try { a.volume = da + (a2 - da) * k; } catch (e) {} if (k < 1) setTimeout(passo, 12); else if (poi) poi(); })();
+  }
+  function radioGiu() { var r = R(); if (r && volumeRadio === null && !r.audio.paused) { volumeRadio = r.audio.volume; scivola(r.audio, volumeRadio * .25, 220); } }
+  function radioSu() { var r = R(); if (r && volumeRadio !== null) scivola(r.audio, volumeRadio, 500); volumeRadio = null; }
   function ricorda(chi, testo) { storia.push({ chi: chi, testo: testo }); if (storia.length > 24) storia.shift(); }
   function anima() {
     if (!inCorso) return;
@@ -120,10 +124,10 @@
     cancelAnimationFrame(quadro); clearTimeout(tFumetto);
     inCorso = null; if (testa) testa.parla(false);
     tutto.classList.remove('parla');
-    if (subito) { coda = []; audio.pause(); tutto.classList.remove('detto'); }
+    if (subito) { coda = []; if (!audio.paused) { var via = audio; scivola(via, 0, 60, function () { via.pause(); }); } tutto.classList.remove('detto'); }
     else { radioSu(); tFumetto = setTimeout(function () { tutto.classList.remove('detto'); }, 1800); }
   }
-  audio.addEventListener('ended', function () { if (coda.length) dici(coda.shift()); else zitto(false); });
+  lettori.forEach(function (a) { a.preload = 'auto'; a.addEventListener('ended', function () { if (a !== audio) return; if (coda.length) dici(coda.shift()); else zitto(false); }); });
   // apertura della bocca ricavata dal suono: 25 cifre 0-4 al secondo, come in guida.json
   function labiale(pezzo) {
     var C = window.OfflineAudioContext || window.webkitOfflineAudioContext;
@@ -136,36 +140,82 @@
   }
   function dici(b) {
     cancelAnimationFrame(quadro); clearTimeout(tFumetto);
-    inCorso = b; ricorda('crivo', b.t);
+    inCorso = b; ricorda('crivo', b.t); if (b.f) segnaDetta(b.f);
     fumetto.textContent = b.t; tutto.classList.add('detto', 'parla');
     testa.smorfia(b.s || 'ghigno'); radioGiu();
-    if (vecchioUrl) { URL.revokeObjectURL(vecchioUrl); vecchioUrl = null; }
+    if (vecchioUrl) { setTimeout(URL.revokeObjectURL.bind(URL, vecchioUrl), 500); vecchioUrl = null; }
     var muto = function () { if (inCorso === b) { if (coda.length) setTimeout(function () { if (inCorso === b) dici(coda.shift()); }, 900 + b.t.length * 45); else zitto(false); } };   // senza audio resta il fumetto
     if (!b.f && !b.audio) return muto();
     if (b.audio && !b.b) (typeof b.audio === 'string' ? fetch(b.audio).then(function (r) { return r.blob(); }) : Promise.resolve(b.audio)).then(labiale).then(function (v) { b.b = v; }).catch(function () {});
-    audio.src = b.f ? file('voci/' + b.f + '.mp3') : typeof b.audio === 'string' ? b.audio : (vecchioUrl = URL.createObjectURL(b.audio));
-    audio.play().then(function () { if (inCorso === b) { testa.parla(true); anima(); } }).catch(muto);
+    if (!audio.paused) audio = lettori[audio === lettori[0] ? 1 : 0];
+    audio.giro = (audio.giro || 0) + 1; audio.volume = 1;
+    audio.src = b.pezzo ? (vecchioUrl = URL.createObjectURL(b.pezzo)) : b.f ? file('voci/' + b.f + '.mp3') : typeof b.audio === 'string' ? b.audio : (vecchioUrl = URL.createObjectURL(b.audio));
+    var suo = audio;
+    suo.play().then(function () { if (inCorso === b && suo === audio) { testa.parla(true); anima(); } }).catch(muto);
   }
   function parla(b, inCoda) {
     if (!testa || !b || !b.t) return;
     if (inCoda && inCorso) return void coda.push(b);
     turno++; zitto(true); dici(b);
   }
-  function delCopione(id) {
-    var lista = guida && guida.battute[id];
-    if (!lista) return null;
-    var scelte = lista.length > 1 ? lista.filter(function (b) { return b.f !== ultima[id]; }) : lista;
+  // ── cosa sa: le battute con "cosa" valgono solo per quel gioco, disco, video, persona… e il pezzo indicato dice da sé cos'è ──
+  function slug(t) { return t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+  function testi(n) {                                      // tutto quello che c'è scritto nel pezzo, con gli spazi al loro posto
+    if (!n) return '';
+    var o = [n.getAttribute('aria-label') || '', (n.dataset && n.dataset.nomi) || ''], g = document.createTreeWalker(n, NodeFilter.SHOW_TEXT);
+    while (g.nextNode()) o.push(g.currentNode.data);
+    return o.join(' ');
+  }
+  function dentro() { try { return !!GoGoAccount.stato().account; } catch (e) { return false; } }
+  function contesto(id, n) {                               // e quello che non c'è scritto: gioco scelto, disco girato, musica accesa, lucchetti
+    var t = testi(n), r = R(), suona = r && !r.audio.paused, d = n && n.closest('.pannello'), q = function (s) { var e = document.querySelector(s); return e ? e.textContent : ''; };
+    if (id === 'start' || id === 'schermo') t = q('#titolo') + (/🔒/.test(q('#start')) ? ' chiuso' : '');
+    if (id === 'ascolta') t = (d ? d.dataset.album : '') + (/🔒/.test(t) ? ' chiuso' : '');
+    if (id === 'account' || id === 'gatto') t = dentro() ? 'dentro' : '';
+    if (id === 'radio' || id === 'play') t = suona ? 'accesa' : '';
+    return t;
+  }
+  var MEMORIA = 'gogobarCrivo.v1', dette = [];
+  try { dette = JSON.parse(localStorage.getItem(MEMORIA) || '[]'); if (!Array.isArray(dette)) dette = []; } catch (e) {}
+  function segnaDetta(f) { dette = dette.filter(function (x) { return x !== f; }).concat(f).slice(-400); try { localStorage.setItem(MEMORIA, JSON.stringify(dette)); } catch (e) {} }
+  // prima le cose precise mai dette, poi quelle generali mai dette, poi la più vecchia: non si ripete finché ha altro da dire
+  function delCopione(id, n) {
+    var tutte = guida && guida.battute[id];
+    if (!tutte) return null;
+    var t = '-' + slug(contesto(id, n)) + '-', lungo = 0;
+    var calza = tutte.filter(function (b) { return b.c && t.indexOf('-' + b.c + '-') >= 0; });
+    if (calza.some(function (b) { return b.c === 'chiuso'; })) calza = calza.filter(function (b) { return b.c === 'chiuso'; });
+    calza.forEach(function (b) { lungo = Math.max(lungo, b.c.length); });
+    calza = calza.filter(function (b) { return b.c.length === lungo; });
+    var libere = tutte.filter(function (b) { return !b.c; }), mai = function (b) { return dette.indexOf(b.f) < 0; };
+    var precise = /^(film|brano|dischi|banda|posto|filtri|manifesto|istruzioni)$/.test(id) && calza.length || lungo && calza[0].c === 'chiuso';
+    var giro = precise ? calza : calza.concat(libere), scelte = calza.filter(mai);
+    if (!scelte.length) scelte = giro.filter(mai);
+    if (!scelte.length) scelte = [giro.slice().sort(function (a, b) { return dette.indexOf(a.f) - dette.indexOf(b.f); })[0]];
     var b = scelte[Math.floor(Math.random() * scelte.length)];
-    ultima[id] = b.f;
-    return { t: b.t, f: b.f, b: b.b, s: b.s || { esce: 'beato', niente: 'perplesso' }[id] };
+    return b && { t: b.t, f: b.f, b: b.b, s: b.s || { esce: 'beato', niente: 'perplesso', insisti: 'perplesso' }[id] };
+  }
+  // la voce si scarica già al passaggio del mouse: al clic parte subito e intera
+  var pronta = null, uguali = { el: null, n: 0, t: 0 };
+  function prepara(c) {
+    var b = delCopione(c.id, c.el); if (!b) return;
+    pronta = { el: c.el, b: b, t: contesto(c.id, c.el) };
+    fetch(file('voci/' + b.f + '.mp3')).then(function (r) { return r.ok ? r.blob() : null; }).then(function (p) { if (p) b.pezzo = p; }).catch(function () {});
+  }
+  function perIl(r) {
+    if (!r.el) return delCopione(r.id || r.tipo);
+    var ora = Date.now(); if (uguali.el === r.el && ora - uguali.t < 25000) uguali.n++; else uguali = { el: r.el, n: 1 }; uguali.t = ora;
+    if (uguali.n > 3 && uguali.n % 2 === 0) return delCopione('insisti');
+    var b = pronta && pronta.el === r.el && pronta.t === contesto(r.id, r.el) && pronta.b; pronta = null;
+    return b || delCopione(r.id, r.el);
   }
   // chiede al cervello, se c'è; se tace, sbaglia o ci mette troppo, va il copione
   function chiedi(r) {
-    var io = ++turno, riserva = delCopione(r.id || r.tipo), pensa = window.GoGoCrivo && GoGoCrivo.cervello;
+    var io = ++turno, riserva = perIl(r), pensa = window.GoGoCrivo && GoGoCrivo.cervello;
     if (r.testo) ricorda('visitatore', r.testo);
     if (typeof pensa !== 'function') { if (riserva) parla(riserva); return Promise.resolve(); }
     var n = r.el, scritta = n ? (n.getAttribute('aria-label') || n.textContent.trim() || (n.querySelector('[alt]') || n).alt || '').replace(/\s+/g, ' ').trim().slice(0, 200) : '';
-    var richiesta = { tipo: r.tipo, testo: r.testo || '', pagina: pagina(), oggetto: r.id ? { id: r.id, scritta: scritta, copione: guida.battute[r.id].map(function (b) { return b.t; }) } : null, storia: storia.slice() };
+    var richiesta = { tipo: r.tipo, testo: r.testo || '', pagina: pagina(), oggetto: r.id ? { id: r.id, scritta: scritta, stato: contesto(r.id, r.el).replace(/\s+/g, ' ').trim().slice(0, 200), copione: guida.battute[r.id].map(function (b) { return b.t; }) } : null, storia: storia.slice() };
     zitto(true); testa.smorfia('perplesso');
     return Promise.race([Promise.resolve().then(function () { return pensa(richiesta); }), new Promise(function (_, no) { setTimeout(function () { no(new Error('troppo lento')); }, 8000); })])
       .then(function (b) { if (io !== turno || !modo) return; b = [].concat(b || []).filter(function (x) { return x && x.t; }); if (!b.length) throw new Error('muto'); parla(b[0]); b.slice(1).forEach(function (x) { parla(x, true); }); })
@@ -311,10 +361,11 @@
     var taglio = nodo('clipPath', { id: id + 't' }, s.pezzo); s.taglio = nodo('rect', {}, taglio); s.buco.setAttribute('clip-path', 'url(#' + id + 't)'); s.pezzo.setAttribute('clip-path', 'url(#' + id + 't)');
     s.ombra = nodo('g', { filter: 'url(#' + id + ')' }, s.pezzo); s.fondo = nodo('g', { filter: 'url(#avorio)' }, s.pezzo); s.sopra = nodo('g', {}, s.pezzo);
     ricalca(s); misura(s); void s.buco.getBoundingClientRect();
+    prepara(c);
     velo.classList.add('spiega'); s.buco.classList.add('on'); s.pezzo.classList.add('on');
     if (!inCorso && performance.now() - ghignato > 2500) { ghignato = performance.now(); testa.smorfia('ghigno'); }   // ha qualcosa da dire
   }
-  function spiega(c) { scegli(c); testa.colpo(); chiedi({ tipo: 'tip', id: c.id, el: c.el }); }
+  function spiega(c) { scegli(c); testa.colpo(); chiedi({ tipo: 'tip', id: c.id, el: c.el }).then(function () { if (scelto && scelto.el === c.el) prepara(c); }); }
   function segui() {                                       // scorrendo o con le animazioni della pagina il pezzo si sposta
     if (!modo) return;
     if (scelto) { if (scelto.el.isConnected) misura(scelto); else lascia(); }
