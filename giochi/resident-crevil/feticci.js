@@ -1,7 +1,7 @@
 /* I feticci (Leo, 25/12): copie di Papi ferme e innocue. Nella luce di un lampo è la
    sagoma netta, lontana; dentro la nebbia fitta si compone di fumo e si scompone nel vento (fumo.js). Non hanno gli occhi verdi: quelli (e il fischio) sono solo di Papi vero.
    La posa si congela una volta sola dal modello di Papi, poi sono mesh normali: niente scheletri da animare. */
-import { creaFumo } from './fumo.js?v=1';
+import { creaFumo } from './fumo.js?v=2';
 export function creaFeticci(THREE, { scena, papi, recita, posto, quota, nebbia, ps1, ossa, puntaOsso, scala }) {
   function raddrizza() {
     const O = ossa(papi), d = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -51,7 +51,7 @@ export function creaFeticci(THREE, { scena, papi, recita, posto, quota, nebbia, 
     },
     subito() { prossimo = 0; },   // per la pagina di prova
     pulisci() { for (const f of tutti) { f.t = -1; f.m.visible = false; } fumo?.ferma(); },
-    aggiorna(dt, { io, luce, fitta, solo = true }) {   // solo = Papi vero non c'è: mai due insieme
+    aggiorna(dt, { io, occhio, luce, fitta, solo = true }) {   // solo = Papi vero non c'è: mai due insieme
       // nella nebbia: si compone di fumo, resta un attimo e il vento se lo porta
       if (fumo && fumo.t < 0 && solo && fitta > 0.55 && (prossimo -= dt) <= 0) {
         prossimo = 28 + Math.random() * 34; const q = posto(15, 22, 0.6);
@@ -59,7 +59,7 @@ export function creaFeticci(THREE, { scena, papi, recita, posto, quota, nebbia, 
       }
       if (fumo && fumo.t >= 0) {
         const d = Math.hypot(fumo.position.x - io.x, fumo.position.z - io.z); if (d < 9 || fitta < 0.4 || !solo) fumo.sciogli();   // gli vai incontro: si disfa
-        fumo.aggiorna(dt, colore.copy(nero).lerp(scena.fog.color, nebbia(d)));
+        fumo.aggiorna(dt, colore.copy(nero).lerp(scena.fog.color, nebbia(d)), occhio);
       }
       for (const f of tutti) {
         if (f.t < 0) continue;
