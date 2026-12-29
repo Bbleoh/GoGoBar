@@ -25,25 +25,21 @@ const DRITTO = { contatto: 0.26, ancora: 0.46, fine: 0.86, scia: [0.19, 0.36], g
 const ROVESCIO = { contatto: 0.2, ancora: 0.44, fine: 0.84, scia: [0.13, 0.3], giri: [[0, DRITTO.giri[5][1]],
   [0.11, { m: [-0.22, -0.1, -0.35], a: [-0.8, 0.55, 0.2], f: [0.1, 0.1, -0.98], t: [0.1, 0, 0.03, -0.03] }, esce],
   [0.15, { m: [-0.16, -0.09, -0.43], a: [-0.72, 0.42, -0.55], f: [0.5, 0.1, -0.85], t: [0.06, 0, 0.02, 0.02] }, entra],
-  [0.2, { m: [0.06, -0.11, -0.5], a: [0.1, 0.32, -0.94], f: [0.95, -0.2, 0.1], t: [-0.02, -0.01, -0.02, 0.1] }, dritto],
+  [0.2, { m: [0.17, -0.13, -0.5], a: [-0.1, 0.72, -0.68], f: [0.95, 0.1, 0], t: [-0.02, -0.01, -0.02, 0.1] }, dritto],
   [0.26, { m: [0.28, -0.15, -0.43], a: [0.8, 0.2, -0.55], f: [0.55, -0.2, 0.8], t: [-0.08, -0.02, -0.04, 0.08] }, dritto],
   [0.4, { m: [0.36, -0.2, -0.36], a: [0.8, 0.55, -0.1], f: [0.3, -0.1, 0.9], t: [-0.08, -0.02, -0.03, 0.04] }, esce], [0.84, RIPOSO, piano]] };
-const CORTO = { contatto: 0.17, ancora: 0.34, fine: 0.56, scia: [0.12, 0.22], giri: [[0, RIPOSO],
-  [0.1, { m: [0.3, -0.12, -0.35], a: [0.4, 0.85, 0.32], f: [-0.3, 0.35, -0.88], t: [-0.025, 0.02, -0.015, -0.03] }, esce],
-  [0.17, { m: [0.12, -0.11, -0.52], a: [-0.3, 0.42, -0.86], f: [-0.5, -0.8, -0.25], t: [0.02, -0.03, 0.015, 0.09] }, entra],
-  [0.23, { m: [0.07, -0.2, -0.48], a: [-0.5, 0.02, -0.86], f: [-0.4, -0.88, 0.2], t: [0.03, -0.045, 0.02, 0.07] }, esce], [0.56, RIPOSO, piano]] };
+// ogni colpo di seguito passa al prossimo: dritto, rovescio, dall'alto (Leo, 29/12)
+const COMBO = [DRITTO, ROVESCIO, ALTO];
 // nel legno la lama si pianta: resta lì, poi la strappi via
-for (const c of [ALTO, DRITTO, ROVESCIO, CORTO]) {
+for (const c of COMBO) {
   const i = c.giri.findIndex(x => x[0] === c.contatto); c.piantata = [[c.contatto, c.giri[i][1]], [c.contatto + 0.13, c.giri[i][1], dritto], [c.contatto + 0.25, c.giri[i - 1][1], piano], [c.fine, RIPOSO, piano]];
 }
-// i modi di menare: ogni colpo di seguito passa al prossimo della lista
-const STILI = { alto: [ALTO], combo: [DRITTO, ROVESCIO, ALTO], corto: [CORTO] };
 // quanto dura il fermo del mondo sulla botta, quanto trema lo schermo e quanto ti strattona
 const BOTTA = { carne: { fermo: 0.075, trema: 0.05, strappo: 1 }, morte: { fermo: 0.12, trema: 0.075, strappo: 1.5 }, legno: { fermo: 0.06, trema: 0.055, strappo: -0.8 } };
 
 export function creaRoncola(THREE, modello, camera) {
   const V = a => new THREE.Vector3(...a);
-  for (const l of Object.values(STILI)) for (const c of l) for (const [, p] of [...c.giri, ...c.piantata]) if (!p.q) {
+  for (const c of COMBO) for (const [, p] of [...c.giri, ...c.piantata]) if (!p.q) {
     const y = V(p.a).normalize(), x = V(p.f); x.addScaledVector(y, -x.dot(y)).normalize(); const z = new THREE.Vector3().crossVectors(x, y);
     p.p = V(p.m); p.q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
   }
@@ -62,7 +58,7 @@ export function creaRoncola(THREE, modello, camera) {
   scia.frustumCulled = false; scia.visible = false; camera.add(scia);
 
   const testa = [0, 0, 0, 0], m = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler(), qe = new THREE.Quaternion(), v = new THREE.Vector3();
-  const R = { g, scia, ferro: giro, t: -1, trovato: null, fermo: 0, trema: 0, strappo: 0, orologio: 0, prenota: false, stile: 'alto', n: 0, colpo: ALTO };
+  const R = { g, scia, ferro: giro, t: -1, trovato: null, fermo: 0, trema: 0, strappo: 0, orologio: 0, prenota: false, n: 0, colpo: DRITTO };
 
   // la posa al secondo t
   function posa(t) {
@@ -93,7 +89,7 @@ export function creaRoncola(THREE, modello, camera) {
   // mena; se sei quasi a fine colpo il prossimo parte appena può
   R.colpisci = () => {
     if (R.t >= 0 && R.t < R.colpo.ancora) { R.prenota = R.t > R.colpo.contatto; return false; }
-    const l = STILI[R.stile]; R.n = R.t >= 0 && R.trovato !== 'legno' ? (R.n + 1) % l.length : 0; R.colpo = l[R.n];   // di seguito: il colpo dopo
+    R.n = R.t >= 0 && R.trovato !== 'legno' ? (R.n + 1) % COMBO.length : 0; R.colpo = COMBO[R.n];   // di seguito: il colpo dopo
     R.da = { p: m.clone(), q: q.clone(), t: testa.slice() };   // si parte da dove sta la mano adesso
     R.t = 0; R.trovato = null; R.toccato = false; R.prenota = false; storia.length = 0; return true;
   };
@@ -112,7 +108,7 @@ export function creaRoncola(THREE, modello, camera) {
       if (!R.toccato && dopo >= R.colpo.contatto) { R.toccato = true; const cosa = contatto(); R.botta(cosa); if (cosa === 'carne') R.sporca(0.2); else if (cosa === 'morte') R.sporca(0.45); }
       disegnaScia(dopo);
       if (R.t >= R.colpo.fine) R.t = -1;
-    } else { R.colpo = STILI[R.stile][0]; R.da = null; posa(0); storia.length = 0; disegnaScia(0); }
+    } else { R.colpo = DRITTO; R.da = null; posa(0); storia.length = 0; disegnaScia(0); }
     asciuga(dt); R.orologio += vero;
     R.trema *= Math.exp(-vero * 8.5); if (R.trema < 0.0006) R.trema = 0;
     R.strappo *= Math.exp(-vero * 11);
