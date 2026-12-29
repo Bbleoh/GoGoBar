@@ -156,6 +156,24 @@
     .cta { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin-top: 2rem; }
     .hero .cta .tasto.grande { min-width: 11rem; }
 
+    /* ── NOVITÀ: il tasto nero accanto a Entra e la lista che apre (le voci stanno in novita.json) ── */
+    .tasto.nero { background: #0d0d0c; color: var(--gold); border: 2px solid var(--gold); }
+    .tasto.nero:hover, .tasto.nero:focus-visible { background: #1f1a10; color: var(--gold-2); border-color: var(--gold-2); }
+    .novita { margin: auto; width: min(40rem, calc(100vw - 2rem)); max-height: min(44rem, calc(100dvh - 3rem)); padding: 0; overflow: visible;
+      background: #0d0d0c; color: var(--ivory); border: 2px solid var(--gold); box-shadow: 8px 8px 0 var(--red); }
+    .novita[open] { display: flex; flex-direction: column; animation: entraCome .35s var(--morbido); }
+    .novita::backdrop { background: rgba(8,7,5,.78); }
+    .novita-testa { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .9rem 1.2rem; border-bottom: 2px solid var(--gold); }
+    .novita-testa h2 { font-family: var(--display); font-weight: 400; font-size: 2rem; line-height: 1.1; text-transform: uppercase; color: var(--gold); }
+    .novita-lista { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 1.2rem 1.4rem; scrollbar-color: var(--gold) transparent; }
+    .novita-lista h3 { position: sticky; top: 0; padding: 1.1rem 0 .4rem; background: #0d0d0c; font-family: var(--display); font-weight: 400; font-size: 1.35rem; line-height: 1.2; }
+    .novita-lista h4 { margin: .7rem 0 .3rem; font-family: var(--mono); font-weight: 700; font-size: 1rem; color: var(--gold); }
+    .novita-lista ul { list-style: none; margin: 0; padding: 0; }
+    .novita-lista li { display: grid; grid-template-columns: 6.2rem 1fr; align-items: baseline; gap: .8rem; padding: .3rem 0; line-height: 1.4; }
+    .novita-lista li span { font-family: var(--mono); font-weight: 700; font-size: .82rem; color: var(--cream); }
+    .novita-lista li .nuovo { color: #ff8a73; }
+    .novita-vuota { padding-top: 1.4rem; }
+
 
     /* mascotte: si inclina verso il mouse */
     .mascot { position: relative; justify-self: center; width: min(100%, 420px); aspect-ratio: 1; margin-bottom: 4.5rem; scroll-margin-top: 6rem;
@@ -390,7 +408,9 @@
       .hero-logo { margin: 0 auto; }
       .hero-text { transform-origin: center; }
       .cta { justify-content: center; }
-      .hero .cta .tasto.grande { min-width: 0; width: min(100%, 16rem); }
+      .hero .cta { width: min(100%, 23rem); flex-wrap: nowrap; }
+      .hero .cta .tasto.grande { min-width: 0; flex: 1 1 0; padding-left: .5rem; padding-right: .5rem; }
+      .novita-lista li { grid-template-columns: 1fr; gap: 0; padding: .4rem 0; }
       .porta svg { width: 24vw; filter: drop-shadow(4px 4px 0 var(--red)); }
       .passi { grid-auto-columns: 86%; }
       .come-testa h2 small { display: none; }
@@ -453,6 +473,7 @@
     <p class="hero-text"><span class="riga"><b>MI</b>nchia <b>A</b>nche <b>O</b>rg!</span></p>
     <div class="cta">
       <a class="tasto grande" href="#porte">Entra</a>
+      <button type="button" class="tasto grande nero" id="novita-tasto" aria-haspopup="dialog">Novità!</button>
     </div>
   </div>
 
@@ -563,6 +584,14 @@
   </div>
   <span class="firma" aria-hidden="true">Go<span>Go</span>Bar</span>
 </footer>
+
+<dialog class="novita" id="novita" aria-labelledby="novita-titolo">
+  <div class="novita-testa">
+    <h2 id="novita-titolo">Novità!</h2>
+    <button type="button" class="tasto q" id="novita-chiudi" aria-label="Chiudi">✕</button>
+  </div>
+  <div class="novita-lista" id="novita-lista" tabindex="0"></div>
+</dialog>
 
 <noscript><p style="padding:2rem;font-family:monospace">Per vedere i contenuti serve JavaScript attivo.</p></noscript>
 
@@ -1069,6 +1098,45 @@
     });
     hero.addEventListener('pointerleave', () => { mascot.style.setProperty('--ry', '0deg'); mascot.style.setProperty('--rx', '0deg'); });
   }
+})();
+</script>
+<script>
+/* NOVITÀ: la lista si scarica da novita.json solo quando la apri (sempre fresca, niente ?v= da alzare) */
+(function () {
+  const finestra = document.getElementById('novita'), lista = document.getElementById('novita-lista');
+  const TIPI = { nuovo: 'Nuovo', cambiato: 'Cambiato', sistemato: 'Sistemato' };
+  const el = (tag, testo, classe) => { const e = document.createElement(tag); e.textContent = testo || ''; if (classe) e.className = classe; return e; };
+  const giorno = d => new Date(d + 'T12:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
+
+  function disegna(voci) {
+    const giorni = new Map();                              // data → dove → voci, nell'ordine del file
+    voci.slice().sort((a, b) => b.data.localeCompare(a.data)).forEach(v => {
+      if (!giorni.has(v.data)) giorni.set(v.data, new Map());
+      const posti = giorni.get(v.data);
+      if (!posti.has(v.dove)) posti.set(v.dove, []);
+      posti.get(v.dove).push(v);
+    });
+    lista.textContent = '';
+    giorni.forEach((posti, data) => {
+      lista.append(el('h3', giorno(data)));
+      posti.forEach((vv, dove) => {
+        const ul = el('ul');
+        vv.forEach(v => { const li = el('li'); li.append(el('span', TIPI[v.tipo] || v.tipo, v.tipo), el('div', v.testo)); ul.append(li); });
+        lista.append(el('h4', dove), ul);
+      });
+    });
+  }
+
+  document.getElementById('novita-tasto').addEventListener('click', () => {
+    finestra.showModal();
+    lista.scrollTop = 0;
+    fetch('novita.json', { cache: 'no-cache' })
+      .then(r => { if (!r.ok) throw r.status; return r.json(); })
+      .then(disegna)
+      .catch(() => { if (!lista.querySelector('h3')) lista.replaceChildren(el('p', 'La lista non si è caricata. Chiudi e riapri.', 'novita-vuota')); });
+  });
+  document.getElementById('novita-chiudi').addEventListener('click', () => finestra.close());
+  finestra.addEventListener('click', e => { if (e.target === finestra) finestra.close(); });   // clic fuori
 })();
 </script>
 </body>
