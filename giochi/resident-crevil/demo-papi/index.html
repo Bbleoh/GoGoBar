@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resident Crevil · prova di Papi</title>
+<link rel="stylesheet" href="../../../risorse/css/tasti.css?v=1">
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; }
+  #tasti { position: fixed; top: .5rem; left: 9rem; right: 4.5rem; display: none; flex-wrap: wrap; justify-content: center; gap: .4rem; z-index: 2; }
+  #tasti .tasto { min-height: 2rem; padding: .3rem .7rem; font-size: .72rem; white-space: nowrap; opacity: .6; }
+  #tasti .tasto.su { opacity: 1; }
+</style>
+</head>
+<body>
+<iframe id="gioco" title="Resident Crevil" src="../?veloce&demo" allow="fullscreen; gamepad; autoplay" allowfullscreen></iframe>
+<div id="tasti">
+  <button class="tasto" data-t="quattro">1 · Nessuna Polaroid</button><button class="tasto" data-t="piedi">2 · Tre Polaroid</button><button class="tasto" data-t="dopo">3 · Sei Polaroid</button>
+  <button class="tasto" data-t="nebbia">4 · Nella nebbia</button><button class="tasto" data-t="foto">5 · Dalla Polaroid</button>
+</div>
+<script>
+// Il gioco vero, con Papi messo nella situazione scelta
+(function () {
+  var telaio = document.getElementById('gioco'), pronto = false, scelta = '';
+  function gioco() { return telaio.contentWindow && telaio.contentWindow.__crevil; }
+  function accendi() { document.querySelectorAll('.tasto').forEach(function (b) { b.classList.toggle('su', b.dataset.t === scelta); }); }
+  function pulisci(c) {
+    c.papi.stato = 'assente'; c.papi.g.visible = false; c.papi.gelo = 0; c.papi.andatura = ''; c.papi.prossimo = 1e9; c.papi.rabbia = 0; c.FETICCI().pulisci(); c.TUNNEL.resta = 0;
+    c.caro.morto = c.bimba.morto = true; c.JUMP.torcia = true; c.JUMP.albero = true; c.EV.attivo = null; c.EV.nebbia = 0; c.EV.prossimo = 1e9; c.SPETTRO.attesa = -1;
+    c.io.x = -60; c.io.z = 100; c.io.pitch = 0; c.guarda(-60, 60); c.io.torcia = true;
+  }
+  function premi(t) {
+    var c = gioco(); if (!c || !pronto || c.stato().fase !== 'gioco') return;
+    scelta = t; accendi(); if (t !== 'quattro' && !c.io.roncola) c.dammiRoncola(); pulisci(c);
+    if (t === 'quattro' || t === 'piedi' || t === 'dopo') {
+      c.io.fogli = { quattro: 0, piedi: 3, dopo: 6 }[t];
+      var p = c.posto(13, 17, 0.35) || { x: -60, z: 85 };
+      c.papi.x = p.x; c.papi.z = p.z; c.papi.g.visible = true; c.papi.pres = c.papi.presV = 1; c.papi.buio = false; c.papi.ritiro = false; c.papi.nervoso = 0; c.papi.pausaVia = 0;
+      c.papi.vede = true; c.papi.tCieco = 0; c.papi.minaccia = 0; c.papi.mira = [c.io.x, c.io.z]; c.papi.tPerso = 0; c.caricaPapi();
+    }
+    if (t === 'nebbia') {
+      c.io.fogli = 3; c.io.torcia = false; c.EV.attivo = 'nebbia'; c.EV.nebbia = 1; c.EV.fine = 1e9; c.FETICCI().subito();
+    }
+    if (t === 'foto') { c.io.fogli = 4; c.JUMP.albero = false; var n = c.sceltaInfestata(), i = c.FOGLI.findIndex(function (f) { return f.n === n; }); var v = c.FOGLI[i].m.position, r = c.FOGLI[i].m.rotation.y; c.FOGLI[i].preso = false; c.io.x = v.x + Math.sin(r) * 1.6; c.io.z = v.z + Math.cos(r) * 1.6; c.guarda(v.x, v.z); setTimeout(function () { c.prendi(i); }, 300); }
+  }
+  window.prova = premi;
+  telaio.addEventListener('load', function () {
+    telaio.contentWindow.addEventListener('keydown', function (e) { var i = +e.code.replace('Digit', ''), b = i && document.querySelectorAll('.tasto')[i - 1]; if (b) premi(b.dataset.t); });
+  });
+  document.querySelectorAll('.tasto').forEach(function (b) { b.addEventListener('click', function () { premi(b.dataset.t); telaio.focus(); }); });
+  setInterval(function () {
+    var c = gioco(); if (!c) return;
+    if (pronto) { if (c.stato().fase === 'gioco') { c.io.tempo = 0; c.io.batteria = 1; c.papi.prossimo = 1e9; } return; }
+    if (c.stato().fase !== 'gioco') return;
+    pronto = true; c.salta('caccia'); c.guerrino.g.visible = false; pulisci(c);
+    document.getElementById('tasti').style.display = 'flex';
+  }, 200);
+})();
+</script>
+</body>
+</html>

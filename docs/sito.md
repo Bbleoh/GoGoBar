@@ -18,6 +18,10 @@ Ogni volta che lo cambi, alza `contenuti.js?v=N` in tutte le pagine.
 - Ogni dispositivo fa login anonimo su Firebase (REST Identity Toolkit, niente SDK) e ottiene un `uid`.
 - L'account ha come id l'`uid` del dispositivo che l'ha creato. Un secondo dispositivo si collega con un codice di 6 caratteri (mostrato `K7M-4QX`) valido 5 minuti, generato su un dispositivo già collegato. Lo stesso codice serve a recuperare l'account su un telefono nuovo.
 - Database: `account/<id>` `{ nome, creato, dispositivi/<uid> }`, `uid2account/<uid>`, `nomi/<chiave>` (nomi unici), `abbinamenti/<CODICE>` `{ account, scade }`.
+- **Google** è una chiave in più: un `uid` suo tra i `dispositivi` dell'account, col nome `Google`. I dispositivi già collegati non cambiano accesso; chi rientra con Google riceve un `uid` anonimo nuovo. Finché Google è collegato, uscire dall'ultimo dispositivo non cancella l'account.
+  - Si va su Google e si torna su `profilo/` (`response_type=id_token`, niente script di Google). `GOOGLE_ID` in `account.js` è l'ID client OAuth web (pubblico): vuoto = Google spento. Ogni dominio che lo usa va tra gli URI di reindirizzamento autorizzati, come `https://gogobar.org/profilo/`.
+  - L'email resta solo in Firebase Authentication, mai nel database.
+  - Nella console non attivare la pulizia automatica degli utenti anonimi: cancellerebbe gli accessi dei dispositivi.
 - Un nome preso in `nomi/` può essere scritto solo dai dispositivi di quell'account (REST con `?auth=idToken`).
 - Nei giochi si gioca solo col proprio account: niente ospiti, niente cambio giocatore, niente omonimi.
 - `account-ui.js` disegna il pulsante 👤 e le finestre (home, profilo). La Bisca linka invece alla home `#account`.
@@ -31,6 +35,12 @@ Ogni volta che lo cambi, alza `contenuti.js?v=N` in tutte le pagine.
 - Il simbolo è solo il glifo di Leo (font di un carattere a U+E000 dentro il file, `GoGoldBar.valuta(n)`). Niente lingotto: è stato provato e tolto.
 - I clic in attesa stanno in `localStorage` `gogoldbar.click.v1` e partono con `keepalive`.
 
+## Lingue (risorse/js/lingua.js, risorse/lingue/)
+
+- Italiano, inglese, spagnolo, greco e turco. Si cambia dalla bandiera in alto (`data-gogobar-lingua`), la scelta resta in `localStorage` `gogobar.lingua`. In italiano non si scarica niente.
+- Il codice delle pagine non sa niente delle lingue: un MutationObserver vede i testi italiani che entrano nella pagina (anche nello shadow DOM di radio, Crivo e bacheca) e mette la traduzione di `testi.js`. Per questo i dati e gli script restano in italiano.
+- Il greco manca nei font del sito: `risorse/lingue/font/` ha i glifi greci, agganciati alle stesse famiglie. Il pennarello (Permanent Marker) non ha neanche ğ, ı, ş: in turco le frasi scritte col pennarello vanno formulate senza.
+
 ## Radio (risorse/js/radio.js)
 
 Il lettore unico del sito, con UI in shadow DOM.
@@ -41,6 +51,14 @@ Il lettore unico del sito, con UI in shadow DOM.
 - Album accesi/spenti in `localStorage` `gogobarRadio.v1.spenti`. Salta gli album bloccati.
 - "Staffetta": `localStorage` `gogobarSuona.v1` `{ file, t, suona, ts }` fa riprendere la musica dopo un caricamento pieno (es. home → gioco).
 - La pagina Musica è solo una vista sulla radio (niente `<audio>` suo). `body data-radio="nascosta"` nasconde il pulsante.
+
+## Bacheca (risorse/js/bacheca.js)
+
+- Pannello aperto dal pulsante `data-gogobar-bacheca` (home, Musica, Video). Il pulsante resta nascosto finché il database non risponde, quindi anche senza le regole nuove.
+- Leggono tutti, scrive chi ha un account. 300 caratteri al massimo, 5 secondi tra due messaggi, restano gli ultimi 200. Ognuno cancella i suoi, l'account col nome `leo` tutti.
+- Collegamento dal vivo (EventSource) solo a pannello aperto e scheda visibile: il piano gratuito ne regge 100.
+- Database: `bacheca/messaggi`, `bacheca/conta`, `bacheca/ultimi/<idAccount>`, scritti insieme in un solo PATCH. Per bloccare qualcuno: dalla console `bacheca/bloccati/<idAccount>` = `true` (l'id è in `nomi/<nome>`).
+- Tutte le scritte sono in `TESTI`, in testa al file.
 
 ## Filodiffusione (risorse/js/filodiffusione.js)
 
@@ -55,7 +73,7 @@ Navigazione senza ricaricare la pagina tra home, musica, video, profilo e chi-si
 ## Firebase
 
 - Progetto `gogobar-ed267`, database `https://gogobar-ed267-default-rtdb.europe-west1.firebasedatabase.app`.
-- Rami: `bisca`, `corrimarf`, `residentcrevil`, `account`, `uid2account`, `nomi`, `abbinamenti`, `ggb`.
+- Rami: `bisca`, `corrimarf`, `residentcrevil`, `account`, `uid2account`, `nomi`, `abbinamenti`, `ggb`, `bacheca`, `suggerimenti` (ognuno legge i suoi, li legge tutti solo l'account col nome `leo`; uno ogni 30 secondi per account).
 - Le regole sono in `firebase/regole.json`. Non c'è deploy automatico: **Leo le incolla a mano** in Console Firebase → Realtime Database → Regole. Chi le cambia lo scrive nella PR.
 - Le classifiche hanno lettura pubblica e scrittura solo se il punteggio è valido (e di solito solo se migliora). Niente cancellazioni dal client.
 - Accesso alla console Firebase: chiedere a Leo.

@@ -7,13 +7,18 @@
   },
   {
    "id": "casa",
-   "pagine": "giochi,musica,video,chi-siamo,profilo",
+   "pagine": "giochi,musica,video,chi-siamo,profilo,suggerimenti",
    "sel": ".logo, .top a.tasto, .indietro"
   },
   {
    "id": "radio",
    "pagine": "*",
    "sel": "[data-gogobar-radio]"
+  },
+  {
+   "id": "lingua",
+   "pagine": "*",
+   "sel": "[data-gogobar-lingua]"
   },
   {
    "id": "account",
@@ -138,7 +143,7 @@
   {
    "id": "dischi",
    "pagine": "musica",
-   "sel": ".indice button"
+   "sel": ".indice button, .retro-scena, .didascalia"
   },
   {
    "id": "ascolta",
@@ -269,6 +274,21 @@
    "id": "video-dopo",
    "pagine": "video",
    "sel": "#next"
+  },
+  {
+   "id": "bacheca",
+   "pagine": "*",
+   "sel": "[data-gogobar-bacheca]"
+  },
+  {
+   "id": "suggerimenti",
+   "pagine": "home",
+   "sel": ".a-cavallo a[href=\"suggerimenti/\"]"
+  },
+  {
+   "id": "foglio",
+   "pagine": "suggerimenti",
+   "sel": "#foglio"
   }
  ],
  "battute": {
@@ -735,9 +755,9 @@
     "c": "schimicare"
    },
    {
-    "f": "manifesto-bombolo-ce361",
-    "t": "Bombolò. Non significa niente, ed è proprio questo il bello.",
-    "b": "000002344444433100000000233333443111123333222112210000000000002332112223212322122223443222110000000",
+    "f": "manifesto-bombolo-ed580",
+    "t": "Bombolò. Prima si gira lui. Poi gira tutto il resto.",
+    "b": "001244333333100000000000001344333322334443212444431000000000000012334443221124323223210000",
     "c": "bombolo"
    },
    {
@@ -1665,6 +1685,54 @@
     "f": "video-dopo-c09bc",
     "t": "Il video dopo. Tanto uno tira l'altro.",
     "b": "000124443433233311221111111111000000000234322344432343333332101111000000"
+   }
+  ],
+  "lingua": [
+   {
+    "f": "lingua-57989",
+    "t": "Questo cambia la lingua del sito. La mia no.",
+    "b": "0000122101112443333444444433333344443211222211220000000000000023434320000000"
+   },
+   {
+    "f": "lingua-5b702",
+    "t": "Cinque lingue, compresi il greco e il turco. Io continuo in italiano.",
+    "b": "0001332244444333113432333332344443222333344321232101332100133211000000000012433331133333432233333333332000000"
+   }
+  ],
+  "bacheca": [
+   {
+    "f": "bacheca-9d1ef",
+    "t": "Qui ci si scrive dal vivo. Se scrivi una stupidaggine, la leggono tutti.",
+    "b": "000013433322234321113433444321233222100000000000012211333344333344443333210111333331012222100000000012344323343211210000000"
+   },
+   {
+    "f": "bacheca-a9341",
+    "t": "Qui si chiacchiera dal vivo. Leggere possono tutti, per scrivere serve l'account.",
+    "b": "0000013333333222210122112333332234443322100000000000001343223432233333432220012332221023444443212221344320001333221000000"
+   }
+  ],
+  "suggerimenti": [
+   {
+    "f": "suggerimenti-1212e",
+    "t": "I suggerimenti. Scrivi cosa cambieresti del sito. Tranne me.",
+    "b": "00012222332234444444332101232000000000000001221134443233332124444444322233343233334212320000000000000133333222100000"
+   },
+   {
+    "f": "suggerimenti-4ebb1",
+    "t": "Qui ci dici cosa non va. Siamo sensibili, ma leggiamo.",
+    "b": "0000233334443333432334333332101222322234334433321222210000012333331112333222221000000"
+   }
+  ],
+  "foglio": [
+   {
+    "f": "foglio-a93c1",
+    "t": "Scrivi qui il tuo suggerimento, e poi premi manda. Sii gentile, ma non troppo.",
+    "b": "000122123432101332222221012112333211234444433321233100222332333333333221110000013333432133222334433321000000"
+   },
+   {
+    "f": "foglio-76441",
+    "t": "Scegli di cosa vuoi parlare, scrivi, e manda. Dall'altra parte c'è una persona vera.",
+    "b": "0002334333444443333332332233321233223444332210002322344433321000234444322232100000000002344321232343100111233222211222333343321000000"
    }
   ]
  }

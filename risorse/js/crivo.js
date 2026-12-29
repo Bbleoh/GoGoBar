@@ -144,7 +144,7 @@
     fumetto.textContent = b.t; tutto.classList.add('detto', 'parla');
     testa.smorfia(b.s || 'ghigno'); radioGiu();
     if (vecchioUrl) { setTimeout(URL.revokeObjectURL.bind(URL, vecchioUrl), 500); vecchioUrl = null; }
-    var muto = function () { if (inCorso === b) { if (coda.length) setTimeout(function () { if (inCorso === b) dici(coda.shift()); }, 900 + b.t.length * 45); else zitto(false); } };   // senza audio resta il fumetto
+    var muto = function () { if (inCorso === b) { if (coda.length) setTimeout(function () { if (inCorso === b) dici(coda.shift()); }, 900 + b.t.length * 45); else setTimeout(function () { if (inCorso === b) zitto(false); }, b.t.length * 45); } };   // senza audio resta il fumetto
     if (!b.f && !b.audio) return muto();
     if (b.audio && !b.b) (typeof b.audio === 'string' ? fetch(b.audio).then(function (r) { return r.blob(); }) : Promise.resolve(b.audio)).then(labiale).then(function (v) { b.b = v; }).catch(function () {});
     if (!audio.paused) audio = lettori[audio === lettori[0] ? 1 : 0];
@@ -160,16 +160,17 @@
   }
   // ── cosa sa: le battute con "cosa" valgono solo per quel gioco, disco, video, persona… e il pezzo indicato dice da sé cos'è ──
   function slug(t) { return t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
-  function testi(n) {                                      // tutto quello che c'è scritto nel pezzo, con gli spazi al loro posto
+  function testi(n) {                                      // tutto quello che c'è scritto nel pezzo, in italiano anche se il sito è in un'altra lingua
     if (!n) return '';
-    var o = [n.getAttribute('aria-label') || '', (n.dataset && n.dataset.nomi) || ''], g = document.createTreeWalker(n, NodeFilter.SHOW_TEXT);
-    while (g.nextNode()) o.push(g.currentNode.data);
+    var L = window.GoGoLingua, it = function (s) { return L && L.italiano ? L.italiano(s) : s; }, o = [it(n.getAttribute('aria-label') || ''), (n.dataset && n.dataset.nomi) || ''], g = document.createTreeWalker(n, NodeFilter.SHOW_TEXT);
+    while (g.nextNode()) o.push(it(g.currentNode.data));
     return o.join(' ');
   }
   function dentro() { try { return !!GoGoAccount.stato().account; } catch (e) { return false; } }
   function contesto(id, n) {                               // e quello che non c'è scritto: gioco scelto, disco girato, musica accesa, lucchetti
     var t = testi(n), r = R(), suona = r && !r.audio.paused, d = n && n.closest('.pannello'), q = function (s) { var e = document.querySelector(s); return e ? e.textContent : ''; };
     if (id === 'start' || id === 'schermo') t = q('#titolo') + (/🔒/.test(q('#start')) ? ' chiuso' : '');
+    if (id === 'dischi') t += ' ' + ((n && n.dataset.album) || (d ? d.dataset.album : ''));
     if (id === 'ascolta') t = (d ? d.dataset.album : '') + (/🔒/.test(t) ? ' chiuso' : '');
     if (id === 'account' || id === 'gatto') t = dentro() ? 'dentro' : '';
     if (id === 'radio' || id === 'play') t = suona ? 'accesa' : '';
@@ -291,7 +292,7 @@
       while ((q = re.exec(s)) && parole < 90) {
         giro.setStart(t, q.index); giro.setEnd(t, q.index + q[0].length); var r = giro.getBoundingClientRect();
         if (!r.width || coperto(r)) continue;
-        parole++; corpo = Math.max(corpo, parseFloat(c.fontSize) || 0); var x = q[0]; if (c.textTransform === 'uppercase') x = x.toUpperCase(); else if (c.textTransform === 'lowercase') x = x.toLowerCase();
+        parole++; corpo = Math.max(corpo, parseFloat(c.fontSize) || 0); var x = q[0]; if (c.textTransform === 'uppercase') x = x.toLocaleUpperCase((p.closest('[lang]') || {}).lang || 'it'); else if (c.textTransform === 'lowercase') x = x.toLowerCase();
         var l = nodo('text', { x: 0, y: (alto - basso) / 2, 'text-anchor': 'middle', transform: posa(r, gira(p)) }, forma); l.textContent = x; l.style.font = c.font; l.style.letterSpacing = c.letterSpacing; l.style.fill = '#000'; segni.appendChild(l.cloneNode(true));
       }
     }
@@ -365,7 +366,17 @@
     velo.classList.add('spiega'); s.buco.classList.add('on'); s.pezzo.classList.add('on');
     if (!inCorso && performance.now() - ghignato > 2500) { ghignato = performance.now(); testa.smorfia('ghigno'); }   // ha qualcosa da dire
   }
-  function spiega(c) { scegli(c); testa.colpo(); chiedi({ tipo: 'tip', id: c.id, el: c.el }).then(function () { if (scelto && scelto.el === c.el) prepara(c); }); }
+  // la copertina di un disco si gira: sul retro ci sono le canzoni, e si indicano quelle
+  function gira(el, su) {
+    if (!el.gira || el.classList.contains('girata') === su) return;
+    el.gira(su);
+    var retro = el.firstElementChild;
+    (function aspetta(n) {                                 // il contorno si ricalca quando il disco è fermo
+      if (n && (retro.classList.contains('girando') || Math.abs(new DOMMatrix(getComputedStyle(retro).transform).m11) < .99)) return void setTimeout(aspetta, 120, n - 1);
+      if (scelto && scelto.el === el) { scelto.firma = ''; misura(scelto); }
+    })(30);
+  }
+  function spiega(c) { scegli(c); testa.colpo(); if (c.el.gira) gira(c.el, !c.el.classList.contains('girata')); chiedi({ tipo: 'tip', id: c.id, el: c.el }).then(function () { if (scelto && scelto.el === c.el) prepara(c); }); }
   function segui() {                                       // scorrendo o con le animazioni della pagina il pezzo si sposta
     if (!modo) return;
     if (scelto) { if (scelto.el.isConnected) misura(scelto); else lascia(); }
@@ -405,6 +416,7 @@
   function esci(zittoSubito) {
     if (!modo) return;
     modo = false; document.documentElement.classList.remove('crivo-mode'); punto = null; lascia(); cancelAnimationFrame(giro);
+    document.querySelectorAll('.girata').forEach(function (d) { if (d.gira) d.gira(false); });
     tutto.classList.remove('modo'); corpo.setAttribute('aria-pressed', 'false');
     setTimeout(function () { if (!modo) host.removeAttribute('data-modo'); }, 320);
     if (zittoSubito) { zitto(true); radioSu(); testa.modo(false); return; }

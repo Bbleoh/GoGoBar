@@ -29,13 +29,27 @@ body.carica #hud, body.fuori #hud { display: none; }
 #effetti { color: var(--oro); font-size: 12px; min-height: 1em; }
 .tondo { pointer-events: auto; background: rgba(0,0,0,.45); color: var(--carta); border: 1px solid rgba(233,228,214,.35); border-radius: 50%; width: 44px; height: 44px; font: 600 14px var(--mono); cursor: pointer; }
 #prendi { position: fixed; left: 50%; top: 58%; transform: translateX(-50%); font-family: var(--mono); font-size: 14px; background: rgba(0,0,0,.55); padding: 6px 12px; border-radius: 6px; pointer-events: none; }
-/* A per salvarsi dal Greppo: l'anello si riempie a ogni colpo (--k) */
-#qte { --k: 1; position: fixed; z-index: 5; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 132px; height: 132px; border: 0; border-radius: 50%; padding: 9px; background: conic-gradient(var(--rosso) calc(var(--k) * 1turn), rgba(233,228,214,.18) 0); pointer-events: none; }
-#qte b { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; background: rgba(5,6,7,.88); color: var(--carta); font: 600 46px var(--mono); }
-#qte.colpo b { animation: qte-colpo .12s ease-out; }
-@keyframes qte-colpo { from { transform: scale(.86); background: var(--rosso); } }
-body.in-tastiera #qte b { font-size: 22px; letter-spacing: .06em; }
-body.in-tocco #qte { left: auto; right: max(24px, env(safe-area-inset-right)); top: auto; bottom: max(28px, env(safe-area-inset-bottom)); transform: none; width: 168px; height: 168px; pointer-events: auto; }
+/* il quick time: un tasto vero, che batte su e giù da solo e va martellato. --k i colpi fatti, --ansia il tempo che se ne va */
+#qte { --k: 0; --ansia: 0; --giu: 16px; position: fixed; z-index: 5; left: 50%; top: 62%; width: 148px; height: 148px; margin: -74px 0 0 -74px; border: 0; border-radius: 50%; padding: 0; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(5,6,7,.82) 82%, transparent 83%), conic-gradient(var(--rosso) calc(var(--k) * 1turn), rgba(233,228,214,.2) 0);
+  animation: qte-entra .14s ease-out, qte-trema .09s steps(2) .14s infinite; }
+#qte b { position: absolute; left: 50%; top: 50%; display: grid; place-items: center; width: 84px; height: 84px; margin: -52px 0 0 -42px; border-radius: 50%; background: var(--carta); color: #0b0c0d; font: 700 46px var(--mono);
+  box-shadow: 0 var(--giu) 0 #8d8878, 0 calc(var(--giu) + 5px) 0 #000; animation: qte-batti .2s cubic-bezier(.3,0,.2,1) infinite alternate; }
+#qte i { position: absolute; inset: 0; border-radius: 50%; border: 3px solid var(--carta); opacity: 0; }
+#qte.colpo b { animation: qte-colpo .13s ease-out, qte-batti .2s cubic-bezier(.3,0,.2,1) .13s infinite alternate; }
+#qte.colpo i { animation: qte-onda .28s ease-out; }
+@keyframes qte-batti { from, 25% { transform: none; box-shadow: 0 var(--giu) 0 #8d8878, 0 calc(var(--giu) + 5px) 0 #000; } to { transform: translateY(var(--giu)); box-shadow: 0 0 0 #8d8878, 0 5px 0 #000; } }
+@keyframes qte-colpo { from, 60% { background: var(--rosso); color: #fff; transform: translateY(var(--giu)); box-shadow: 0 0 0 #8d8878, 0 5px 0 #000; } }
+@keyframes qte-onda { from { opacity: .9; transform: scale(.7); } to { opacity: 0; transform: scale(1.45); } }
+@keyframes qte-entra { from { transform: scale(1.7); opacity: 0; } }
+@keyframes qte-trema { from { transform: translate(calc(var(--ansia) * -5px), calc(var(--ansia) * 3px)); } to { transform: translate(calc(var(--ansia) * 5px), calc(var(--ansia) * -4px)); } }
+body.in-tastiera #qte b { width: 116px; height: 56px; margin: -38px 0 0 -58px; border-radius: 9px; font-size: 21px; letter-spacing: .06em; }
+body.in-tocco #qte { left: auto; right: max(24px, env(safe-area-inset-right)); top: auto; bottom: max(28px, env(safe-area-inset-bottom)); margin: 0; width: 176px; height: 176px; pointer-events: auto; }
+/* il vuoto che ti viene incontro: righe d'aria dai bordi, e il buio che stringe */
+#vuoto { --v: 0; position: fixed; inset: -20%; z-index: 4; pointer-events: none; opacity: var(--v); overflow: hidden; background: radial-gradient(closest-side, transparent 45%, rgba(0,0,0,.75) 85%); }
+#vuoto::before { content: ''; position: absolute; inset: 0; background: repeating-conic-gradient(rgba(233,228,214,.16) 0 .35deg, transparent .5deg 4.3deg, rgba(233,228,214,.1) 4.5deg 4.7deg, transparent 5deg 11deg); -webkit-mask: radial-gradient(closest-side, transparent 48%, #000 80%); mask: radial-gradient(closest-side, transparent 48%, #000 80%); animation: vuoto-corre .18s steps(3) infinite; }
+@keyframes vuoto-corre { to { transform: rotate(7deg) scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { #qte { animation: none; } #vuoto::before { animation: none; } }
 kbd { font-family: var(--mono); font-size: .85em; border: 1px solid rgba(233,228,214,.4); border-radius: 4px; padding: 0 5px; }
 
 #dialogo { position: fixed; left: 50%; bottom: max(28px, calc(env(safe-area-inset-bottom) + 18px)); transform: translateX(-50%); width: min(680px, calc(100% - 32px)); background: rgba(5,6,7,.78); border: 1px solid rgba(233,228,214,.25); border-radius: 8px; padding: 12px 16px; pointer-events: none; }
@@ -51,10 +65,7 @@ body.tocco #dialogo p { font-size: 15px; }
 body.tocco #nome-boss { bottom: 26%; }
 body.finale #nome-boss { display: none; }
 body.tocco #didascalia { top: max(22%, 100px); }   /* sotto il riquadro dei dialoghi, che da telefono sta in alto */
-#foglio-grande { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none; }
 /* la Polaroid appena presa: la sua casella di texture/ps1/polaroid.png, pixel grossi */
-#foglio-grande .carta { width: min(46vh, 70vw); aspect-ratio: 88/106; background: url(texture/ps1/polaroid.png) 0 0 / 500% 200% no-repeat; image-rendering: pixelated; box-shadow: 0 10px 40px #000; transform: rotate(-3deg); animation: foglio 2.6s ease forwards; }
-@keyframes foglio { 0% { transform: translateY(40px) rotate(-8deg); opacity: 0; } 15% { opacity: 1; transform: rotate(-3deg); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-20px) rotate(2deg); } }
 
 /* comandi touch */
 #touch { position: fixed; inset: 0; pointer-events: none; }
@@ -161,6 +172,7 @@ body.in-tocco .per-tastiera, body.in-tocco .per-pad { display: none; }
 /* il sangue che ti arriva in faccia: lo disegna gore.js */
 #sangue { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; z-index: 2; image-rendering: pixelated; }
 /* i bordi rossi da ferito: li disegna ferita.js */
+#tunnel { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(circle at 50% 47%, transparent 0, transparent calc(var(--buco, 60vmin) * .45), rgba(0,0,0,.72) var(--buco, 60vmin), rgba(0,0,0,.97) calc(var(--buco, 60vmin) * 1.5)); }
 #ferita { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; image-rendering: pixelated; }
 #morte-pena { color: #c9a24a; margin-top: -.4em; }
 
@@ -177,3 +189,33 @@ body.finale #hud, body.finale #touch, body.finale #didascalia, body.finale #qte 
 #titoli i { position: absolute; width: 31vh; aspect-ratio: 88/106; background: url(texture/ps1/polaroid.png) 0 0 / 500% 200% no-repeat; image-rendering: pixelated; box-shadow: 0 6px 30px #000; }
 #titoli i.sx { left: max(3vw, calc(13vw - 15.5vh)); }
 #titoli i.dx { right: max(3vw, calc(13vw - 15.5vh)); }
+
+/* ── achievement (trofei.js) ── */
+#trofeo { position: fixed; z-index: 6; right: max(76px, calc(env(safe-area-inset-right) + 60px)); top: max(12px, env(safe-area-inset-top)); max-width: 60vw; padding: 9px 16px 7px; font-size: 19px; letter-spacing: .04em; color: var(--carta); background: rgba(5,6,7,.82); border: 1px solid rgba(233,228,214,.55); outline: 1px solid rgba(233,228,214,.2); outline-offset: 3px; pointer-events: none; opacity: 0; transition: opacity .45s; }
+#trofeo.su { opacity: 1; }
+.trofei { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
+.trofeo { padding: 9px 11px; border: 1px solid rgba(233,228,214,.16); color: var(--muted); }
+.trofeo b { display: block; font: 400 17px/1.15 var(--scritta); }
+.trofeo small { display: block; margin-top: 3px; font-size: 12px; line-height: 1.35; }
+.trofeo.preso { border-color: rgba(233,228,214,.6); color: #c9c3b2; }
+.trofeo.preso b { color: var(--carta); }
+.voce .conto-trofei { font: 13px var(--mono); letter-spacing: 0; color: var(--muted); }
+
+/* ── i comandi a ogni nuovo gioco (comandi.js): un progetto a linee bianche su nero ── */
+#comandi { z-index: 4; padding: max(10px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); gap: 0; background: linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px) 0 0 / 100% 24px, linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px) 0 0 / 24px 100%, rgba(0,0,0,.12); color: #fff; cursor: pointer; overflow: hidden; }
+#comandi:not(.nascosto) { animation: entraComandi .9s ease-out both; }
+@keyframes entraComandi { from { opacity: 0; } }
+#comandi .tavole { flex: 1; min-height: 0; width: min(1240px, 100%); display: flex; align-items: center; justify-content: center; gap: 2%; }
+#comandi svg { display: block; flex: 1 1 0; min-width: 0; height: 100%; max-height: 700px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#comandi svg + svg { flex-grow: 1.15; }
+#comandi svg text { fill: #fff; stroke: rgba(0,0,0,.75); stroke-width: 4; paint-order: stroke; font: 21px var(--mono); }
+#comandi svg .t { font-weight: 500; font-size: 20px; text-anchor: middle; dominant-baseline: central; }
+#comandi svg .fine { stroke-width: 1; opacity: .85; }
+#comandi svg .tratto { stroke-width: 1; stroke-dasharray: 7 6; opacity: .7; }
+#comandi svg .pieno { fill: #fff; stroke: none; }
+#comandi svg .nero { fill: #050607; }
+#comandi svg .velo { fill: rgba(5,6,7,.5); }
+#comandi-via { flex: none; width: auto; min-width: 200px; color: #fff; border: 1px solid #fff; background: #000; padding: 9px 26px 7px; }
+#comandi-via:hover, #comandi-via:focus-visible, #comandi-via.fuoco { background: #fff; color: #000; border-color: #fff; }
+#comandi-via:hover::before, #comandi-via:focus-visible::before, #comandi-via.fuoco::before { content: none; }
+@media (orientation: portrait) { #comandi .tavole { flex-direction: column; } #comandi svg { width: 100%; } }

@@ -324,7 +324,7 @@ export async function crea(canvas, base, versione) {
     smorfia(n) { smorfia(n); },
     guarda(x, y) { sguardo = { x: Math.max(-1, Math.min(1, x)), y: Math.max(-1, Math.min(1, y)) }; },
     finitura(n) { if (n in FINITURE) { finitura = n; l0 = 0; if (copia) { copia.dispose(); copia = null; } } return Object.keys(FINITURE); },
-    colpo() { S.y.d += 7; S.rz.d += caso(4); },
+    colpo() { S.y.d = Math.min(7, S.y.d + 7); S.rz.d = Math.max(-4, Math.min(4, S.rz.d + caso(4))); },
     // le posizioni sono in unità della scena, non in pixel
     ferma() { cancelAnimationFrame(rAF); rAF = 0; }, riparti() { if (!rAF) { vecchio = performance.now(); rAF = requestAnimationFrame(quadro); } }
   };

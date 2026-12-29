@@ -12,13 +12,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../../risorse/css/tasti.css?v=1">
-  <link rel="stylesheet" href="stile.css?v=29"/>
+  <link rel="stylesheet" href="stile.css?v=34"/>
 </head>
 <body class="carica">
   <canvas id="scena"></canvas>
   <canvas id="statico" width="160" height="90"></canvas>
   <div id="sangue"></div>
   <canvas id="ferita" width="240" height="135"></canvas>
+  <div id="tunnel"></div>
   <div id="buio"></div>
 
   <div id="lampo"></div>
@@ -32,11 +33,11 @@
     <button id="pausa-btn" class="tondo" aria-label="Pausa">II</button>
   </div>
   <div id="prendi" class="nascosto">Prendi la Polaroid <kbd>E</kbd></div>
-  <button id="qte" class="nascosto" tabindex="-1"><b></b></button>
+  <div id="vuoto" class="nascosto"></div>
+  <button id="qte" class="nascosto" tabindex="-1"><b></b><i></i></button>
   <div id="dialogo" class="nascosto"><b id="chi">Guerrino</b><p id="battuta"></p></div>
   <div id="didascalia" class="nascosto"></div>
   <div id="nome-boss" class="nascosto">Papi</div>
-  <div id="foglio-grande" class="nascosto"><div class="carta"></div></div>
 
   <!-- comandi da telefono -->
   <div id="touch" class="nascosto">
@@ -70,6 +71,7 @@
         <button id="continua" class="voce nascosto">Continua</button>
         <button id="gioca" class="voce">Gioca</button>
         <button id="modo" class="voce modo">Difficoltà: <b>Normale</b></button>
+        <button class="voce" data-pannello="achievement">Achievement <small class="conto-trofei"></small></button>
         <button class="voce" data-pannello="controlli">Controlli</button>
         <button class="voce" data-pannello="impostazioni">Impostazioni</button>
         <button class="voce schermo-intero">Schermo intero</button>
@@ -84,6 +86,7 @@
       <h2>Pausa</h2>
       <nav class="voci">
         <button id="riprendi" class="voce">Riprendi</button>
+        <button class="voce" data-pannello="achievement">Achievement <small class="conto-trofei"></small></button>
         <button class="voce" data-pannello="controlli">Controlli</button>
         <button class="voce" data-pannello="impostazioni">Impostazioni</button>
         <button class="voce schermo-intero">Schermo intero</button>
@@ -137,6 +140,7 @@
         <label class="riga"><span>Musica</span><input type="range" id="i-musica" min="0" max="1" step="0.01"></label>
         <label class="riga"><span>Inverti asse Y</span><input type="checkbox" id="i-inverti"></label>
       </div>
+      <div id="p-achievement" class="pagina"></div>
       <div id="p-crediti" class="pagina">
         <p>Un gioco di GoGoBar.</p>
         <p>Musica: Leo</p>
@@ -153,6 +157,9 @@
     </div>
   </section>
 
+  <!-- i comandi, a ogni nuovo gioco: li disegna comandi.js -->
+  <section id="comandi" class="schermo nascosto"></section>
+
   <section id="morte" class="schermo nascosto">
     <h2 id="morte-titolo">Papi t'ha preso</h2>
     <p id="morte-frase" class="sotto"></p>
@@ -161,7 +168,7 @@
   </section>
 
   <section id="vittoria" class="schermo nascosto">
-    <h2>Sei uscito dal greppo</h2>
+    <h2>Sei uscito dal Vagno Scuro</h2>
     <p id="vittoria-testo" class="sotto"></p>
     <div id="salva-box">
       <input id="nome" maxlength="20" placeholder="Il tuo nome" autocomplete="off"/>
@@ -177,11 +184,13 @@
   </section>
 
 
+  <div id="trofeo" class="nascosto" role="status"></div>
+
   <script src="../../risorse/js/database.js?v=2"></script>
-  <script src="../../risorse/js/account.js?v=6"></script>
-  <script src="../../risorse/js/gogoldbar.js?v=11"></script>
+  <script src="../../risorse/js/account.js?v=7"></script>
+  <script src="../../risorse/js/gogoldbar.js?v=12"></script>
   <script src="classifica.js?v=5" onerror="window.ResidentCrevilClassifica = null"></script>
   <script type="importmap">{ "imports": { "three": "./lib/three.module.min.js" } }</script>
-  <script type="module" src="gioco.js?v=77"></script>
+  <script type="module" src="gioco.js?v=93"></script>
 </body>
 </html>

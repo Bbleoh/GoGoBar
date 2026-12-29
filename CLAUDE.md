@@ -37,11 +37,13 @@ Leo vuole limitare l'uso. Valgono sempre:
 | `index.html` | Home: hero con mascotte (maneki neko), sezioni giochi/video/musica, carosello classifiche (`GIOCHI_CLASSIFICA`), clic sul neko = GGB |
 | `contenuti.js` | **L'unica fonte dei contenuti**: `CONTENUTI.giochi`, `.video` (playlist), `.musica` (album), `.chiSiamo`. Istruzioni in testa al file |
 | `novita.json` | Le voci della lista **Novità!** in home. Si aggiorna in ogni PR (regola 11) |
-| `video/`, `musica/`, `profilo/`, `chi-siamo/` | Pagine Video, Musica (giradischi e scaffale album), Area personale, Chi siamo |
+| `video/`, `musica/`, `profilo/`, `chi-siamo/`, `suggerimenti/` | Pagine Video, Musica (giradischi e scaffale album), Area personale, Chi siamo, Suggerimenti |
 | `risorse/js/account.js`, `risorse/js/account-ui.js` | Account senza password (Firebase Anonymous Auth + codice di abbinamento) |
 | `risorse/js/gogoldbar.js` | Valuta del sito GoGoldBar (GGB), trofei, paywall |
 | `risorse/js/radio.js` | Il lettore unico del sito (radio) |
+| `risorse/js/bacheca.js` | La bacheca: messaggi dal vivo su home, Musica e Video |
 | `risorse/js/filodiffusione.js` | Navigazione "morbida" tra le pagine così la musica non si ferma |
+| `risorse/js/lingua.js`, `risorse/lingue/` | Cambio lingua (it, en, es, el, tr) con la bandiera in alto; le traduzioni sono in `testi.js` (regola 12) |
 | `risorse/js/copertina.js` | Copertine segnaposto disegnate per gli album senza immagine |
 | `firebase/regole.json` | Regole del database. **Leo le incolla a mano** nella console Firebase |
 | `giochi/bisca-del-tromba/` | Casinò "La Bisca der Tromba" (blackjack, roulette, slot, plinko, mine, ...) |
@@ -58,17 +60,22 @@ Leo vuole limitare l'uso. Valgono sempre:
 2. **Firebase.** Se cambi un percorso del database o la forma dei dati, aggiorna `firebase/regole.json` e scrivi nella PR che Leo deve incollarle nella console. Senza le regole nuove le scritture falliscono in silenzio (es. Bisca a 0 GGB, Corri Marf bloccato per tutti).
 3. **Il database è quello vero.** Anche in locale (`localhost`) le scritture vanno sulle classifiche e sui portafogli reali. Per provare usa le modalità test dei giochi (sotto) o gli emulatori Firebase; non lasciare punteggi finti in classifica.
 4. **JS classico, niente dipendenze npm** sul sito (unica eccezione: Resident Crevil usa moduli ES, `gioco.js` con three.js da `lib/`). Ogni pagina ha il suo codice inline in una IIFE `(function () { ... })()`. Le librerie esterne vanno copiate nella repo (come three.js in `giochi/resident-crevil/lib/`), mai da CDN.
-5. **Pagine in filodiffusione** (home, musica, video, profilo, chi-siamo): il codice inline viene rieseguito a ogni visita. Dentro una IIFE, pulizia con `GoGoFilo.alUscita(fn)`, e `history.replaceState(history.state, ...)` mai con `null`. Istruzioni in testa a `risorse/js/filodiffusione.js`.
+5. **Pagine in filodiffusione** (home, musica, video, profilo, chi-siamo, suggerimenti): il codice inline viene rieseguito a ogni visita. Dentro una IIFE, pulizia con `GoGoFilo.alUscita(fn)`, e `history.replaceState(history.state, ...)` mai con `null`. Istruzioni in testa a `risorse/js/filodiffusione.js`.
 6. **Account e nomi.** L'account è globale sul sito, niente ospiti e niente omonimi nei giochi (`GoGoAccount.nomeLibero`). Le classifiche sono indicizzate per nome tramite `GoGoAccount.chiave(nome)`.
 7. **Footer senza link GitHub.**
 8. **Suoni:** reali/foley con licenza CC0 o CC BY (licenze in file `LICENZA*.txt` nella cartella `sfx/`), mai 8-bit. Mai inventare asset sostitutivi senza dirlo: meglio un segnaposto chiaro.
 9. **Mai didascalici (regola categorica di Leo).** In giochi e sito niente scritte, didascalie o messaggi che spiegano quello che il giocatore o l'utente capisce da solo. Esempio bocciato: "Si riparte dall'ultima Polaroid" sulla schermata di morte di Resident Crevil. Nel dubbio non aggiungere la scritta, o chiedi a Leo.
 10. **Corri Marf: non limitare mai i controlli del giocatore**, neanche durante il boss. Gli exploit si risolvono col design degli attacchi.
 11. **Ogni cambiamento va nelle Novità! (regola di Leo).** Ogni PR che cambia qualcosa che si vede, si sente o si gioca (funzioni nuove, cambiamenti ai giochi, bug sistemati, contenuti) aggiunge la sua voce in cima a `novita.json`, nella stessa PR. Restano fuori solo documentazione e lavori interni che nessuno nota. Una riga per voce:
-    `{"data": "2026-12-29", "dove": "Corri Marf!", "tipo": "nuovo", "testo": "..."},`
+    `{"data": "2026-12-29", "dove": "Corri Marf!", "tipo": "nuovo", "testo": "...", "en": "...", "es": "...", "el": "...", "tr": "..."},`
     - `data`: giorno in cui va online (se il merge slitta, correggila). `dove`: nome del gioco o della pagina, scritto come nelle altre voci. `tipo`: `nuovo`, `cambiato` o `sistemato` (bug).
-    - `testo`: una frase corta per gli amici, senza punto finale, numeri di PR o termini tecnici. Niente spoiler sui giochi.
+    - `testo`: una frase corta per gli amici, senza punto finale, numeri di PR o termini tecnici. Per i giochi resta sul generico: di' quale ambito è cambiato (es. "Cambiamenti a Papi e alle apparizioni"), mai cosa cambia di preciso, sennò si rovina la sorpresa a chi gioca. Più ritocchi allo stesso ambito nello stesso giorno stanno in una voce sola.
+    - `en`, `es`, `el`, `tr`: la stessa frase in inglese, spagnolo, greco e turco (regola 12).
     - Niente `?v=` da alzare. È JSON: virgola tra le voci, non dopo l'ultima. Controlla con `python3 -m json.tool novita.json > /dev/null`.
+12. **Ogni testo nuovo del sito va tradotto.** Nelle pagine si scrive solo in italiano; `risorse/js/lingua.js` lo sostituisce da solo con la riga di `risorse/lingue/testi.js`. Nella stessa PR: aggiungi la riga con le 4 traduzioni (come si scrive è in testa al file), alza `lingua.js?v=N` in tutte le pagine e lancia `python3 risorse/lingue/controlla.py`. Se cambi un testo italiano, cambia anche la sua chiave.
+    - Vale anche per le battute di Crivo (`risorse/crivo/guida.json`): la voce resta in italiano, si traduce il fumetto.
+    - Quello che scrivono gli utenti (nomi, messaggi) sta in un elemento con `translate="no"`. Titoli di giochi, brani e video, nomi, "M.I.A.O." e "MInchia Anche Org!" non si traducono.
+    - I giochi per ora restano in italiano e non caricano `lingua.js`.
 
 ## Segreti e cosa NON committare
 
