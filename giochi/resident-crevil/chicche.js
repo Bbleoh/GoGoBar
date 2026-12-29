@@ -38,12 +38,19 @@ export function creaStatua(THREE, { scena, ps1, quota, guerrino, aggiungiTronco,
     const w = o.getWorldQuaternion(Q()).premultiply(q), pa = o.parent.getWorldQuaternion(Q()).invert(); o.quaternion.copy(pa.multiply(w)); o.updateMatrixWorld(true);
   };
   punta('Spine1', 'Spine2', 0, 1, -0.1); punta('Neck', 'Head', -0.05, 1, 0.02);
-  punta('RightArm', 'RightForeArm', -0.55, 1, 0.1); punta('RightForeArm', 'RightHand', -0.05, 1, 0.12); punta('RightHand', 'RightHandMiddle1', 0.25, 1, 0.2);
+  // il giro del braccio attorno a sé stesso, un po' per osso come fa un braccio vero: il palmo finisce verso la testa
+  const torci = (n, figlio, ang) => {
+    const o = osso(n), asse = osso(figlio).getWorldPosition(V()).sub(o.getWorldPosition(V())).normalize(), w = o.getWorldQuaternion(Q()).premultiply(Q().setFromAxisAngle(asse, ang));
+    o.quaternion.copy(o.parent.getWorldQuaternion(Q()).invert().multiply(w)); o.updateMatrixWorld(true);
+  };
+  punta('RightArm', 'RightForeArm', -0.55, 1, 0.1); torci('RightArm', 'RightForeArm', 0.9); punta('RightForeArm', 'RightHand', -0.05, 1, 0.12); torci('RightForeArm', 'RightHand', 1.3); punta('RightHand', 'RightHandMiddle1', 0.1, 1, 0.1); torci('RightHand', 'RightHandMiddle1', 0.75);
   punta('LeftArm', 'LeftForeArm', 0.75, -0.75, -0.25); punta('LeftForeArm', 'LeftHand', -0.75, -0.35, 0.45);   // la sinistra sul fianco
   punta('LeftUpLeg', 'LeftLeg', 0.16, -1, 0.22); punta('LeftLeg', 'LeftFoot', 0.04, -1, 0); punta('RightUpLeg', 'RightLeg', -0.2, -1, -0.1); punta('RightLeg', 'RightFoot', -0.06, -1, -0.12);
   for (const n of ['Left', 'Right']) punta(n + 'Foot', n + 'ToeBase', n === 'Left' ? 0.15 : -0.25, -0.35, 1);
   const pezzi = [], v = V();
-  if (guerrino.roncola) guerrino.roncola.visible = true;
+  // la lama esce dalla parte del pollice (Leo, 29/12): col braccio alzato guarda indietro, col filo in su pronto a calare
+  const ferro = guerrino.roncola, r0 = ferro && [ferro.quaternion.clone(), ferro.visible];
+  if (ferro) { ferro.visible = true; ferro.rotation.z += 0.12; ferro.rotateY(Math.PI); }
   c.updateMatrixWorld(true);
   c.traverse(o => {
     if (!o.isMesh) return;
@@ -52,6 +59,7 @@ export function creaStatua(THREE, { scena, ps1, quota, guerrino, aggiungiTronco,
     const n = new THREE.BufferGeometry(); n.setAttribute('position', new THREE.BufferAttribute(out, 3)); if (g.index) n.setIndex(g.index.clone()); pezzi.push(n.index ? n.toNonIndexed() : n);
   });
   for (const [o, q, p] of prima) { o.quaternion.copy(q); o.position.copy(p); }
+  if (ferro) { ferro.quaternion.copy(r0[0]); ferro.visible = r0[1]; }
   guerrino.mixer.stopAllAction(); g0.position.copy(pg[0]); g0.rotation.copy(pg[1]);
   const figura = mergeGeometries(pezzi); figura.computeVertexNormals(); figura.computeBoundingBox();
   const terra = quota(CORTE.x, CORTE.z), st = new THREE.Group(); figura.translate(0, -figura.boundingBox.min.y, 0);
