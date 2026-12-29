@@ -16,6 +16,11 @@
    "sel": "[data-gogobar-radio]"
   },
   {
+   "id": "lingua",
+   "pagine": "*",
+   "sel": "[data-gogobar-lingua]"
+  },
+  {
    "id": "account",
    "pagine": "*",
    "sel": "[data-gogobar-account], .vuoto button, #passo-account"
@@ -327,6 +332,11 @@
     "f": "radio-1",
     "t": "La radio. Suona le nostre canzoni mentre giri. Io la terrei accesa.",
     "b": "000234444333320000000000000112334444332222234222344444332123322234333100000000000134432233344443333333321233333221000000"
+   }
+  ],
+  "lingua": [
+   {
+    "t": "Questo cambia la lingua del sito. La mia no."
    }
   ],
   "account": [

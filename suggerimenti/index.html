@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <!-- filodiffusione: tra le pagine con data-filodiffusione la musica non si ferma (vedi risorse/js/filodiffusione.js) -->
   <script src="../risorse/js/filodiffusione.js?v=2"></script>
+  <script src="../risorse/js/lingua.js?v=2"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Suggerimenti · GoGoBar</title>
   <meta name="theme-color" content="#0f0d0a">
@@ -74,6 +75,7 @@
   <a class="logo" href="../"><img src="../risorse/img/icone/icona-96.png" alt="" width="40" height="40">Go<em>Go</em>Bar</a>
   <div class="top-dx">
     <a class="tasto" href="../">← Home</a>
+    <button type="button" class="tasto-lingua" data-gogobar-lingua aria-label="Lingua"></button>
     <button type="button" class="tasto q" data-gogobar-radio aria-label="Radio GoGoBar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="12" rx="2.5"/><path d="M7 8l10-4"/><circle cx="15.5" cy="14" r="2.6"/><path d="M6.5 12.5h4M6.5 15.5h4"/></svg></button>
     <button type="button" class="tasto" data-gogobar-account hidden>👤 Entra</button>
   </div>
@@ -106,7 +108,7 @@
 <script src="../risorse/js/account-ui.js?v=9"></script>
 <script src="../risorse/js/gogoldbar.js?v=12"></script>
 <script src="../risorse/js/radio.js?v=17"></script>
-<script src="../risorse/js/crivo.js?v=9"></script>
+<script src="../risorse/js/crivo.js?v=10"></script>
 <script>
 /*
  * SUGGERIMENTI: database suggerimenti/<idAccount> { ultimo: { voce, quando }, voci/<id>: { nome, dove, testo, data, fatto? } }
