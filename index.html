@@ -50,11 +50,6 @@
       background: var(--bg); color: var(--ivory); font-family: var(--sans);
       min-height: 100vh; overflow-x: clip;
     }
-    /* grana della carta, ferma dietro a tutto */
-    body::before {
-      content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .07; mix-blend-mode: overlay;
-      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-    }
     ::selection { background: var(--gold); color: var(--inchiostro); }
     a { color: inherit; }
     img { max-width: 100%; }
@@ -66,13 +61,12 @@
       margin: .7rem var(--pad) 0;
       display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 1rem;
       padding: .5rem .55rem .5rem 1rem;
-      background: rgba(15, 13, 10, .66);
-      -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5);
+      background: rgba(15, 13, 10, .66);   /* niente backdrop-filter: sopra le animazioni si ricalcola a ogni fotogramma */
       border: 1px solid var(--line);
       box-shadow: 0 14px 40px rgba(0,0,0,.35);
       transition: border-color .3s, box-shadow .3s var(--morbido), background .3s;
     }
-    .nav.su { border-color: var(--gold); background: rgba(15, 13, 10, .82); box-shadow: 5px 5px 0 var(--red), 0 18px 40px rgba(0,0,0,.45); }
+    .nav.su { border-color: var(--gold); background: rgba(15, 13, 10, .97); box-shadow: 5px 5px 0 var(--red), 0 18px 40px rgba(0,0,0,.45); }
     .brand {
       display: inline-flex; align-items: center; gap: .45rem; justify-self: start;
       font-family: var(--logo); font-weight: 700; font-size: 1.75rem; line-height: 1;
@@ -129,15 +123,17 @@
     .pavimento { position: absolute; left: -40%; right: -40%; bottom: 0; height: 62%; z-index: -2; perspective: 420px; perspective-origin: 50% 0%;
       -webkit-mask-image: linear-gradient(to top, #000 10%, transparent 92%); mask-image: linear-gradient(to top, #000 10%, transparent 92%); pointer-events: none; }
     .pavimento::before {
-      content: ''; position: absolute; left: 0; right: 0; top: 0; height: 260%;
+      /* oltre i 442px (420 / sen 72°) il piano passa dietro a chi guarda: più grande di così è solo memoria sprecata.
+         Si muove il piano di una casella, non lo sfondo: così non si ridisegna a ogni fotogramma */
+      content: ''; position: absolute; left: 20%; right: 20%; top: -90px; height: 540px;
       background: repeating-conic-gradient(#251f15 0 25%, #120f0b 0 50%) 0 0 / 90px 90px;
-      transform-origin: 50% 0; transform: rotateX(72deg);
+      transform-origin: 50% 90px; transform: rotateX(72deg);
       animation: avanza 3.2s linear infinite;
     }
-    @keyframes avanza { to { background-position: 0 90px; } }
+    @keyframes avanza { from { transform: rotateX(72deg) translateY(0); } to { transform: rotateX(72deg) translateY(90px); } }
     /* luce calda dietro al gatto */
     .hero::after { content: ''; position: absolute; z-index: -1; right: 5%; top: 18%; width: 46vw; aspect-ratio: 1; max-width: 640px;
-      background: radial-gradient(closest-side, rgba(228,179,60,.22), rgba(210,69,47,.08) 55%, transparent); filter: blur(10px); pointer-events: none; }
+      background: radial-gradient(closest-side, rgba(228,179,60,.22), rgba(210,69,47,.08) 55%, transparent); pointer-events: none; }
 
     /* insegna al neon */
     .insegna { display: inline-flex; align-items: center; gap: .6rem; margin-bottom: 1.4rem;
@@ -168,8 +164,10 @@
     .mascot .sun {
       position: absolute; inset: 6%; border-radius: 50%;
       background: repeating-conic-gradient(from 0deg, var(--gold) 0 15deg, #d79f2a 0 30deg);
-      animation: spin 40s linear infinite; border: 6px solid #0d0d0c; box-shadow: 0 0 0 3px var(--gold), 0 0 80px rgba(228,179,60,.25);
+      animation: spin 40s linear infinite; border: 6px solid #0d0d0c;
     }
+    /* anello e alone stanno fermi: gira solo il disco */
+    .mascot::before { content: ''; position: absolute; inset: 6%; border-radius: 50%; box-shadow: 0 0 0 3px var(--gold), 0 0 80px rgba(228,179,60,.25); pointer-events: none; }
     .mascot .float { position: absolute; inset: 0; animation: bob 3.2s ease-in-out infinite; }
     .mascot .neko { position: absolute; left: 50%; bottom: 23%; width: 58%; height: auto; transform: translateX(-50%);
       filter: drop-shadow(0 6px 10px rgba(0,0,0,.35)); cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; user-select: none; -webkit-user-drag: none; }
@@ -636,7 +634,7 @@
   const ridotto = matchMedia('(prefers-reduced-motion: reduce)');
   let prossima = 0;           // la prossima frase da attaccare
   let posRaro = -1;           // in questo giro il +1 va prima della frase n° posRaro (-1: niente +1)
-  let x = 0, prima = 0, giro = 0, visibile = true;
+  let x = 0, prima = 0, giro = 0, visibile = true, piega = '';
   let spinta = 0, ultimoY = window.scrollY;   // accelerazione data dallo scroll
 
   addEventListener('scroll', function () {
@@ -677,7 +675,8 @@
     if (finestra.clientWidth) {   // con la striscia nascosta (larga 0) non tolgo e non aggiungo niente
       x += dt / 1000 * (VELOCITA + Math.abs(spinta));      // la striscia va sempre avanti, scorrendo accelera
       spinta *= Math.pow(0.03, dt / 1000);                  // e poi si calma
-      finestra.style.setProperty('--skew', (Math.max(-8, Math.min(8, spinta / 80))).toFixed(2) + 'deg');
+      const nuova = Math.max(-8, Math.min(8, spinta / 80)).toFixed(2).replace('-0.00', '0.00') + 'deg';
+      if (nuova !== piega) finestra.style.setProperty('--skew', piega = nuova);   // ferma la pagina, niente stili da rifare
       // larghezza vera, coi decimali (offsetWidth arrotonda e la striscia farebbe scattini a ogni frase tolta)
       let p = ticker.firstElementChild, w;
       while (p && (w = parseFloat(getComputedStyle(p).width)) > 0 && x >= w) { x -= w; p.remove(); p = ticker.firstElementChild; }
