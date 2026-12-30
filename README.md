@@ -22,7 +22,9 @@ musica/index.html       la discografia: un disco per schermata, si scorre di lat
 video/index.html        in alto la locandina del film (biglietto, alloro), sotto l'elenco dei video con i filtri per playlist;
                         "Guarda" apre la proiezione a tutto schermo, preceduta dal conto alla rovescia della pellicola
 profilo/  chi-siamo/    le altre pagine del sito (un index.html ciascuna)
-musica/brani/           tutti gli mp3 (anche le colonne sonore dei giochi, che li prendono da qui)
+musica/brani/           tutti gli mp3 (anche le colonne sonore dei giochi, che li prendono da qui) e picchi.json, la forma
+                        d'onda già calcolata di ognuno: quando aggiungi o cambi un mp3 rigenerala con
+                        `python musica/strumenti/picchi.py` (serve ffmpeg); un brano che manca si calcola nel browser
 musica/copertine/       copertine degli album
 
 giochi/<gioco>/         un gioco per cartella, sempre con:

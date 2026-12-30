@@ -324,12 +324,21 @@
   su('lucchetti', dischiChiusi);
   su('brano', function () { const i = R.corrente(); document.querySelectorAll('.hot').forEach(h => h.classList.toggle('attivo', +h.dataset.i === i)); });
 
-  // ── la forma d'onda vera del brano: si scarica il file (di solito è già in cache) e si calcolano i picchi ──
+  // ── la forma d'onda vera del brano: i picchi sono già pronti in musica/brani/picchi.json (musica/strumenti/picchi.py);
+  //    per un brano che lì non c'è si scarica il file e si calcolano qui ──
   const picchi = {};
+  let pronti = null;
+  const giaPronti = () => pronti || (pronti = fetch('../musica/brani/picchi.json', { cache: 'no-cache' })
+    .then(r => r.ok ? r.json() : null).then(j => (j && j.brani) || {}).catch(() => ({})));
   function piccoDi(src, n) {
     const k = src + '|' + n;
     if (picchi[k]) return picchi[k];
-    picchi[k] = fetch(src).then(r => r.arrayBuffer()).then(function (buf) {
+    const nome = src.indexOf('../musica/brani/') === 0 ? src.slice(16) : null;
+    picchi[k] = giaPronti().then(tutti => nome && tutti[nome] ? tutti[nome].map(v => v / 100) : calcolaPicchi(src, n));
+    return picchi[k];
+  }
+  function calcolaPicchi(src, n) {
+    return fetch(src).then(r => r.arrayBuffer()).then(function (buf) {
       const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
       const ac = new AC();
       return new Promise((ok, ko) => ac.decodeAudioData(buf, ok, ko)).then(function (dati) {
@@ -340,7 +349,6 @@
         return out.map(v => v / max);
       });
     }).catch(() => null);
-    return picchi[k];
   }
   // canvas: disegna le barre (suonato / da suonare) e lascia cliccare o trascinare per spostarsi
   function onda(canvas, colori) {
