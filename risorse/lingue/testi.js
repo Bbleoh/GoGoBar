@@ -481,6 +481,13 @@ GoGoLingua.testi({
   "Scrivi qualcosa.": ["Write something.", "Escribe algo.", "Γράψε κάτι.", "Bir şey yaz."],
   "Il gatto della home": ["The home page cat", "El gato de la portada", "Η γάτα της αρχικής", "Ana sayfadaki kedi"],
   // ── banchi e categorie ──
+  "Corporatura": ["Build", "Complexión", "Σωματότυπος", "Vücut"],
+  "Regolare": ["Regular", "Normal", "Κανονικός", "Normal"],
+  "Mingherlino": ["Skinny", "Flacucho", "Λιπόσαρκος", "Sıska"],
+  "Rotondetto": ["Chubby", "Rellenito", "Στρουμπουλός", "Tombul"],
+  "Armadio": ["Built like a wardrobe", "Armario", "Ντουλάπα", "Dolap gibi"],
+  "Tappo": ["Shorty", "Tapón", "Κοντοστούπης", "Bücür"],
+  "Lungagnone": ["Beanpole", "Larguirucho", "Κρεμανταλάς", "Sırık"],
   "Viso": ["Face", "Cara", "Πρόσωπο", "Yüz"],
   "Capelli": ["Hair", "Pelo", "Μαλλιά", "Saç"],
   "Sopracciglia": ["Eyebrows", "Cejas", "Φρύδια", "Kaşlar"],
