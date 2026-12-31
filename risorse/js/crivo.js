@@ -25,7 +25,8 @@
  *
  *  Le canne: in Crivo Mode se ne compra una con le GoGoldBar (PREZZO, poi PER volte tanto per ogni canna di fila), e lo vede fumato solo chi ha pagato.
  *  Niente battute nuove: sono quelle di guida.json rallentate, con la tosse nei silenzi, i blocchi e, dalla quarta, la battuta di un'altra cosa.
- *  Ne smaltisce una ogni SMALTISCE; alla quinta crolla e per CROLLO non risponde. Stato in localStorage 'crivo.canne.v1' { id, n, t, giu }.
+ *  Ne smaltisce una ogni SMALTISCE; alla quinta crolla e per CROLLO non risponde. Stato in localStorage 'crivo.canne.v1' { id, n, t, giu, b }.
+ *  La canna in bocca si accorcia da sola col tempo e di TIRO a ogni tiro (b): ne fa uno quando la compri e uno dopo ogni battuta.
  */
 (function () {
   if (window.GoGoCrivo) return;
@@ -39,7 +40,7 @@
     return !p || p === 'index.html' ? 'home' : p;
   }
 
-  var TRIFASE = new URL('giochi/corri-marf/ogg/trifase.webp', radice).href;   // la canna è quella di Corri Marf
+  var CANNA = new URL('giochi/corri-marf/ogg/canna.webp', radice).href;   // la canna è quella di Corri Marf
 
   // ── interfaccia (shadow DOM: gli stili delle pagine non la toccano) ──
   var host = document.createElement('div');
@@ -70,7 +71,7 @@
   .modo .crivo { width: 50%; height: calc(var(--largo) * 1.2); }
   .crivo:focus { outline: none; }
   .crivo:focus-visible { outline: 2px solid #f6d77a; outline-offset: -2px; }
-  .bomba, .fumo { pointer-events: none; } .fumo { image-rendering: pixelated; }
+  .fumo { image-rendering: pixelated; pointer-events: none; }
   /* la canna in vendita: un tasto del sito, a sinistra della testa */
   .canna { position: absolute; right: calc(clamp(300px, 30vw, 440px) * .72); bottom: calc(clamp(300px, 30vw, 440px) * .16 + var(--alza, 0px)); display: inline-flex; align-items: center; gap: .55rem; min-height: 44px; padding: .5rem .8rem;
     background: #e4b33c; color: #1a1408; border: 0; box-shadow: 3px 3px 0 #d2452f; cursor: pointer; font: 700 16px/1 'Courier Prime', 'Courier New', monospace; white-space: nowrap; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
@@ -81,7 +82,7 @@
   .modo .canna:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #d2452f; }
   .canna.no { animation: no .3s; }
   @keyframes no { 20%, 60% { translate: -5px 0; } 40%, 80% { translate: 5px 0; } }
-  .canna .spino { width: 84px; height: 63px; flex: none; margin: -24px 2px -14px -18px; rotate: 18deg; filter: drop-shadow(2px 2px 0 #1a1408); transition: rotate .2s; }
+  .canna .spino { width: 84px; height: 63px; flex: none; margin: -24px 2px -14px -18px; rotate: 18deg; image-rendering: pixelated; transition: rotate .2s; }
   .modo .canna:hover .spino { rotate: 8deg; }
   .canna .prezzo { display: inline-flex; align-items: center; gap: .3em; }
   .canna .prezzo svg { width: 1em; height: 1em; }
@@ -109,8 +110,8 @@
     <g class="bordi"></g>
   </svg>
   <div class="fumetto" role="status"></div>
-  <div class="posto"><canvas aria-hidden="true"></canvas><canvas class="bomba" aria-hidden="true"></canvas><canvas class="fumo" aria-hidden="true"></canvas><button class="crivo" type="button" aria-label="Crivo Mode" aria-pressed="false"></button></div>
-  <button class="canna" type="button" aria-label="Offri una canna a Crivo" hidden><img class="spino" alt="" src="${TRIFASE}"><span class="prezzo" translate="no"></span></button>
+  <div class="posto"><canvas aria-hidden="true"></canvas><canvas class="fumo" aria-hidden="true"></canvas><button class="crivo" type="button" aria-label="Crivo Mode" aria-pressed="false"></button></div>
+  <button class="canna" type="button" aria-label="Offri una canna a Crivo" hidden><canvas class="spino" width="56" height="42" aria-hidden="true"></canvas><span class="prezzo" translate="no"></span></button>
 </div>`;
   var $ = function (s) { return root.querySelector(s); };
   var tutto = $('.tutto'), corpo = $('.crivo'), fumetto = $('.fumetto'), velo = $('.velo'), buchi = $('.buchi'), bordi = $('.bordi');
@@ -146,7 +147,7 @@
     if (subito) { coda = []; audio.pause(); tutto.classList.remove('detto'); }
     else { radioSu(); tFumetto = setTimeout(function () { tutto.classList.remove('detto'); }, 1800); }
   }
-  audio.addEventListener('ended', function () { if (coda.length) dici(coda.shift()); else zitto(false); });
+  audio.addEventListener('ended', function () { if (coda.length) dici(coda.shift()); else { zitto(false); setTimeout(function () { if (!inCorso && modo) tira(); }, 350); } });
   // apertura della bocca ricavata dal suono: 25 cifre 0-4 al secondo, come in guida.json
   function labiale(pezzo) {
     var C = window.OfflineAudioContext || window.webkitOfflineAudioContext;
@@ -202,24 +203,32 @@
   }
 
   // ── le canne ──
-  var PREZZO = 420, PER = 10, MASSIMO = 5, SMALTISCE = 5 * 60000, CROLLO = 60000, MEMORIA = 'crivo.canne.v1';
+  var PREZZO = 420, PER = 10, MASSIMO = 5, SMALTISCE = 5 * 60000, CROLLO = 60000, TIRO = .13, MEMORIA = 'crivo.canne.v1';
   var LENTO = [1, .92, .88, .83, .78, .72], SBAGLIA = [0, 0, 0, 0, .4, .85];   // per canne in corpo: velocità della voce, quanto spesso sbaglia risposta
   var canna = $('.canna'), inciampi = [], tInciampo = 0, compra = false, tiro = 0, ultimoGiro = 0, colpi = new Audio(), ultimaTosse = 0, riserva = null;   // riserva: se il browser non lascia scrivere, vale finché resta la pagina
   function regola(id) { return guida.regole.some(function (r) { return r.id === id; }); }
   function mioId() { var a = window.GoGoAccount && GoGoAccount.stato().account; return a ? a.id : null; }
   function memoria() {
     var m = null; try { m = JSON.parse(localStorage.getItem(MEMORIA)); } catch (e) { m = riserva; }
-    if (!m || !m.n || m.id !== mioId()) return { n: 0, t: 0, giu: 0 };
+    if (!m || !m.n || m.id !== mioId()) return { n: 0, t: 0, giu: 0, a: 0, b: 0 };
     var via = Math.max(0, Math.floor((Date.now() - m.t) / SMALTISCE));
-    return { n: Math.max(0, Math.min(MASSIMO, m.n) - via), t: m.t + via * SMALTISCE, giu: m.giu || 0 };
+    return { n: Math.max(0, Math.min(MASSIMO, m.n) - via), t: m.t + via * SMALTISCE, giu: m.giu || 0, a: m.t, b: m.b || 0 };
   }
-  var ora = { n: 0, t: 0, giu: 0 };                         // la memoria riletta ogni secondo: qui la guarda anche chi disegna
+  var ora = { n: 0, t: 0, giu: 0, a: 0, b: 0 };                         // la memoria riletta ogni secondo: qui la guarda anche chi disegna
   function fatto() { return ora.n; }
   function crollato() { return !compra && ora.n > 0 && Date.now() < ora.giu; }
+  // quanto resta di quella in bocca: 0 se non c'è, mai meno del mozzicone finché la smaltisce
+  function resta() { var v = Date.now() - ora.a; return !ora.n || v >= SMALTISCE ? 0 : Math.max(.04, 1 - Math.max(v / SMALTISCE, ora.b * TIRO)); }
+  function tira() {
+    if (!resta() || crollato()) return;
+    tiro = performance.now(); ora.b++;
+    try { var m = JSON.parse(localStorage.getItem(MEMORIA)); m.b = ora.b; localStorage.setItem(MEMORIA, JSON.stringify(m)); } catch (e) { if (riserva) riserva.b = ora.b; }
+    testa.canna(resta(), true); setTimeout(function () { testa.canna(resta(), false); if (!crollato()) nuvola(9); }, 1100);
+  }
   function prezzo() { return PREZZO * Math.pow(PER, ora.n); }
   function aggiornaCanne() {
     ora = memoria(); if (!testa) return;
-    testa.fumo(ora.n, crollato());
+    testa.fumo(ora.n, crollato()); testa.canna(resta(), performance.now() - tiro < 1100);
     canna.hidden = !window.GoGoldBar || compra || ora.n >= MASSIMO;
     if (!canna.hidden && canna.dataset.n !== String(ora.n)) { canna.dataset.n = ora.n; canna.querySelector('.prezzo').innerHTML = GoGoldBar.formatta(prezzo()) + GoGoldBar.icona; }
   }
@@ -242,7 +251,7 @@
   // un tiro lungo, la nuvola, la tosse; alla quinta va giù
   function fuma(n) {
     turno++; zitto(true); ora = memoria(); radioGiu();
-    testa.fumo(n, false); testa.smorfia('beato'); tiro = performance.now();
+    testa.fumo(n, false); testa.smorfia('beato'); testa.canna(1, false); setTimeout(tira, 500);
     setTimeout(function () { 
       tossisci(n > 2, function () {
         var fine = function () { compra = false; if (n === MASSIMO) { zitto(true); GoGoldBar.trofeo('crivo_ko'); } if (!inCorso) radioSu(); aggiornaCanne(); };
@@ -282,36 +291,36 @@
   function sbuffo(x, y, vx, vy, r, vita, forza) { if (sbuffi.length < 90) sbuffi.push({ x: x, y: y, vx: vx, vy: vy, r: r, eta: 0, vita: vita, forza: forza, f: Math.random() * 6 }); }
   function nuvola(quanti) {
     if (!testa || quieto.matches) return;
-    var l = testa.labbro(), k = tela.clientWidth / 400;
+    var l = testa.punti().bocca, k = tela.clientWidth / 400;
     for (var i = 0; i < quanti; i++) sbuffo(l.x, l.y, (-30 - Math.random() * 80) * k, (-10 - Math.random() * 45) * k, (7 + Math.random() * 9) * k, 1.6 + Math.random() * 1.6, .55);
   }
-  // la trifase raddrizzata: filtro a sinistra, brace a destra, col bordo avorio da adesivo. Una accesa e una spenta
-  var spino = null, SL = 306, SA = 84, BRACE = 62, tavola = $('.bomba'), mano = tavola.getContext('2d');
+  // sul tasto la canna ha lo stesso trattamento: pixel grossi, pochi colori, puntini
   (function () {
-    var im = new Image();
+    var im = new Image(), t = $('.spino'), g = t.getContext('2d', { willReadFrequently: true });
     im.onload = function () {
-      var foglio = function () { var c = document.createElement('canvas'); c.width = SL; c.height = SA; return c; };
-      spino = [0, 1].map(function (spenta) {
-        var dritta = foglio(), g = dritta.getContext('2d'), bordo = foglio(), b = bordo.getContext('2d'), c = foglio(), f = c.getContext('2d');
-        g.translate(12, SA / 2); g.rotate(Math.atan2(163, 226)); g.drawImage(im, -10, -181); g.setTransform(1, 0, 0, 1, 0, 0);
-        if (spenta) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(40,36,32,.78)'; g.fillRect(SL - BRACE, 0, BRACE, SA); }
-        for (var i = 0; i < 24; i++) b.drawImage(dritta, Math.cos(i * Math.PI / 12) * 5, Math.sin(i * Math.PI / 12) * 5);
-        b.globalCompositeOperation = 'source-in'; b.fillStyle = '#f2ead6'; b.fillRect(0, 0, SL, SA);
-        f.drawImage(bordo, 0, 0); f.drawImage(dritta, 0, 0); return c;
-      });
+      var w = t.width, h = t.height; g.drawImage(im, 3, 2, w - 6, (w - 6) * im.height / im.width);
+      var f = g.getImageData(0, 0, w, h), d = f.data, e = new Uint8ClampedArray(d), pieno = function (x, y) { return x >= 0 && y >= 0 && x < w && y < h && e[(y * w + x) * 4 + 3] > 110; };
+      for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
+        var i = (y * w + x) * 4, c = null;
+        if (pieno(x, y)) {
+          var R = e[i], V = e[i + 1], B = e[i + 2], l = (R * .299 + V * .587 + B * .114) / 255 * 3.7 + (BAYER[(x & 3) + ((y & 3) << 2)] + .5) / 16 - .5;
+          c = R > V * 1.45 ? (l < 1 ? [107, 26, 19] : l < 1.7 ? [210, 69, 47] : [246, 215, 122]) : V > R * .93 && V > B * 1.25 ? (l < 1 ? [60, 74, 23] : l < 2 ? [120, 148, 41] : [194, 209, 92]) : l < .6 ? [26, 20, 8] : l < 1.5 ? [120, 104, 72] : l < 2.2 ? [200, 176, 120] : [242, 234, 214];
+        } else if (pieno(x - 1, y) || pieno(x + 1, y) || pieno(x, y - 1) || pieno(x, y + 1)) c = [26, 20, 8];
+        if (c) { d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; }
+        d[i + 3] = c ? 255 : 0;
+      }
+      g.putImageData(f, 0, 0);
     };
-    im.src = TRIFASE;
+    im.src = CANNA;
   })();
-  var gocce = [];                                         // trasuda
   function disegnaFumo() {
     var adesso = performance.now(), dt = Math.min(.12, (adesso - prima) / 1000); prima = adesso;
-    if (!ora.n && !sbuffi.length) { if (sporca) { penna.clearRect(0, 0, tela.width, tela.height); mano.clearRect(0, 0, tavola.width, tavola.height); gocce = []; sporca = false; } return; }
+    if (!ora.n && !sbuffi.length) { if (sporca) { penna.clearRect(0, 0, tela.width, tela.height); sporca = false; } return; }
     var L = tela.clientWidth, A = tela.clientHeight, w = Math.ceil(L / 2), h = Math.ceil(A / 2), k = L / 400; if (!w || !h) return;
     if (tela.width !== w || tela.height !== h) { tela.width = w; tela.height = h; }
     sporca = true; penna.clearRect(0, 0, w, h);
-    var l = testa.labbro(), resto = ora.n ? 1 - Math.min(1, Math.max(0, (Date.now() - ora.t) / SMALTISCE)) : 0;   // si accorcia finché non la smaltisce
-    var largoL = Math.hypot(l.dx, l.dy + 6 * k) || 1, giusta = 165 * k * (.7 + .3 * Math.min(1, largoL / (45 * k))) / largoL; l.dx *= giusta; l.dy = (l.dy + 6 * k) * giusta; var lunga = .45 + .55 * resto, bx = l.x + l.dx * lunga, by = l.y + l.dy * lunga, tira = adesso - tiro < 1500, spenta = crollato(), fondo = corpo.offsetTop + corpo.offsetHeight;
-    if (ora.n && !quieto.matches && Math.random() < dt * (spenta ? 2 : 7 + ora.n * 2)) sbuffo(modo ? bx : l.x - (70 + Math.random() * 25) * k, Math.min(by, fondo), (modo ? -12 - Math.random() * 14 : -4) * k, (-34 - Math.random() * 16) * k, (4.5 + Math.random() * 3) * k, 2.4 + Math.random() * 1.8, .85);   // giù, esce da sotto il bordo
+    var q = testa.punti(), l = q.bocca, bx = q.brace.x, by = q.brace.y, accesa = resta() > 0, spenta = crollato(), fondo = corpo.offsetTop + corpo.offsetHeight;
+    if (accesa && !quieto.matches && Math.random() < dt * (spenta ? 2 : 7 + ora.n * 2)) sbuffo(modo ? bx : l.x - (70 + Math.random() * 25) * k, Math.min(by, fondo), (modo ? -12 - Math.random() * 14 : -4) * k, (-34 - Math.random() * 16) * k, (4.5 + Math.random() * 3) * k, 2.4 + Math.random() * 1.8, .85);   // giù, esce da sotto il bordo
     sbuffi = sbuffi.filter(function (s) { s.eta += dt; return s.eta < s.vita; });
     sbuffi.forEach(function (s) {
       s.vx *= 1 - dt * 1.1; s.vy += (-38 * k - s.vy) * dt * .8; s.x += (s.vx + Math.sin(s.eta * 2.4 + s.f) * 9 * k) * dt; s.y += s.vy * dt;
@@ -327,26 +336,6 @@
       var chiaro = v * 1.1 > s * .6 + .3; d[i - 3] = chiaro ? 242 : 168; d[i - 2] = chiaro ? 234 : 156; d[i - 1] = chiaro ? 214 : 130; d[i] = 255;
     }
     penna.putImageData(foto, 0, 0);
-    // la bomba: a fuoco pieno, non a pixel
-    var dpr = Math.min(devicePixelRatio || 1, 2); if (tavola.width !== Math.round(L * dpr) || tavola.height !== Math.round(A * dpr)) { tavola.width = Math.round(L * dpr); tavola.height = Math.round(A * dpr); }
-    mano.setTransform(dpr, 0, 0, dpr, 0, 0); mano.clearRect(0, 0, L, A);
-    if (!ora.n || !spino) return;
-    var q = Math.hypot(l.dx, l.dy) / SL, taglio = Math.round(SL * lunga) - BRACE, grossa = 1.2, su = -SA / 2 * q * grossa, alta = SA * q * grossa, pezzo = spino[spenta ? 1 : 0];
-    mano.save(); mano.translate(l.x, l.y); mano.rotate(Math.atan2(l.dy, l.dx)); mano.translate(-10 * k, 0);
-    mano.drawImage(pezzo, 0, 0, taglio, SA, 0, su, taglio * q + .5, alta); mano.drawImage(pezzo, SL - BRACE, 0, BRACE, SA, taglio * q, su, BRACE * q, alta);
-    if (!spenta) { var luce = tira ? .9 : .25 + .2 * Math.sin(adesso / 300), cx = (taglio + BRACE - 22) * q, gl = mano.createRadialGradient(cx, 0, 0, cx, 0, 26 * k); gl.addColorStop(0, 'rgba(255,150,40,' + luce + ')'); gl.addColorStop(1, 'rgba(255,90,20,0)'); mano.globalCompositeOperation = 'lighter'; mano.fillStyle = gl; mano.fillRect(cx - 26 * k, -26 * k, 52 * k, 52 * k); }
-    mano.restore();
-    // trasuda: la goccia si gonfia sotto la canna, poi cade
-    if (!spenta && !quieto.matches && gocce.length < 5 && Math.random() < dt * 1.8) gocce.push({ u: .3 + Math.random() * .4, eta: 0, dura: .7 + Math.random() * .6, v: 0 });
-    gocce = gocce.filter(function (o) { return !(o.y > A); });
-    gocce.forEach(function (o) {
-      var g = Math.min(1, (o.eta += dt) / o.dura), m = 4.2 * k * g;
-      if (g < 1) { o.x = l.x + l.dx * lunga * o.u; o.y = l.y + l.dy * lunga * o.u + (13 + 5 * g) * k; } else { o.v += 420 * k * dt; o.y += o.v * dt; }
-      var coda = m * (1.9 + Math.min(2, o.v / (120 * k)));
-      mano.beginPath(); mano.moveTo(o.x, o.y - coda); mano.quadraticCurveTo(o.x + m, o.y - m * .6, o.x + m, o.y); mano.arc(o.x, o.y, m, 0, Math.PI); mano.quadraticCurveTo(o.x - m, o.y - m * .6, o.x, o.y - coda); mano.closePath();
-      mano.fillStyle = '#a9c334'; mano.fill(); mano.lineWidth = 1.4 * k; mano.strokeStyle = '#1a1408'; mano.stroke();
-      mano.fillStyle = '#f4f7c0'; mano.beginPath(); mano.arc(o.x - m * .3, o.y - m * .1, m * .3, 0, 7); mano.fill();
-    });
   }
 
   // ── che componente c'è sotto il puntatore ──

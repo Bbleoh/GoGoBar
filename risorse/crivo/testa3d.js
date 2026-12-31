@@ -9,7 +9,8 @@
  *   t.finitura(nome)     adesivo (di partenza) o foto
  *   t.colpo()            un sobbalzo
  *   t.fumo(0..5, giu)    quante canne ha in corpo: palpebre, occhi rossi, ciondolio; giu = crollato, dorme a testa bassa
- *   t.labbro()           dove finisce il labbro nel riquadro: { x, y, dx, dy } in pixel CSS (dx, dy = verso in cui sporge una canna, lungo quanto lei)
+ *   t.canna(q, tira)     la canna fra le labbra: quanto ne resta (0 niente, 1 intera), e se ci sta tirando adesso; spenta quando è crollato
+ *   t.punti()            { bocca, brace } nel riquadro, in pixel CSS: da lì esce il fumo
  *   t.dopo = fn          chiamata dopo ogni posa disegnata
  *   t.ferma() / t.riparti()
  * volto.bin: 31 byte a gaussiana (posizione, peso mascella, palpebra, scala, opacità, rotazione, colore, occhio, triangolo del viso che segue, quanta pelle prende dal video), dalla più importante.
@@ -212,6 +213,75 @@ export async function crea(canvas, base, versione) {
     mollaG.attributes.position.needsUpdate = mollaG.attributes.normal.needsUpdate = true;
   }
 
+  // ── la canna: quella di Corri Marf, raddrizzata e avvolta su un cono vero. Il filtro sta dentro la bocca, le labbra le passano davanti ──
+  const LC = 2.35, CX = 40, CG = 14, PUNTA = .17;           // lunghezza intera, anelli, lati, quanta parte è brace
+  const cannaT = new T.Group(); cannaT.visible = false; testa.add(cannaT);
+  const uBrace = { value: 0 }; let cannaR = null, cannaG = null, restaV = 0, restaM = 0, tirando = false;
+  new T.ImageLoader().loadAsync(new URL('../../giochi/corri-marf/ogg/canna.webp', base).href).then(im => {
+    const W = 256, A = 64, c = document.createElement('canvas'); c.width = W; c.height = A; const g = c.getContext('2d', { willReadFrequently: true });
+    g.translate(4, A / 2); g.rotate(Math.atan2(136, 206)); g.drawImage(im, -4, -149);
+    const d = g.getImageData(0, 0, W, A), raggi = [];
+    for (let x = 0; x < W; x++) {                          // il profilo vero, colonna per colonna; fuori dal bordo si ripete il colore vicino
+      let a = -1, b = -1; for (let y = 0; y < A; y++) if (d.data[(y * W + x) * 4 + 3] > 128) { if (a < 0) a = y; b = y; }
+      if (a < 0) { raggi.push(raggi.length ? raggi[raggi.length - 1] : [A / 2, 5]); continue; }
+      raggi.push([(a + b + 1) / 2, (b - a + 1) / 2]);
+      for (let y = 0; y < A; y++) { const o = (Math.max(a + 2, Math.min(b - 2, y)) * W + x) * 4, q = (y * W + x) * 4; for (let k = 0; k < 3; k++) d.data[q + k] = d.data[o + k]; d.data[q + 3] = 255; }
+    }
+    // colori in codice, che la testa non ha: la stampa riconosce la carta (azzurra) e l'erba (verde) e dà a ognuna la sua scala. Il filtro resta com'è
+    for (let q = 0; q < d.data.length; q += 4) {
+      const [R, V, B] = d.data.subarray(q, q + 3), l = R * .3 + V * .59 + B * .11; if (q / 4 % W < W * .13) continue;
+      const [r, v, b] = V > R * .91 && V > B * 1.2 ? [.22, 1.25, .12] : [.25, .5, 1.12]; d.data[q] = l * r; d.data[q + 1] = l * v; d.data[q + 2] = l * b;
+    }
+    g.putImageData(d, 0, 0);
+    const mappa = new T.CanvasTexture(c); mappa.colorSpace = T.SRGBColorSpace; mappa.flipY = false; mappa.generateMipmaps = false; mappa.minFilter = T.LinearFilter;
+    cannaR = u => { const q = raggi[Math.max(3, Math.min(W - 14, Math.round(u * (W - 1))))]; return [q[0] / A, q[1] / A, q[1] / W * LC * 1.15]; };
+    cannaG = new T.BufferGeometry(); const n = (CX + 1) * (CG + 1), idx = [];
+    cannaG.setAttribute('position', new T.BufferAttribute(new Float32Array(n * 3), 3)); cannaG.setAttribute('uv', new T.BufferAttribute(new Float32Array(n * 2), 2)); cannaG.setAttribute('arde', new T.BufferAttribute(new Float32Array(n), 1));
+    for (let i = 0; i < CX; i++) for (let j = 0; j < CG; j++) { const o = i * (CG + 1) + j; idx.push(o, o + CG + 1, o + 1, o + 1, o + CG + 1, o + CG + 2); }
+    cannaG.setIndex(idx);
+    const mat = new T.MeshStandardMaterial({ map: mappa, color: 0xffffff, roughness: .95, side: T.DoubleSide });
+    mat.onBeforeCompile = s => {
+      s.uniforms.uBrace = uBrace; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float arde; varying float vA;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvA = arde;');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vA; uniform float uBrace;')
+        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+          float calda = smoothstep(.02, .30, vA) * (1. - smoothstep(.62, .95, vA)); totalEmissiveRadiance += vec3(.62, .10, .01) * calda * (1. + 1.6 * smoothstep(.22, .4, vA) * (1. - smoothstep(.45, .6, vA))) * uBrace; diffuseColor.rgb *= 1. - .75 * calda;`);
+    };
+    const m = new T.Mesh(cannaG, mat); m.castShadow = true; m.frustumCulled = false; cannaT.add(m);
+  }).catch(e => console.warn('[crivo]', e));
+  function accorcia(q) {                                   // la parte bruciata sparisce: il filtro resta, la brace arretra
+    const P = cannaG.attributes.position, U = cannaG.attributes.uv, D = cannaG.attributes.arde, corpo = CX - 12, fine = q * (1 - PUNTA);
+    for (let i = 0; i <= CX; i++) {
+      const b = i <= corpo ? 0 : (i - corpo) / 12, x = i <= corpo ? fine * i / corpo : fine + PUNTA * b, u = i <= corpo ? x : 1 - PUNTA + PUNTA * b, R = cannaR(u);
+      const tondo = b > .6 ? Math.sqrt(Math.max(0, 1 - ((b - .6) / .4) ** 2)) : 1, r = (i <= corpo ? R[2] : cannaR(fine)[2] * (1 - .12 * b)) * tondo;
+      for (let j = 0; j <= CG; j++) {
+        const o = i * (CG + 1) + j, t = j / CG * Math.PI * 2, gr = b ? 1 + Math.sin(j % CG * 5.3 + i * 2.1) * .10 * b : 1;
+        P.setXYZ(o, x * LC, Math.cos(t) * r * gr, Math.sin(t) * r * gr); U.setXY(o, u, R[0] - Math.cos(t) * R[1] * .84); D.setX(o, b);
+      }
+    }
+    P.needsUpdate = U.needsUpdate = D.needsUpdate = true; cannaG.computeVertexNormals();
+  }
+  const verso = new T.Vector3(-.74, -.24, .63).normalize(), assex = new T.Vector3(1, 0, 0), bl = H.bocca;
+  // trasuda: quattro gocce che si gonfiano sotto la carta e poi cadono
+  const gocce = [0, 1, 2, 3].map(i => { const m = new T.Mesh(new T.SphereGeometry(.075, 8, 6), new T.MeshStandardMaterial({ color: 0x2fc01c, emissive: 0x0c4a06, roughness: .2 })); m.visible = false; scena.add(m); return { m, t: -i * .9, v: 0, u: .5 }; });
+  function fuma(dt) {
+    restaV += (restaM - restaV) * Math.min(1, dt * (restaM > restaV ? 9 : 1.6)); if (restaM === 0) restaV = 0;
+    const c = cannaT.visible = !!cannaG && restaV > .02 && (fuori || S.y.v > CIMA + 1); uBrace.value += ((crollato ? 0 : tirando ? 1.7 : .75 + .2 * Math.sin(tempo * 3)) - uBrace.value) * .35;
+    if (c) {
+      const a = uApri.value; accorcia(.30 + .70 * restaV);
+      const lab = k => (tM[13 * 4 + k] + tM[14 * 4 + k]) * .28 + tM[61 * 4 + k] * .44;         // segue le labbra nelle smorfie
+      cannaT.position.set(bl.m[0] - .20 + lab(0), bl.m[1] + .06 - a * .55 + lab(1), bl.m[2] - .42 + lab(2));   // il filtro è già dentro
+      cannaT.quaternion.setFromUnitVectors(assex, verso); cannaT.rotateZ(-a * .5 + Math.sin(tempo * 1.7) * .02 + (tirando ? .10 : 0) - (crollato ? .25 : 0));
+      cannaT.updateMatrixWorld(true);
+    }
+    for (const g of gocce) {
+      if (!c || crollato || calmo.matches) { g.m.visible = false; g.t = -Math.random() * 2; continue; }
+      g.t += dt; if (g.t < 0) continue;
+      if (g.t < .9) { const x = (.30 + .70 * restaV) * (1 - PUNTA) * g.u; g.m.position.set(x * LC, -cannaR(x)[2], 0).applyMatrix4(cannaT.matrixWorld); g.m.position.y -= .05; g.m.scale.setScalar(.35 + .65 * g.t / .9); g.v = 0; }
+      else { g.v += 14 * dt; g.m.position.y -= g.v * dt; g.m.scale.set(.8, 1.35, .8); }
+      g.m.visible = true; if (g.m.position.y < -8) { g.m.visible = false; g.t = -.5 - Math.random() * 2.5; g.u = .45 + Math.random() * .5; }
+    }
+  }
+
   // ── luci: calda da sinistra in alto, fredda di taglio da destra ──
   scena.add(new T.HemisphereLight(0xf6eee6, 0x2a2320, 1.1));
   const sole = new T.DirectionalLight(0xfff0e2, 2.6); sole.position.set(-6, 8, 9); sole.castShadow = true; sole.shadow.mapSize.set(1024, 1024);
@@ -288,9 +358,11 @@ export async function crea(canvas, base, versione) {
         if (uF == 1) {                                     // i colori del sito, sfumati a puntini
           float b = bayer(p), rosso = smoothstep(.115, .20, (o.r - (o.g + o.b) * .5) - .10 * lum(o)), l = pow(tono(o), .9);
           vec3 N = vec3(.059, .051, .039), R = vec3(.824, .271, .184), S = vec3(.42, .10, .075), G = vec3(.894, .702, .235), C = vec3(.949, .918, .839); a = step(.5, a);
-          bool molla = c.b < c.r * .46 && c.r > .10; vec3 G2 = vec3(.965, .843, .478);
+          bool erba = o.g > .03 && o.g > o.r * 1.5 && o.g > o.b * 1.4, carta = o.b > .03 && o.b > o.r * 1.5 && o.b > o.g * 1.15, molla = c.b < c.r * .46 && c.r > .10; vec3 G2 = vec3(.965, .843, .478);
             float n = l * 4. + b - .5; o = n < .55 ? N : n < 1.35 ? S : n < 2.15 ? R : n < 3.05 ? G : C;          // la pelle: nero, bordeaux, rosso, oro, avorio
-            if (molla) { float w = tono(c.rgb / max(c.a, .01)) * 3.4 + b - .5; o = w < .45 ? N : w < 1.05 ? S : w < 1.7 ? R : w < 2.7 ? G : G2; }
+            if (a > .5 && erba) { float w = o.g * 5.4 + b - .5; o = w < .5 ? N : w < 1.3 ? vec3(.235, .29, .09) : w < 2.3 ? vec3(.47, .58, .16) : vec3(.76, .82, .36); }
+            else if (a > .5 && carta) { float w = o.b * 8.2 + b - .5; o = w < .5 ? N : w < 1.2 ? vec3(.36, .29, .18) : w < 2.0 ? vec3(.74, .64, .42) : C; }
+            else if (molla) { float w = tono(c.rgb / max(c.a, .01)) * 3.4 + b - .5; o = w < .45 ? N : w < 1.05 ? S : w < 1.7 ? R : w < 2.7 ? G : G2; }
             else if (rosso > .35 + .4 * b && l < .60) o = l * 3. + b < 1.0 ? S : R;                                // labbra e orecchie accese
           if (uRossi > .1) for (int i = 0; i < 2; i++) {     // occhi iniettati di sangue: resta scura solo la pupilla
             vec2 v = p - uOcchi[i].xy; vec2 u = uOcchi[i].zw; float x = dot(v, u) / dot(u, u), y = dot(v, vec2(-u.y, u.x)) / dot(u, u);
@@ -329,7 +401,7 @@ export async function crea(canvas, base, versione) {
     if (!w || !h) return;
     if (w !== l0 || h !== h0) { l0 = w; h0 = h; misura(w, h); }
     S.apri.v += (S.apri.m - S.apri.v) * .75; uVista.value.set(canvas.width, canvas.height);
-    pensa(accumulo); recita(accumulo); accumulo = 0; posa(); ordina(); disegna(); if (api.dopo) api.dopo();
+    const quanto = accumulo; pensa(quanto); recita(quanto); accumulo = 0; posa(); fuma(quanto); ordina(); disegna(); if (api.dopo) api.dopo();
   }
   const pL = new T.Vector3(), pF = new T.Vector3();
   const api = {
@@ -341,11 +413,10 @@ export async function crea(canvas, base, versione) {
     finitura(n) { if (n in FINITURE) { finitura = n; l0 = 0; if (copia) { copia.dispose(); copia = null; } } return Object.keys(FINITURE); },
     colpo() { S.y.d += 7; S.rz.d += caso(4); },
     fumo(n, giu) { canne = Math.max(0, Math.min(5, n)); crollato = !!giu; },
-    labbro() {
-      const a = uApri.value * .6, w = canvas.clientWidth, h = canvas.clientHeight, m = uLab.value;
-      pL.set(m.x - m.z * .42, m.y - a * 1.1, H.bocca.m[2] + .02); pF.copy(pL).add(new T.Vector3(-.62, -.10, .85));
-      pL.applyMatrix4(testa.matrixWorld).project(camera); pF.applyMatrix4(testa.matrixWorld).project(camera);
-      return { x: (pL.x + 1) / 2 * w, y: (1 - pL.y) / 2 * h, dx: (pF.x - pL.x) / 2 * w, dy: (pL.y - pF.y) / 2 * h };
+    canna(q, tira) { restaM = q; tirando = !!tira; },
+    punti() {
+      const w = canvas.clientWidth, h = canvas.clientHeight, su = v => { v.applyMatrix4(testa.matrixWorld).project(camera); return { x: (v.x + 1) / 2 * w, y: (1 - v.y) / 2 * h }; };
+      cannaT.updateMatrix(); return { bocca: su(pL.set(bl.m[0], bl.m[1] - uApri.value * .6, bl.m[2] + .02)), brace: su(pF.set((.30 + .70 * restaV) * (1 - PUNTA) * LC + PUNTA * LC, 0, 0).applyMatrix4(cannaT.matrix)) };
     },
     // le posizioni sono in unità della scena, non in pixel
     ferma() { cancelAnimationFrame(rAF); rAF = 0; }, riparti() { if (!rAF) { vecchio = performance.now(); rAF = requestAnimationFrame(quadro); } }
