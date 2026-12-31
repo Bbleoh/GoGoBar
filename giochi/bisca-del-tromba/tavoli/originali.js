@@ -140,6 +140,7 @@ function ogBase(id, opz) {
     incassa(puntata, molt) {
       const vincita = Math.floor(puntata * molt + 1e-6), p = this.pref;
       balance += vincita;
+      andSegnaCoperta(this.id);
       this.ultima = vincita - puntata;
       if (vincita > puntata) stats[p + 'Vinte'] = (stats[p + 'Vinte'] || 0) + 1;
       stats[p + 'VincitaMax'] = Math.max(stats[p + 'VincitaMax'] || 0, vincita);
@@ -150,6 +151,7 @@ function ogBase(id, opz) {
     // mostra l'esito della mano, poi bancarotta o salto di tavolo
     mostra(puntata, vincita, testo) {
       this.nascosto = 0;
+      andSvela();
       const pannello = this.$('.og'), vinto = vincita >= puntata && vincita > 0;
       if (vincita > 0 && vinto) {
         sfxWin();
