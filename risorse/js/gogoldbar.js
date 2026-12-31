@@ -77,7 +77,7 @@
 
   /* ── trofei ── */
   // valore in GGB per click, deciso dall'id: così vale anche nelle pagine senza contenuti.js
-  function valore(tid) { return /^rcm_/.test(tid) ? 0 : /^(cm_|bisca_|rc_)/.test(tid) ? 5 : 1; }   // rcm_ = gli achievement di Resident Crevil: si salvano qui ma non valgono GGB
+  function valore(tid) { return /^(rcm_|crivo_)/.test(tid) ? 0 : /^(cm_|bisca_|rc_)/.test(tid) ? 5 : 1; }   // rcm_ = gli achievement di Resident Crevil: si salvano qui ma non valgono GGB. crivo_ = quello di Crivo, di pura gloria
   var TROFEI_GIOCHI = [
     { id: 'cm_epico',          gruppo: 'Giochi', nome: 'Corri Marf! · Platino',     desc: 'Completa tutti gli achievement comuni, rari ed epici di Corri Marf!' },
     { id: 'cm_leggendario',    gruppo: 'Giochi', nome: 'Corri Marf! · Leggenda',    desc: 'Completa tutti gli achievement leggendari di Corri Marf!' },
@@ -112,6 +112,7 @@
         fatti: lista.filter(function (v) { return video[chiaveVideo(v.youtube)]; }).length, totale: lista.length });
     });
     out.push({ id: 'banner', gruppo: 'Home', nome: 'Occhio lungo', desc: 'Prendi il +1 che ogni tanto passa nel banner della home' });
+    out.push({ id: 'crivo_ko', gruppo: 'Home', nome: 'Crivo collassato', desc: 'Fai fumare cinque canne di fila a Crivo' });
     TROFEI_GIOCHI.forEach(function (x) { out.push(Object.assign({}, x)); });
     out.forEach(function (x) { x.valore = valore(x.id); x.ok = !!t[x.id]; x.data = t[x.id] || null; });
     return out;
@@ -309,7 +310,7 @@
     if (d.trofei[tid]) return Promise.resolve(false);
     d.trofei[tid] = Date.now(); memorizza(); avvisa();
     var x = catalogo().find(function (c) { return c.id === tid; });
-    annuncia('🏆 ' + (x ? x.nome : 'Nuovo trofeo') + ' · ora guadagni ' + perClick() + ' ' + G + ' a click');
+    annuncia('🏆 ' + (x ? x.nome : 'Nuovo trofeo') + (valore(tid) ? ' · ora guadagni ' + perClick() + ' ' + G + ' a click' : ''));
     // il platino della Bisca apre anche l'album segreto in Musica (contenuti.js, sblocco 'biscaEpico')
     if (tid === 'bisca_epico') setTimeout(function () { annuncia('🎵 Album sbloccato: La Bisca der Tromba OST, lo trovi in Musica'); }, 4000);
     var corpo = {}; corpo['trofei/' + tid] = ORA;
@@ -382,7 +383,7 @@
   document.addEventListener('gogofilo:pagina', function () { agganciaFont(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(agganciaFont); });
   var CSS = '' +
     '.ggb-ico{width:.95em;height:.9em;vertical-align:-.08em;display:inline-block}' +
-    '.ggb-toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,140%);z-index:2147483000;background:#18150f;color:#f4efe2;' +
+    '.ggb-toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,140%);z-index:2147483640;background:#18150f;color:#f4efe2;' +
     'border:2px solid #e4b33c;border-radius:0;padding:.7rem 1.2rem;font:700 1.05rem Archivo,"DM Sans",system-ui,sans-serif;font-synthesis:none;' +
     'box-shadow:5px 5px 0 #000;transition:transform .45s cubic-bezier(.2,1.4,.4,1);max-width:calc(100vw - 32px);text-align:center}' +
     '.ggb-toast.on{transform:translate(-50%,0)}' +

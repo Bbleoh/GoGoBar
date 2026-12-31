@@ -276,6 +276,8 @@ GoGoLingua.testi({
   "Guarda tutti i video della playlist {0}": ["Watch every video in the {0} playlist", "Mira todos los vídeos de la playlist {0}", "Δες όλα τα βίντεο της playlist {0}", "{0} listesindeki tüm videoları izle"],
   "Occhio lungo": ["Sharp eye", "Vista de lince", "Αετίσιο μάτι", "Keskin göz"],
   "Prendi il +1 che ogni tanto passa nel banner della home": ["Grab the +1 that sometimes goes by in the home banner", "Pilla el +1 que de vez en cuando pasa por la franja de inicio", "Πιάσε το +1 που περνάει πού και πού στη λωρίδα της αρχικής", "Ana sayfadaki şeritten arada bir geçen +1'i kap"],
+  "Crivo collassato": ["Crivo passed out", "Crivo desplomado", "Ο Crivo κατέρρευσε", "Crivo bayıldı"],
+  "Fai fumare cinque canne di fila a Crivo": ["Get Crivo to smoke five joints in a row", "Haz que Crivo se fume cinco porros seguidos", "Κάνε τον Crivo να καπνίσει πέντε τσιγαριλίκια στη σειρά", "Crivo'ya üst üste beş cigaralık içir"],
   "Nuovo trofeo": ["New trophy", "Nuevo trofeo", "Νέο τρόπαιο", "Yeni kupa"],
   "ora guadagni {0} a click": ["you now earn {0} per click", "ahora ganas {0} por clic", "τώρα κερδίζεις {0} ανά κλικ", "artık tık başına {0} kazanıyorsun"],
   "Album sbloccato: La Bisca der Tromba OST, lo trovi in Musica": ["Album unlocked: La Bisca der Tromba OST, you'll find it in Music", "Álbum desbloqueado: La Bisca der Tromba OST, lo encuentras en Música", "Ξεκλειδώθηκε άλμπουμ: La Bisca der Tromba OST, θα το βρεις στη Μουσική", "Albüm açıldı: La Bisca der Tromba OST, Müzik sayfasında"],

@@ -39,6 +39,8 @@
     return !p || p === 'index.html' ? 'home' : p;
   }
 
+  var TRIFASE = new URL('giochi/corri-marf/ogg/trifase.webp', radice).href;   // la canna è quella di Corri Marf
+
   // ── interfaccia (shadow DOM: gli stili delle pagine non la toccano) ──
   var host = document.createElement('div');
   host.id = 'gogobar-crivo';
@@ -68,7 +70,7 @@
   .modo .crivo { width: 50%; height: calc(var(--largo) * 1.2); }
   .crivo:focus { outline: none; }
   .crivo:focus-visible { outline: 2px solid #f6d77a; outline-offset: -2px; }
-  .fumo { image-rendering: pixelated; pointer-events: none; }
+  .bomba, .fumo { pointer-events: none; } .fumo { image-rendering: pixelated; }
   /* la canna in vendita: un tasto del sito, a sinistra della testa */
   .canna { position: absolute; right: calc(clamp(300px, 30vw, 440px) * .72); bottom: calc(clamp(300px, 30vw, 440px) * .16 + var(--alza, 0px)); display: inline-flex; align-items: center; gap: .55rem; min-height: 44px; padding: .5rem .8rem;
     background: #e4b33c; color: #1a1408; border: 0; box-shadow: 3px 3px 0 #d2452f; cursor: pointer; font: 700 16px/1 'Courier Prime', 'Courier New', monospace; white-space: nowrap; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
@@ -79,16 +81,17 @@
   .modo .canna:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #d2452f; }
   .canna.no { animation: no .3s; }
   @keyframes no { 20%, 60% { translate: -5px 0; } 40%, 80% { translate: 5px 0; } }
-  .canna .spino { width: 46px; height: 18px; flex: none; }
+  .canna .spino { width: 84px; height: 63px; flex: none; margin: -24px 2px -14px -18px; rotate: 18deg; filter: drop-shadow(2px 2px 0 #1a1408); transition: rotate .2s; }
+  .modo .canna:hover .spino { rotate: 8deg; }
   .canna .prezzo { display: inline-flex; align-items: center; gap: .3em; }
   .canna .prezzo svg { width: 1em; height: 1em; }
-  .fumetto { position: absolute; right: calc(clamp(300px, 30vw, 440px) * .74); bottom: calc(clamp(300px, 30vw, 440px) * .62 + var(--alza, 0px)); width: max-content; max-width: min(290px, calc(100vw - 40px)); padding: .7rem .85rem;
+  .fumetto { z-index: 1; position: absolute; right: calc(clamp(300px, 30vw, 440px) * .74); bottom: calc(clamp(300px, 30vw, 440px) * .62 + var(--alza, 0px)); width: max-content; max-width: min(290px, calc(100vw - 40px)); padding: .7rem .85rem;
     background: #f2ead6; color: #1a1408; border: 2px solid #1a1408; box-shadow: 4px 4px 0 #d2452f;
     font: 700 16px/1.35 'Courier Prime', 'Courier New', monospace; text-wrap: pretty;
     transform-origin: 100% 80%; transform: scale(.6) rotate(-3deg); opacity: 0; visibility: hidden; transition: transform .2s cubic-bezier(.34, 1.56, .64, 1), opacity .1s, visibility 0s .2s; }
   .fumetto::after { content: ''; position: absolute; right: -16px; bottom: 14px; width: 16px; height: 20px; background: #1a1408; clip-path: polygon(0 0, 100% 100%, 0 70%); }
   .detto .fumetto { transform: rotate(-1deg); opacity: 1; visibility: visible; transition-delay: 0s; }
-  @media (max-width: 700px) { .posto { --largo: 230px; } .fumetto::after { right: 34px; bottom: -15px; width: 20px; height: 15px; clip-path: polygon(0 0, 100% 0, 100% 100%); } .canna { right: calc(230px * .74); bottom: calc(18px + var(--alza, 0px)); } .fumetto { transform-origin: 80% 100%; right: 30px; bottom: calc(230px * 1.22 + var(--alza, 0px)); font-size: 15px; } }
+  @media (max-width: 700px) { .posto { --largo: 230px; } .fumetto::after { right: 34px; bottom: -15px; width: 20px; height: 15px; clip-path: polygon(0 0, 100% 0, 100% 100%); } .canna { right: calc(230px * .74); bottom: calc(18px + var(--alza, 0px)); padding: .5rem .6rem; } .canna .spino { width: 68px; height: 51px; margin: -20px 0 -12px -14px; } .fumetto { transform-origin: 80% 100%; right: 30px; bottom: calc(230px * 1.22 + var(--alza, 0px)); font-size: 15px; } }
   @media (max-height: 520px) { .posto { --largo: 220px; } .canna { right: 165px; bottom: calc(18px + var(--alza, 0px)); } .fumetto { right: 190px; bottom: 110px; } }
   @media (prefers-reduced-motion: reduce) { .fumetto { transition-duration: .01s; } .canna.no { animation: none; } }
 </style>
@@ -106,8 +109,8 @@
     <g class="bordi"></g>
   </svg>
   <div class="fumetto" role="status"></div>
-  <div class="posto"><canvas aria-hidden="true"></canvas><canvas class="fumo" aria-hidden="true"></canvas><button class="crivo" type="button" aria-label="Crivo Mode" aria-pressed="false"></button></div>
-  <button class="canna" type="button" aria-label="Offri una canna a Crivo" hidden><svg class="spino" viewBox="0 0 46 18" aria-hidden="true"><path d="M2 11.500 33 4.500 35 11.500 3 14.500Z" fill="#f2ead6" stroke="#1a1408" stroke-width="2"/><path d="M33 4.500 41 3 43 11 35 11.500Z" fill="#d2452f" stroke="#1a1408" stroke-width="2"/><path d="M41 3 45 5 45 9 43 11Z" fill="#1a1408"/></svg><span class="prezzo" translate="no"></span></button>
+  <div class="posto"><canvas aria-hidden="true"></canvas><canvas class="bomba" aria-hidden="true"></canvas><canvas class="fumo" aria-hidden="true"></canvas><button class="crivo" type="button" aria-label="Crivo Mode" aria-pressed="false"></button></div>
+  <button class="canna" type="button" aria-label="Offri una canna a Crivo" hidden><img class="spino" alt="" src="${TRIFASE}"><span class="prezzo" translate="no"></span></button>
 </div>`;
   var $ = function (s) { return root.querySelector(s); };
   var tutto = $('.tutto'), corpo = $('.crivo'), fumetto = $('.fumetto'), velo = $('.velo'), buchi = $('.buchi'), bordi = $('.bordi');
@@ -242,7 +245,7 @@
     testa.fumo(n, false); testa.smorfia('beato'); tiro = performance.now();
     setTimeout(function () { 
       tossisci(n > 2, function () {
-        var fine = function () { compra = false; if (n === MASSIMO) zitto(true); if (!inCorso) radioSu(); aggiornaCanne(); };
+        var fine = function () { compra = false; if (n === MASSIMO) { zitto(true); GoGoldBar.trofeo('crivo_ko'); } if (!inCorso) radioSu(); aggiornaCanne(); };
         if (n < MASSIMO) fine(); else { testa.smorfia('sgranato'); setTimeout(fine, 1500); }
       });
     }, 1700);
@@ -282,14 +285,32 @@
     var l = testa.labbro(), k = tela.clientWidth / 400;
     for (var i = 0; i < quanti; i++) sbuffo(l.x, l.y, (-30 - Math.random() * 80) * k, (-10 - Math.random() * 45) * k, (7 + Math.random() * 9) * k, 1.6 + Math.random() * 1.6, .55);
   }
+  // la trifase raddrizzata: filtro a sinistra, brace a destra, col bordo avorio da adesivo. Una accesa e una spenta
+  var spino = null, SL = 306, SA = 84, BRACE = 62, tavola = $('.bomba'), mano = tavola.getContext('2d');
+  (function () {
+    var im = new Image();
+    im.onload = function () {
+      var foglio = function () { var c = document.createElement('canvas'); c.width = SL; c.height = SA; return c; };
+      spino = [0, 1].map(function (spenta) {
+        var dritta = foglio(), g = dritta.getContext('2d'), bordo = foglio(), b = bordo.getContext('2d'), c = foglio(), f = c.getContext('2d');
+        g.translate(12, SA / 2); g.rotate(Math.atan2(163, 226)); g.drawImage(im, -10, -181); g.setTransform(1, 0, 0, 1, 0, 0);
+        if (spenta) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(40,36,32,.78)'; g.fillRect(SL - BRACE, 0, BRACE, SA); }
+        for (var i = 0; i < 24; i++) b.drawImage(dritta, Math.cos(i * Math.PI / 12) * 5, Math.sin(i * Math.PI / 12) * 5);
+        b.globalCompositeOperation = 'source-in'; b.fillStyle = '#f2ead6'; b.fillRect(0, 0, SL, SA);
+        f.drawImage(bordo, 0, 0); f.drawImage(dritta, 0, 0); return c;
+      });
+    };
+    im.src = TRIFASE;
+  })();
+  var gocce = [];                                         // trasuda
   function disegnaFumo() {
     var adesso = performance.now(), dt = Math.min(.12, (adesso - prima) / 1000); prima = adesso;
-    if (!ora.n && !sbuffi.length) { if (sporca) { penna.clearRect(0, 0, tela.width, tela.height); sporca = false; } return; }
+    if (!ora.n && !sbuffi.length) { if (sporca) { penna.clearRect(0, 0, tela.width, tela.height); mano.clearRect(0, 0, tavola.width, tavola.height); gocce = []; sporca = false; } return; }
     var L = tela.clientWidth, A = tela.clientHeight, w = Math.ceil(L / 2), h = Math.ceil(A / 2), k = L / 400; if (!w || !h) return;
     if (tela.width !== w || tela.height !== h) { tela.width = w; tela.height = h; }
     sporca = true; penna.clearRect(0, 0, w, h);
     var l = testa.labbro(), resto = ora.n ? 1 - Math.min(1, Math.max(0, (Date.now() - ora.t) / SMALTISCE)) : 0;   // si accorcia finché non la smaltisce
-    var lunga = .35 + .65 * resto, bx = l.x + l.dx * lunga, by = l.y + l.dy * lunga, tira = adesso - tiro < 1500, spenta = crollato(), fondo = corpo.offsetTop + corpo.offsetHeight;
+    var largoL = Math.hypot(l.dx, l.dy + 6 * k) || 1, giusta = 165 * k * (.7 + .3 * Math.min(1, largoL / (45 * k))) / largoL; l.dx *= giusta; l.dy = (l.dy + 6 * k) * giusta; var lunga = .45 + .55 * resto, bx = l.x + l.dx * lunga, by = l.y + l.dy * lunga, tira = adesso - tiro < 1500, spenta = crollato(), fondo = corpo.offsetTop + corpo.offsetHeight;
     if (ora.n && !quieto.matches && Math.random() < dt * (spenta ? 2 : 7 + ora.n * 2)) sbuffo(modo ? bx : l.x - (70 + Math.random() * 25) * k, Math.min(by, fondo), (modo ? -12 - Math.random() * 14 : -4) * k, (-34 - Math.random() * 16) * k, (4.5 + Math.random() * 3) * k, 2.4 + Math.random() * 1.8, .85);   // giù, esce da sotto il bordo
     sbuffi = sbuffi.filter(function (s) { s.eta += dt; return s.eta < s.vita; });
     sbuffi.forEach(function (s) {
@@ -306,15 +327,26 @@
       var chiaro = v * 1.1 > s * .6 + .3; d[i - 3] = chiaro ? 242 : 168; d[i - 2] = chiaro ? 234 : 156; d[i - 1] = chiaro ? 214 : 130; d[i] = 255;
     }
     penna.putImageData(foto, 0, 0);
-    if (!ora.n) return;
-    var ang = Math.atan2(l.dy, l.dx), lungo = Math.hypot(l.dx, l.dy) * lunga / 2, g1 = 3.6 * k, g2 = 5.4 * k;   // più grossa in punta
-    penna.save(); penna.translate(l.x / 2, l.y / 2); penna.rotate(ang);
-    var sagomaCanna = function (o) { penna.beginPath(); penna.moveTo(-2 * k, -g1 / 2 - o); penna.lineTo(lungo + o, -g2 / 2 - o); penna.lineTo(lungo + o, g2 / 2 + o); penna.lineTo(-2 * k, g1 / 2 + o); penna.closePath(); penna.fill(); };
-    penna.fillStyle = '#1a1408'; sagomaCanna(1.5); penna.fillStyle = '#f2ead6'; sagomaCanna(0);
-    penna.fillStyle = '#e4b33c'; penna.fillRect(-2 * k, -g1 / 2, 9 * k, g1);
-    penna.fillStyle = spenta ? '#4a4238' : tira || Math.sin(adesso / 300) > .2 ? '#f6d77a' : '#d2452f'; penna.fillRect(lungo - 2 * k, -g2 / 2, 3 * k + (tira ? 2 * k : 0), g2);
-    if (!spenta) { penna.fillStyle = '#d2452f'; penna.fillRect(lungo - 4 * k, -g2 / 2, 2 * k, g2); }
-    penna.restore();
+    // la bomba: a fuoco pieno, non a pixel
+    var dpr = Math.min(devicePixelRatio || 1, 2); if (tavola.width !== Math.round(L * dpr) || tavola.height !== Math.round(A * dpr)) { tavola.width = Math.round(L * dpr); tavola.height = Math.round(A * dpr); }
+    mano.setTransform(dpr, 0, 0, dpr, 0, 0); mano.clearRect(0, 0, L, A);
+    if (!ora.n || !spino) return;
+    var q = Math.hypot(l.dx, l.dy) / SL, taglio = Math.round(SL * lunga) - BRACE, grossa = 1.2, su = -SA / 2 * q * grossa, alta = SA * q * grossa, pezzo = spino[spenta ? 1 : 0];
+    mano.save(); mano.translate(l.x, l.y); mano.rotate(Math.atan2(l.dy, l.dx)); mano.translate(-10 * k, 0);
+    mano.drawImage(pezzo, 0, 0, taglio, SA, 0, su, taglio * q + .5, alta); mano.drawImage(pezzo, SL - BRACE, 0, BRACE, SA, taglio * q, su, BRACE * q, alta);
+    if (!spenta) { var luce = tira ? .9 : .25 + .2 * Math.sin(adesso / 300), cx = (taglio + BRACE - 22) * q, gl = mano.createRadialGradient(cx, 0, 0, cx, 0, 26 * k); gl.addColorStop(0, 'rgba(255,150,40,' + luce + ')'); gl.addColorStop(1, 'rgba(255,90,20,0)'); mano.globalCompositeOperation = 'lighter'; mano.fillStyle = gl; mano.fillRect(cx - 26 * k, -26 * k, 52 * k, 52 * k); }
+    mano.restore();
+    // trasuda: la goccia si gonfia sotto la canna, poi cade
+    if (!spenta && !quieto.matches && gocce.length < 5 && Math.random() < dt * 1.8) gocce.push({ u: .3 + Math.random() * .4, eta: 0, dura: .7 + Math.random() * .6, v: 0 });
+    gocce = gocce.filter(function (o) { return !(o.y > A); });
+    gocce.forEach(function (o) {
+      var g = Math.min(1, (o.eta += dt) / o.dura), m = 4.2 * k * g;
+      if (g < 1) { o.x = l.x + l.dx * lunga * o.u; o.y = l.y + l.dy * lunga * o.u + (13 + 5 * g) * k; } else { o.v += 420 * k * dt; o.y += o.v * dt; }
+      var coda = m * (1.9 + Math.min(2, o.v / (120 * k)));
+      mano.beginPath(); mano.moveTo(o.x, o.y - coda); mano.quadraticCurveTo(o.x + m, o.y - m * .6, o.x + m, o.y); mano.arc(o.x, o.y, m, 0, Math.PI); mano.quadraticCurveTo(o.x - m, o.y - m * .6, o.x, o.y - coda); mano.closePath();
+      mano.fillStyle = '#a9c334'; mano.fill(); mano.lineWidth = 1.4 * k; mano.strokeStyle = '#1a1408'; mano.stroke();
+      mano.fillStyle = '#f4f7c0'; mano.beginPath(); mano.arc(o.x - m * .3, o.y - m * .1, m * .3, 0, 7); mano.fill();
+    });
   }
 
   // ── che componente c'è sotto il puntatore ──
