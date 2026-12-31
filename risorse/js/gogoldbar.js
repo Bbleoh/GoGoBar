@@ -13,14 +13,18 @@
      brani:     { slug: data },           ← brani ascoltati (per i trofei degli album)
      video:     { idYoutube: data },      ← video visti (per i trofei delle playlist)
      tesori:    { id: data },             ← GoGoldBar nascoste nei giochi (Ritorno al GoGoBar), una volta sola
+     oggi: { g, n },                      ← click del giorno (g = 20261231, giorno italiano), per LIMITE_CLICK
      creato
    }
+
+   I trofei contano per i primi LIMITE_CLICK click del giorno; poi il gatto dà 1 GGB a click fino a mezzanotte.
 
    API (window.GoGoldBar):
      pronto                 → Promise, risolta quando il portafogli è caricato (o non c'è account)
      stato()                → { account, saldo, perClick, click, guadagnati, spesi, trofei, sbloccati, brani, video }
+                              (perClick = quanto rende il prossimo click, limite del giorno compreso)
      saldo()                → numero, oppure null senza account
-     perClick()             → GGB guadagnate a ogni click sul maneki neko
+     perClick()             → GGB a click con i trofei che hai, senza il limite del giorno
      clic()                 → registra un click; ritorna le GGB guadagnate (0 senza account)
      aggiungi(n)            → Promise<saldo>: n positivo o negativo (la bisca); rifiuta se il saldo andrebbe sotto zero
      sbloccato(id)          → true se 'corrimarf' / 'reedit' è già sbloccato
@@ -55,8 +59,10 @@
     corrimarf: { nome: 'Corri Marf!', prezzo: 5000 },
     reedit:    { nome: 'Re-edit 2026', prezzo: 10000, album: 'Re-edit 2026' }
   };
+  var LIMITE_CLICK = 2500;           // click al giorno con i trofei che contano
   var MEM = 'gogoldbar.v1';          // copia del portafogli per mostrarlo subito e tra le schede
   var PEND = 'gogoldbar.click.v1';   // click non ancora spediti: { id, ggb, click }
+  var OGGI = 'gogoldbar.oggi.v1';    // click di oggi: { id, g, n: totale, s: non ancora spediti }
   var OSPITE = 'gogoldbar.ospite.v1';// brani e video visti prima di avere un account
 
   var d = null, id = null, ascoltatori = [], pronto;
@@ -121,6 +127,44 @@
     return 1 + Object.keys(t).reduce(function (s, tid) { return s + valore(tid); }, 0);
   }
 
+  /* ── limite del giorno ── */
+  var formatoGiorno = null;
+  function giorno() {   // 20261231, a mezzanotte italiana per tutti
+    try {
+      formatoGiorno = formatoGiorno || new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit' });
+      return Number(formatoGiorno.format(new Date()).replace(/\D/g, ''));
+    } catch (e) { var t = new Date(); return t.getFullYear() * 10000 + (t.getMonth() + 1) * 100 + t.getDate(); }
+  }
+  function oggi() {
+    var o = leggiLS(OGGI), g = giorno();
+    return o && o.id === id && o.g === g ? o : { id: id, g: g, n: 0, s: 0 };
+  }
+  function rendeOra() { return oggi().n < LIMITE_CLICK ? perClick() : 1; }
+  function unisciOggi(x) {   // i click fatti oggi da altri dispositivi
+    var o = oggi();
+    if (x && x.g === o.g) { o.n = Math.max(o.n, (Number(x.n) || 0) + o.s); scriviLS(OGGI, o); }
+  }
+  // scrittura a parte da quella del saldo: se viene rifiutata, i click guadagnati si salvano lo stesso
+  var oggiInVolo = false;
+  function spedisciOggi() {
+    var o = oggi(), chi = id;
+    if (!id || !o.s || oggiInVolo) return;
+    oggiInVolo = true;
+    var via = 'ggb/' + chi + '/oggi', mandati = 0;
+    db(via).then(function (x) {
+      if (id !== chi) return;
+      unisciOggi(x);
+      var q = oggi();
+      if (q.g !== o.g || !q.s) return;
+      mandati = q.s;
+      return x && x.g === q.g ? db(via, 'PATCH', { n: inc(mandati) }) : db(via, 'PUT', { g: q.g, n: q.n });
+    }).then(function () {
+      oggiInVolo = false;
+      var q = oggi();
+      if (mandati && id === chi && q.g === o.g) { q.s = Math.max(0, q.s - mandati); scriviLS(OGGI, q); }
+    }, function () { oggiInVolo = false; });
+  }
+
   /* ── stato ── */
   function pend() {
     var p = leggiLS(PEND);
@@ -131,7 +175,7 @@
     if (!acc || !d) return { account: acc, saldo: null, perClick: 1, click: 0, guadagnati: 0, spesi: 0, trofei: {}, sbloccati: {}, brani: {}, video: {}, tesori: {} };
     var p = pend();
     return {
-      account: acc, saldo: (d.saldo || 0) + p.ggb, perClick: perClick(),
+      account: acc, saldo: (d.saldo || 0) + p.ggb, perClick: rendeOra(),
       click: (d.click || 0) + p.click, guadagnati: (d.guadagnati || 0) + p.ggb, spesi: d.spesi || 0,
       trofei: d.trofei || {}, sbloccati: d.sbloccati || {}, brani: d.brani || {}, video: d.video || {}, tesori: d.tesori || {}, creato: d.creato || null
     };
@@ -161,9 +205,11 @@
       return x;
     }).then(function (x) {
       d = x || {};
+      unisciOggi(d.oggi);
       memorizza(); avvisa();
       travasaOspite();
       spedisci();
+      spedisciOggi();
       controllaTrofei();
       return stato();
     }, function () { if (!d) d = {}; avvisa(); return stato(); });
@@ -173,9 +219,10 @@
   var timerSped = null, inVolo = null;
   function clic() {
     if (!id || !d) return 0;
-    var n = perClick(), p = pend();
+    var n = rendeOra(), p = pend(), o = oggi();
     p.ggb += n; p.click += 1;
-    scriviLS(PEND, p);
+    o.n += 1; o.s += 1;
+    scriviLS(PEND, p); scriviLS(OGGI, o);
     avvisa();
     clearTimeout(timerSped);
     timerSped = setTimeout(spedisci, 1200);
@@ -190,6 +237,7 @@
     memorizza();
     inVolo = db('ggb/' + id, 'PATCH', { saldo: inc(p.ggb), click: inc(p.click), guadagnati: inc(p.ggb) }, { keepalive: true }).then(function () {
       inVolo = null;
+      spedisciOggi();
       if (pend().ggb) timerSped = setTimeout(spedisci, 1200);
     }, function () {
       inVolo = null;   // offline: i click tornano in coda e riparto più tardi
