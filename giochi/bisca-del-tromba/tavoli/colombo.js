@@ -76,7 +76,7 @@ const CC = Object.assign(ogBase('colombo', { titolo: 'Attraversa la Colombo', ic
   liv: 'facile', fase: 'bet', mano: null, costruitaPer: '', traffico: null, ultimaCorsia: {}, fermi: {},
 
   inGioco() { return this.fase === 'play'; },
-  puntataInGioco() { return this.mano && this.fase !== 'bet' ? this.mano.puntata : 0; },
+  puntataInGioco() { return this.mano && this.fase === 'play' ? this.mano.puntata : 0; },
   // mano a metà: si incassa al ricaricamento (se sei appena finito sotto, mano.morto e non c'è niente da salvare)
   stato() { return this.fase === 'play' && this.mano && !this.mano.morto ? { g: 'colombo', puntata: this.mano.puntata, molt: ccMolt(this.mano.liv, this.mano.k) } : null; },
   azzera() { if (this.fase === 'over') { this.fase = 'bet'; this.mano = null; this.rimettiStrada(); } },

@@ -29,7 +29,7 @@ const HL = Object.assign(ogBase('hilo', { titolo: 'Hi-Lo', icona: '♠️', pref
   fase: 'bet', carta: null, molt: 1, prese: 0, salti: HL_SALTI, storia: [], puntata: 0,
 
   inGioco() { return this.fase === 'play'; },
-  puntataInGioco() { return this.fase !== 'bet' ? this.puntata : 0; },
+  puntataInGioco() { return this.fase === 'play' ? this.puntata : 0; },
   stato() { return this.fase === 'play' ? { g: 'hilo', puntata: this.puntata, molt: Math.min(this.molt, OG_TETTO) } : null; },
   azzera() { if (this.fase === 'over') { this.fase = 'bet'; this.carta = null; this.storia = []; this.molt = 1; this.prese = 0; } },
   benvenuto() { return 'Più alta o più bassa? Scegli la puntata e premi GIOCA, io giro la carta.'; },
