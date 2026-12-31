@@ -200,6 +200,17 @@
         "spesi": {
           ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000000000"
         },
+        "oggi": {
+          "g": {
+            ".validate": "newData.isNumber() && newData.val() >= 20260101 && newData.val() <= 21000101"
+          },
+          "n": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000000"
+          },
+          "$altro": {
+            ".validate": false
+          }
+        },
         "creato": {
           ".validate": "newData.isNumber()"
         },
