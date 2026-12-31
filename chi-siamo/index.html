@@ -111,7 +111,9 @@
     .faccia img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; background: var(--surface); }
     .faccia span { display: block; margin-top: .65rem; font-family: var(--mono); font-weight: 700; font-size: .83rem; line-height: 1.1; color: var(--cream); overflow-wrap: anywhere; }
     .facce.filtro .faccia:not(.qui) { opacity: .4; filter: grayscale(.8); }
-    .faccia.qui img { outline: 3px solid #d2452f; box-shadow: 5px 5px 0 3px #d2452f; animation: quiEntra .45s cubic-bezier(.34,1.56,.64,1); }
+    .facce { --segno: #d2452f; }           /* rosso = ci abitiamo */
+    .facce.viaggio { --segno: var(--gold); }   /* giallo = viaggi */
+    .faccia.qui img { outline: 3px solid var(--segno); box-shadow: 5px 5px 0 3px var(--segno); animation: quiEntra .45s cubic-bezier(.34,1.56,.64,1); }
     .faccia.qui span { color: var(--ivory); }
     @keyframes quiEntra { from { transform: rotate(-3deg) scale(.92); } }
     @media (prefers-reduced-motion: reduce) { .faccia.qui img { animation: none; } }
@@ -260,6 +262,7 @@
     const chi = (l.chi || []).map(n => String(n).toLowerCase());
     [...facce.children].forEach(f => f.classList.toggle('qui', f.dataset.nomi.split('|').some(n => chi.includes(n))));
     facce.classList.add('filtro');
+    facce.classList.toggle('viaggio', l.livello === 1);   // giallo per i viaggi, rosso per dove abitiamo
     voce.textContent = descrivi(l);
     facce.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest' });
   }
