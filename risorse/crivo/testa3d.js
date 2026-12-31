@@ -390,7 +390,7 @@ export async function crea(canvas, base, versione) {
   }
   function misura(w, h) {                                  // la vista è alta una volta e mezza la larghezza; il resto continua sotto, col collo
     renderer.setPixelRatio(GRANA[finitura] ? 1 / GRANA[finitura] : Math.min(devicePixelRatio || 1, 2)); canvas.style.imageRendering = GRANA[finitura] ? 'pixelated' : '';
-    renderer.setSize(w, h, false); camera.aspect = 1 / 1.5; camera.setViewOffset(w, w * 1.5, 0, 0, w, h);
+    renderer.setSize(w, h, false); camera.aspect = 1 / 1.5; const posto = canvas.parentElement.clientWidth || w; camera.setViewOffset(posto, posto * 1.5, canvas.offsetLeft, canvas.offsetTop, w, h);   // la tela può sbordare dal posto: la testa resta grande e ferma dov'è
   }
   let vecchio = 0, accumulo = 0, rAF = 0, l0 = 0, h0 = 0;
   function quadro(ora) {
