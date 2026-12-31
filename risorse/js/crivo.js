@@ -209,7 +209,8 @@
   function regola(id) { return guida.regole.some(function (r) { return r.id === id; }); }
   function mioId() { var a = window.GoGoAccount && GoGoAccount.stato().account; return a ? a.id : null; }
   function memoria() {
-    var m = null; try { m = JSON.parse(localStorage.getItem(MEMORIA)); } catch (e) { m = riserva; }
+    var m = null; try { m = JSON.parse(localStorage.getItem(MEMORIA)); } catch (e) {}
+    m = m || riserva;                                      // chi non lascia scrivere risponde vuoto, non dà errore
     if (!m || !m.n || m.id !== mioId()) return { n: 0, t: 0, giu: 0, a: 0, b: 0 };
     var via = Math.max(0, Math.floor((Date.now() - m.t) / SMALTISCE));
     return { n: Math.max(0, Math.min(MASSIMO, m.n) - via), t: m.t + via * SMALTISCE, giu: m.giu || 0, a: m.t, b: m.b || 0 };
@@ -252,7 +253,7 @@
   function fuma(n) {
     turno++; zitto(true); ora = memoria(); radioGiu();
     testa.fumo(n, false); testa.smorfia('beato'); testa.canna(1, false); setTimeout(tira, 500);
-    setTimeout(function () { 
+    setTimeout(function () {
       tossisci(n > 2, function () {
         var fine = function () { compra = false; if (n === MASSIMO) { zitto(true); GoGoldBar.trofeo('crivo_ko'); } if (!inCorso) radioSu(); aggiornaCanne(); };
         if (n < MASSIMO) fine(); else { testa.smorfia('sgranato'); setTimeout(fine, 1500); }
