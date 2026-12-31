@@ -1,0 +1,88 @@
+/* ════════════════════════════════════════════════════════════════
+   BORSA DEI PANI (borsa.js, scena in ippodromo.js)
+   Sopra il palco 3D, sotto quote e puntate. Durante la corsa il palco prende tutto (.corre).
+════════════════════════════════════════════════════════════════ */
+body[data-gioco="pani"] #pani{display:flex;}
+#pani .og-pani{width:min(1240px,100%);}
+#pani .og-head{min-height:0;} #pani .og-msg:empty{display:none;}
+.og-pani .mn-gioco{grid-template-columns:minmax(0,1fr);gap:12px;}
+.og-pani .mn-dx{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) 236px;gap:6px 22px;align-items:start;}
+.og-pani .og-keys{grid-column:1/-1;}
+.bp-cassa{display:flex;flex-direction:column;gap:10px;min-width:0;}
+.bp-cassa .mn-pannello{display:grid;grid-template-columns:1fr 1fr;gap:6px;} .bp-cassa .s-puntata{grid-column:1/-1;grid-row:1;}
+.bp-attrezzi{flex-wrap:wrap;} .bp-attrezzi .bet-tool{flex:none;min-width:40px;min-height:38px;padding:0 9px;font-size:.74rem;}
+.og-pani.punta .og-head:has(.og-msg:empty){display:none;}
+
+.bp-palco{position:relative;width:100%;height:clamp(210px,calc(100dvh - 480px),480px);overflow:hidden;border-radius:3px;background:linear-gradient(#8fb7d4,#f6cf9c 55%,#c99e6b 56%);
+  box-shadow:0 0 0 2px rgba(255,212,92,.55),0 10px 30px rgba(0,0,0,.6);}
+.bp-tela{position:absolute;inset:0;width:100%;height:100%;display:block;}
+.og-pani.corre .bp-palco{height:max(260px,calc(100dvh - 190px));}
+.og-pani.corre .mn-dx,.og-pani.corre .og-head{display:none;}
+
+.bp-num{display:inline-grid;place-items:center;flex:none;width:28px;height:28px;border-radius:3px;font:400 .95rem 'Bungee',sans-serif;font-style:normal;box-shadow:0 0 0 1px rgba(255,255,255,.35),0 2px 4px rgba(0,0,0,.4);}
+
+.bp-testa{display:grid;grid-template-columns:minmax(0,1fr) 96px 96px;gap:8px;align-items:end;}
+.bp-testa b{font:700 .78rem 'Rubik',sans-serif;color:var(--gold-light);text-align:center;}
+.bp-acc .bp-testa{display:block;margin-bottom:6px;} .bp-acc .bp-testa b{display:block;}
+.bp-lista{display:flex;flex-direction:column;gap:6px;min-width:0;}
+.bp-cane{display:grid;grid-template-columns:28px minmax(0,1fr) 96px 96px;gap:8px;align-items:center;}
+.bp-chi{display:flex;flex-direction:column;min-width:0;line-height:1.15;}
+.bp-chi b{font:400 1.02rem 'Bungee',sans-serif;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.bp-chi small{font:500 .74rem 'Rubik',sans-serif;color:var(--gold-light);opacity:.85;}
+.bp-q{position:relative;min-height:44px;min-width:0;padding:0 4px;border-radius:3px;border:1px solid rgba(255,212,92,.4);background:rgba(0,0,0,.42);color:#fff3c4;cursor:pointer;
+  font-family:'Rubik',sans-serif;display:grid;place-items:center;align-content:center;line-height:1.1;transition:background .12s,border-color .12s;}
+.bp-q b{font-size:1rem;font-weight:700;font-variant-numeric:tabular-nums;}
+.bp-q em{font-style:normal;font-weight:900;font-size:.72rem;} .bp-q em:empty{display:none;}
+@media (hover:hover){.bp-q:not(.on):hover:not(:disabled){background:rgba(255,212,92,.2);border-color:var(--neon);}}
+.bp-q:focus-visible{outline:2px solid #fff;outline-offset:1px;}
+.bp-q:active:not(:disabled){transform:scale(.96);}
+.bp-q.on{background:var(--neon);border-color:#fff3c4;color:#2a1200;}
+.bp-q:disabled{cursor:default;} .bp-q:disabled:not(.on){opacity:.55;}
+.bp-griglia{display:grid;grid-template-columns:28px repeat(5,minmax(0,1fr));gap:5px;align-items:center;}
+.bp-griglia .bp-q{min-height:40px;} .bp-griglia .bp-q b{font-size:.86rem;}
+.bp-capo{display:grid;place-items:center;}
+.bp-attrezzi{min-height:38px;} .bp-tot{font-size:.86rem;letter-spacing:0;} .bp-tot b{color:#fff;}
+#pani .bp-cassa .og-azioni{grid-template-columns:1fr;} #pani .bp-cassa .og-sec{display:none;}
+
+.bp-classifica{position:absolute;left:10px;top:10px;margin:0;padding:0;list-style:none;width:176px;height:186px;}
+.bp-classifica li{position:absolute;left:0;top:0;width:100%;height:31px;display:flex;align-items:center;gap:7px;padding:0 6px 0 2px;color:#fff;transition:transform .35s cubic-bezier(.3,.9,.3,1);}
+.bp-classifica li::before{content:'';position:absolute;inset:1px 0;background:rgba(12,14,13,.62);z-index:-1;border-radius:3px;}
+.bp-classifica{isolation:isolate;}
+.bp-classifica b{font:700 .84rem 'Rubik',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;} .bp-classifica .mio b{color:var(--neon);}
+.bp-classifica .bp-num{width:26px;height:26px;font-size:.84rem;}
+.bp-metri{position:absolute;left:0;right:0;bottom:0;height:5px;background:rgba(0,0,0,.45);} .bp-metri i{display:block;height:100%;background:var(--neon);transform-origin:0 50%;transition:transform .25s linear;}
+.bp-salta{position:absolute;right:10px;bottom:14px;min-height:40px;padding:0 14px;background:rgba(12,14,13,.7);}
+.bp-nome{position:absolute;left:12px;bottom:12px;display:flex;align-items:center;gap:9px;padding:7px 14px 7px 7px;background:rgba(12,14,13,.74);border-radius:3px;color:#fff;pointer-events:none;}
+.bp-nome b{font:400 1.15rem 'Bungee',sans-serif;} .bp-nome small{font:500 .82rem 'Rubik',sans-serif;color:var(--gold-light);}
+.bp-foto{position:absolute;inset:0;background:#fff;animation:bpLampo .35s ease-out;}
+.bp-foto img{width:100%;height:100%;object-fit:cover;display:block;filter:grayscale(1) contrast(1.35) brightness(1.05);}
+.bp-foto b{position:absolute;left:0;right:0;bottom:8%;text-align:center;font:400 clamp(1.5rem,5vw,3rem) 'Bungee',sans-serif;color:#fff;text-shadow:0 2px 0 #000,0 0 14px rgba(0,0,0,.8);}
+@keyframes bpLampo{0%{filter:brightness(6);}100%{filter:none;}}
+.bp-esito{position:absolute;left:12px;top:12px;bottom:12px;width:min(290px,calc(100% - 24px));display:flex;flex-direction:column;gap:8px;padding:12px;background:rgba(12,14,13,.8);border-radius:3px;color:#fff;overflow:auto;}
+.bp-esito ol,.bp-esito ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;}
+.bp-esito ol li{display:flex;align-items:center;gap:8px;} .bp-esito ol b{font:700 .88rem 'Rubik',sans-serif;} .bp-esito ol li:first-child b{font:400 1.12rem 'Bungee',sans-serif;}
+.bp-esito ol .bp-num{width:24px;height:24px;font-size:.78rem;} .bp-esito .mio b{color:var(--neon);}
+.bp-esito ul{border-top:1px solid rgba(255,212,92,.4);padding-top:7px;} .bp-esito ul li{display:flex;justify-content:space-between;gap:8px;font:500 .84rem 'Rubik',sans-serif;} .bp-esito ul i{font-style:normal;color:var(--neon);} .bp-esito ul b{color:var(--win);white-space:nowrap;}
+.bp-altra{margin-top:auto;min-height:44px;flex:none;}
+.bp-esito[hidden],.bp-foto[hidden],.bp-nome[hidden],.bp-classifica[hidden],.bp-metri[hidden],.bp-salta[hidden]{display:none;}
+.og-pani.arrivo .mn-dx{display:none;} .og-pani.arrivo .bp-palco{height:clamp(360px,calc(100dvh - 250px),620px);}
+
+.mini-pani{position:relative;width:100%;height:100%;overflow:hidden;border-radius:2px;background:url(../assets/pani/vetrina.jpg?v=1) 50% 50%/cover;}
+body [onclick*="'pani'"]{--q:"6 cani";}
+
+@media (max-width:820px){
+  .og-pani .mn-dx{grid-template-columns:minmax(0,1fr);gap:12px;}
+  .bp-palco{height:clamp(190px,30dvh,260px);}
+  .og-pani.corre .bp-palco{height:min(calc(100dvh - 170px),105vw);}
+  .bp-cassa{position:sticky;bottom:-8px;z-index:3;gap:7px;margin:0 -6px;padding:8px 6px;background:#0d3b26;box-shadow:0 -8px 14px rgba(0,0,0,.35);}
+  .bp-cassa .mn-pannello{grid-template-columns:repeat(3,minmax(0,1fr));} .bp-cassa .s-puntata{grid-column:auto;grid-row:auto;}
+  #pani .bp-cassa .og-gioca{min-height:46px;}
+  .bp-cane{grid-template-columns:28px minmax(0,1fr) 74px 74px;} .bp-testa{grid-template-columns:minmax(0,1fr) 74px 74px;}
+  .bp-chi b{font-size:.92rem;}
+  .bp-classifica{width:128px;height:150px;left:6px;top:6px;} .bp-classifica li{height:25px;} .bp-classifica .bp-num{width:21px;height:21px;font-size:.7rem;} .bp-classifica b{font-size:.74rem;}
+  .bp-griglia .bp-q{min-height:44px;}
+  .og-pani.arrivo .bp-palco{height:calc(100dvh - 210px);min-height:440px;background:#0b1510;}
+  .og-pani.arrivo .bp-tela{height:44%;}
+  .bp-esito{top:44%;left:0;right:0;bottom:0;width:auto;background:none;}
+}
+@media (prefers-reduced-motion:reduce){.bp-foto{animation:none;}.bp-classifica li{transition:none;}}
