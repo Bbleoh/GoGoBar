@@ -841,8 +841,6 @@ GoGoLingua.testi({
   "Generalissimo": ["Generalissimo", "Generalísimo", "Στρατάρχης", "Generalissimo"],
   "Giallorosso": ["Yellow and red", "Giallorosso", "Κιτρινοκόκκινη", "Sarı kırmızı"],
   "Bianconero": ["Black and white", "Bianconero", "Ασπρόμαυρη", "Siyah beyaz"],
-  "Biancoceleste": ["White and sky blue", "Biancoceleste", "Γαλανόλευκη", "Beyaz gök mavisi"],
-  "Notti magiche": ["Magical nights", "Noches mágicas", "Μαγικές νύχτες", "Büyülü geceler"],
   "Tigrato": ["Tabby", "Atigrado", "Τιγρέ", "Tekir"],
   "Zebrato": ["Zebra", "Cebra", "Ζέβρα", "Zebra"],
   "Pezzato": ["Spotted", "A manchas", "Με βούλες", "Alacalı"],
