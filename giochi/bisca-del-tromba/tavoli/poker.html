@@ -520,6 +520,7 @@ body.al-tavolo{padding-block:8px 8px}
   .al-tavolo #table>.result{flex:none;margin-top:8px;height:96px;overflow:auto;padding:8px 10px;font-size:14px}
   .al-tavolo .result .big-line{font-size:18px;margin:0}.al-tavolo .result ul{font-size:13px;margin-top:3px}
   .al-tavolo .nextbar{margin-top:6px;height:56px;flex:none}
+  .al-tavolo:not(.mani) #table>.result{height:158px;align-content:center}
   /* probabilita' e storico: foglio che si apre dal tasto % */
   .al-tavolo #table>.panel:last-of-type{display:none}
   .tel-prob.al-tavolo #table>.panel:last-of-type{display:block;position:fixed;z-index:20;left:8px;right:8px;top:50px;max-height:52dvh;overflow:auto}
@@ -548,9 +549,19 @@ body.al-tavolo{padding-block:8px 8px}
   .al-tavolo #controls{height:134px;margin-top:6px}
   .al-tavolo .tel-bet{gap:5px}.al-tavolo #controls{gap:5px!important}.tb-pre button,.tb-riga button,.tb-riga input{height:38px}
   .al-tavolo .main .big,.al-tavolo .nextbar .big{min-height:48px}.al-tavolo .nextbar{height:48px}
-  .al-tavolo #table>.result{height:80px;margin-top:6px}
+  .al-tavolo #table>.result{height:80px;margin-top:6px}.al-tavolo:not(.mani) #table>.result{height:134px}
 }
 @media (max-width:819px) and (max-height:480px){body.al-tavolo{height:auto;overflow-y:auto}.al-tavolo #app{height:492px}}
+/* torneo su schermi bassi: la riga del livello ruba altezza, le carte si stringono un filo per non toccarsi */
+@media (max-width:819px) and (min-height:581px) and (max-height:670px){
+  .al-tavolo:not(.mani) .tbl{--bw:min(52px,calc((100vw - 74px)/5))}
+  .al-tavolo:not(.mani) .me .hole .card.lg{--cw:54px}.al-tavolo:not(.mani) .me{margin-top:-77px!important}
+}
+@media (max-width:819px) and (min-height:546px) and (max-height:580px){
+  .al-tavolo:not(.mani) .tbl{--bw:44px}
+  .al-tavolo:not(.mani) .me .hole .card.lg{--cw:44px}.al-tavolo:not(.mani) .me{margin-top:-64px!important}
+}
+@media (max-width:819px) and (max-height:545px){.al-tavolo .modeline{display:none}}
 @media (min-width:820px){#btnProb{display:none}}
 /* dentro la Bisca: si vede la sala dietro */
 .in-bisca body{background:#050a07a6;background-image:none}
@@ -1955,7 +1966,7 @@ function renderControls() {
   document.body.classList.toggle("mani", G.mode !== "torneo");
   const L = myLegal(), p = G.players[0];
   const showNext = G.phase === 'complete' && V.resultShown;
-  $('controls').hidden = showNext; $('nextbar').hidden = !showNext;
+  $('controls').hidden = showNext; $('nextbar').hidden = !showNext || G.mode === 'torneo';
   const vals = chipVals();
   const stack = p.stack;
   const to = L ? L.callAmt + V.inc : 0;
@@ -1991,12 +2002,11 @@ function renderControls() {
   else hint = `Metti ${money(L.callAmt + V.inc)} nel piatto.`;
   $('hint').textContent = hint;
   // barra "prossima mano"
-  if (showNext) {
+  if (showNext && G.mode !== 'torneo') {
     const over = G.isOver();
-    $('nextbar').style.gridTemplateColumns = G.mode === 'torneo' ? '1fr' : '';
     $('nextbar').innerHTML = over ? '' :
-      `<button class="big raise" data-act="next">PROSSIMA MANO</button>` +
-      (G.mode === 'torneo' ? '' : `<button class="big call" data-act="cash">INCASSA<small>${money(p.stack)}</small></button>`);
+      `<button class="big raise" data-act="next">PROSSIMA MANO</button>
+       <button class="big call" data-act="cash">INCASSA<small>${money(p.stack)}</small></button>`;
   }
 }
 
@@ -2180,7 +2190,12 @@ async function finishHand(my) {
   else t = `Piatto diviso tra ${wn.join(' e ')}: ${R.hands[R.winners[0]].name}.`;
   say(t); (net > 0 ? sfx.win : (net < 0 && !G.players[0].folded ? sfx.lose : sfx.click))();
   renderAll();
-  if (G.isOver()) { await sleep(1800); if (my === session) gameOver(); }
+  if (G.isOver()) { await sleep(1800); if (my === session) gameOver(); return; }
+  if (G.mode === 'torneo') {   // nel torneo la mano dopo parte da sola; aspetta se c'è una finestra aperta o la pagina è nascosta
+    await sleep(R.type === 'showdown' ? 4500 : 2500);
+    while (my === session && (document.hidden || !$('ov').hidden)) await sleep(400);
+    if (my === session) startHand();
+  }
 }
 
 function startHand() {
