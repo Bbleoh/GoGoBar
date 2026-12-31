@@ -21,6 +21,7 @@
 <link rel="stylesheet" href="tavoli/borsa.css?v=1">
 <link rel="stylesheet" href="stile.css?v=5">
 <link rel="stylesheet" href="bisca-ui.css?v=3">
+<link rel="stylesheet" href="andamento.css?v=1">
   <link rel="icon" href="../../favicon.ico" sizes="48x48">
   <link rel="icon" type="image/png" sizes="32x32" href="../../risorse/img/icone/favicon-32.png">
   <link rel="icon" type="image/png" sizes="16x16" href="../../risorse/img/icone/favicon-16.png">
@@ -96,7 +97,7 @@
     <div class="tb-left">
       <a class="top-btn" href="../#bisca-del-tromba" title="Torna alla selezione dei giochi" aria-label="Torna ai giochi">←<span class="lbl">Giochi</span></a>
       <button class="top-btn" id="lb-btn" onclick="toggleLeaderboard()" title="Classifica">🏆<span class="lbl">Classifica</span></button>
-      <button class="top-btn" onclick="apriStats()" title="Utente: statistiche e trofei">📊<span class="lbl">Utente</span></button>
+      <button class="top-btn" onclick="apriStats()" title="Utente: andamento, statistiche e trofei">📊<span class="lbl">Utente</span></button>
       <button class="top-btn cashout" id="cashout-btn" onclick="openCashout()" disabled title="Incassa lo stack nel portafogli (dopo 20 giocate)">💰<span class="lbl">Cashout</span></button>
     </div>
     <h1 id="title-bar">La Bisca der Tromba</h1>
@@ -475,10 +476,14 @@
       <span><b id="account-nome">—</b> <small id="account-stato"></small></span>
       <button class="bet-tool" id="cambia-btn" onclick="cambiaGiocatore()">Cambia giocatore</button>
     </div>
-    <h3>📊 Statistiche</h3>
-    <div id="stats-list"></div>
-    <h3>🏆 Trofei <span id="trofei-count"></span></h3>
-    <div id="trofei-grid"></div>
+    <div id="stats-tabs" role="tablist" aria-label="Utente">
+      <button type="button" role="tab" id="tab-andamento" data-scheda="andamento" aria-controls="scheda-andamento">Andamento</button>
+      <button type="button" role="tab" id="tab-statistiche" data-scheda="statistiche" aria-controls="scheda-statistiche">Statistiche</button>
+      <button type="button" role="tab" id="tab-trofei" data-scheda="trofei" aria-controls="scheda-trofei">Trofei <span id="trofei-count"></span></button>
+    </div>
+    <div role="tabpanel" id="scheda-andamento" aria-labelledby="tab-andamento"></div>
+    <div role="tabpanel" id="scheda-statistiche" aria-labelledby="tab-statistiche" hidden><div id="stats-list"></div></div>
+    <div role="tabpanel" id="scheda-trofei" aria-labelledby="tab-trofei" hidden><div id="trofei-grid"></div></div>
   </div>
 </div>
 <div id="toast" role="status"></div>
@@ -501,22 +506,23 @@
 <script src="../../risorse/js/account.js?v=7"></script>
 <script src="../../risorse/js/gogoldbar.js?v=14"></script>
 <script src="classifica.js?v=10"></script>
-<script src="bisca.js?v=6"></script>
+<script src="bisca.js?v=7"></script>
+<script src="andamento.js?v=1"></script>
 <script src="../../risorse/js/radio.js?v=17"></script>
-<script src="tavoli/roulette.js?v=9"></script>
-<script src="tavoli/slot.js?v=6"></script>
-<script src="tavoli/plinko.js?v=5"></script>
-<script src="tavoli/portiere.js?v=3"></script>
-<script src="tavoli/mine.js?v=2"></script>
-<script src="tavoli/originali.js?v=2"></script>
+<script src="tavoli/roulette.js?v=10"></script>
+<script src="tavoli/slot.js?v=7"></script>
+<script src="tavoli/plinko.js?v=6"></script>
+<script src="tavoli/portiere.js?v=4"></script>
+<script src="tavoli/mine.js?v=3"></script>
+<script src="tavoli/originali.js?v=3"></script>
 <script src="tavoli/hilo.js?v=2"></script>
 <script src="tavoli/dado.js?v=1"></script>
 <script src="tavoli/torre.js?v=2"></script>
 <script src="tavoli/talpe.js?v=2"></script>
 <script src="tavoli/keno.js?v=1"></script>
-<script src="tavoli/tromba-time.js?v=6"></script>
-<script src="tavoli/poker.js?v=5"></script>
+<script src="tavoli/tromba-time.js?v=7"></script>
+<script src="tavoli/poker.js?v=6"></script>
 <script src="tavoli/colombo.js?v=4"></script>
-<script src="tavoli/borsa.js?v=1"></script>
+<script src="tavoli/borsa.js?v=2"></script>
 </body>
 </html>

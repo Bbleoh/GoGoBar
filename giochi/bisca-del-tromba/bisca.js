@@ -109,7 +109,7 @@ function disegnaChips(id, onclickDi, scelta) {
   box.innerHTML = c.map((v, i) => `<button class="chip ${CHIP_COLORI[i]}${i === scelta ? ' scelta' : ''}" data-v="${v}" onclick="${onclickDi(i)}" aria-label="Fiche da ${v}" title="Tasto ${i + 1}: ${numero(v)}">${chipBreve(v)}</button>`).join('');
 }
 
-function contaGiocata() { if (run) run.giocate++; }
+function contaGiocata() { if (run) { run.giocate++; andGiocata(); } }
 
 // dopo ogni giocata: sotto la puntata minima la run è finita, a 100× il buy-in si sale di tavolo
 // macchinette = true per Cinquegirelli e Plinko: lì si sale appena lo stack supera il buy-in del tavolo dopo
@@ -190,6 +190,7 @@ async function compraBuyIn(t) {
   comproBuyIn = false;
   run = { tavolo: t, partenza: t, giocate: 0 };
   balance = t; currentBet = 0; lastBet = 0;
+  andNuova();   // grafico da capo (andamento.js)
   stats.rimonta = 0;
   resetTavolo();
   sfxChip();
@@ -329,6 +330,8 @@ function applicaAccount(d) {
   window.ptRoundSalvato = run && st.runPortiere && typeof st.runPortiere === 'object' ? st.runPortiere : null;
   if (typeof ptRipristina === 'function') ptRipristina(window.ptRoundSalvato);
   trofei = Object.assign({}, d.trofei);
+  const rigori = window.ptRoundSalvato, torneo = window.pkTorneoSalvato;
+  andCarica((rigori ? Math.floor(rigori.puntata) || 0 : 0) + (torneo ? torneo.buyIn : 0));
 }
 
 /* ════════════════════════════════════════════════════════════════
@@ -579,6 +582,7 @@ async function executeCashout() {
     return;
   }
   run = null; balance = 0; currentBet = 0;
+  stats.adFine = 1;
   stats.cashout++;
   stats.cashoutMax = Math.max(stats.cashoutMax, somma);
   sblocca('incasso');
@@ -1048,6 +1052,7 @@ function apriStats() {
       }).join('');
   }).join('');
   document.getElementById('stats-modal').classList.add('show');
+  andScheda(AND.scheda);
 }
 function chiudiStats() { document.getElementById('stats-modal').classList.remove('show'); }
 function azzeraStats() {
@@ -1445,6 +1450,7 @@ function finishRound() {
     }
   });
 
+  andSegna('blackjack');
   // statistiche: una "mano" = un giro, vinto se il netto è positivo
   stats.mani++;
   if (guadagno > 0)      { stats.vinte++; stats.serie++; }
@@ -1579,6 +1585,7 @@ function sceltaMoneta(scelta) {
   setTimeout(() => {
     const prima = balance;
     balance = vinto ? _moneta.su : _moneta.giu;
+    andSegna('blackjack');
     const e = document.getElementById('moneta-esito');
     e.className = vinto ? 'win' : 'lose';
     e.textContent = 'È uscito ' + uscita + '! ' + (vinto ? 'Indovinato: +' : 'Sbagliato: -') + ggb(Math.abs(balance - prima));
@@ -1614,6 +1621,7 @@ function bancarotta() {
     GoGoldBar.aggiungi(resto).catch(() => { rEl.textContent = 'Non sono riuscito a rimettere gli spiccioli nel portafogli, riprova più tardi.'; });
   }
   run = null; balance = 0; currentBet = 0;
+  stats.adFine = 1;
   stats.bancarotte++;
   sblocca('rovina');
   if (stats.bancarotte >= 5) sblocca('affezionato');

@@ -26,6 +26,7 @@ function pkRipristina(f) {
 
 function pkConta(k, n) { stats[k] = (stats[k] || 0) + (n === undefined ? 1 : n); }
 function pkDopo() {   // ti sei alzato: HUD, salvataggio, bancarotta o salto di tavolo
+  andSegna('poker', 0, true);
   memScrivi();
   fineRun(true);
   updateHUD();
@@ -64,6 +65,7 @@ window.BiscaPoker = {
     pkConta('pkMani');
     if (net > 0) { pkConta('pkVinte'); stats.pkVincitaMax = Math.max(stats.pkVincitaMax || 0, Math.floor(net)); }
     PK.fiches = Math.max(0, Math.floor(s) || 0); PK.modo = modo;
+    if (modo === 'cash') andSegna('poker', PK.fiches);   // il torneo si conta alla fine
     memScrivi(); updateHUD();
   },
   torneoSalva(f) { if (!PK.seduto) return; PK.torneo = f || null; memScrivi(); },
