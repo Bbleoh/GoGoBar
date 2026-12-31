@@ -239,6 +239,24 @@
             ".validate": "!data.exists() && newData.isNumber() && $t.length <= 40"
           }
         },
+        "pezzi": {
+          "$p": {
+            ".validate": "!data.exists() && newData.isNumber() && $p.length <= 40"
+          }
+        },
+        "gatti": {
+          "$g": {
+            ".validate": "!data.exists() && newData.isNumber() && $g.length <= 20"
+          }
+        },
+        "av": {
+          "$c": {
+            ".validate": "$c.matches(/^[a-z]+$/) && $c.length <= 12 && newData.isString() && newData.val().length <= 40 && newData.val().matches(/^(#[0-9a-f]{6}|[a-z0-9]+\\.[a-z0-9]+)$/)"
+          }
+        },
+        "gatto": {
+          ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9]+$/) && newData.val().length <= 20"
+        },
         "$altro": {
           ".validate": false
         }
@@ -415,6 +433,58 @@
               ".validate": false
             }
           }
+        }
+      }
+    },
+    "vetrina": {
+      ".read": true,
+      "$id": {
+        ".write": "auth != null && root.child('account/' + $id + '/dispositivi/' + auth.uid).exists()",
+        ".validate": "newData.hasChildren(['nome', 'trofei', 'perClick', 'quando'])",
+        "nome": {
+          ".validate": "newData.isString() && newData.val() == root.child('account/' + $id + '/nome').val()"
+        },
+        "saldo": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000000"
+        },
+        "trofei": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000"
+        },
+        "perClick": {
+          ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 1000"
+        },
+        "av": {
+          "$c": {
+            ".validate": "$c.matches(/^[a-z]+$/) && $c.length <= 12 && newData.isString() && newData.val().length <= 40 && newData.val().matches(/^(#[0-9a-f]{6}|[a-z0-9]+\\.[a-z0-9]+)$/)"
+          }
+        },
+        "gatto": {
+          ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9]+$/) && newData.val().length <= 20"
+        },
+        "quando": {
+          ".validate": "newData.val() == now"
+        },
+        "$altro": {
+          ".validate": false
+        }
+      }
+    },
+    "banner": {
+      ".read": true,
+      "$id": {
+        ".write": "auth != null && ((newData.exists() && root.child('account/' + $id + '/dispositivi/' + auth.uid).exists()) || (data.exists() && !newData.exists() && (root.child('account/' + $id + '/dispositivi/' + auth.uid).exists() || root.child('account/' + root.child('nomi/leo').val() + '/dispositivi/' + auth.uid).exists())))",
+        ".validate": "newData.hasChildren(['nome', 'testo', 'quando']) && !root.child('bacheca/bloccati/' + $id).exists() && newData.parent().parent().child('ggb/' + $id + '/saldo').val() <= root.child('ggb/' + $id + '/saldo').val() - 1000000",
+        "nome": {
+          ".validate": "newData.isString() && newData.val() == root.child('account/' + $id + '/nome').val()"
+        },
+        "testo": {
+          ".validate": "newData.isString() && newData.val().length <= 60 && newData.val().replace(' ', '').length > 0"
+        },
+        "quando": {
+          ".validate": "newData.val() == now"
+        },
+        "$altro": {
+          ".validate": false
         }
       }
     }

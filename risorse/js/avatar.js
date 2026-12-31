@@ -8,6 +8,8 @@
      RARITA               → { serie, comune, raro, epico, leggendario, mitico }: { nome, prezzo }
      COLORI               → { pelle, capelli, occhi, vestito, sfondo }: liste di colori, gratis
      base()               → un avatar nuovo { pelle, colcap, colocc, colvest, colsfo, viso, capelli, ... }
+     diSerie(nome)        → l'avatar di chi non se l'è ancora fatto: solo pezzi gratis, sempre lo stesso per quel nome
+     pulisci(av)          → lo stesso avatar con solo pezzi e colori che esistono (sempre, su quello che arriva dal database)
      caso(pezzi?)         → un avatar a caso, usando solo gli id passati (o tutti)
      svg(av, opzioni)     → stringa <svg>. opzioni: { ritaglio: 'intero' | 'busto' | 'faccia', fermo: true, sfondo: false }
      valore(av)           → quanto valgono i pezzi addosso
@@ -322,6 +324,28 @@
     return { pelle: COLORI.pelle[1], colcap: COLORI.capelli[1], colocc: COLORI.occhi[0], colvest: COLORI.vestito[0], colsfo: COLORI.sfondo[2],
       viso: 'viso.tondo', capelli: 'capelli.corti', sopr: 'sopr.dritte', occhi: 'occhi.puntini', naso: 'naso.punto', bocca: 'bocca.sorriso', vestito: 'vestito.maglietta' };
   }
+  function ha(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+  function diSerie(nome) {
+    var h = 7; String(nome || '').split('').forEach(function (x) { h = (h * 31 + x.charCodeAt(0)) >>> 0; });
+    function scegli(l) { h = (h * 1103515245 + 12345) >>> 0; return l[(h >>> 8) % l.length]; }
+    var a = base();
+    a.pelle = scegli(COLORI.pelle.slice(0, 6)); a.colcap = scegli(COLORI.capelli.slice(0, 7)); a.colocc = scegli(COLORI.occhi); a.colvest = scegli(COLORI.vestito); a.colsfo = scegli(COLORI.sfondo);
+    CATEGORIE.forEach(function (k) {
+      var l = Object.keys(PEZZI).filter(function (i) { return PEZZI[i].cat === k.id && !PEZZI[i].prezzo; });
+      if (l.length) a[k.id] = scegli(l);
+    });
+    return a;
+  }
+  function pulisci(av) {
+    var a = base(), b = {}; av = av || {};
+    [['pelle', 'pelle'], ['colcap', 'capelli'], ['colocc', 'occhi'], ['colvest', 'vestito'], ['colsfo', 'sfondo']].forEach(function (q) { b[q[0]] = COLORI[q[1]].indexOf(av[q[0]]) < 0 ? a[q[0]] : av[q[0]]; });
+    CATEGORIE.forEach(function (k) {
+      var i = av[k.id];
+      if (typeof i === 'string' && ha(PEZZI, i) && PEZZI[i].cat === k.id) b[k.id] = i;
+      else if (!k.vuoto) b[k.id] = a[k.id];
+    });
+    return b;
+  }
   function pesca(l) { return l[Math.floor(Math.random() * l.length)]; }
   function caso(ids) {
     var a = {}, tutti = ids || Object.keys(PEZZI);
@@ -502,7 +526,8 @@
     + '@keyframes av-fumo{0%{opacity:0;transform:translateY(10px)}40%{opacity:.9}100%{opacity:0;transform:translateY(-16px)}}@keyframes av-fiamma{to{transform:scale(1.03,1.09)}}@keyframes av-papi{0%{opacity:1}92%{opacity:0}95%{opacity:1}97%{opacity:0}98%{opacity:1}}'
     + '@keyframes av-jet{0%{transform:translateX(-190px)}55%,100%{transform:translateX(330px)}}@keyframes av-dondola{from{transform:rotate(-6deg)}to{transform:rotate(6deg)}}@keyframes av-laser{to{opacity:.72}}@keyframes av-goccia{0%,30%{transform:none;opacity:1}100%{transform:translateY(80px);opacity:0}}@keyframes av-moneta{50%{transform:scaleX(.15)}}@keyframes av-pioggia{from{transform:translateY(-6px);opacity:.3}to{transform:translateY(16px);opacity:1}}'
     + '@keyframes av-monete{0%{transform:translateY(-34px);opacity:0}15%,85%{opacity:1}100%{transform:translateY(34px);opacity:0}}@keyframes av-nebbia{from{transform:translateX(-26px)}to{transform:translateX(26px)}}@keyframes av-polvere{to{transform:translate(14px,-22px);opacity:0}}@keyframes av-dietro{50%{transform:translateX(-5px)}}';
+  st.setAttribute('data-resta', '');   // filodiffusione: resta quando si cambia pagina
   document.head.append(st);
 
-  window.GoGoAvatar = Object.assign(X, { CATEGORIE: CATEGORIE, PEZZI: PEZZI, RARITA: RARITA, COLORI: COLORI, base: base, caso: caso, svg: svg, valore: valore, GATTI: GATTI, gatto: gatto });
+  window.GoGoAvatar = Object.assign(X, { CATEGORIE: CATEGORIE, PEZZI: PEZZI, RARITA: RARITA, COLORI: COLORI, base: base, diSerie: diSerie, pulisci: pulisci, caso: caso, svg: svg, valore: valore, GATTI: GATTI, gatto: gatto });
 })();
