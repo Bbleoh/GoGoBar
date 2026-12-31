@@ -23,6 +23,7 @@
     return [t.i, (Math.cos(a) * t.v).toFixed(2), (Math.sin(a) * t.v).toFixed(2)].join(',');
   }
   function voto(e, s) {
+    if (e.fallo) return -500;
     if (e.gol !== null) return e.gol === s ? 1000 : -1000;
     var p = punti(e.dopo), palla = p[10], d = s ? -1 : 1, n = d * (palla[0] - L / 2) * .35;
     p.slice(0, 10).forEach(function (t, i) {

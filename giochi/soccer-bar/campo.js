@@ -9,7 +9,7 @@
 
    window.SoccerCampo:
      avvia({ tipo, serie, nomi, umani: [bool, bool], stato?, attendi?, suTurno(turno), suTiro({ prima, tiro, dopo, vince }), suFine(chi), suUscita() })
-     simula(stato, tiro) → { dopo, gol (0, 1 o null), vince (0, 1 o null), palla }
+     simula(stato, tiro) → { dopo, gol (0, 1 o null), vince (0, 1 o null), palla, fallo? }
      mostraMira(indice, dx, dy), tira(indice, vx, vy), riproduci(prima, tiro, dopo), chiudi(chi), stato(), fase()   */
 (function () {
   'use strict';
@@ -23,7 +23,7 @@
   var tela = document.getElementById('c'), x = tela.getContext('2d');
   var scala = 1, ox = 0, oy = 0, girato = false, dpr = 1, W = 0, H = 0;
   var tappi, palla, turno, gol, mira = null, fase = 'mira', attesa = 0, polvere = [], tempo = 0, chi = 0, tavolo, foto = {};
-  var DURATA_GOL = 2.6, RIENTRO = .4, tocco = [null, null], marcatore = null, scossa = 0, rientri = [];
+  var DURATA_GOL = 2.6, DURATA_FALLO = 1.7, RIENTRO = .4, tocco = [null, null], marcatore = null, scossa = 0, rientri = [], battuta = false, tiratore = null;
   var reti = [{ y: 280, a: 0, v: 0 }, { y: 280, a: 0, v: 0 }], cifre = [{ da: 0, a: 0, t: 1 }, { da: 0, a: 0, t: 1 }], accesa = [1, 0];
   var calmo = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -57,13 +57,14 @@
     return { dopo: formazione() + '|' + (1 - chi) + '|' + g.join('-') + '|' + v.join('-'), gol: chi, vince: vince, palla: [palla.x, palla.y] };
   }
   function simula(stato, tiro) {
-    var salva = [tappi, palla, turno, gol, vinte, fase, attesa, rientri, tocco, marcatore, chi, scossa], q = tiro.split(',').map(Number), n = 0, e;
+    var salva = [tappi, palla, turno, gol, vinte, fase, attesa, rientri, tocco, marcatore, chi, scossa, battuta, tiratore], q = tiro.split(',').map(Number), n = 0, e;
     muto = true; leggi(stato); lancia(q[0], q[1], q[2]);
     while (fase === 'corsa' && n++ < 4800) passo();
     if (fase === 'gol') e = dopoGol();
+    else if (fase === 'fallo') e = { dopo: formazione() + '|' + turno + '|' + gol.join('-') + '|' + vinte.join('-'), gol: null, vince: null, palla: [palla.x, palla.y], fallo: true };
     else { rientri.forEach(function (k) { k.o.x = k.ax; k.o.y = k.ay; }); e = { dopo: scrivi(), gol: null, vince: null, palla: [palla.x, palla.y] }; }
     muto = false;
-    tappi = salva[0]; palla = salva[1]; turno = salva[2]; gol = salva[3]; vinte = salva[4]; fase = salva[5]; attesa = salva[6]; rientri = salva[7]; tocco = salva[8]; marcatore = salva[9]; chi = salva[10]; scossa = salva[11];
+    tappi = salva[0]; palla = salva[1]; turno = salva[2]; gol = salva[3]; vinte = salva[4]; fase = salva[5]; attesa = salva[6]; rientri = salva[7]; tocco = salva[8]; marcatore = salva[9]; chi = salva[10]; scossa = salva[11]; battuta = salva[12]; tiratore = salva[13];
     return e;
   }
   function entraMira() {
@@ -154,7 +155,8 @@
     for (i = 0; i < tutti.length; i++) for (j = i + 1; j < tutti.length; j++) urto(tutti[i], tutti[j]);
     tutti.forEach(sponde);
     if (fase === 'corsa') {
-      if (palla.x < -RP || palla.x > L + RP) {
+      if ((palla.x < -RP || palla.x > L + RP) && battuta) { turno = 1 - turno; chi = turno; fase = 'fallo'; attesa = DURATA_FALLO; }
+      else if (palla.x < -RP || palla.x > L + RP) {
         var s = palla.x < 0 ? 1 : 0; gol[s]++; segna(s); chi = s; turno = 1 - s; fase = 'gol'; attesa = DURATA_GOL; marcatore = tocco[s] || tocco[1 - s]; scossa = calmo ? 0 : 1;
         coriandoli(palla.x < 0 ? 0 : L, A / 2, palla.x < 0 ? 1 : -1, s, 90);
       } else if (fermi) { turno = 1 - turno; prepara(); }
@@ -298,6 +300,15 @@
     if (marcatore) { m = molla((eta - .05) / .8); if (m > .15) tappone(marcatore, L / 2 - 270, A / 2, 128 * m, (1 - Math.min(1, eta / .8)) * -7); }
     x.restore();
   }
+  function fischio() {
+    var eta = DURATA_FALLO - attesa, p = Math.min(1, eta / .2, attesa / .25), m;
+    x.save(); x.beginPath(); x.rect(0, 0, L, A); x.clip();
+    x.fillStyle = 'rgba(10,14,12,.86)'; x.fillRect(0, A / 2 - 84 * p, L, 168 * p); x.fillStyle = COLORI[tiratore.s][0]; x.fillRect(0, A / 2 - 84 * p, L, 7); x.fillRect(0, A / 2 + 84 * p - 7, L, 7);
+    x.globalAlpha = Math.max(0, p);
+    lettere('FALLO!', L / 2 + 90, A / 2 + 4, 126, '#fff', eta + .1);
+    m = molla((eta - .05) / .7); if (m > .15) tappone(tiratore, L / 2 - 270, A / 2, 88 * m, 0);
+    x.restore();
+  }
   function finale() {
     var eta = -attesa, c = COLORI[chi], i, m;
     x.fillStyle = 'rgba(2,20,9,' + Math.min(.72, eta * 2) + ')'; x.fillRect(0, 0, L, A);
@@ -367,6 +378,7 @@
     tappi.forEach(disegnaTappo); disegnaPalla(palla); disegnaRete(0); disegnaRete(1);
     if (mira) disegnaMira();
     if (fase === 'gol') festa();
+    if (fase === 'fallo') fischio();
     if (fase === 'fine') finale();
     polvere.forEach(function (p) {
       x.globalAlpha = Math.min(1, p.t) * (p.g === undefined ? .8 : 1); x.fillStyle = p.c;
@@ -395,7 +407,11 @@
     try { tela.setPointerCapture(e.pointerId); } catch (_) {}
   });
   tela.addEventListener('pointermove', function (e) { if (mira && e.pointerId === mira.id) { var p = punto(e); mira.dx = p.x - mira.x; mira.dy = p.y - mira.y; } });
-  function lancia(i, vx, vy) { var o = tappi[i]; o.vx = vx; o.vy = vy; fase = 'corsa'; tocco = [null, null]; }
+  // dal calcio d'inizio (tutti ancora in formazione) non si segna: è fallo e la palla va all'altro
+  function lancia(i, vx, vy) {
+    battuta = scrivi().split('|')[0] === formazione();
+    var o = tiratore = tappi[i]; o.vx = vx; o.vy = vy; fase = 'corsa'; tocco = [null, null];
+  }
   function velocita(dx, dy) { var d = ip(dx, dy), v = Math.min(1, d / TIRO_MAX) * V_MAX; return [-dx / d * v, -dy / d * v]; }
   tela.addEventListener('pointerup', function (e) {
     if (!mira || e.pointerId !== mira.id) return;
@@ -429,8 +445,9 @@
   var prima = 0, resto = 0;
   function giro(ora) {
     var dt = Math.min(.05, (ora - prima) / 1000 || 0); prima = ora; tempo += dt;
-    if (fase === 'corsa' || fase === 'gol') { resto += fase === 'gol' && DURATA_GOL - attesa < .5 && !calmo ? dt * .35 : dt; while (resto >= PASSO) { passo(); resto -= PASSO; } }
+    if (fase === 'corsa' || fase === 'gol' || fase === 'fallo') { resto += fase === 'gol' && DURATA_GOL - attesa < .5 && !calmo ? dt * .35 : dt; while (resto >= PASSO) { passo(); resto -= PASSO; } }
     if (fase === 'gol' && (attesa -= dt) <= 0) { if (gol[chi] >= GOL_VITTORIA) { vinte[chi]++; termina(); } else { schiera(); entraMira(); } }
+    else if (fase === 'fallo') { if ((attesa -= dt) <= 0) { schiera(); entraMira(); } }
     else if (fase === 'fine') {
       attesa -= dt;
       if (!ultima && -attesa > 3.6) { gol = [0, 0]; segna(0); segna(1); schiera(); entraMira(); }
