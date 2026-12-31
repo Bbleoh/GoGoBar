@@ -6,7 +6,7 @@
    quote: BP_RITORNO / probabilità, arrotondate per difetto. Ritorno medio ~95% su ogni puntata.
    Puntate: v<i> vincente, p<i> piazzato (primi due), a<ij> accoppiata (primi due in qualsiasi ordine).
    L'ordine d'arrivo si estrae e si paga PRIMA dell'animazione (se ricarichi i soldi sono già tuoi):
-   il carattere e le scenette cambiano solo come si vede la corsa.
+   carattere, scenette e imprevisti cambiano solo come si vede la corsa.
    La scena 3D è ippodromo.js (modulo caricato entrando al tavolo); senza WebGL si vede solo il risultato.
 ════════════════════════════════════════════════════════════════ */
 (function () {
@@ -17,7 +17,7 @@ const PANI = [
   ['Molock', 'focato', 'bomba', 1.3], ['Giuda', 'rosso', 'scia', 1.1], ['Big Yahu', 'blu', 'costante', 1.05], ['Loris', 'fulvo', 'tardi', .8, 'dorme'],
   ['Gennarino', 'pezzato', 'razzo', 1.05], ['Buscetta', 'sabbia', 'scia', 1.1], ['Pippa', 'bianco', 'tardi', .6, 'ruzzola'], ['Scarsone', 'tigrato', 'costante', .5, 'ruzzola'],
   ['Colabrodo', 'mucca', 'razzo', .7, 'ruzzola'], ['Fellatio', 'fulvo', 'bomba', 1.1], ['Bastardo', 'scuro', 'scia', 1.2], ['Infingardo', 'blu', 'tardi', .75, 'dorme'],
-  ['Galeotto', 'tigrato', 'razzo', 1.1, 'fuga'], ['Pisciasotto', 'bianco', 'matto', .8, 'piscia'], ['Cacato', 'scuro', 'tardi', .75, 'cacca'], ['Sburato', 'sabbia', 'razzo', 1],
+  ['Galeotto', 'tigrato', 'razzo', 1.1, 'fuga'], ['Pisciasotto', 'fulvo', 'matto', .8, 'piscia'], ['Cacato', 'scuro', 'tardi', .75, 'cacca'], ['Sburato', 'sabbia', 'razzo', 1],
   ['Pistorius', 'blu', 'bomba', 1.25], ['Mostro', 'nero', 'costante', 1.4], ['China Delice', 'rosso', 'scia', 1], ['Latitante', 'focato', 'razzo', 1.15, 'fuga'],
   ['Colluso', 'tigrato', 'scia', 1.05], ['Ciarlatano', 'mucca', 'matto', .9], ['Bangkok', 'fulvo', 'bomba', 1], ['Varenne', 'rosso', 'bomba', 1.6],
   ['Killer', 'nero', 'razzo', 1.3], ['Sudone', 'pezzato', 'tardi', .7, 'dorme'], ['Brasiles', 'mucca', 'matto', 1.05], ['Stabbio', 'scuro', 'costante', .85, 'cacca'],
@@ -45,8 +45,23 @@ function arrivo(p) {
   while (r.length) { let x = caso() * r.reduce((s, i) => s + p[i], 0), k = 0; while (k < r.length - 1 && (x -= p[r[k]]) >= 0) k++; ord.push(r.splice(k, 1)[0]); }
   return ord;
 }
+/* imprevisti: fino a tre per corsa, su cani diversi. Chi è arrivato davanti ha più spesso un colpo di fortuna, chi è dietro
+   un guaio, ma non sempre. Al terzo momento non c'è più il tempo per recuperare: lì solo fortuna. */
+const GUAI = ['ruzzola', 'ruzzola', 'banana', 'filone', 'pallina'], FORTUNE = ['peperoncino', 'calabrone', 'skate'];
+function imprevisti(ord, scena) {
+  const x = caso(), n = x < .08 ? 0 : x < .45 ? 1 : x < .85 ? 2 : 3, usati = scena ? [scena.i] : [], tipi = [], out = [];
+  let quando = [3.2 + caso() * .9, 6.5 + caso() * .9, 10.3 + caso() * .6]; if (scena) quando.splice(1, 1);
+  while (quando.length > n) quando.splice(ogCaso(quando.length), 1);
+  quando.forEach(t => {
+    const bene = t > 9 || caso() < .42, pesi = ord.map((i, k) => usati.includes(i) ? 0 : (bene ? [4, 4, 2, 1, 1, 1] : [1, 1, 2, 3, 3, 2])[k]);
+    let y = caso() * pesi.reduce((a, b) => a + b, 0), k = 0; while (k < 5 && (y -= pesi[k]) >= 0) k++;
+    const l = (bene ? FORTUNE : GUAI).filter(v => !tipi.includes(v)), tipo = l[ogCaso(l.length)];
+    usati.push(ord[k]); tipi.push(tipo); out.push({ i: ord[k], tipo, t, bene, posto: k });
+  });
+  return out;
+}
 function pagate(ord) { const a = [ord[0], ord[1]].sort(); return ['v' + ord[0], 'p' + ord[0], 'p' + ord[1], 'a' + a[0] + a[1]]; }
-window.BorsaMotore = { schiera, arrivo, pagate };   // per le prove (ritorno delle quote)
+window.BorsaMotore = { schiera, arrivo, pagate, imprevisti };   // per le prove (ritorno delle quote)
 
 /* ── suoni veri (CC0: assets/pani/LICENZA.txt) ── */
 const FILE = ['galoppo', 'boato', 'brusio', 'latrati', 'gabbie', 'scatto'], buf = {}; let giri = null;
@@ -109,7 +124,7 @@ const BP = Object.assign(ogBase('pani', { titolo: 'Borsa dei Pani', icona: '🥖
   },
   entra() {
     this.costruisci(); this.aggiorna(); carica();
-    if (!this.promessa) this.promessa = import(new URL('tavoli/ippodromo.js?v=1', document.baseURI)).then(async m => {
+    if (!this.promessa) this.promessa = import(new URL('tavoli/ippodromo.js?v=2', document.baseURI)).then(async m => {
       try { await Promise.race([document.fonts.load("400 40px Bungee"), ogAttesa(1500)]); } catch (e) {}
       this.scena = m.crea(this.$('.bp-tela'), {
         classifica: (o, u) => this.classifica(o, u),
@@ -186,14 +201,17 @@ const BP = Object.assign(ogBase('pani', { titolo: 'Borsa dei Pani', icona: '🥖
     this.busy = true; this.fase = 'corsa'; this.nascosto = vinto;
     // distacchi in metri: ogni tanto al fotofinish
     const foto = caso() < BP_FOTO, dist = []; let d = 0; ord.forEach((i, k) => { if (k) d += k === 1 ? (foto ? .16 + caso() * .22 : .6 + caso() * 2.6) : .4 + caso() * 2.4; dist[i] = d; });
-    const u = ord[5], scena = C.cani[u].scena && caso() < .55 ? { i: u, tipo: C.cani[u].scena } : null;
+    const u = ord[5], scena = C.cani[u].scena && caso() < .55 ? { i: u, tipo: C.cani[u].scena, t: 6.9 + caso() * .6 } : null;
+    const eventi = imprevisti(ord, scena);
+    // chi ha avuto un guaio e non è sul podio arriva più staccato (e con lui chi gli sta dietro)
+    eventi.forEach(e => { if (!e.bene && e.posto > 1) { const x = 1.5 + caso() * 3.5; for (let k = e.posto; k < 6; k++) dist[ord[k]] += x; } });
     this.msg(''); this.aggiorna(); document.getElementById('balance-display').textContent = ggb(balance - vinto);
     if (this.scena && !this.$('.bp-palco').classList.contains('senza')) {
       this.$('.og').classList.add('corre'); ['.bp-classifica', '.bp-metri', '.bp-salta'].forEach(s => { this.$(s).hidden = false; }); this.$('.bp-nome').hidden = true;
       this.classifica([0, 1, 2, 3, 4, 5], 0); this.el.scrollTop = 0;
       const mie = {}; Object.keys(bets).forEach(k => k.slice(1).split('').forEach(i => { mie[i] = true; }));
       this.mie = mie;
-      await new Promise(ok => this.scena.corri({ ord, dist, foto, scena, puntati: mie, fine: ok }));
+      await new Promise(ok => this.scena.corri({ ord, dist, foto, scena, eventi, puntati: mie, fine: ok }));
     } else await ogAttesa(900);
     this.busy = false; if (!run) return;
     this.fase = 'esito'; if (giri) { volume(giri.galoppo, 0); setTimeout(zitti, 2600); }
@@ -202,7 +220,7 @@ const BP = Object.assign(ogBase('pani', { titolo: 'Borsa dei Pani', icona: '🥖
     const e = this.$('.bp-esito');
     e.innerHTML = `<ol>${ord.map(i => `<li class="${bets['v' + i] || bets['p' + i] ? 'mio' : ''}">${num(i)}<b>${C.cani[i].nome}</b></li>`).join('')}</ol>` +
       (presi.length ? `<ul>${presi.map(k => `<li><span>${nomeP(k)} <i>${qt(C.Q[k])}</i></span><b>${ggb(Math.floor(bets[k] * C.Q[k] + 1e-6))}</b></li>`).join('')}</ul>` : '') +
-      `<button type="button" class="btn og-gioca bp-altra" onclick="ORIGINALI.pani.gioca()">Altra corsa</button>`;
+      `<button type="button" class="btn s-gioca bp-altra" onclick="ORIGINALI.pani.gioca()">Altra corsa</button>`;
     e.hidden = false;
     const g = vinto - tot, nome = '<b>' + C.cani[ord[0]].nome + '</b>';
     this.mostra(tot, vinto, 'Vince ' + nome + (g > 0 ? ': +' + ggb(g) : g < 0 ? ': −' + ggb(-g) : '.'));

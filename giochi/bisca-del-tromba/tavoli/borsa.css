@@ -63,7 +63,7 @@ body[data-gioco="pani"] #pani{display:flex;}
 .bp-esito ol li{display:flex;align-items:center;gap:8px;} .bp-esito ol b{font:700 .88rem 'Rubik',sans-serif;} .bp-esito ol li:first-child b{font:400 1.12rem 'Bungee',sans-serif;}
 .bp-esito ol .bp-num{width:24px;height:24px;font-size:.78rem;} .bp-esito .mio b{color:var(--neon);}
 .bp-esito ul{border-top:1px solid rgba(255,212,92,.4);padding-top:7px;} .bp-esito ul li{display:flex;justify-content:space-between;gap:8px;font:500 .84rem 'Rubik',sans-serif;} .bp-esito ul i{font-style:normal;color:var(--neon);} .bp-esito ul b{color:var(--win);white-space:nowrap;}
-.bp-altra{margin-top:auto;min-height:44px;flex:none;}
+#pani .bp-altra{margin-top:auto;min-height:44px;flex:none;width:100%;}
 .bp-esito[hidden],.bp-foto[hidden],.bp-nome[hidden],.bp-classifica[hidden],.bp-metri[hidden],.bp-salta[hidden]{display:none;}
 .og-pani.arrivo .mn-dx{display:none;} .og-pani.arrivo .bp-palco{height:clamp(360px,calc(100dvh - 250px),620px);}
 
