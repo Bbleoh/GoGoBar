@@ -63,15 +63,17 @@
   .velo .buco.on { opacity: 1; }
   .velo .pezzo { opacity: 0; transition: opacity .16s; }
   .velo .pezzo.on { opacity: 1; }
-  .posto { position: absolute; right: calc(var(--largo) * -.12); bottom: calc(var(--alza, 0px) - var(--sotto)); width: var(--largo); height: calc(var(--largo) * 1.5 + var(--sotto)); --largo: clamp(300px, 30vw, 440px); overflow: hidden; }
-  .posto canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .posto { position: absolute; right: calc(var(--largo) * -.12); bottom: calc(var(--alza, 0px) - var(--sotto)); width: var(--largo); height: calc(var(--largo) * 1.5 + var(--sotto)); --largo: clamp(300px, 30vw, 440px); }
+  /* la tela sborda dal posto: a sinistra per la canna, sopra per i sobbalzi. testa3d.js legge da sé quanto */
+  .posto canvas { position: absolute; left: -65%; width: 165%; top: calc(var(--largo) * -.5); height: calc(100% + var(--largo) * .5); display: block; pointer-events: none; }
   /* dove si tocca: solo la cima da fermo, tutta la testa in Crivo Mode */
   .crivo { position: absolute; left: 50%; bottom: var(--sotto); width: 44%; height: calc(var(--largo) * .21); transform: translateX(-50%); border: 0; background: none; cursor: pointer; pointer-events: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
   .pronto .crivo { pointer-events: auto; }
   .modo .crivo { width: 50%; height: calc(var(--largo) * 1.2); }
   .crivo:focus { outline: none; }
   .crivo:focus-visible { outline: 2px solid #f6d77a; outline-offset: -2px; }
-  .fumo { image-rendering: pixelated; pointer-events: none; }
+  /* il fumo ha tutto lo schermo */
+  .fumo { position: absolute; left: 0; bottom: var(--alza, 0px); width: 100%; height: 100vh; height: 100lvh; image-rendering: pixelated; pointer-events: none; }
   /* la canna in vendita: un tasto del sito, a sinistra della testa */
   .canna { position: absolute; right: calc(clamp(300px, 30vw, 440px) * .72); bottom: calc(clamp(300px, 30vw, 440px) * .16 + var(--alza, 0px)); display: inline-flex; align-items: center; gap: .55rem; min-height: 44px; padding: .5rem .8rem;
     background: #e4b33c; color: #1a1408; border: 0; box-shadow: 3px 3px 0 #d2452f; cursor: pointer; font: 700 16px/1 'Courier Prime', 'Courier New', monospace; white-space: nowrap; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
@@ -110,7 +112,8 @@
     <g class="bordi"></g>
   </svg>
   <div class="fumetto" role="status"></div>
-  <div class="posto"><canvas aria-hidden="true"></canvas><canvas class="fumo" aria-hidden="true"></canvas><button class="crivo" type="button" aria-label="Crivo Mode" aria-pressed="false"></button></div>
+  <div class="posto"><canvas aria-hidden="true"></canvas><button class="crivo" type="button" aria-label="Crivo Mode" aria-pressed="false"></button></div>
+  <canvas class="fumo" aria-hidden="true"></canvas>
   <button class="canna" type="button" aria-label="Offri una canna a Crivo" hidden><canvas class="spino" width="56" height="42" aria-hidden="true"></canvas><span class="prezzo" translate="no"></span></button>
 </div>`;
   var $ = function (s) { return root.querySelector(s); };
@@ -286,14 +289,19 @@
   }
 
   // la canna in bocca e il fumo: stessi pixel grossi e stessi colori della testa
-  var tela = $('.fumo'), penna = tela.getContext('2d', { willReadFrequently: true }), sbuffi = [], sporca = false, prima = 0;
+  var tela = $('.fumo'), penna = tela.getContext('2d', { willReadFrequently: true }), sbuffi = [], sporca = null, prima = 0, posto = $('.posto'), scena = $('canvas');
   var BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
   var quieto = matchMedia('(prefers-reduced-motion: reduce)');
-  function sbuffo(x, y, vx, vy, r, vita, forza) { if (sbuffi.length < 90) sbuffi.push({ x: x, y: y, vx: vx, vy: vy, r: r, eta: 0, vita: vita, forza: forza, f: Math.random() * 6 }); }
+  function sbuffo(x, y, vx, vy, r, vita, forza) { if (sbuffi.length < 170) sbuffi.push({ x: x, y: y, vx: vx, vy: vy, r: r, eta: 0, vita: vita, forza: forza, f: Math.random() * 6 }); }
+  // bocca e brace, dalla tela della testa a quella del fumo
+  function dove() {
+    var a = scena.getBoundingClientRect(), b = tela.getBoundingClientRect(), p = testa.punti(), x = a.left - b.left, y = a.top - b.top;
+    return { bocca: { x: p.bocca.x + x, y: p.bocca.y + y }, brace: { x: p.brace.x + x, y: p.brace.y + y } };
+  }
   function nuvola(quanti) {
     if (!testa || quieto.matches) return;
-    var l = testa.punti().bocca, k = tela.clientWidth / 400;
-    for (var i = 0; i < quanti; i++) sbuffo(l.x, l.y, (-30 - Math.random() * 80) * k, (-10 - Math.random() * 45) * k, (7 + Math.random() * 9) * k, 1.6 + Math.random() * 1.6, .55);
+    var l = dove().bocca, k = posto.clientWidth / 400;
+    for (var i = 0; i < quanti; i++) sbuffo(l.x, l.y, (-30 - Math.random() * 80) * k, (-10 - Math.random() * 45) * k, (7 + Math.random() * 9) * k, 2.4 + Math.random() * 3, .6);
   }
   // sul tasto la canna ha lo stesso trattamento: pixel grossi, pochi colori, puntini
   (function () {
@@ -316,27 +324,32 @@
   })();
   function disegnaFumo() {
     var adesso = performance.now(), dt = Math.min(.12, (adesso - prima) / 1000); prima = adesso;
-    if (!ora.n && !sbuffi.length) { if (sporca) { penna.clearRect(0, 0, tela.width, tela.height); sporca = false; } return; }
-    var L = tela.clientWidth, A = tela.clientHeight, w = Math.ceil(L / 2), h = Math.ceil(A / 2), k = L / 400; if (!w || !h) return;
+    if (!ora.n && !sbuffi.length) { if (sporca) { penna.clearRect(0, 0, tela.width, tela.height); sporca = null; } return; }
+    var L = tela.clientWidth, A = tela.clientHeight, w = Math.ceil(L / 2), h = Math.ceil(A / 2), k = posto.clientWidth / 400; if (!w || !h) return;
     if (tela.width !== w || tela.height !== h) { tela.width = w; tela.height = h; }
-    sporca = true; penna.clearRect(0, 0, w, h);
-    var q = testa.punti(), l = q.bocca, bx = q.brace.x, by = q.brace.y, accesa = resta() > 0, spenta = crollato(), fondo = corpo.offsetTop + corpo.offsetHeight;
-    if (accesa && !quieto.matches && Math.random() < dt * (spenta ? 2 : 7 + ora.n * 2)) sbuffo(modo ? bx : l.x - (70 + Math.random() * 25) * k, Math.min(by, fondo), (modo ? -12 - Math.random() * 14 : -4) * k, (-34 - Math.random() * 16) * k, (4.5 + Math.random() * 3) * k, 2.4 + Math.random() * 1.8, .85);   // giù, esce da sotto il bordo
+    if (sporca) penna.clearRect(sporca[0], sporca[1], sporca[2], sporca[3]);
+    var q = dove(), l = q.bocca, bx = q.brace.x, by = q.brace.y, accesa = resta() > 0, spenta = crollato(), fondo = A, x0 = w, y0 = h, x1 = 0, y1 = 0;
+    if (accesa && !quieto.matches && Math.random() < dt * (spenta ? 2 : 7 + ora.n * 2)) sbuffo(modo ? bx : l.x - (70 + Math.random() * 25) * k, Math.min(by, fondo), (modo ? -12 - Math.random() * 14 : -4) * k, (-34 - Math.random() * 16) * k, (4.5 + Math.random() * 3) * k, 5 + Math.random() * 5, .9);   // giù, esce da sotto il bordo
     sbuffi = sbuffi.filter(function (s) { s.eta += dt; return s.eta < s.vita; });
     sbuffi.forEach(function (s) {
-      s.vx *= 1 - dt * 1.1; s.vy += (-38 * k - s.vy) * dt * .8; s.x += (s.vx + Math.sin(s.eta * 2.4 + s.f) * 9 * k) * dt; s.y += s.vy * dt;
-      var q = s.eta / s.vita, r = Math.max(1, s.r * (1 + q * 2.6) / 2), a = s.forza * (1 - q) * Math.min(1, s.y / (40 * k)); if (a <= 0) return;
+      s.vx *= 1 - dt * 1.1; s.vy += (-58 * k - s.vy) * dt * .8; s.x += (s.vx + Math.sin(s.eta * 2.4 + s.f) * 9 * k) * dt; s.y += s.vy * dt;
+      var q = s.eta / s.vita, r = Math.max(1, s.r * (1 + q * 4.2) / 2), a = s.forza * (1 - q) * Math.min(1, s.y / (40 * k)); if (a <= 0) return;
       var g = penna.createRadialGradient(s.x / 2, s.y / 2, 0, s.x / 2, s.y / 2, r); g.addColorStop(0, 'rgba(255,255,255,' + a + ')'); g.addColorStop(1, 'rgba(255,255,255,0)');
       penna.fillStyle = g; penna.fillRect(s.x / 2 - r, s.y / 2 - r, r * 2, r * 2);
+      x0 = Math.min(x0, s.x / 2 - r); y0 = Math.min(y0, s.y / 2 - r); x1 = Math.max(x1, s.x / 2 + r); y1 = Math.max(y1, s.y / 2 + r);
     });
-    var foto = penna.getImageData(0, 0, w, h), d = foto.data;
+    // i puntini si calcolano solo dove c'è fumo; a passi di 4, sennò la trama balla
+    x0 = Math.max(0, x0 >> 2 << 2); y0 = Math.max(0, y0 >> 2 << 2); w = Math.min(w, Math.ceil(x1) + 1) - x0; h = Math.min(h, Math.ceil(y1) + 1) - y0;
+    if (w < 1 || h < 1) { sporca = null; return; }
+    sporca = [x0, y0, w, h];
+    var foto = penna.getImageData(x0, y0, w, h), d = foto.data;
     for (var i = 3, n = 0; i < d.length; i += 4, n++) {
       if (!d[i]) continue;
       var v = d[i] / 255, s = (BAYER[(n % w & 3) + ((n / w & 3) << 2)] + .5) / 16;
       if (v * 1.25 < s) { d[i] = 0; continue; }
       var chiaro = v * 1.1 > s * .6 + .3; d[i - 3] = chiaro ? 242 : 168; d[i - 2] = chiaro ? 234 : 156; d[i - 1] = chiaro ? 214 : 130; d[i] = 255;
     }
-    penna.putImageData(foto, 0, 0);
+    penna.putImageData(foto, x0, y0);
   }
 
   // ── che componente c'è sotto il puntatore ──

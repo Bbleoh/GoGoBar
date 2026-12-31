@@ -57,7 +57,7 @@ Ogni volta che lo cambi, alza `contenuti.js?v=N` in tutte le pagine.
 - In Crivo Mode un tasto accanto alla testa vende una canna: 420 GGB la prima, poi per dieci ogni canna di fila (420, 4.200, 42.000, 420.000, 4.200.000). Ne smaltisce una ogni 5 minuti e il prezzo scende con lui. Costanti in testa alla sezione "le canne".
 - Lo vede fumato solo chi ha pagato: lo stato è in `localStorage` `crivo.canne.v1` `{ id, n, t, giu }`, legato all'account e a quel browser. Nel database cambia solo il portafogli (`GoGoldBar.aggiungi`): niente regole nuove.
 - Nessuna battuta nuova: `guida.json` rallentato (`playbackRate` senza `preservesPitch`), tosse nei silenzi dalla 2ª, blocchi dalla 3ª, risposte sbagliate dalla 4ª, crollo di un minuto alla 5ª.
-- Testa in `testa3d.js`: `fumo(n, giu)`, `canna(q, tira)`, `punti()`, `dopo`. La canna è un cono 3D nella scena della testa, col disegno di `giochi/corri-marf/ogg/canna.webp` avvolto sopra: prende da sola dithering e bordo, e le labbra le passano davanti. Si accorcia col tempo e a ogni tiro (uno dopo ogni battuta). Il fumo lo disegna `crivo.js` in una tela sopra.
+- Testa in `testa3d.js`: `fumo(n, giu)`, `canna(q, tira)`, `punti()`, `dopo`. La canna è un cono 3D nella scena della testa, col disegno di `giochi/corri-marf/ogg/canna.webp` avvolto sopra: prende da sola dithering e bordo, e le labbra le passano davanti. Si accorcia col tempo e a ogni tiro (uno dopo ogni battuta). La tela della testa sborda da `.posto` (`misura` in `testa3d.js` ne tiene conto) e il fumo, disegnato da `crivo.js`, ha una tela sua grande come lo schermo: niente si deve tagliare.
 - Al crollo si prende il trofeo `crivo_ko` (+0 GGB a click).
 
 ## Radio (risorse/js/radio.js)
