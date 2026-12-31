@@ -253,7 +253,7 @@ function mnAggiorna() {
   if (!mnPronto) return;
   const r = mnRound, gioca = mnFase === 'play', fermo = !mnOccupato();
   const griglia = r ? r.griglia : mnGriglia, mine = r ? r.mine : mnMine, N = griglia * griglia, k = r ? r.k : 0;
-  const puntata = r && mnFase !== 'bet' ? r.puntata : mnBet();
+  const puntata = r && gioca ? r.puntata : mnBet();   // a mano finita torna la puntata scelta, sennò + e − sembrano fermi
   // striscia: ora e i prossimi 4
   let h = '';
   const ora = mnMolt(N, mine, k);
