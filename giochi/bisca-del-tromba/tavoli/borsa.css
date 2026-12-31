@@ -33,7 +33,7 @@ body[data-gioco="pani"] #pani{display:flex;}
   font-family:'Rubik',sans-serif;display:grid;place-items:center;align-content:center;line-height:1.1;transition:background .12s,border-color .12s;}
 .bp-q b{font-size:1rem;font-weight:700;font-variant-numeric:tabular-nums;}
 .bp-q em{font-style:normal;font-weight:900;font-size:.72rem;} .bp-q em:empty{display:none;}
-.bp-q:hover:not(:disabled){background:rgba(255,212,92,.2);border-color:var(--neon);}
+@media (hover:hover){.bp-q:not(.on):hover:not(:disabled){background:rgba(255,212,92,.2);border-color:var(--neon);}}
 .bp-q:focus-visible{outline:2px solid #fff;outline-offset:1px;}
 .bp-q:active:not(:disabled){transform:scale(.96);}
 .bp-q.on{background:var(--neon);border-color:#fff3c4;color:#2a1200;}
@@ -73,7 +73,7 @@ body [onclick*="'pani'"]{--q:"6 cani";}
 @media (max-width:820px){
   .og-pani .mn-dx{grid-template-columns:minmax(0,1fr);gap:12px;}
   .bp-palco{height:clamp(190px,30dvh,260px);}
-  .og-pani.corre .bp-palco{height:min(calc(100dvh - 170px),125vw);}
+  .og-pani.corre .bp-palco{height:min(calc(100dvh - 170px),105vw);}
   .bp-cassa{position:sticky;bottom:-8px;z-index:3;gap:7px;margin:0 -6px;padding:8px 6px;background:#0d3b26;box-shadow:0 -8px 14px rgba(0,0,0,.35);}
   .bp-cassa .mn-pannello{grid-template-columns:repeat(3,minmax(0,1fr));} .bp-cassa .s-puntata{grid-column:auto;grid-row:auto;}
   #pani .bp-cassa .og-gioca{min-height:46px;}
