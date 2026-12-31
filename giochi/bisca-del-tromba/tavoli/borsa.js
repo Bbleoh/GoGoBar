@@ -17,7 +17,7 @@ const PANI = [
   ['Molock', 'focato', 'bomba', 1.3], ['Giuda', 'rosso', 'scia', 1.1], ['Big Yahu', 'blu', 'costante', 1.05], ['Loris', 'fulvo', 'tardi', .8, 'dorme'],
   ['Gennarino', 'pezzato', 'razzo', 1.05], ['Buscetta', 'sabbia', 'scia', 1.1], ['Pippa', 'bianco', 'tardi', .6, 'ruzzola'], ['Scarsone', 'tigrato', 'costante', .5, 'ruzzola'],
   ['Colabrodo', 'mucca', 'razzo', .7, 'ruzzola'], ['Fellatio', 'fulvo', 'bomba', 1.1], ['Bastardo', 'scuro', 'scia', 1.2], ['Infingardo', 'blu', 'tardi', .75, 'dorme'],
-  ['Galeotto', 'tigrato', 'razzo', 1.1, 'fuga'], ['Pisciasotto', 'bianco', 'matto', .8, 'piscia'], ['Cacato', 'scuro', 'tardi', .75, 'cacca'], ['Sburato', 'sabbia', 'razzo', 1],
+  ['Galeotto', 'tigrato', 'razzo', 1.1, 'fuga'], ['Pisciasotto', 'fulvo', 'matto', .8, 'piscia'], ['Cacato', 'scuro', 'tardi', .75, 'cacca'], ['Sburato', 'sabbia', 'razzo', 1],
   ['Pistorius', 'blu', 'bomba', 1.25], ['Mostro', 'nero', 'costante', 1.4], ['China Delice', 'rosso', 'scia', 1], ['Latitante', 'focato', 'razzo', 1.15, 'fuga'],
   ['Colluso', 'tigrato', 'scia', 1.05], ['Ciarlatano', 'mucca', 'matto', .9], ['Bangkok', 'fulvo', 'bomba', 1], ['Varenne', 'rosso', 'bomba', 1.6],
   ['Killer', 'nero', 'razzo', 1.3], ['Sudone', 'pezzato', 'tardi', .7, 'dorme'], ['Brasiles', 'mucca', 'matto', 1.05], ['Stabbio', 'scuro', 'costante', .85, 'cacca'],
@@ -133,9 +133,17 @@ const BP = Object.assign(ogBase('pani', { titolo: 'Borsa dei Pani', icona: '🥖
         volume: (v, lento, folla) => { if (!giri) return; volume(giri.galoppo, v * .8 * (lento < .5 ? .25 : 1)); if (giri.galoppo) try { giri.galoppo.s.playbackRate.value = 1.12 * (lento < .5 ? .5 : 1); } catch (e) {} volume(giri.boato, Math.max(0, folla - .15) * .55); volume(giri.brusio, .2 + folla * .25); },
         foto: u => { suona('scatto', 1); const f = this.$('.bp-foto'); if (u) { f.querySelector('img').src = u; f.hidden = false; setTimeout(() => { f.hidden = true; }, 1900); } },
       });
-      this.scena.presenta(this.corsa.cani); this.accendi();
+      this.scena.presenta(this.corsa.cani); this.provaStili(); this.accendi();
     }).catch(e => { console.warn('Ippodromo non disponibile:', e); this.scena = null; this.$('.bp-palco').classList.add('senza'); });
     this.accendi();
+  },
+  // PROVVISORIO, solo in anteprima e in locale: si cambia il post processing dal vivo finché Leo non sceglie
+  provaStili() {
+    if (!/^(gogobar-.*\.vercel\.app|localhost)$/.test(location.hostname) || this.$('.bp-stili')) return;
+    const S = this.scena.STILI, d = document.createElement('div'), MEM = 'gogobar.prova.stile'; d.className = 'bp-stili';
+    const usa = n => { this.scena.stile(n); try { localStorage.setItem(MEM, n); } catch (e) {} [...d.children].forEach(b => b.classList.toggle('on', b.dataset.n === n)); };
+    d.innerHTML = Object.keys(S).map(n => `<button type="button" data-n="${n}">${S[n].nome}</button>`).join(''); d.addEventListener('click', e => { const b = e.target.closest('button'); if (b) usa(b.dataset.n); });
+    this.$('.bp-palco').appendChild(d); let m = ''; try { m = localStorage.getItem(MEM); } catch (e) {} usa(S[m] ? m : 'cinema');
   },
   accendi() { const si = gioco === 'pani' && !document.hidden; if (this.scena) this.scena.attivo(si); if (gioco !== 'pani') zitti(); },
   guarda(i) { if (this.fase !== 'bet') return; if (this.scena) this.scena.guarda(i); const n = this.$('.bp-nome'); n.hidden = i == null; if (i != null) n.innerHTML = num(i) + '<b>' + this.corsa.cani[i].nome + '</b><small>' + MANIERA[this.corsa.cani[i].car] + '</small>'; },

@@ -86,3 +86,7 @@ body [onclick*="'pani'"]{--q:"6 cani";}
   .bp-esito{top:44%;left:0;right:0;bottom:0;width:auto;background:none;}
 }
 @media (prefers-reduced-motion:reduce){.bp-foto{animation:none;}.bp-classifica li{transition:none;}}
+/* provvisorio: scelta del post processing in anteprima */
+.bp-stili{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:6;display:flex;gap:2px;background:rgba(8,14,11,.7);padding:3px;border-radius:3px;}
+.bp-stili button{border:0;background:none;color:#f4efe2;font:600 13px Rubik,sans-serif;padding:7px 10px;min-height:32px;border-radius:2px;cursor:pointer;white-space:nowrap;} .bp-stili button.on{background:#ffd45c;color:#161206;}
+@media (max-width:700px){.bp-stili{top:auto;bottom:66px;}.bp-stili button{padding:7px 7px;font-size:12px;}}
