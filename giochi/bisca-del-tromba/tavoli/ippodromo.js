@@ -589,7 +589,7 @@ export function crea(canvas, su) {
     },
     salta() { if (modo !== 'gara' || gara.finito) return; gara.finito = true; fine(); },
     attivo(si) { if (si === acceso) return; acceso = si; if (si) { ultimo = performance.now(); misura(); raf = requestAnimationFrame(giro); } else cancelAnimationFrame(raf); },
-    misura, stile(n) { post.stile(n); }, STILI: Finale.STILI,
+    misura,
     prova: { passo(dt, n) { for (let i = 0; i < (n || 1); i++) passoScena(dt); return tG; }, vai(t) { let k = 0; while (modo === 'gara' && tG < t && k++ < 4000) corsa(1 / 60); passoScena(1 / 60); return tG; }, metri: t => gara.c.map(c => posizioneCane(c, t)), get modo() { return modo; }, info: () => ren.info.render },
   };
 }

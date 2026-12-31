@@ -133,17 +133,9 @@ const BP = Object.assign(ogBase('pani', { titolo: 'Borsa dei Pani', icona: '🥖
         volume: (v, lento, folla) => { if (!giri) return; volume(giri.galoppo, v * .8 * (lento < .5 ? .25 : 1)); if (giri.galoppo) try { giri.galoppo.s.playbackRate.value = 1.12 * (lento < .5 ? .5 : 1); } catch (e) {} volume(giri.boato, Math.max(0, folla - .15) * .55); volume(giri.brusio, .2 + folla * .25); },
         foto: u => { suona('scatto', 1); const f = this.$('.bp-foto'); if (u) { f.querySelector('img').src = u; f.hidden = false; setTimeout(() => { f.hidden = true; }, 1900); } },
       });
-      this.scena.presenta(this.corsa.cani); this.provaStili(); this.accendi();
+      this.scena.presenta(this.corsa.cani); this.accendi();
     }).catch(e => { console.warn('Ippodromo non disponibile:', e); this.scena = null; this.$('.bp-palco').classList.add('senza'); });
     this.accendi();
-  },
-  // PROVVISORIO, solo in anteprima e in locale: si cambia il post processing dal vivo finché Leo non sceglie
-  provaStili() {
-    if (!/^(gogobar-.*\.vercel\.app|localhost)$/.test(location.hostname) || this.$('.bp-stili')) return;
-    const S = this.scena.STILI, d = document.createElement('div'), MEM = 'gogobar.prova.stile'; d.className = 'bp-stili';
-    const usa = n => { this.scena.stile(n); try { localStorage.setItem(MEM, n); } catch (e) {} [...d.children].forEach(b => b.classList.toggle('on', b.dataset.n === n)); };
-    d.innerHTML = Object.keys(S).map(n => `<button type="button" data-n="${n}">${S[n].nome}</button>`).join(''); d.addEventListener('click', e => { const b = e.target.closest('button'); if (b) usa(b.dataset.n); });
-    this.$('.bp-palco').appendChild(d); let m = ''; try { m = localStorage.getItem(MEM); } catch (e) {} usa(S[m] ? m : 'cinema');
   },
   accendi() { const si = gioco === 'pani' && !document.hidden; if (this.scena) this.scena.attivo(si); if (gioco !== 'pani') zitti(); },
   guarda(i) { if (this.fase !== 'bet') return; if (this.scena) this.scena.guarda(i); const n = this.$('.bp-nome'); n.hidden = i == null; if (i != null) n.innerHTML = num(i) + '<b>' + this.corsa.cani[i].nome + '</b><small>' + MANIERA[this.corsa.cani[i].car] + '</small>'; },
