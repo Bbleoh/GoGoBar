@@ -411,6 +411,147 @@ body.al-tavolo{padding-block:8px 8px}
   .al-tavolo .card.lg{--cw:clamp(64px,5.6vw,80px)}
   .al-tavolo .main .big{min-height:58px}
 }
+
+/* ---------- telefono: il tavolo riempie lo schermo, comandi sotto il pollice ---------- */
+.tel-bet{display:none}
+@media (max-width:819px){
+  body.al-tavolo{padding:6px 10px calc(8px + env(safe-area-inset-bottom,0px));height:100dvh;min-height:0;overflow:hidden}
+  .al-tavolo #app{height:100%;max-width:520px}
+  .al-tavolo #table{display:flex;flex-direction:column;height:100%;min-height:0}
+  .al-tavolo .topbar{gap:6px}
+  .al-tavolo .topbar .pill{padding:0 8px;height:36px;max-width:none}
+  .al-tavolo .topbar .ibtn{width:44px;height:36px}
+  .al-tavolo .topbar .pill.inl{gap:6px}.al-tavolo .topbar .pill i{letter-spacing:.02em;font-size:10px}
+  .al-tavolo #table>.panel:has(.modeline){display:contents}
+  .al-tavolo .dealerline{display:none}
+  .al-tavolo.mani .modeline{display:none!important}
+  .al-tavolo .modeline{display:block;margin:4px 0 0;font-size:10px;letter-spacing:.06em}
+  .al-tavolo .modeline:empty{display:none}
+  .al-tavolo .tbl{flex:1 1 0;min-height:0;width:100%;aspect-ratio:auto;margin:8px 0 0}
+  .al-tavolo .rail{top:20px;bottom:30px;border-radius:40% / 30%}.al-tavolo .felt{inset:33px 13px 43px;border-radius:39% / 29%}
+  .al-tavolo .rail::after{inset:8px}
+  .al-tavolo .felt-logo{display:none}
+  /* posti: carte, faccia, targhetta e puntate hanno ognuno il suo spazio, niente si copre.
+     --s = altezza in piu' rispetto al telefono piccolo, distribuita tra posti, carte comuni e carte tue */
+  .al-tavolo .tbl{--bw:min(58px,calc((100vw - 74px)/5));--lato:115px}
+  .al-tavolo .seat,.al-tavolo .seat .hole{animation:none}
+  /* un blocco per giocatore, uguale per tutti: le sue carte poggiano sulla sua targhetta, dentro la stessa cornice */
+  .al-tavolo .seat{width:var(--lato);display:grid;gap:3px 0;padding:3px;justify-items:center;align-items:center;grid-template:"h h" 46px "a p" 36px / 34px minmax(0,1fr);
+    border-radius:3px;background:linear-gradient(#0a1a12d9,#050b08e6);box-shadow:0 0 0 1px var(--golddim),0 6px 16px #0009}
+  .al-tavolo .seat.folded,.al-tavolo .seat.out{background:#050b0880;box-shadow:0 0 0 1px #8a6f3366}
+  .al-tavolo .seat.turn{box-shadow:0 0 0 2px var(--gold2),0 0 22px #f2dc9a88}
+  .al-tavolo .seat.winner{box-shadow:0 0 0 2px #ffd25a,0 0 26px #ffd25acc}
+  .al-tavolo .seat.turn .av::before{display:none}
+  .al-tavolo .seat .av,.al-tavolo .seat.winner .av{grid-area:a;width:34px;height:36px;font-size:16px;border-width:1px;box-shadow:none;animation:none}
+  .al-tavolo .seat .av.av2{font-size:11px}
+  .al-tavolo .seat .hole{grid-area:h;margin:0;min-height:0;gap:3px;justify-content:center}
+  .al-tavolo .seat .hole .card.sm{--cw:32px;margin:0;rotate:none;translate:none}
+  .al-tavolo .seat .plate{grid-area:p;margin:0;width:100%;height:36px;min-width:0;max-width:none;padding:0 3px;border-width:1px;border-left:0;box-shadow:none;display:flex;flex-direction:column;justify-content:center;border-color:var(--golddim)}
+  .al-tavolo .seat.turn .plate{border-color:var(--gold2)}
+  .al-tavolo .seat .plate{align-items:center;overflow:hidden}
+  .al-tavolo .seat .nm,.al-tavolo .seat .nm.long,.al-tavolo .seat .nm.xl{font-size:12.5px}
+  .al-tavolo .seat .nm.two{font-size:10.5px;white-space:nowrap}
+  .al-tavolo .seat .nm{text-transform:none;letter-spacing:0;line-height:1.1}
+  .al-tavolo .seat .stk{font-size:14.5px;line-height:1.15}
+  .al-tavolo .seat .hn{grid-area:p;z-index:3;margin:18px 0 0;font-size:10.5px;letter-spacing:-.01em;line-height:1;white-space:nowrap;min-height:0;color:var(--gold2);text-shadow:none;align-self:start;justify-self:center}
+  .al-tavolo .seat:has(.hn:not(:empty)) .stk{display:none}
+  .al-tavolo .seat:has(.hn:not(:empty)) .plate{justify-content:flex-start;padding-top:2px}
+  .al-tavolo .seat.winner .av::after{display:none}
+  .al-tavolo .seat .bub{top:calc(100% + 3px);line-height:14px}
+  .al-tavolo .seat .badge,.al-tavolo .sl.s3 .badge{top:4px;left:2px;right:auto;align-items:flex-start}
+  .al-tavolo .seat .tg{padding:0 2px;letter-spacing:0;font-size:9px}
+  .al-tavolo .seat .bub.fd{top:26px;transform:translate(-50%,-50%);background:none;animation:none;color:var(--cream);font-size:15px}
+  .al-tavolo .card.hl{translate:none}
+  .al-tavolo .card.dim{opacity:1;filter:brightness(.5) saturate(.7)}
+  .al-tavolo .seat.folded{opacity:.62}
+  .al-tavolo .tg.d{border-radius:50%}
+  .al-tavolo .eqb{position:absolute;top:calc(100% + 20px);left:50%;transform:translateX(-50%);margin:0;padding:0 5px}
+  .al-tavolo .sl.s2{top:0}
+  .al-tavolo .sl.s1{left:0;top:calc(48px + max(0px,100% - 372px)*.4)}
+  .al-tavolo .sl.s3{right:0;top:calc(48px + max(0px,100% - 372px)*.4)}
+  .al-tavolo .bs.b1,.al-tavolo .bs.b3{width:var(--lato);top:calc(159px + max(0px,100% - 372px)*.4)}
+  .al-tavolo .bs.b1{left:0}.al-tavolo .bs.b3{right:0}
+  .al-tavolo .bs.b2{top:112px}
+  .al-tavolo .bs.b0{left:16%;top:auto;bottom:34px}
+  .al-tavolo #btnProb{opacity:1}
+  .al-tavolo .bet{padding:1px 6px 1px 3px}
+  .al-tavolo .potarea{top:calc(140px + max(0px,100% - 372px)*.42);width:auto;gap:6px;flex-direction:row}
+  .al-tavolo .potpile{height:20px;min-width:0}
+  .al-tavolo .potarea .pill{background:none;border:0;box-shadow:none;padding:0}
+  .al-tavolo .potarea .pill b{font-size:22px;line-height:1}
+  .al-tavolo .potarea .pill i{display:none}
+  .al-tavolo .sidepots{position:absolute;top:100%;white-space:nowrap;display:none}
+  .al-tavolo .board{top:calc(181px + max(0px,100% - 372px)*.52);gap:5px}
+  .al-tavolo .card.md,.al-tavolo .slot{--cw:var(--bw)}
+  .al-tavolo .slot{border:1.5px solid #f2dc9a22;background:#0002}
+  /* le tue carte: affiancate e intere, la targhetta sta sotto */
+  .al-tavolo .me,.al-tavolo .me.turn,.al-tavolo .me.winner{margin:-87px 0 0;padding:0;gap:6px;flex-direction:column;background:none;border:0;box-shadow:none}
+  .al-tavolo .me .hole{margin:0;min-height:0;gap:6px}
+  .al-tavolo .me .hole .card.lg{--cw:61px;margin:0;rotate:none;translate:none}
+  .al-tavolo .me .info{flex:none;flex-direction:row;align-items:center;gap:10px;height:34px;padding:0 14px;border-radius:3px;
+    background:linear-gradient(#24140c,#0c0604);border:1.5px solid var(--gold);box-shadow:0 4px 12px #000b}
+  .al-tavolo .me.turn .info{border-color:var(--gold2);box-shadow:0 0 0 1px var(--gold),0 0 20px #f2dc9a99}
+  .al-tavolo .me.winner .info{border-color:#fff3c4;box-shadow:0 0 0 2px #ffd25a,0 0 26px #ffd25acc}
+  .al-tavolo .me .row1 .nm{display:none}.al-tavolo .me .row1:not(:has(.tg)){display:none}
+  .al-tavolo .me .stk{font-size:18px}.al-tavolo .me .hn{font-size:13px;min-height:0;white-space:nowrap}
+  .al-tavolo .me .gain{white-space:nowrap}
+  /* panno: luce al centro e filo d'oro */
+  .al-tavolo .felt{background:var(--tessuto),radial-gradient(ellipse 75% 60% at 50% 50%,#2a9a69 0%,#17704b 45%,#0c4330 80%,#08291d 100%)}
+  .al-tavolo .felt::after{inset:14px;border-radius:inherit;background:none;border:1px solid #f2dc9a33;filter:none}
+  /* comandi: stessa altezza in ogni fase, cosi' il tavolo non si sposta mai */
+  .al-tavolo #controls,.al-tavolo .fine{margin-top:8px}
+  .al-tavolo #controls{height:158px;align-content:end;flex:none}
+  .al-tavolo #pills,.al-tavolo .chipwrap,.al-tavolo #sub,.al-tavolo #hint{display:none}
+  .al-tavolo .tel-bet{display:grid;gap:6px}
+  .tel-bet.spento{visibility:hidden}
+  .tb-riga{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:8px;align-items:center}
+  .tb-riga button{height:44px;border-radius:3px;border:1.5px solid var(--gold);background:#0d1a13;color:var(--gold2);font:800 24px/1 var(--display)}
+  .tb-riga button:active,.tb-pre button:active{filter:brightness(1.5)}
+  .tb-riga input{width:100%;height:44px;margin:0;background:none;-webkit-appearance:none;appearance:none;touch-action:none}
+  .tb-riga input::-webkit-slider-runnable-track{height:8px;border-radius:4px;border:1px solid var(--golddim);background:linear-gradient(90deg,var(--gold) var(--p,0%),#000a var(--p,0%))}
+  .tb-riga input::-moz-range-track{height:8px;border-radius:4px;border:1px solid var(--golddim);background:linear-gradient(90deg,var(--gold) var(--p,0%),#000a var(--p,0%))}
+  .tb-riga input::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;margin-top:-14px;border-radius:50%;border:3px dashed #fffc;background:var(--red);box-shadow:0 2px 6px #000c,0 0 0 2px var(--red2)}
+  .tb-riga input::-moz-range-thumb{width:30px;height:30px;border-radius:50%;border:3px dashed #fffc;background:var(--red)}
+  .tb-pre{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+  .tb-pre button{height:44px;border-radius:3px;border:1px solid var(--golddim);background:#0009;color:var(--gold2);font:700 13px/1 var(--display)}
+  .tb-pre button[aria-pressed="true"]{background:linear-gradient(#f2dc9a,#c39a38);color:#241906;border-color:#fff3c4}
+  .al-tavolo .main{grid-template-columns:1fr 1.2fr 1.4fr}
+  .al-tavolo .main .big{min-height:56px;font-size:15px;letter-spacing:.03em}.al-tavolo .main .big small{font-size:14px;letter-spacing:0}
+  .al-tavolo #table>.result{flex:none;margin-top:8px;height:96px;overflow:auto;padding:8px 10px;font-size:14px}
+  .al-tavolo .result .big-line{font-size:18px;margin:0}.al-tavolo .result ul{font-size:13px;margin-top:3px}
+  .al-tavolo .nextbar{margin-top:6px;height:56px;flex:none}
+  /* probabilita' e storico: foglio che si apre dal tasto % */
+  .al-tavolo #table>.panel:last-of-type{display:none}
+  .tel-prob.al-tavolo #table>.panel:last-of-type{display:block;position:fixed;z-index:20;left:8px;right:8px;top:50px;max-height:52dvh;overflow:auto}
+  .al-tavolo .pfold{display:none}.al-tavolo .pbody{margin:0}
+}
+@media (max-width:819px) and (max-height:580px){
+  .al-tavolo .tbl{--bw:min(50px,calc((100vw - 74px)/5));--lato:108px;margin-top:6px}
+  .al-tavolo .seat{grid-template-rows:40px 31px;padding:2px;gap:2px 0}
+  .al-tavolo .seat .hole .card.sm{--cw:28px}.al-tavolo .seat .plate,.al-tavolo .seat .av,.al-tavolo .seat.winner .av{height:31px}
+  .al-tavolo .seat .stk{font-size:13.5px}.al-tavolo .seat .hn{margin-top:16px;font-size:9.5px}
+  .al-tavolo .tg.d{width:18px;height:18px}
+  .al-tavolo .seat .bub{font-size:9px;top:calc(100% + 2px);line-height:12px}.al-tavolo .seat .bub.fd{top:22px}
+  .al-tavolo .eqb{top:calc(100% + 15px);font-size:9.5px}
+  .al-tavolo .sl.s1,.al-tavolo .sl.s3{top:32px}
+  .al-tavolo .bs.b1,.al-tavolo .bs.b3{top:124px}.al-tavolo .bs.b2{top:92px}
+  .al-tavolo .bet{font-size:11px;line-height:15px;padding-block:0}
+  .al-tavolo .potarea{top:112px}.al-tavolo .potarea .pill b{font-size:19px}.al-tavolo .board{top:143px}
+  .al-tavolo .me .hole .card.lg{--cw:50px}.al-tavolo .me,.al-tavolo .me.turn,.al-tavolo .me.winner{margin-top:-72px;gap:5px}
+  .al-tavolo .bs.b0{bottom:16px}
+}
+@media (max-width:819px) and (max-height:545px){
+  .al-tavolo .topbar .ibtn,.al-tavolo .topbar .pill{height:32px}.al-tavolo #app{gap:0}
+  .al-tavolo .tbl{--bw:44px;margin-top:4px}
+  .al-tavolo .me .hole .card.lg{--cw:44px}.al-tavolo .me,.al-tavolo .me.turn,.al-tavolo .me.winner{margin-top:-64px;gap:4px}
+  .al-tavolo .me .info{height:30px}
+  .al-tavolo #controls{height:134px;margin-top:6px}
+  .al-tavolo .tel-bet{gap:5px}.al-tavolo #controls{gap:5px!important}.tb-pre button,.tb-riga button,.tb-riga input{height:38px}
+  .al-tavolo .main .big,.al-tavolo .nextbar .big{min-height:48px}.al-tavolo .nextbar{height:48px}
+  .al-tavolo #table>.result{height:80px;margin-top:6px}
+}
+@media (max-width:819px) and (max-height:480px){body.al-tavolo{height:auto;overflow-y:auto}.al-tavolo #app{height:492px}}
+@media (min-width:820px){#btnProb{display:none}}
 /* dentro la Bisca: si vede la sala dietro */
 .in-bisca body{background:#050a07a6;background-image:none}
 /* stile Insegna (come la Bisca) */
@@ -453,6 +594,7 @@ body{letter-spacing:0}
     <div class="topbar">
       <button class="ibtn" id="btnBack" aria-label="Lascia il tavolo">‹</button>
       <div class="pill inl"><i id="tblName">TAVOLO</i><b id="tblBlinds"></b></div>
+      <button class="ibtn" id="btnProb" aria-label="Probabilità e storico" aria-pressed="false">%</button>
       <button class="ibtn" id="btnSnd" aria-label="Suoni" aria-pressed="true">♪</button>
       <button class="ibtn" id="btnInfoT" aria-label="Regole e probabilità">?</button>
     </div>
@@ -480,6 +622,7 @@ body{letter-spacing:0}
       <div class="pills" id="pills"></div>
       <div class="chipwrap"><div class="chips" id="chips"></div></div>
       <div class="sub" id="sub"></div>
+      <div class="tel-bet" id="telBet"></div>
       <div class="main" id="main"></div>
       <div class="hint" id="hint"></div>
     </div>
@@ -1685,7 +1828,7 @@ function seatHTML(i) {
     dx: FLY[i][0], dy: FLY[i][1], dl: face ? i * 80 + k * 60 : (k * 4 + dealOrd(i)) * 100, rt: k ? 14 : -14,
     cls: V.resultShown && G.result.type === 'showdown' ? (wc.has(c) ? 'hl' : 'dim') : ''
   })).join('') : '';
-  const hn = hasCards && face ? handNameFor(p) : '';
+  const hn = hasCards && face ? (TEL.matches ? handNameFor(p).split(/:| (?:di|al|allo|alla|all)[ ’\x27]/)[0] : handNameFor(p)) : '';
   const eqb = V.eq && V.eq[i] != null && hasCards ? `<div class="eqb">${pct(V.eq[i])}</div>` : '';
   const tags = (G.dealer === i ? '<span class="tg d">D</span>' : '') + (G.sbSeat === i ? '<span class="tg">SB</span>' : '') + (G.bbSeat === i ? '<span class="tg">BB</span>' : '');
   const burst = isW && once('bu' + G.handNo + '-' + i) ? '<div class="burst">' + Array.from({ length: 12 }, (_, k) => `<i style="--a:${k * 30}deg"></i>`).join('') + '</div>' : '';
@@ -1703,7 +1846,7 @@ function chipLevel(b) { const v = chipVals(); return b >= v[3] ? 4 : b >= v[2] ?
 function fitNames() {
   document.querySelectorAll('.seat .nm').forEach(el => {
     el.style.fontSize = ''; el.style.letterSpacing = '';
-    const pl = el.parentElement, max = pl.clientWidth - 14;
+    const pl = el.parentElement, max = pl.clientWidth - (matchMedia('(max-width:819px)').matches ? 6 : 14);
     let fs = parseFloat(getComputedStyle(el).fontSize);
     while (el.scrollWidth > max && fs > 6) { fs -= 0.5; el.style.fontSize = fs + 'px'; el.style.letterSpacing = '0'; }
   });
@@ -1784,7 +1927,32 @@ function renderMe() {
 /* ---------- controlli ---------- */
 function myLegal() { return V.busy || G.toAct !== 0 || G.phase === 'complete' ? null : G.legal(0); }
 function raiseTotal() { return G.currentBet + V.inc; }
+const TEL = matchMedia('(max-width:819px)');
+const minInc = L => Math.min(maxInc(L), L.minRaiseTo - G.currentBet);
+const maxInc = L => G.players[0].stack - L.toCall;
+/* quote veloci: il piatto si conta come se avessi gia' pareggiato */
+function quoteTel(L) {
+  const pot = G.pot() + L.toCall, q = f => Math.min(maxInc(L), Math.max(minInc(L), Math.round(pot * f / 10) * 10));
+  return [['Min', minInc(L)], ['½', q(.5)], ['¾', q(.75)], ['Piatto', q(1)], ['All-in', maxInc(L)]];
+}
+function renderTelBet(L) {
+  const el = $('telBet'), ok = L && L.canRaise;
+  el.classList.toggle('spento', !ok);
+  if (!ok) { if (!el.innerHTML) el.innerHTML = '<div class="tb-pre"><button disabled></button></div>'; return; }
+  const mn = minInc(L), mx = maxInc(L), firma = [G.handNo, G.currentBet, mn, mx, G.pot()].join('|');
+  if (el.dataset.firma !== firma) {
+    el.dataset.firma = firma;
+    el.innerHTML = `<div class="tb-pre">${quoteTel(L).map(([n, v]) => `<button data-tinc="${v}">${n}</button>`).join('')}</div>
+      <div class="tb-riga"><button data-tpiu="-1" aria-label="Meno">−</button><input type="range" id="telRange" min="0" max="1000" aria-label="Puntata"><button data-tpiu="1" aria-label="Più">+</button></div>`;
+  }
+  let scelto = false;
+  el.querySelectorAll('[data-tinc]').forEach(b => { const s = !scelto && +b.dataset.tinc === V.inc; if (s) scelto = true; b.setAttribute('aria-pressed', s); });
+  const rg = $('telRange'), pos = mx > mn ? Math.sqrt((V.inc - mn) / (mx - mn)) * 1000 : 1000;
+  if (document.activeElement !== rg || !V.trascina) rg.value = pos;
+  rg.style.setProperty('--p', pos / 10 + '%');
+}
 function renderControls() {
+  document.body.classList.toggle("mani", G.mode !== "torneo");
   const L = myLegal(), p = G.players[0];
   const showNext = G.phase === 'complete' && V.resultShown;
   $('controls').hidden = showNext; $('nextbar').hidden = !showNext;
@@ -1801,6 +1969,9 @@ function renderControls() {
     `<button class="btn" data-act="clear" ${L && V.inc > 0 ? '' : 'disabled'}>Annulla</button>
      <button class="btn" data-act="min" ${L && L.canRaise ? '' : 'disabled'}>Minimo</button>
      <button class="btn" data-act="max" ${L && L.canRaise ? '' : 'disabled'}>All-in</button>`;
+  const tel = TEL.matches;
+  if (tel && L && L.canRaise) V.inc = Math.min(maxInc(L), Math.max(V.inc, minInc(L)));
+  if (tel) renderTelBet(L);
   // pulsanti principali
   let callLbl = 'CHECK', callSub = '';
   if (L && L.toCall > 0) { callLbl = L.callAmt >= p.stack ? 'ALL-IN' : 'PAREGGIA'; callSub = money(L.callAmt); }
@@ -2273,6 +2444,26 @@ document.addEventListener('click', e => {
     return;
   }
 });
+/* cursore: fine in basso, veloce verso l'all-in; scatti da mezzo small blind */
+document.addEventListener('input', e => {
+  if (e.target.id !== 'telRange') return;
+  const L = myLegal(); if (!L || !L.canRaise) return;
+  const mn = minInc(L), mx = maxInc(L), f = e.target.value / 1000, st = Math.max(1, Math.round(G.bb / 5));
+  V.trascina = true;
+  V.inc = f >= .995 ? mx : Math.min(mx, mn + Math.round((mx - mn) * f * f / st) * st);
+  renderControls(); V.trascina = false;
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-tinc],[data-tpiu]'); if (!b) return;
+  const L = myLegal(); if (!L || !L.canRaise) return;
+  const v = b.dataset.tinc ? +b.dataset.tinc : V.inc + b.dataset.tpiu * G.bb;
+  V.inc = Math.min(maxInc(L), Math.max(minInc(L), v)); sfx.chip(); renderControls();
+});
+$('btnProb').onclick = () => {
+  const on = document.body.classList.toggle('tel-prob'); sfx.click();
+  $('btnProb').setAttribute('aria-pressed', on); PANEL_OPEN = on; $('pbody').hidden = !on;
+  if (on && G) { V.probKey = ''; renderProbs(); }
+};
 $('btnBack').onclick = leaveTable;
 $('btnInfoL').onclick = $('btnInfoT').onclick = () => showOverlay(rulesHTML());
 $('btnSnd').onclick = () => { audioOn = !audioOn; $('btnSnd').setAttribute('aria-pressed', audioOn); if (audioOn) sfx.click(); };
