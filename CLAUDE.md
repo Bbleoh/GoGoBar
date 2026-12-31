@@ -38,6 +38,7 @@ Leo vuole limitare l'uso. Valgono sempre:
 | `contenuti.js` | **L'unica fonte dei contenuti**: `CONTENUTI.giochi`, `.video` (playlist), `.musica` (album), `.chiSiamo`. Istruzioni in testa al file |
 | `novita.json` | Le voci della lista **Novità!** in home. Si aggiorna in ogni PR (regola 11) |
 | `video/`, `musica/`, `profilo/`, `chi-siamo/`, `suggerimenti/` | Pagine Video, Musica (giradischi e scaffale album), Area personale, Chi siamo, Suggerimenti |
+| `fomo/`, `marketplace/`, `risorse/js/avatar.js` | FOMO (tutti gli iscritti), Marketplace (gogome, gatto, frase nel banner), disegni e prezzi dei pezzi. Dettagli in docs/sito.md |
 | `risorse/js/account.js`, `risorse/js/account-ui.js` | Account senza password (Firebase Anonymous Auth + codice di abbinamento) |
 | `risorse/js/gogoldbar.js` | Valuta del sito GoGoldBar (GGB), trofei, paywall |
 | `risorse/js/radio.js` | Il lettore unico del sito (radio) |

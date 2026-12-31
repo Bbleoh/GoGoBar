@@ -328,7 +328,7 @@
     return db('account/' + acc.id + '/dispositivi').then(function (d) {
       var altri = Object.keys(d || {}).filter(function (u) { return u !== uid; });
       if (altri.length) return db('account/' + acc.id + '/dispositivi/' + uid, 'DELETE');
-      return db('nomi/' + chiave(acc.nome), 'DELETE').catch(function () {})
+      return Promise.all(['vetrina/' + acc.id, 'banner/' + acc.id, 'nomi/' + chiave(acc.nome)].map(function (p) { return db(p, 'DELETE').catch(function () {}); }))
         .then(function () { return db('account/' + acc.id, 'DELETE'); });
     }).catch(function (e) { if (!e.negato) throw e; }).then(function () {
       return db('uid2account/' + uid, 'DELETE').catch(function () {});
