@@ -56,17 +56,21 @@
   function P(id, nome, rar, f, da) { PEZZI[id] = { cat: id.split('.')[0], nome: nome, rar: rar, prezzo: RARITA[rar].prezzo, da: da || '', f: f }; }
 
   /* ── attrezzi ── */
-  function p(d, fill, sw, extra) { return '<path d="' + d + '" fill="' + (fill || 'none') + '" stroke="' + K + '" stroke-width="' + (sw == null ? 3 : sw) + '" ' + (extra || '') + '/>'; }
+  // le forme piene col contorno da 3 prendono da sole l'ombra in basso a destra
+  function volume(forma, col, q) { var i = 'vo' + (++n); return '<clipPath id="' + i + '">' + forma + '</clipPath><g clip-path="url(#' + i + ')"><g fill="' + scuro(col, q || .24) + '">' + forma + '</g><g fill="' + col + '" transform="translate(-4 -3.5)">' + forma + '</g></g>'; }
+  function p(d, fill, sw, extra) { if ((sw == null || sw === 3) && !extra && /^#/.test(fill || '')) return volume('<path d="' + d + '"/>', fill) + '<path d="' + d + '" fill="none" stroke="' + K + '" stroke-width="3"/>'; return '<path d="' + d + '" fill="' + (fill || 'none') + '" stroke="' + K + '" stroke-width="' + (sw == null ? 3 : sw) + '" ' + (extra || '') + '/>'; }
   function liscio(d, fill, extra) { return '<path d="' + d + '" fill="' + fill + '" ' + (extra || '') + '/>'; }
   function tratto(d, col, sw) { return '<path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="' + sw + '"/>'; }
-  function c(x, y, r, fill, sw) { return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + fill + '"' + (sw ? ' stroke="' + K + '" stroke-width="' + sw + '"' : '') + '/>'; }
+  function c(x, y, r, fill, sw) { if (sw === 3 && r >= 9 && /^#/.test(fill) && fill !== '#fff') return volume('<circle cx="' + x + '" cy="' + y + '" r="' + r + '"/>', fill) + '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="none" stroke="' + K + '" stroke-width="3"/>'; return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + fill + '"' + (sw ? ' stroke="' + K + '" stroke-width="' + sw + '"' : '') + '/>'; }
   function e(x, y, rx, ry, fill, sw) { return '<ellipse cx="' + x + '" cy="' + y + '" rx="' + rx + '" ry="' + ry + '" fill="' + fill + '"' + (sw ? ' stroke="' + K + '" stroke-width="' + sw + '"' : '') + '/>'; }
   function img(f, x, y, w, h, giro) { return '<image href="' + X.radice + f + '" x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '"' + (giro ? ' transform="' + giro + '"' : '') + '/>'; }
   // più forme unite in una sagoma sola: prima tutte col contorno, poi tutte senza
-  function unite(forme, col) { return '<g fill="' + col + '"><g stroke="' + K + '" stroke-width="6">' + forme + '</g>' + forme + '</g>'; }
+  function unite(forme, col) { return '<g fill="' + col + '"><g stroke="' + K + '" stroke-width="6">' + forme + '</g></g>' + volume(forme, col); }
   function palle(l) { return l.map(function (q) { return '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="' + q[2] + '"/>'; }).join(''); }
   function due(s) { return '<g transform="translate(140 110)">' + s + '</g><g transform="translate(100 110) scale(-1 1)">' + s + '</g>'; }   // lo stesso disegno sui due occhi
   function mescola(col, con, q) {
+    if (/^#...$/.test(col)) col = '#' + col[1] + col[1] + col[2] + col[2] + col[3] + col[3];
+    if (!/^#/.test(col)) return con === '#1a0c08' ? '#9a6512' : '#fff1b8';   // l'oro è un gradiente
     var a = parseInt(col.slice(1), 16), b = parseInt(con.slice(1), 16), r = 0;
     for (var s = 16; s >= 0; s -= 8) r = r * 256 + Math.round((a >> s & 255) * (1 - q) + (b >> s & 255) * q);
     return '#' + ('00000' + r.toString(16)).slice(-6);
@@ -88,7 +92,7 @@
     .forEach(function (v, i) { P('viso.' + v[0], v[1], i < 3 ? 'serie' : 'comune', function () { return viso(v[2], v[3], v[4]); }); });
 
   /* ── capelli: { r: dietro la testa, d: davanti } ── */
-  function calotta(att, col) { return p('M65 112 C48 20 192 20 175 112 ' + att + ' Z', col); }
+  function calotta(att, col) { return p('M65 112 C48 20 192 20 175 112 ' + att + ' Z', col) + tratto('M81 71 Q95 55 115 51 M125 50 L130 50.3', chiaro(col, .3), 5) + tratto('M165 66 Q172 80 172 96', scuro(col, .45), 2); }
   function H(id, nome, rar, f, da) { P('capelli.' + id, nome, rar, f, da); }
   H('corti', 'Corti', 'serie', function (k) { return { d: calotta('Q170 86 160 80 Q120 68 80 80 Q70 86 65 112', k) }; });
   H('riga', 'Riga di lato', 'serie', function (k) { return { d: calotta('Q172 90 160 84 Q112 86 94 64 Q86 82 74 88 Q68 94 65 112', k) + tratto('M94 64 Q98 50 108 44', scuro(k, .5), 2.5) }; });
@@ -212,6 +216,12 @@
   V('oro', 'Armatura d\'oro', 'mitico', function () { return { b: '@ORO', m: '@ORO', lun: 1, g: '@ORO', s: '@ORO', guanti: '@ORO', t: p('M88 164 Q104 158 119 170 L119 200 Q98 206 86 192 Z M152 164 Q136 158 121 170 L121 200 Q142 206 154 192 Z', '@ORO2') + tratto('M94 212 Q120 220 146 212 M92 224 Q120 232 148 224', '#7a4e08', 2.6) + tratto('M94 170 Q102 164 112 170', '#fff8d8', 4), o: p('M66 176 Q68 152 94 154 Q104 160 100 176 Q82 170 66 176 Z M174 176 Q172 152 146 154 Q136 160 140 176 Q158 170 174 176 Z', '@ORO2') + '<g class="av-luce">' + liscio('M146 176 l3 9 9 3 -9 3 -3 9 -3 -9 -9 -3 9 -3 Z', '#fffbe6') + '</g>' }; });
   V('papi', 'Cappotto di Papi', 'mitico', function () { return { b: '#0b0a0f', m: '#0b0a0f', lun: 1, g: '#08070b', s: '#050407', guanti: '#d8d2cc', t: p('M102 154 L120 190 L138 154 Z', '#17151d', 2.4), o: p('M82 170 L62 276 L74 270 L82 282 L94 272 L106 284 L118 272 L118 188 L100 154 Z M158 170 L178 276 L166 270 L158 282 L146 272 L134 284 L122 272 L122 188 L140 154 Z', '#0b0a0f', 3, 'style="stroke:#3a3648"') + p('M100 152 L86 142 L84 170 L118 196 Z M140 152 L154 142 L156 170 L122 196 Z', '#15131b', 3, 'style="stroke:#3a3648"') + '<g class="av-polvere">' + [[60, 270, 3], [68, 284, 2], [180, 262, 3], [186, 280, 2.4], [52, 250, 2], [192, 244, 2], [98, 290, 2.4], [148, 290, 3]].map(function (q) { return c(q[0], q[1], q[2], '#0b0a0f'); }).join('') + '</g>' }; }, 'Resident Crevil');
 
+  function calcio(b, r, col, g) { return function () { return { b: b, m: b, g: g, corti: 1, s: '#1f1f24', t: (r ? '<path d="M92 150 V240 M108 150 V240 M124 150 V240 M140 150 V240 M156 150 V240" stroke="' + r + '" stroke-width="8"/>' : liscio('M80 150 L98 154 L88 240 H76 Z M160 150 L142 154 L152 240 H164 Z', '#fff', 'opacity=".75"')) + tratto('M106 157 L120 170 L134 157', col, 4) }; }; }
+  V('celeste', 'Maglia celeste', 'raro', calcio('#7fc0ea', '', '#fff', '#f7f3e8'), 'Corri Marf!');
+  V('bianconera', 'Maglia bianconera', 'raro', calcio('#f7f3e8', '#1f1f24', '#1f1f24', '#1f1f24'), 'Corri Marf!');
+  V('vito', 'Tenuta di Vito', 'raro', function () { return { b: '#6b6d73', m: '#6b6d73', g: '#dccba6', corti: 1, s: '#3c3d44', t: tratto('M106 157 Q120 168 134 157', '#3f4046', 3.5) + tratto('M96 206 Q102 212 98 222 M142 200 Q136 208 142 218', '#4e5056', 2.2) }; }, 'Corri Marf!');
+  V('dado', 'Vestito da dado', 'epico', function () { return { b: '#fffaf0', m: '#fffaf0', lun: 1, g: '#d2452f', s: '#d2452f', o: '<rect x="78" y="152" width="84" height="80" rx="15" fill="#d9cfba" stroke="' + K + '" stroke-width="3"/><rect x="78" y="152" width="78" height="74" rx="14" fill="#fffaf0"/>' + [[98, 172], [138, 172], [118, 190], [98, 208], [138, 208]].map(function (q) { return c(q[0], q[1], 6.5, K) + c(q[0] - 2, q[1] - 2, 1.8, '#6d665a'); }).join('') }; }, 'GoGoBarty');
+
   /* ── in testa: { d, r, copre: taglia i capelli sopra la fronte, maschera: copre tutta la faccia } ── */
   function T(id, nome, rar, f, da) { P('testa.' + id, nome, rar, f, da); }
   T('cappellino', 'Cappellino', 'comune', function (k, a) { return { copre: 1, d: p('M64 80 C56 14 184 14 176 80 Q120 64 64 80 Z', a.colvest) + p('M112 74 Q170 62 206 84 Q196 94 172 90 Q142 78 112 82 Z', scuro(a.colvest)) + c(120, 31, 4, scuro(a.colvest), 2.4) + tratto('M120 34 Q114 52 116 70', scuro(a.colvest, .4), 2) }; });
@@ -221,6 +231,9 @@
   T('fiori', 'Coroncina', 'raro', function () { var s = tratto('M66 82 Q120 50 174 82', '#3f7d4a', 6); [[68, 80, '#e06a9a'], [86, 68, '#f2ead6'], [106, 61, '#e4b33c'], [128, 61, '#d2452f'], [150, 68, '#f2ead6'], [171, 80, '#e06a9a']].forEach(function (q) { for (var i = 0; i < 5; i++) s += c(q[0] + Math.cos(i * 1.257) * 7, q[1] + Math.sin(i * 1.257) * 7, 5, q[2], 2); s += c(q[0], q[1], 4, '#f6d77a', 1.6); }); return { d: s }; });
   T('vueltiao', 'Vueltiao', 'raro', function () { return { copre: 1, d: p('M22 70 Q30 90 120 92 Q210 90 218 70 Q200 80 120 78 Q40 80 22 70 Z', '#efe3c4') + tratto('M34 77 Q70 85 120 85 Q170 85 206 77', K, 3) + p('M74 78 C76 20 100 22 120 28 C140 22 164 20 166 78 Q120 86 74 78 Z', '#efe3c4') + tratto('M77 62 Q120 72 163 62 M80 44 Q120 54 160 44', K, 5) + tratto('M78 70 l8 -5 8 7 8 -5 9 6 9 -5 9 5 9 -6 8 5 8 -7 8 5', K, 2) }; }, 'Ritorno al GoGoBar');
   T('neko', 'Orecchie da neko', 'raro', function () { var o = 'M70 70 Q62 24 74 12 Q100 22 112 48 Q88 52 70 70 Z', q = 'M76 58 Q72 32 78 24 Q92 32 100 46 Q86 48 76 58 Z'; return { d: '<g>' + p(o, '#f6f1e6') + liscio(q, '#c93a22') + '</g><g transform="translate(240 0) scale(-1 1)">' + p(o, '#f6f1e6') + liscio(q, '#c93a22') + '</g>' }; }, 'Il gatto della home');
+  T('cuffie', 'Cuffie insonorizzate', 'raro', function () { return { d: tratto('M66 104 C54 22 186 22 174 104', K, 15) + tratto('M66 104 C54 22 186 22 174 104', '#d2452f', 9) + tratto('M80 56 Q98 40 120 40', '#f08a6e', 3.5) + '<g>' + p('M70 90 Q50 88 50 112 Q50 136 70 134 Z', '#2a2a30') + tratto('M57 102 V122', '#6a6878', 3) + '</g><g transform="translate(240 0) scale(-1 1)">' + p('M70 90 Q50 88 50 112 Q50 136 70 134 Z', '#2a2a30') + tratto('M57 102 V122', '#6a6878', 3) + '</g>' }; }, 'Corri Marf!');
+  T('arancino', 'Arancino in equilibrio', 'raro', function () { return { d: '<g class="av-dondola">' + img('giochi/corri-marf/ogg/arancino.webp', 92, -20, 56, 67) + '</g>' }; }, 'Corri Marf!');
+  T('festa', 'Cappellino da festa', 'comune', function () { return { d: p('M88 58 L122 4 L152 60 Q120 48 88 58 Z', '#7d5aa6') + liscio('M104 32 L113 18 L139 38 L145 49 Z M92 52 L98 41 L151 58 Z', '#e4b33c') + p('M88 58 L122 4 L152 60 Q120 48 88 58 Z', 'none', 2.9) + unite(palle([[122, 4, 7], [115, 0, 5], [129, 0, 5], [122, -4, 5]]), '#d2452f') }; }, 'GoGoBarty');
   T('cono', 'Cono stradale', 'raro', function () { return { copre: 1, d: p('M64 80 L176 80 L170 66 L70 66 Z', '#e8622a') + p('M82 68 L112 -8 Q120 -14 128 -8 L158 68 Z', '#ef7431') + liscio('M99 26 L141 26 L149 46 L91 46 Z', '#f7f3e8') + tratto('M99 26 H141 M91 46 H149', K, 2) }; }, 'Corri Marf!');
   T('carabiniere', 'Cappello d\'ordinanza', 'epico', function () { return { copre: 1, d: p('M50 48 Q60 14 120 14 Q180 14 190 48 Q184 64 170 66 L70 66 Q56 64 50 48 Z', '#20222c') + p('M68 62 H172 V80 Q120 68 68 80 Z', '#c7352b') + p('M66 80 Q120 62 174 80 Q166 98 120 92 Q74 98 66 80 Z', '#0f0f14') + tratto('M84 86 Q120 78 150 84', '#5a5c6b', 3) + p('M120 22 Q130 32 124 40 L132 50 L120 58 L108 50 L116 40 Q112 32 120 22 Z', '@ORO', 2.4) }; }, 'Corri Marf!');
   T('aureola', 'Aureola', 'epico', function () { return { d: '<g class="av-galla"><ellipse cx="120" cy="22" rx="42" ry="11" fill="none" stroke="' + K + '" stroke-width="12"/><ellipse cx="120" cy="22" rx="42" ry="11" fill="none" stroke="#f6d77a" stroke-width="7"/><ellipse cx="120" cy="20" rx="42" ry="11" fill="none" stroke="#fffbe6" stroke-width="2"/></g>' }; });
@@ -244,6 +257,13 @@
   function M(id, nome, rar, f, da) { P('mano.' + id, nome, rar, f, da); }
   M('birra', 'Birretta', 'comune', function () { return p('M196 176 h12 v24 h-12', 'none', 5) + p('M168 164 H198 L196 208 H170 Z', '#eeb13a') + liscio('M171 176 h4 l1 28 h-4 Z', '#ffe08c') + unite(palle([[172, 164, 7], [182, 160, 8], [193, 164, 7]]), '#fffaf0'); });
   M('suppli', 'Supplì', 'comune', function () { return img('giochi/corri-marf/ogg/suppli.webp', 160, 162, 46, 46); }, 'Corri Marf!');
+  M('biscotto', 'Biscotto', 'comune', function () { return img('giochi/corri-marf/ogg/biscotto.webp', 158, 176, 62, 19, 'rotate(-24 182 190)'); }, 'Corri Marf!');
+  M('microfono', 'Microfono', 'comune', function () { return '<g transform="rotate(16 182 196)">' + p('M177 178 H189 L187 222 H179 Z', '#2a2a30') + c(183, 168, 12, '#a9adb6', 3) + tratto('M174 163 H192 M173 170 H193 M179 157 V179 M187 157 V179', '#5a5c6b', 1.6) + '</g>'; }, 'Musica');
+  M('vinile', 'Vinile', 'raro', function () { return '<g class="av-gira">' + c(196, 172, 30, '#17140f', 3) + '<g fill="none" stroke="#4a4338" stroke-width="1.4"><circle cx="196" cy="172" r="24"/><circle cx="196" cy="172" r="19"/></g>' + tratto('M178 156 Q184 149 193 147', '#8d8270', 3) + c(196, 172, 11, '#d2452f', 2) + c(196, 172, 2.4, '#f2ead6') + tratto('M190 167 h12', '#f2ead6', 1.8) + '</g>'; }, 'Musica');
+  M('fiches', 'Pila di fiches', 'raro', function () { var s = '', i; for (i = 0; i < 6; i++) { var y = 190 - i * 7, k = ['#d2452f', '#2f6f9f', '#1f1f24', '#3f8a58'][i % 4]; s += '<path d="M166 ' + y + ' v6 a17 6 0 0 0 34 0 v-6 Z" fill="' + scuro(k, .25) + '" stroke="' + K + '" stroke-width="2.2"/>' + e(183, y, 17, 6, k, 2.2) + '<ellipse cx="183" cy="' + y + '" rx="12" ry="4" fill="none" stroke="#fffaf0" stroke-width="1.8" stroke-dasharray="5 4"/>'; } return s; }, 'La Bisca der Tromba');
+  M('telefono', 'Telefono col GPS', 'raro', function () { return '<g transform="rotate(9 182 180)">' + p('M168 142 h30 q4 0 4 4 v56 q0 4 -4 4 h-30 q-4 0 -4 -4 v-56 q0 -4 4 -4 Z', '#1c1c22') + liscio('M168 149 h30 v48 h-30 Z', '#2b4a34') + tratto('M170 190 L180 176 L176 164 L190 152', '#8fd08a', 2) + tratto('M168 170 Q182 164 198 172', '#456e4f', 2) + '<g class="av-papi">' + c(190, 158, 3.4, '#ff4a36') + '</g>' + c(180, 176, 3, '#f6d77a') + '</g>'; }, 'Resident Crevil');
+  M('re', 'Il Re di GGB', 'epico', function () { return img('giochi/bisca-del-tromba/assets/slot/k.webp', 162, 132, 46, 69, 'rotate(12 184 180)'); }, 'La Bisca der Tromba');
+  M('trifase', 'Trifase', 'leggendario', function () { return img('giochi/corri-marf/ogg/trifase.webp', 168, 136, 72, 56) + '<g class="av-fumo">' + tratto('M232 138 q-10 -14 0 -26 q10 -12 0 -26 q-8 -12 2 -22', '#efe9da', 7) + tratto('M224 136 q-12 -12 -4 -26 q8 -12 -2 -24', '#d9d2c2', 4.5) + '</g>'; }, 'Corri Marf!');
   M('fiore', 'Fiore', 'comune', function () { var s = tratto('M182 206 Q186 176 184 156', '#3f7d4a', 4.5); for (var i = 0; i < 6; i++) s += c(184 + Math.cos(i * 1.047) * 9, 148 + Math.sin(i * 1.047) * 9, 7, '#e58ab0', 2.4); return s + c(184, 148, 6, '#f6d77a', 2.4); });
   M('carta', 'Quattro di quadri', 'raro', function () { return '<g transform="rotate(12 184 180)">' + p('M168 148 h34 v48 h-34 Z', '#fffaf0', 2.6) + ['176 158', '194 158', '176 186', '194 186'].map(function (q) { return '<path transform="translate(' + q + ')" d="M0 -6 L5 0 L0 6 L-5 0 Z" fill="#c9302a"/>'; }).join('') + '</g>'; }, 'La Bisca der Tromba');
   M('pringles', 'Tubo di scudo', 'raro', function () { return img('giochi/corri-marf/ogg/pringles.webp', 164, 142, 36, 74, 'rotate(8 182 180)'); }, 'Corri Marf!');
@@ -259,6 +279,10 @@
   S('piantina', 'Piantina', 'comune', function () { return p('M24 252 h34 l-5 30 h-24 Z', '#c2613a') + p('M41 252 Q34 226 16 224 Q20 246 41 252 Q40 214 44 204 Q56 222 41 252 Q50 232 68 230 Q62 250 41 252 Z', '#4f9a55', 2.6); });
   S('palla', 'Pallone da seduta', 'raro', function () { return c(40, 262, 25, '#eeb53a', 3) + tratto('M22 252 Q40 262 58 252 M20 266 Q40 278 60 266', '#c98a1c', 2.4) + tratto('M28 248 Q34 242 42 242', '#ffe9a8', 4); }, 'Corri Marf!');
   S('dadi', 'Dadi', 'raro', function () { function d(x, y, r, pt) { return '<g transform="translate(' + x + ' ' + y + ') rotate(' + r + ')"><rect x="-13" y="-13" width="26" height="26" rx="5" fill="#fffaf0" stroke="' + K + '" stroke-width="3"/>' + pt.map(function (q) { return c(q[0], q[1], 2.6, K); }).join('') + '</g>'; } return d(30, 266, -12, [[-6, -6], [6, 6], [0, 0], [-6, 6], [6, -6]]) + d(56, 270, 14, [[-6, -6], [6, 6], [0, 0]]); }, 'GoGoBarty');
+  S('transenna', 'Transenna del Comune', 'raro', function () { return { davanti: img('giochi/corri-marf/ogg/transenna.webp', -8, 224, 96, 58) }; }, 'Corri Marf!');
+  S('carrello', 'Carrello', 'raro', function () { return { dietro: img('giochi/corri-marf/ogg/carrello.webp', 140, 206, 104, 78) }; }, 'Corri Marf!');
+  S('lupa', 'La Lupa', 'epico', function () { return { dietro: img('giochi/corri-marf/sfondo/lupa.webp', 172, 162, 71, 123) }; }, 'Corri Marf!');
+  S('punto', 'La Punto bianca', 'epico', function () { return { dietro: img('giochi/corri-marf/ogg/punto.webp', -26, 150, 292, 135) }; }, 'Corri Marf!');
   S('nekino', 'Nekino', 'epico', function () { return '<g class="av-galla">' + img('risorse/img/maneki-neko.webp', 12, 214, 56, 73) + '</g>'; }, 'Il gatto della home');
   S('pappagallo', 'Pappagallo', 'leggendario', function () { return '<g class="av-galla">' + img('giochi/corri-marf/ogg/pappagallo.webp', -6, 132, 80, 45, 'rotate(-24 34 154)') + '</g>'; }, 'Corri Marf!');
   S('papi', 'Papi dietro', 'mitico', function () { return { dietro: '<g class="av-dietro">' + liscio('M150 300 L158 96 Q160 70 184 62 Q176 50 178 26 Q182 4 202 4 Q222 4 225 26 Q226 50 219 62 Q240 72 242 98 L250 300 Z', '#08070b', 'stroke="#2f2b3c" stroke-width="3"') + '<g class="av-papi">' + c(194, 32, 3.6, '#fff') + c(211, 32, 3.6, '#fff') + '</g>' + tratto('M170 110 Q158 190 164 262', '#2f2b3c', 2.6) + '</g>' }; }, 'Resident Crevil');
@@ -266,7 +290,10 @@
   /* ── effetti (sopra a tutto) ── */
   function EF(id, nome, rar, f, da) { P('effetto.' + id, nome, rar, f, da); }
   EF('mosche', 'Mosche', 'raro', function () { return '<g class="av-galla">' + [[50, 60], [186, 40], [62, 28]].map(function (q) { return e(q[0] - 3, q[1] - 3, 4, 2.4, '#fff') + e(q[0] + 3, q[1] - 3, 4, 2.4, '#fff') + c(q[0], q[1], 3, K); }).join('') + '</g>'; });
-  EF('pioggia', 'Nuvola personale', 'epico', function () { return '<g class="av-pioggia">' + tratto('M80 24 l-5 16 M104 26 l-5 16 M128 24 l-5 16 M152 26 l-5 16 M92 52 l-5 16 M164 54 l-5 16', '#8fc4e6', 3.4) + '</g>' + unite(palle([[86, 6, 14], [108, -2, 18], [132, -2, 17], [152, 6, 14]]) + '<rect x="84" y="4" width="70" height="16" rx="8"/>', '#8b93a3'); });
+  EF('pioggia', 'Nuvola personale', 'epico', function () { return '<g transform="translate(0 10)"><g class="av-pioggia">' + tratto('M80 24 l-5 16 M104 26 l-5 16 M128 24 l-5 16 M152 26 l-5 16 M92 52 l-5 16 M164 54 l-5 16', '#8fc4e6', 3.4) + '</g>' + unite(palle([[86, 6, 14], [108, -2, 18], [132, -2, 17], [152, 6, 14]]) + '<rect x="84" y="4" width="70" height="16" rx="8"/>', '#8b93a3') + '</g>'; });
+  EF('note', 'Radio accesa', 'raro', function () { return '<g class="av-galla">' + [[34, 60, '#e4b33c'], [206, 44, '#d2452f'], [24, 130, '#f2ead6'], [218, 120, '#e4b33c']].map(function (q) { return '<g transform="translate(' + q[0] + ' ' + q[1] + ')">' + tratto('M-5 12 V-12 L11 -16 V8', K, 7) + e(-9, 12, 6, 4.6, q[2], 3) + e(7, 8, 6, 4.6, q[2], 3) + tratto('M-5 12 V-12 L11 -16 V8', q[2], 3) + '</g>'; }).join('') + '</g>'; }, 'Musica');
+  EF('nebbia', 'Nebbia del greppo', 'epico', function () { return '<g class="av-nebbia">' + [[30, 262, 80, 20, .55], [150, 276, 110, 22, .6], [226, 250, 60, 16, .4], [96, 240, 60, 11, .28]].map(function (q) { return e(q[0], q[1], q[2], q[3], '#b9c6c8').replace('/>', ' opacity="' + q[4] + '"/>'); }).join('') + '</g>'; }, 'Resident Crevil');
+  EF('jet', 'Le Frecce', 'leggendario', function () { return '<g transform="translate(0 -20)"><g class="av-jet">' + liscio('M-110 22 Q-20 26 60 30 L60 34 Q-20 34 -110 34 Z', '#3f8a58') + liscio('M-110 34 Q-20 34 60 34 L60 38 Q-20 42 -110 46 Z', '#f7f3e8') + liscio('M-110 46 Q-20 42 60 38 L60 42 Q-20 50 -110 58 Z', '#d2452f') + '<g transform="translate(142 0) scale(-1 1)">' + img('giochi/corri-marf/ogg/jet.webp', 0, 16, 96, 35) + '</g></g></g>'; }, 'Corri Marf!');
   EF('carte', 'Carte in aria', 'epico', function () { return '<g class="av-galla">' + [[32, 60, -22, '♥', '#c9302a'], [206, 70, 18, '♠', K], [24, 150, 14, '♣', K], [214, 158, -14, '♦', '#c9302a'], [54, 14, 24, '♦', '#c9302a'], [186, 12, -20, '♠', K]].map(function (q) { return '<g transform="translate(' + q[0] + ' ' + q[1] + ') rotate(' + q[2] + ')"><rect x="-10" y="-14" width="20" height="28" rx="2.5" fill="#fffaf0" stroke="' + K + '" stroke-width="2.4"/><text x="0" y="6" text-anchor="middle" font-size="17" font-family="serif" fill="' + q[4] + '">' + q[3] + '</text></g>'; }).join('') + '</g>'; }, 'La Bisca der Tromba');
   EF('monete', 'Piove GGB', 'leggendario', function () { return '<g class="av-monete">' + [[30, 30], [58, 120], [196, 20], [214, 110], [22, 210], [206, 226], [172, 60], [66, 60]].map(function (q) { return '<g transform="translate(' + q[0] + ' ' + q[1] + ')">' + c(0, 0, 10, '@ORO', 2.4) + '<svg x="-6" y="-6" width="12" height="12" viewBox="205 237 649 616" color="#5a3a08">' + GLIFO + '</svg></g>'; }).join('') + '</g>'; });
 
@@ -278,6 +305,16 @@
   F('tavolo', 'Tavolo verde', 'raro', function () { return '<path d="M0 -20H240V300H0Z" fill="#14573a"/>' + tratto('M-20 60 Q120 -40 260 60 M-20 84 Q120 -14 260 84', '#e4b33c', 3) + '<g font-size="46" font-family="serif" fill="#0e4029" text-anchor="middle"><text x="34" y="150">♠</text><text x="206" y="150">♦</text><text x="34" y="236">♥</text><text x="206" y="236">♣</text></g>'; }, 'La Bisca der Tromba');
   F('tramonto', 'Tramonto di Medellín', 'epico', function () { return '<image href="' + X.radice + 'giochi/ritorno-al-gogobar/copertina.jpg" x="-560" y="-292" width="1052" height="592" preserveAspectRatio="xMidYMid slice"/>'; }, 'Ritorno al GoGoBar');
   F('greppo', 'Il greppo di notte', 'epico', function () { var s = '', i; [[14, 26], [52, 18], [96, 14], [150, 15], [194, 20], [228, 28]].forEach(function (q, j) { s += '<path d="M' + (q[0] - q[1] / 2) + ' -20h' + q[1] + 'l4 330h-' + (q[1] + 8) + 'Z" fill="' + (j % 2 ? '#141c1e' : '#0c1214') + '"/>'; }); return '<path d="M0 -20H240V300H0Z" fill="#27363a"/>' + s + '<g class="av-nebbia">' + e(60, 200, 150, 34, '#6d8287').replace('/>', ' opacity=".35"/>') + e(190, 150, 130, 26, '#6d8287').replace('/>', ' opacity=".28"/>') + '</g><path d="M0 262 Q60 246 120 258 T240 254 V300 H0Z" fill="#0c1214"/>'; }, 'Resident Crevil');
+  F('festa', 'Notte di dadi', 'raro', function () { var s = '<path d="M0 -20H240V300H0Z" fill="#4b2f6b"/>'; [[30, 20, -14, 5], [108, -4, 20, 3], [196, 26, 12, 6], [20, 108, 18, 2], [222, 116, -20, 5], [36, 196, -8, 6], [212, 206, 24, 3]].forEach(function (q) { var l = { 2: [[-9, -9], [9, 9]], 3: [[-9, -9], [0, 0], [9, 9]], 5: [[-9, -9], [9, -9], [0, 0], [-9, 9], [9, 9]], 6: [[-9, -10], [9, -10], [-9, 0], [9, 0], [-9, 10], [9, 10]] }[q[3]]; s += '<g transform="translate(' + q[0] + ' ' + q[1] + ') rotate(' + q[2] + ')"><rect x="-19" y="-17" width="40" height="40" rx="9" fill="#2f1b47"/><rect x="-20" y="-20" width="40" height="40" rx="9" fill="#f2ead6"/>' + l.map(function (z) { return c(z[0], z[1], 3.8, '#4b2f6b'); }).join('') + '</g>'; }); return s; }, 'GoGoBarty');
+  F('telecom', 'Torre Telecom', 'raro', function () { return img('giochi/corri-marf/sfondo/cielo.jpg', -240, -20, 960, 320) + img('giochi/corri-marf/sfondo/torre-telecom.webp', 136, -14, 108, 282) + '<path d="M0 262H240V300H0Z" fill="#4a4a50"/><path d="M0 262H240V268H0Z" fill="#a8a294"/>' + tratto('M10 286 h34 M78 286 h34 M146 286 h34 M214 286 h34', '#f2ead6', 4); }, 'Corri Marf!');
+  F('idrico', 'Centro Idrico', 'raro', function () { return img('giochi/corri-marf/sfondo/cielo.jpg', -240, -20, 960, 320) + img('giochi/corri-marf/sfondo/centro-idrico.webp', -14, -6, 156, 276) + '<path d="M0 262H240V300H0Z" fill="#4a4a50"/><path d="M0 262H240V268H0Z" fill="#a8a294"/>' + tratto('M10 286 h34 M78 286 h34 M146 286 h34 M214 286 h34', '#f2ead6', 4); }, 'Corri Marf!');
+  F('palazzone', 'Er palazzone', 'raro', function () { return img('giochi/corri-marf/palazzo/facciata.webp', -4, -50, 248, 354); }, 'Corri Marf!');
+  F('568', 'Davanti al 568', 'epico', function () { return img('giochi/corri-marf/sfondo/cielo.jpg', -240, -20, 960, 320) + img('giochi/corri-marf/sfondo/bar-568.webp', -88, -16, 416, 281) + '<path d="M0 262H240V300H0Z" fill="#4a4a50"/><path d="M0 262H240V268H0Z" fill="#a8a294"/>' + tratto('M10 286 h34 M78 286 h34 M146 286 h34 M214 286 h34', '#f2ead6', 4); }, 'Corri Marf!');
+  F('laurentina', 'Capolinea Laurentina', 'epico', function () { return img('giochi/corri-marf/sfondo/cielo.jpg', -240, -20, 960, 320) + img('giochi/corri-marf/sfondo/metro-laurentina.webp', -44, -8, 322, 277) + '<path d="M0 262H240V300H0Z" fill="#4a4a50"/><path d="M0 262H240V268H0Z" fill="#a8a294"/>' + tratto('M10 286 h34 M78 286 h34 M146 286 h34 M214 286 h34', '#f2ead6', 4); }, 'Corri Marf!');
+  F('kebab', 'Pizzeria Kebab', 'epico', function () { return img('giochi/corri-marf/sfondo/cielo.jpg', -240, -20, 960, 320) + img('giochi/corri-marf/sfondo/pizzeria-kebab.webp', -36, -8, 312, 275) + '<path d="M0 262H240V300H0Z" fill="#4a4a50"/><path d="M0 262H240V268H0Z" fill="#a8a294"/>' + tratto('M10 286 h34 M78 286 h34 M146 286 h34 M214 286 h34', '#f2ead6', 4); }, 'Corri Marf!');
+  F('colombo', 'La Colombo di notte', 'epico', function () { return '<path d="M0 -20H240V300H0Z" fill="#141a33"/>' + c(196, 24, 17, '#f6e7b0') + c(189, 19, 15, '#141a33') + [[20, 20], [60, 44], [96, 6], [140, 30], [222, 70], [34, 84]].map(function (q) { return c(q[0], q[1], 1.6, '#fff'); }).join('') + unite(palle([[8, 128, 26], [44, 122, 22], [80, 130, 20], [160, 130, 20], [196, 122, 24], [234, 128, 26]]), '#0f2a22') + '<path d="M98 140 H142 L300 300 H-60 Z" fill="#2c2f3d"/>' + liscio('M118 146 h4 l2 16 h-8 Z M115 174 h10 l4 26 h-18 Z M109 216 h22 l8 44 h-38 Z', '#f2ead6') + '<g class="av-pulsa">' + c(66, 190, 5, '#fff6c0') + c(78, 190, 5, '#fff6c0') + e(72, 192, 26, 9, '#fff2b8').replace('/>', ' opacity=".25"/>') + '</g>' + c(176, 182, 4, '#ff3b2a') + c(186, 182, 4, '#ff3b2a'); }, 'La Bisca der Tromba');
+  F('casapapi', 'Casa di Papi', 'leggendario', function () { return '<path d="M0 -20H240V300H0Z" fill="#1d0f10"/><path d="M0 -20H240V226H0Z" fill="#33191a"/>' + [20, 60, 100, 140, 180, 220].map(function (x) { return liscio('M' + (x - 1) + ' -20h2v246h-2Z', '#241112'); }).join('') + '<g class="av-trema">' + e(120, 70, 150, 130, '#ff5a2a').replace('/>', ' opacity=".13"/>') + e(42, 118, 40, 46, '#ffb04a').replace('/>', ' opacity=".22"/>') + e(204, 118, 36, 46, '#ffb04a').replace('/>', ' opacity=".22"/>') + '</g><path d="M22 -20 H92 V96 H22 Z" fill="#0a0709" stroke="#120a0a" stroke-width="7"/><path d="M57 -20 V96 M22 40 H92" stroke="#120a0a" stroke-width="5"/><g class="av-papi">' + c(44, 62, 3.4, '#fff') + c(56, 62, 3.4, '#fff') + '</g>' + img('giochi/resident-crevil/texture/ps1/polaroid-papi.png', 168, 20, 36, 44, 'rotate(-7 186 40)') + img('giochi/resident-crevil/texture/ps1/polaroid-papi.png', 200, 52, 30, 37, 'rotate(9 214 70)') + [[42, 150], [204, 150]].map(function (q) { return p('M' + (q[0] - 7) + ' ' + (q[1] - 22) + ' h14 v30 h-14 Z', '#e6dcc0') + '<g class="av-fiamma">' + liscio('M' + q[0] + ' ' + (q[1] - 48) + ' q12 16 0 25 q-12 -9 0 -25 Z', '#ffb84a') + '</g>'; }).join('') + '<path d="M0 226H240V300H0Z" fill="#150a0a"/><path d="M12 158 H72 V166 H12 Z M176 158 H236 V166 H176 Z" fill="#4a2a1c" stroke="' + K + '" stroke-width="3"/>' + liscio('M96 232 q24 -8 52 0 q20 10 -10 14 q-46 6 -42 -14 Z', '#7a1414', 'opacity=".8"'); }, 'Resident Crevil');
+  F('jackpot', 'Jackpot', 'leggendario', function () { var s = '<path d="M0 -20H240V300H0Z" fill="#7a1414"/>', x, y, q = ['ggb', 'neko', 'canna', 'tromba']; for (x = 0; x < 3; x++) { s += '<path d="M' + (6 + x * 78) + ' -20h72v320h-72Z" fill="#fbf3de" stroke="@ORO" stroke-width="5"/>'; for (y = 0; y < 4; y++) s += img('giochi/bisca-del-tromba/assets/slot/' + (y === 1 ? 'ggb' : q[(x + y * 2 + (y > 1)) % 4]) + '.webp', 12 + x * 78, -14 + y * 78, 60, 60); } return s + '<path d="M0 60 H240 V128 H0 Z" fill="none" stroke="#d2452f" stroke-width="5" class="av-papi"/>'; }, 'La Bisca der Tromba');
   F('caveau', 'Tutto oro', 'leggendario', function () { var s = '', i; for (i = 0; i < 12; i++) { var a = i * Math.PI / 6, b = a + Math.PI / 12; s += 'M120 130 L' + (120 + Math.cos(a) * 300).toFixed(0) + ' ' + (130 + Math.sin(a) * 300).toFixed(0) + ' L' + (120 + Math.cos(b) * 300).toFixed(0) + ' ' + (130 + Math.sin(b) * 300).toFixed(0) + ' Z '; } return '<path d="M0 -20H240V300H0Z" fill="@ORO"/><g class="av-raggi">' + liscio(s, '#fff3b8', 'opacity=".55"') + '</g>'; });
 
   /* ── montaggio ── */
@@ -296,14 +333,26 @@
     return a;
   }
   function manica(x0, y0, x1, y1, x2, y2, v, a) {
+    var col = v.lun ? v.m : a.pelle, luce = ' transform="translate(-2 -1.2)"';
     var d = 'M' + x0 + ' ' + y0 + ' Q' + x1 + ' ' + y1 + ' ' + x2 + ' ' + y2, xm = (x0 + 2 * x1 + x2) / 4, ym = (y0 + 2 * y1 + y2) / 4;
-    var s = tratto(d, K, 23) + tratto(d, v.lun ? v.m : a.pelle, 17);
-    if (!v.lun && !v.nuda) { var m = 'M' + x0 + ' ' + y0 + ' Q' + ((x0 + x1) / 2) + ' ' + ((y0 + y1) / 2) + ' ' + xm + ' ' + ym; s += tratto(m, K, 26) + tratto(m, v.m, 20); }
+    var s = tratto(d, K, 23) + tratto(d, scuro(col, .24), 17) + '<g' + luce + '>' + tratto(d, col, 12.5) + '</g>';
+    if (!v.lun && !v.nuda) { var m = 'M' + x0 + ' ' + y0 + ' Q' + ((x0 + x1) / 2) + ' ' + ((y0 + y1) / 2) + ' ' + xm + ' ' + ym; s += tratto(m, K, 26) + tratto(m, scuro(v.m, .24), 20) + '<g' + luce + '>' + tratto(m, v.m, 15.5) + '</g>'; }
     return s;
   }
-  function mano(x, y, v, a) {
-    var col = v.guanti || (v.zampe ? '#f6f1e6' : a.pelle);
-    return (v.polso ? c(x, y - 5, 11, v.polso, 3) : '') + c(x, y, 10.5, col, 3) + (v.zampe ? tratto('M' + (x - 4) + ' ' + (y + 1) + ' v7 M' + (x + 3) + ' ' + (y + 1) + ' v7', '#d2452f', 2.4) : '');
+  // lato: -1 a sinistra di chi guarda, 1 a destra. stretta: il pugno chiuso attorno all'oggetto
+  function mano(x, y, v, a, lato, stretta) {
+    var col = v.guanti || (v.zampe ? '#f6f1e6' : a.pelle), om = scuro(col, .42);
+    var s = v.lun ? tratto('M' + (x - 8 * 1) + ' ' + (y - 9) + ' L' + (x + 8) + ' ' + (y - 9), K, 9) + tratto('M' + (x - 8) + ' ' + (y - 9) + ' L' + (x + 8) + ' ' + (y - 9), v.polso || scuro(v.m, .12), 4) : '';
+    if (stretta) {
+      s = '';
+      s += '<g transform="rotate(-8 ' + x + ' ' + y + ')">' + p('M' + (x - 11) + ' ' + (y - 5) + ' Q' + (x - 11) + ' ' + (y - 11) + ' ' + (x - 4) + ' ' + (y - 11) + ' H' + (x + 6) + ' Q' + (x + 12) + ' ' + (y - 11) + ' ' + (x + 12) + ' ' + (y - 4) + ' V' + (y + 5) + ' Q' + (x + 12) + ' ' + (y + 11) + ' ' + (x + 5) + ' ' + (y + 11) + ' H' + (x - 4) + ' Q' + (x - 11) + ' ' + (y + 11) + ' ' + (x - 11) + ' ' + (y + 5) + ' Z', col);
+      s += v.zampe ? tratto('M' + (x + 11) + ' ' + (y - 4) + ' h-8 M' + (x + 11) + ' ' + (y + 3) + ' h-8', '#d2452f', 2.4) : tratto('M' + (x + 11) + ' ' + (y - 4.5) + ' h-10 M' + (x + 11.5) + ' ' + (y + .5) + ' h-10 M' + (x + 11) + ' ' + (y + 5.5) + ' h-9', om, 1.8);
+      return s + '<ellipse cx="' + (x - 6) + '" cy="' + (y - 3) + '" rx="4.4" ry="7" transform="rotate(-38 ' + (x - 6) + ' ' + (y - 3) + ')" fill="' + col + '" stroke="' + K + '" stroke-width="2.2"/></g>';
+    }
+    s += '<ellipse cx="' + (x - lato * 8) + '" cy="' + (y + 1) + '" rx="4" ry="7.5" transform="rotate(' + lato * -24 + ' ' + (x - lato * 8) + ' ' + (y + 1) + ')" fill="' + col + '" stroke="' + K + '" stroke-width="2.6"/>';
+    s += p('M' + (x - 9) + ' ' + (y - 4) + ' Q' + (x - 9) + ' ' + (y - 9) + ' ' + x + ' ' + (y - 9) + ' Q' + (x + 9) + ' ' + (y - 9) + ' ' + (x + 9) + ' ' + (y - 4) + ' L' + (x + 8) + ' ' + (y + 8) + ' Q' + (x + 6) + ' ' + (y + 14) + ' ' + x + ' ' + (y + 13) + ' Q' + (x - 6) + ' ' + (y + 14) + ' ' + (x - 8) + ' ' + (y + 8) + ' Z', col);
+    s += tratto('M' + (x - 2.6) + ' ' + (y + 5) + ' v7 M' + (x + 2.8) + ' ' + (y + 5) + ' v7', v.zampe ? '#d2452f' : om, v.zampe ? 2.4 : 1.8);
+    return s + tratto('M' + (x - lato * 5) + ' ' + (y - 5) + ' Q' + (x - lato * 9) + ' ' + (y - 1) + ' ' + (x - lato * 7) + ' ' + (y + 4), col, 3);
   }
   function svg(av, o) {
     o = o || {}; av = av || base();
@@ -313,7 +362,7 @@
     var forma = fa('viso'), v = fa('vestito', a.colvest) || {}, h = fa('capelli', a.colcap) || {}, t = fa('testa') || {}, sp = fa('spalla') || '';
     var inMano = fa('mano'), alza = !!inMano;
     var s = '';
-    if (o.sfondo !== false) s += '<path d="M-60 -60H300V360H-60Z" fill="' + a.colsfo + '"/>' + fa('sfondo', a.colsfo);
+    if (o.sfondo !== false) s += '<path d="M-60 -60H300V360H-60Z" fill="' + a.colsfo + '"/>' + (a.sfondo ? '' : '<path d="M-60 -60H300V360H-60Z" fill="url(#' + i + 'l)"/>') + fa('sfondo', a.colsfo);
     if (sp.dietro) s += sp.dietro;
     if (o.sfondo !== false) s += e(120, 283, 52, 7, K).replace('/>', ' opacity=".28"/>');
     // dietro alla testa
@@ -321,18 +370,19 @@
     if (!mx && h.r) s += '<g' + clip + '>' + h.r + '</g>';
     if (t.r) s += t.r;
     // gambe
-    ['M106 224 L105 264', 'M134 224 L135 264'].forEach(function (d) { s += tratto(d, K, 26) + tratto(d, v.g || '#3b4a63', 20); if (v.riga) s += tratto(d.replace('106', '100').replace('105', '99').replace('134', '140').replace('135', '141'), v.riga, 4); });
-    s += p('M90 276 Q90 262 106 262 Q118 262 118 276 Z', v.s || '#efe6d2') + p('M150 276 Q150 262 134 262 Q122 262 122 276 Z', v.s || '#efe6d2');
+    ['M106 224 L105 264', 'M134 224 L135 264'].forEach(function (d) { var g = v.g || '#3b4a63'; s += tratto(d, K, 26) + tratto(d, scuro(g, .26), 20) + '<g transform="translate(-2.4 0)">' + tratto(d, g, 14.5) + '</g>'; if (v.corti) { var gp = d.replace(/L(\S+) 264/, 'L$1 262').replace(/M(\S+) 224/, 'M$1 250'); s += tratto(gp, K, 23) + tratto(gp, scuro(a.pelle, .2), 17) + '<g transform="translate(-2 0)">' + tratto(gp, a.pelle, 12) + '</g>'; } if (v.riga) s += tratto(d.replace('106', '100').replace('105', '99').replace('134', '140').replace('135', '141'), v.riga, 4); });
+    var sc = v.s || '#efe6d2';
+    ['', ' transform="translate(240 0) scale(-1 1)"'].forEach(function (g) { s += '<g' + g + '>' + p('M88 279 Q87 263 104 262 Q118 261 118 272 V279 Z', sc) + p('M87 278 H119 V283 H87 Z', scuro(sc, .5), 2.4) + tratto('M101 266 l7 2 M99 270 l8 2', scuro(sc, .5), 2) + '</g>'; });
     // braccio sinistro, busto
-    s += manica(92, 172, 66, 186, 66, 212, v, a) + mano(65, 218, v, a);
-    if (alza) s += manica(148, 172, 172, 212, 182, 198, v, a); else s += manica(148, 172, 174, 186, 174, 212, v, a);
-    s += '<clipPath id="' + i + 'b"><path d="' + BUSTO + '"/></clipPath>' + p(BUSTO, v.b || a.colvest, 6) + '<g clip-path="url(#' + i + 'b)"><path d="' + BUSTO + '" fill="' + (v.b || a.colvest) + '"/>' + (v.t || '') + '</g><path d="' + BUSTO + '" fill="none" stroke="' + K + '" stroke-width="3"/>';
+    s += manica(92, 172, 66, 186, 66, 212, v, a) + mano(65, 219, v, a, -1);
+    if (alza) s += manica(148, 172, 172, 212, 182, 198, v, a); else s += manica(148, 172, 174, 186, 174, 212, v, a) + mano(175, 219, v, a, 1);
+    s += '<clipPath id="' + i + 'b"><path d="' + BUSTO + '"/></clipPath>' + p(BUSTO, v.b || a.colvest, 6) + '<g clip-path="url(#' + i + 'b)"><path d="' + BUSTO + '" fill="' + (v.b || a.colvest) + '"/>' + (v.t || '') + '<path d="M143 150 Q150 196 141 240 H170 V150 Z" fill="#1a0c08" opacity=".16"/>' + e(120, 157, 36, 11, '#1a0c08').replace('/>', ' opacity=".22"/>') + '</g><path d="' + BUSTO + '" fill="none" stroke="' + K + '" stroke-width="3"/>';
     if (v.o) s += v.o;
     // testa
     s += '<defs><path id="' + i + 'f" d="' + forma + '"/><clipPath id="' + i + 'v"><use href="#' + i + 'f"/></clipPath><clipPath id="' + i + 'c"><path d="M-60 68H300V360H-60Z"/></clipPath></defs>';
     if (!mx) {
       s += e(67, 112, 9, 12, a.pelle, 3) + e(173, 112, 9, 12, a.pelle, 3) + tratto('M64 108 Q70 112 66 118 M176 108 Q170 112 174 118', scuro(a.pelle, .3), 2);
-      s += '<use href="#' + i + 'f" fill="' + a.pelle + '" stroke="' + K + '" stroke-width="3.5"/>';
+      s += '<g clip-path="url(#' + i + 'v)"><use href="#' + i + 'f" fill="' + scuro(a.pelle, .15) + '"/><use href="#' + i + 'f" fill="' + a.pelle + '" transform="translate(-5 -4)"/>' + (h.d ? '<path d="M60 40 H180 V94 Q120 78 60 94 Z" fill="' + scuro(a.pelle, .3) + '" opacity=".3"/>' : '') + e(92, 76, 15, 8, '#fff').replace('/>', ' opacity=".16" transform="rotate(-28 92 76)"/>') + '</g><use href="#' + i + 'f" fill="none" stroke="' + K + '" stroke-width="3.5"/>';
       s += '<g clip-path="url(#' + i + 'v)">' + e(84, 130, 11, 7, '#e8604a').replace('/>', ' opacity=".22"/>') + e(156, 130, 11, 7, '#e8604a').replace('/>', ' opacity=".22"/>') + '</g>';
       s += fa('barba', a.colcap) + fa('bocca') + fa('naso');
       var occ = fa('occhi', a.colocc), sotto = a.occhi === 'occhi.laser';
@@ -341,10 +391,11 @@
       s += fa('sopr', a.colcap) + fa('occhiali') + (sotto ? occ : '');
     }
     if (t.d) s += t.d;
-    if (typeof sp === 'string') s += sp;
-    if (alza) s += inMano + mano(182, 198, v, a);
+    s += typeof sp === 'string' ? sp : sp.davanti || '';
+    if (alza) s += inMano + mano(182, 198, v, a, 1, true);
     s += fa('effetto');
     var oro = '<linearGradient id="' + i + 'o" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbe9a0"/><stop offset=".45" stop-color="#e4b33c"/><stop offset="1" stop-color="#a86f14"/></linearGradient><linearGradient id="' + i + 'p" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3bf"/><stop offset=".5" stop-color="#efc24e"/><stop offset="1" stop-color="#b77c18"/></linearGradient>';
+    oro += '<radialGradient id="' + i + 'l" cx=".5" cy=".42" r=".62"><stop offset="0" stop-color="#fff6e0" stop-opacity=".42"/><stop offset=".55" stop-color="#fff6e0" stop-opacity="0"/><stop offset="1" stop-color="#1a0c08" stop-opacity=".3"/></radialGradient>';
     s = s.replace(/@ORO2/g, 'url(#' + i + 'p)').replace(/@ORO/g, 'url(#' + i + 'o)');
     var vb = { intero: '0 -20 240 320', busto: '20 -20 200 200', faccia: '50 28 140 140' }[o.ritaglio || 'intero'];
     return '<svg class="avatar' + (o.fermo ? ' fermo' : '') + '" viewBox="' + vb + '" preserveAspectRatio="xMidYMid slice" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><defs>' + oro + '</defs>' + s + '</svg>';
@@ -353,28 +404,89 @@
 
   /* ── le skin del gatto della home: la foto del maneki neko (anche ridipinta, in risorse/img/gatti/) più, se serve, i pezzi disegnati sopra ── */
   var GATTI = {}, PREZZO_GATTO = 10000;
+  // tutto nelle misure della foto (689 x 900). dietro = sotto il gatto (roba tenuta in zampa), davanti = sopra, orecchie = le orecchie tornano davanti al cappello
   function Z(id, nome, file, f) { GATTI[id] = { nome: nome, prezzo: id === 'classico' ? 0 : PREZZO_GATTO, file: file || 'maneki-neko', f: f }; }
-  function sopra(x, y, k, s) { return '<g transform="translate(' + x + ' ' + y + ') scale(' + k + ') translate(-120 0)">' + s + '</g>'; }   // un pezzo dell'avatar portato sul gatto
-  function pezzo(id, col) { var r = PEZZI[id].f('#17130f', { i: 'gx', pelle: '#f6f1e6', colvest: col || '#d2452f' }); return r.d || r; }
+  // una forma smaltata come la ceramica del gatto: colore sfumato, bordo in ombra, riflesso lucido. lux = [x, y, rx, ry, giro]
+  function smalto(d, col, lux, o) {
+    var i = 'sm' + (++n), oro = col === '@ORO';
+    var st = oro ? ['#fff0b4', '#dba532', '#7d4d0a'] : [chiaro(col, .28), col, scuro(col, .5)];
+    return '<g' + (o || '') + '><linearGradient id="' + i + 'g" x1=".15" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="' + st[0] + '"/><stop offset=".45" stop-color="' + st[1] + '"/><stop offset="1" stop-color="' + st[2] + '"/></linearGradient><clipPath id="' + i + '"><path d="' + d + '"/></clipPath>'
+      + '<path d="' + d + '" fill="url(#' + i + 'g)"/><g clip-path="url(#' + i + ')"><path d="' + d + '" fill="none" stroke="' + (oro ? '#5a3405' : scuro(col, .75)) + '" stroke-width="26" opacity=".5" filter="url(#@SF)"/>'
+      + (lux || []).map(function (q) { return '<ellipse cx="' + q[0] + '" cy="' + q[1] + '" rx="' + q[2] + '" ry="' + q[3] + '" transform="rotate(' + (q[4] || 0) + ' ' + q[0] + ' ' + q[1] + ')" fill="#fff" opacity="' + (oro ? .75 : .5) + '" filter="url(#@SP)"/>'; }).join('')
+      + '</g><path d="' + d + '" fill="none" stroke="' + (oro ? '#5a3405' : scuro(col, .72)) + '" stroke-width="4"/></g>';
+  }
+  function perla(x, y, r, col) { return smalto('M' + (x - r) + ' ' + y + ' a' + r + ' ' + r + ' 0 1 0 ' + r * 2 + ' 0 a' + r + ' ' + r + ' 0 1 0 ' + -r * 2 + ' 0 Z', col, [[x - r * .3, y - r * .4, r * .32, r * .2, -30]]); }
+  function appoggio(x, y, rx, ry) { return '<g clip-path="url(#@SC)">' + e(x, y, rx, ry, '#1a0c08').replace('/>', ' opacity=".5" filter="url(#@SG)"/>') + '</g>'; }   // l'ombra che la roba fa sul gatto
+  function occhiG(f) { return f(233, 249) + f(464, 246); }
+  var IN_ZAMPA = 'translate(78 322) ';     // il pugno alzato: la roba esce da qui, dietro la zampa
+
   Z('classico', 'Classico'); Z('nero', 'Nero', 'gatti/nero'); Z('oro', 'Tutto d\'oro', 'gatti/oro'); Z('giada', 'Giada', 'gatti/giada'); Z('rosa', 'Rosa', 'gatti/rosa'); Z('blu', 'Blu di notte', 'gatti/blu');
-  Z('crivo', 'Crivo', 'gatti/giada', function () { return sopra(345, -170, 4.1, pezzo('testa.crivo')); });
-  Z('tromba', 'Er Tromba', '', function () { return sopra(345, -270, 3.4, p('M74 74 C72 10 78 6 120 6 C162 6 168 10 166 74 Q120 88 74 74 Z', '#17140f') + liscio('M74 60 Q120 74 166 60 L166 74 Q120 88 74 74 Z', '#e4b33c') + p('M44 72 Q120 108 196 72 Q190 96 120 98 Q50 96 44 72 Z', '#17140f')) + '<g transform="translate(345 575)" stroke-width="12" stroke="' + K + '"><path d="M0 0 L-110 -55 V55 Z M0 0 L110 -55 V55 Z" fill="#17140f"/><circle r="24" fill="#e4b33c"/></g>'; });
-  Z('fumato', 'Dopo le undici', '', function () { return '<g transform="translate(-92 0)">' + [[325, 250], [555, 245]].map(function (q) { return '<path d="M' + (q[0] - 62) + ' ' + q[1] + ' Q' + q[0] + ' ' + (q[1] - 78) + ' ' + (q[0] + 62) + ' ' + q[1] + ' Q' + q[0] + ' ' + (q[1] - 12) + ' ' + (q[0] - 62) + ' ' + q[1] + ' Z" fill="#e9e2d6" stroke="' + K + '" stroke-width="7"/><path d="M' + (q[0] - 46) + ' ' + (q[1] + 40) + ' Q' + q[0] + ' ' + (q[1] + 66) + ' ' + (q[0] + 46) + ' ' + (q[1] + 40) + '" fill="none" stroke="#c9302a" stroke-width="7" opacity=".7"/>'; }).join('') + '</g>' + img('giochi/corri-marf/ogg/canna.webp', 400, 300, 230, 182, 'rotate(8 420 420)') + '<g class="av-fumo">' + tratto('M612 300 q-30 -44 0 -84 q30 -40 0 -84', '#efe9da', 18) + '</g>'; });
-  Z('papi', 'Papi', 'gatti/nero', function () { return '<g class="av-papi">' + [[233, 249], [468, 246]].map(function (q) { return c(q[0], q[1], 60, '#050407') + c(q[0], q[1], 26, '#fff') + c(q[0], q[1], 40, '#fff').replace('/>', ' opacity=".2"/>'); }).join('') + '</g>' + [[233, 249], [468, 246]].map(function (q) { return c(q[0], q[1], 15, '#fff'); }).join(''); });
-  Z('greppo', 'Morte sul greppo', '', function () { return '<g transform="translate(-792 -640) scale(4.6)">' + pezzo('mano.roncola') + '</g>' + '<g transform="translate(0 0)">' + liscio('M452 380 q-8 60 8 88 q20 -20 12 -100 Z', '#a81616') + '</g>'; });
-  Z('re', 'Er Re', 'gatti/oro', function () { return sopra(345, -190, 3.6, pezzo('testa.corona')); });
-  Z('generale', 'Generalissimo', 'gatti/rosa', function () {
-    var s = '', i;
-    for (i = 0; i < 6; i++) s += '<g transform="translate(' + (505 + (i % 3) * 52) + ' ' + (600 + Math.floor(i / 3) * 96) + ')"><path d="M-17 -34 h34 v36 l-17 12 -17 -12 Z" fill="' + ['#d2452f', '#3f8a58', '#7a4bb5'][(i + (i > 2)) % 3] + '" stroke="' + K + '" stroke-width="6"/>' + '<circle cy="30" r="20" fill="@ORO" stroke="' + K + '" stroke-width="6"/></g>';
-    s += '<g stroke="' + K + '" stroke-width="13" fill="#24407a"><path d="M10 96 Q150 -10 215 -120 Q345 -230 475 -120 Q540 -10 680 96 Q520 60 345 74 Q170 60 10 96 Z"/></g><path d="M30 84 Q180 34 345 46 Q510 34 660 84" fill="none" stroke="#e4b33c" stroke-width="16"/><circle cx="345" cy="-55" r="42" fill="#d2452f" stroke="' + K + '" stroke-width="11"/><circle cx="345" cy="-55" r="18" fill="#f2ead6"/>';
-    s += '<g stroke="' + K + '" stroke-width="11" fill="#f2ead6"><path d="M345 -150 Q300 -250 390 -300 Q500 -330 540 -250 Q480 -270 450 -230 Q420 -170 345 -150 Z"/></g>';
-    return s + '<path d="M345 352 C290 318 235 352 205 402 C265 410 312 396 345 370 C378 396 425 410 485 402 C455 352 400 318 345 352 Z" fill="#f2ead6" stroke="' + K + '" stroke-width="10"/>';
+  Z('porcellana', 'Porcellana della nonna', 'gatti/porcellana'); Z('pixel', 'Ritorno al Gattobar', 'gatti/pixel');
+  Z('crepe', 'Rotto e aggiustato', 'gatti/nero', function () {
+    var d = 'M112 128 L150 190 L138 238 L186 286 L170 330 M186 286 L262 300 L290 352 M560 380 L520 430 L548 486 L500 540 L540 620 L508 690 M500 540 L446 560 M548 486 L606 500 M470 110 L452 160 L486 196 M90 620 L140 664 L126 730 L190 800 L176 890 M140 664 L196 650';
+    return { davanti: '<g fill="none"><path d="' + d + '" stroke="#3a2203" stroke-width="13" opacity=".6"/><path d="' + d + '" stroke="@ORO" stroke-width="8"/><path d="' + d + '" stroke="#fff3c4" stroke-width="2" transform="translate(-1.5 -1.5)"/></g>' };
+  });
+  Z('crivo', 'Crivo', 'gatti/giada', function () {
+    return { davanti: appoggio(345, 186, 235, 26) + smalto('M116 176 C84 20 190 -92 330 -92 C372 -132 470 -118 484 -62 C578 -14 602 80 574 176 Q345 92 116 176 Z', '#4a3550', [[235, -20, 74, 20, -38], [430, -78, 34, 10, 18]])
+      + '<path d="M232 -58 Q182 20 188 112 M330 -88 Q316 0 322 92 M448 -84 Q472 10 466 106" fill="none" stroke="#21142a" stroke-width="7" opacity=".55"/>'
+      + smalto('M104 190 Q345 92 586 190 L580 126 Q345 34 110 126 Z', '#5d4465', [[210, 116, 60, 9, -14]]), orecchie: 1 };
+  });
+  Z('tromba', 'Er Tromba', '', function () {
+    var carte = [[-34, 'A', '♠', K], [-17, 'K', '♦', '#c9302a'], [0, 'Q', '♣', K], [17, 'J', '♥', '#c9302a']].map(function (q) { return '<g transform="' + IN_ZAMPA + 'rotate(' + (q[0] - 38) + ')"><rect x="-46" y="-232" width="92" height="140" rx="10" fill="#fffaf0" stroke="#2a2118" stroke-width="4"/><text x="-26" y="-196" font-size="36" font-family="Georgia,serif" font-weight="700" fill="' + q[3] + '" text-anchor="middle">' + q[1] + '</text><text x="6" y="-128" font-size="66" font-family="serif" fill="' + q[3] + '" text-anchor="middle">' + q[2] + '</text></g>'; }).join('');
+    return { dietro: carte, davanti: appoggio(348, 112, 130, 20) + '<g transform="rotate(5 348 90)">' + smalto('M262 86 C254 -30 262 -58 348 -58 C434 -58 442 -30 434 86 Z', '#2a2530', [[292, 0, 13, 44, 6], [350, -44, 50, 7]]) + smalto('M261 84 L259 48 Q348 66 437 48 L435 84 Z', '#c9932c', [[300, 66, 26, 7]]) + smalto('M204 78 Q196 104 250 108 Q348 124 446 108 Q500 104 492 78 Q440 92 348 92 Q256 92 204 78 Z', '#2a2530', [[270, 99, 44, 5, 4]]) + '</g>'
+      + smalto('M350 500 L236 452 Q218 500 236 548 Z', '#1f1a24', [[266, 482, 22, 8, 22]]) + smalto('M350 500 L464 452 Q482 500 464 548 Z', '#1f1a24', [[414, 478, 22, 7, -22]]) + perla(350, 500, 25, '#c9932c') };
+  });
+  Z('marf', 'Marf', '', function () {
+    var d = 'M178 168 q-44 -22 -18 -66 q-28 -48 26 -72 q4 -52 62 -48 q24 -48 76 -28 q42 -34 84 0 q56 -14 74 32 q56 4 56 54 q44 30 14 72 q18 42 -22 58 q-22 22 -44 -6 q-24 24 -50 -4 q-28 26 -54 -2 q-30 26 -56 0 q-28 24 -52 0 q-24 26 -48 6 q-26 24 -48 4 Z';
+    var r = [[204, 118, 1], [236, 62, -1], [296, 28, 1], [366, 14, -1], [428, 46, 1], [482, 92, -1], [276, 104, -1], [342, 84, 1], [410, 112, -1], [500, 140, 1], [232, 150, -1], [330, 142, 1]].map(function (q) { return '<g transform="translate(' + q[0] + ' ' + q[1] + ') scale(' + q[2] + ' 1)"><path d="M-30 14 C-34 -24 22 -34 28 0 C30 24 -8 26 -8 6 C-8 -6 10 -8 12 2" fill="none" stroke="#0e0a11" stroke-width="7" opacity=".75"/><path d="M-22 4 C-20 -18 12 -24 20 -4" fill="none" stroke="#8d8399" stroke-width="5" opacity=".6"/></g>'; }).join('');
+    return { davanti: appoggio(345, 176, 190, 24) + smalto(d, '#2b2430', [[262, 8, 40, 10, -30], [390, -14, 36, 8, 8]]) + r };
+  });
+  Z('fumato', 'Dopo le undici', '', function () {
+    return { davanti: occhiG(function (x, y) { return '<path d="M' + (x - 72) + ' ' + (y + 2) + ' Q' + (x - 10) + ' ' + (y - 74) + ' ' + (x + 68) + ' ' + (y - 6) + ' Q' + x + ' ' + (y + 22) + ' ' + (x - 72) + ' ' + (y + 2) + ' Z" fill="url(#@PAL)" stroke="#1c1410" stroke-width="6"/><path d="M' + (x - 48) + ' ' + (y + 44) + ' Q' + x + ' ' + (y + 74) + ' ' + (x + 48) + ' ' + (y + 42) + '" fill="none" stroke="#c9302a" stroke-width="7" opacity=".55"/>'; })
+      + '<g transform="rotate(26 462 374)">' + img('giochi/corri-marf/ogg/trifase.webp', 458, 196, 246, 184) + '</g><g class="av-fumo" filter="url(#@SP)">' + tratto('M700 268 q-34 -46 0 -90 q34 -44 0 -92 q-28 -40 6 -80', '#f3eee2', 20) + tratto('M682 262 q-30 -40 -6 -76 q26 -38 -6 -78', '#d9d2c2', 11) + '</g>' };
+  });
+  Z('papi', 'Papi', 'gatti/nero', function () {
+    return { dietro: '<g class="av-nebbia">' + [[60, 760, 210, 90], [640, 700, 190, 100], [345, 860, 420, 80]].map(function (q) { return e(q[0], q[1], q[2], q[3], '#050407').replace('/>', ' opacity=".75" filter="url(#@SG)"/>'); }).join('') + '</g>',
+      davanti: '<path d="M0 0 H689 V900 H0 Z" fill="#050407" opacity=".42" clip-path="url(#@SC)"/>' + occhiG(function (x, y) { return e(x, y, 66, 52, '#030205') + '<g class="av-papi">' + c(x, y, 50, '#fff').replace('/>', ' opacity=".55" filter="url(#@SG)"/>') + c(x, y, 17, '#fff') + '</g>'; }) + '<g class="av-nebbia">' + e(200, 880, 300, 60, '#0b0a0f').replace('/>', ' opacity=".9" filter="url(#@SG)"/>') + e(560, 870, 260, 60, '#0b0a0f').replace('/>', ' opacity=".85" filter="url(#@SG)"/>') + '</g>' };
+  });
+  Z('greppo', 'Morte sul greppo', '', function () {
+    var d = 'M452 372 C450 410 442 440 450 462 C458 478 474 470 473 450 C472 424 470 404 474 370 Z';
+    return { dietro: '<g transform="' + IN_ZAMPA + 'rotate(-19) scale(.86)">' + smalto('M-22 60 L-20 -150 H20 L22 60 Z', '#8a5528', [[-8, -70, 5, 60]]) + smalto('M-26 -138 H26 V-172 H-26 Z', '#5a5c66', [[-8, -156, 12, 5]]) + smalto('M-24 -170 L-26 -300 C-30 -400 -112 -420 -196 -352 C-150 -352 -100 -340 -86 -290 C-78 -250 -84 -210 -80 -170 Z', '#aeb4c0', [[-52, -270, 8, 74, 2]]) + '<path d="M-196 -352 C-150 -352 -100 -340 -86 -290 C-78 -250 -84 -210 -80 -170 L-66 -170 C-70 -214 -62 -256 -72 -298 C-90 -356 -146 -366 -196 -352 Z" fill="#eef1f5"/>' + smalto('M-196 -352 C-150 -352 -100 -340 -86 -290 C-80 -262 -82 -240 -82 -222 q22 12 24 -16 q10 -20 0 -62 C-72 -350 -120 -384 -196 -352 Z', '#b01a1a', [[-96, -334, 20, 5, 34]]) + '</g>',
+      davanti: smalto(d, '#b01a1a', [[460, 440, 3, 16]]) + smalto('M150 598 q-12 34 6 60 q22 14 26 -14 q-6 -30 -32 -46 Z M600 560 q-16 20 -4 44 q20 12 24 -12 q0 -22 -20 -32 Z', '#b01a1a') };
+  });
+  Z('laser', 'Boss del Vitoscopio', '', function () {
+    return { davanti: occhiG(function (x, y) { return '<g class="av-laser"><path d="M' + x + ' ' + (y - 16) + ' L' + (x + 900) + ' ' + (y + 250) + ' V' + (y + 350) + ' L' + x + ' ' + (y + 16) + ' Z" fill="#ff3b2a" opacity=".5" filter="url(#@SP)"/><path d="M' + x + ' ' + (y - 7) + ' L' + (x + 900) + ' ' + (y + 284) + ' V' + (y + 316) + ' L' + x + ' ' + (y + 7) + ' Z" fill="#fff"/></g>' + c(x, y, 54, '#ff3b2a').replace('/>', ' opacity=".7" filter="url(#@SG)"/>') + c(x, y, 24, '#fff'); }) };
+  });
+  Z('pescatore', 'Pescatore', 'gatti/blu', function () {
+    return { dietro: '<g transform="' + IN_ZAMPA + 'rotate(-24)">' + img('giochi/corri-marf/ogg/pesce-spada.webp', -250, -92, 500, 185, 'translate(-4 -196) rotate(90)') + '</g>',
+      davanti: appoggio(345, 128, 250, 24) + smalto('M236 78 C222 -58 300 -74 345 -74 C390 -74 468 -58 454 78 Z', '#e3bd63', [[288, -10, 16, 44, 14]]) + smalto('M234 78 L236 34 Q345 58 454 34 L456 78 Z', '#c0392b', [[292, 60, 34, 7, 4]]) + smalto('M84 84 Q80 60 140 62 L236 74 Q345 100 454 74 L550 62 Q610 60 606 84 Q570 138 345 142 Q120 138 84 84 Z', '#edcd7c', [[200, 100, 74, 8, 9]]) + '<path d="M120 92 Q220 122 345 124 Q470 122 570 92" fill="none" stroke="#8f6a20" stroke-width="4" opacity=".6"/>', orecchie: 1 };
+  });
+  Z('festa', 'GoGoBarty', 'gatti/rosa', function () {
+    function dado(x, y, r, pt) { return '<g transform="translate(' + x + ' ' + y + ') rotate(' + r + ')">' + smalto('M-52 -66 H52 Q66 -66 66 -52 V52 Q66 66 52 66 H-52 Q-66 66 -66 52 V-52 Q-66 -66 -52 -66 Z', '#fff8ea', [[-34, -46, 22, 7]]) + pt.map(function (q) { return c(q[0], q[1], 11, '#1f1a24'); }).join('') + '</g>'; }
+    return { davanti: appoggio(352, 112, 96, 18) + '<g transform="rotate(7 350 100)">' + smalto('M262 104 L350 -152 L438 104 Q350 132 262 104 Z', '#7d4fb0', [[322, -10, 9, 84, 18]]) + '<clipPath id="@CO"><path d="M264 102 L350 -148 L436 102 Q350 130 264 102 Z"/></clipPath><g clip-path="url(#@CO)" stroke="#f0c14a" stroke-width="20" opacity=".9"><path d="M240 60 L460 -20 M240 -20 L460 -100 M240 140 L460 60"/></g>' + perla(350, -154, 32, '#d2452f') + '</g>' + dado(92, 822, -14, [[-30, -30], [30, -30], [0, 0], [-30, 30], [30, 30]]) + dado(604, 832, 11, [[-30, 30], [0, 0], [30, -30]]) };
+  });
+  Z('appuntato', 'L\'appuntato', '', function () {
+    return { davanti: appoggio(345, 152, 200, 26) + smalto('M118 34 C120 -66 240 -104 345 -104 C450 -104 570 -66 572 34 C560 70 520 76 506 80 Q345 30 184 80 C170 76 130 70 118 34 Z', '#23263a', [[240, -46, 84, 17, -14]]) + smalto('M178 78 Q345 28 512 78 L508 124 Q345 76 182 124 Z', '#c0392b', [[250, 80, 52, 7, -10]]) + smalto('M170 126 Q345 66 520 126 Q500 182 345 172 Q190 182 170 126 Z', '#17171f', [[260, 124, 74, 9, -7]]) + smalto('M345 -86 Q374 -58 360 -34 Q402 -26 380 10 Q362 32 345 32 Q328 32 310 10 Q288 -26 330 -34 Q316 -58 345 -86 Z', '@ORO', [[334, -14, 8, 18]]), orecchie: 1 };
+  });
+  Z('re', 'Er Re', 'gatti/oro', function () {
+    return { davanti: appoggio(345, 116, 130, 18) + smalto('M236 96 L206 -66 L276 6 L304 -98 L345 -14 L386 -98 L414 6 L484 -66 L454 96 Q345 62 236 96 Z', '@ORO', [[262, 40, 9, 32, -10], [352, 26, 34, 9]]) + smalto('M234 92 Q345 58 456 92 L452 130 Q345 98 238 130 Z', '#a8231f', [[290, 92, 36, 6, -8]]) + [[206, -74, '#d2452f'], [304, -106, '#3a78b8'], [386, -106, '#3f8a58'], [484, -74, '#d2452f']].map(function (q) { return perla(q[0], q[1], 17, q[2]); }).join('') + [[290, 102], [345, 96], [400, 102]].map(function (q) { return perla(q[0], q[1], 9, '#fff4d0'); }).join('') + perla(345, 44, 17, '#d2452f') + '<g class="av-luce">' + liscio('M440 -10 l9 27 27 9 -27 9 -9 27 -9 -27 -27 -9 27 -9 Z', '#fffbe6') + '</g>' };
+  });
+  Z('generale', 'Generalissimo', 'gatti/porcellana', function () {
+    var i, s = appoggio(345, 128, 250, 26) + smalto('M392 -150 Q376 -262 470 -300 Q590 -318 612 -218 Q548 -246 512 -200 Q470 -132 392 -150 Z', '#f6efe0', [[500, -262, 44, 10, -14]]);
+    s += smalto('M96 104 C178 40 196 -62 262 -124 Q345 -186 428 -124 C494 -62 512 40 594 104 Q470 80 345 100 Q220 80 96 104 Z', '#27407c', [[262, -40, 22, 66, 28]]) + '<path d="M118 98 Q230 66 345 84 Q460 66 572 98" fill="none" stroke="#6b4508" stroke-width="19"/><path d="M118 96 Q230 64 345 82 Q460 64 572 96" fill="none" stroke="@ORO" stroke-width="13"/>' + perla(345, -54, 46, '#c0392b') + perla(345, -54, 27, '#f6efe0') + perla(345, -54, 12, '#27407c');
+    s += smalto('M345 366 C300 338 246 362 206 408 C262 424 312 412 345 384 C378 412 428 424 484 408 C444 362 390 338 345 366 Z', '#f3ead8', [[276, 384, 34, 6, -18]]);
+    for (i = 0; i < 3; i++) s += '<g transform="translate(' + (500 + i * 48) + ' ' + (612 - i * 10) + ') rotate(-6)">' + smalto('M-18 -34 H18 V6 L0 18 L-18 6 Z', ['#c0392b', '#3f8a58', '#7d4fb0'][i], [[-8, -20, 4, 9]]) + perla(0, 36, 21, '@ORO') + '</g>';
+    return { davanti: s, orecchie: 1 };
   });
   function gatto(id, fermo) {
-    var g = GATTI[id] || GATTI.classico, i = 'gt' + (++n) + '_';
-    var s = '<image href="' + X.radice + 'risorse/img/' + g.file + '.webp" width="689" height="900"/>' + (g.f ? g.f() : '');
-    s = s.replace(/@ORO2|@ORO/g, 'url(#' + i + 'o)');
-    return '<svg class="avatar gatto' + (fermo ? ' fermo' : '') + '" viewBox="-60 -320 810 1220" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><defs><linearGradient id="' + i + 'o" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbe9a0"/><stop offset=".45" stop-color="#e4b33c"/><stop offset="1" stop-color="#a86f14"/></linearGradient></defs>' + s + '</svg>';
+    var g = GATTI[id] || GATTI.classico, i = 'gt' + (++n) + '_', f = g.f ? g.f() : {}, foto = '<image href="' + X.radice + 'risorse/img/' + g.file + '.webp" width="689" height="900"' + (id === 'pixel' ? ' style="image-rendering:pixelated"' : '') + '/>';
+    var s = (f.dietro || '') + foto + (f.davanti || '');
+    if (f.orecchie) s += '<clipPath id="' + i + 'E"><path d="M72 226 L74 60 Q94 -4 158 8 L282 88 L262 104 Q176 124 118 214 Z M618 226 L618 60 Q594 -4 530 8 L412 88 L432 104 Q520 124 580 214 Z"/></clipPath><g clip-path="url(#' + i + 'E)">' + foto + '</g>';
+    s = s.replace(/@ORO2|@ORO/g, 'url(#' + i + 'o)').replace(/@(SF|SP|SG|SC|PAL|CO)\b/g, i + '$1');
+    function sfoca(q, k) { return '<filter id="' + i + q + '" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="' + k + '"/></filter>'; }
+    return '<svg class="avatar gatto' + (fermo ? ' fermo' : '') + '" viewBox="-175 -310 1040 1210" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><defs>' + sfoca('SF', 9) + sfoca('SP', 4) + sfoca('SG', 18)
+      + '<clipPath id="' + i + 'SC"><path d="M78 235 L78 60 Q110 0 160 14 L275 90 H415 L530 12 Q590 0 612 60 L612 440 Q700 560 676 900 H20 Q0 600 60 480 L40 300 Z"/></clipPath><linearGradient id="' + i + 'PAL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7f1e6"/><stop offset="1" stop-color="#cfc3b2"/></linearGradient>'
+      + '<linearGradient id="' + i + 'o" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbe9a0"/><stop offset=".45" stop-color="#e4b33c"/><stop offset="1" stop-color="#a86f14"/></linearGradient></defs>' + s + '</svg>';
   }
 
   // movimenti dei pezzi rari
@@ -385,10 +497,10 @@
     + '.avatar:not(.fermo) .av-fumo{animation:av-fumo 3s ease-out infinite}.avatar:not(.fermo) .av-fiamma{transform-origin:bottom;animation:av-fiamma .5s ease-in-out infinite alternate}.avatar:not(.fermo) .av-fiamma.b{animation-duration:.37s}'
     + '.avatar:not(.fermo) .av-papi{animation:av-papi 5s steps(1) infinite}.avatar:not(.fermo) .av-laser{animation:av-laser .12s linear infinite alternate}.avatar:not(.fermo) .av-goccia{animation:av-goccia 2.6s ease-in infinite}'
     + '.avatar:not(.fermo) .av-moneta{transform-origin:center;animation:av-moneta 2.8s ease-in-out infinite}.avatar:not(.fermo) .av-pioggia{animation:av-pioggia .6s linear infinite}.avatar:not(.fermo) .av-monete{animation:av-monete 2.6s ease-in infinite}'
-    + '.avatar:not(.fermo) .av-nebbia{animation:av-nebbia 9s ease-in-out infinite alternate}.avatar:not(.fermo) .av-polvere{animation:av-polvere 2.4s ease-out infinite}.avatar:not(.fermo) .av-dietro{animation:av-dietro 7s ease-in-out infinite}}'
+    + '.avatar:not(.fermo) .av-nebbia{animation:av-nebbia 9s ease-in-out infinite alternate}.avatar:not(.fermo) .av-polvere{animation:av-polvere 2.4s ease-out infinite}.avatar:not(.fermo) .av-dietro{animation:av-dietro 7s ease-in-out infinite}.avatar:not(.fermo) .av-jet{animation:av-jet 6s linear infinite}.avatar:not(.fermo) .av-dondola{transform-origin:bottom;animation:av-dondola 1.6s ease-in-out infinite alternate}.avatar:not(.fermo) .av-trema{animation:av-laser .4s linear infinite alternate}.avatar:not(.fermo) .av-pulsa{animation:av-laser 1.4s ease-in-out infinite alternate}}'
     + '@keyframes av-luce{0%,60%,100%{transform:scale(0)}80%{transform:scale(1.15) rotate(40deg)}}@keyframes av-pulsa{50%{transform:scale(1.18)}}@keyframes av-galla{50%{transform:translateY(-6px)}}@keyframes av-gira{to{transform:rotate(360deg)}}'
     + '@keyframes av-fumo{0%{opacity:0;transform:translateY(10px)}40%{opacity:.9}100%{opacity:0;transform:translateY(-16px)}}@keyframes av-fiamma{to{transform:scale(1.03,1.09)}}@keyframes av-papi{0%{opacity:1}92%{opacity:0}95%{opacity:1}97%{opacity:0}98%{opacity:1}}'
-    + '@keyframes av-laser{to{opacity:.72}}@keyframes av-goccia{0%,30%{transform:none;opacity:1}100%{transform:translateY(80px);opacity:0}}@keyframes av-moneta{50%{transform:scaleX(.15)}}@keyframes av-pioggia{from{transform:translateY(-6px);opacity:.3}to{transform:translateY(16px);opacity:1}}'
+    + '@keyframes av-jet{0%{transform:translateX(-190px)}55%,100%{transform:translateX(330px)}}@keyframes av-dondola{from{transform:rotate(-6deg)}to{transform:rotate(6deg)}}@keyframes av-laser{to{opacity:.72}}@keyframes av-goccia{0%,30%{transform:none;opacity:1}100%{transform:translateY(80px);opacity:0}}@keyframes av-moneta{50%{transform:scaleX(.15)}}@keyframes av-pioggia{from{transform:translateY(-6px);opacity:.3}to{transform:translateY(16px);opacity:1}}'
     + '@keyframes av-monete{0%{transform:translateY(-34px);opacity:0}15%,85%{opacity:1}100%{transform:translateY(34px);opacity:0}}@keyframes av-nebbia{from{transform:translateX(-26px)}to{transform:translateX(26px)}}@keyframes av-polvere{to{transform:translate(14px,-22px);opacity:0}}@keyframes av-dietro{50%{transform:translateX(-5px)}}';
   document.head.append(st);
 
