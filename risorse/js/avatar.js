@@ -167,7 +167,7 @@
   O('sonno', 'Assonnati', 'comune', function (k, a) { return globo(11, 11) + iride(0, 3, 7.4, k) + '<path d="M-12 1 C-12 -15 12 -15 12 1 Q0 -2 -12 1 Z" fill="' + scuro(a.pelle, .12) + '"/>' + tratto('M-12 1 Q0 -2 13 1', K, 3); });
   O('sospetto', 'Sospettosi', 'comune', function (k, a) { return '<path d="M-12 -4 H12 Q10 9 0 9 Q-10 9 -12 -4 Z" fill="#fffdf8"/>' + iride(4, 1.6, 5.2, k) + '<path d="M-13 -11 H14 V-4 H-13 Z" fill="' + scuro(a.pelle, .1) + '"/>' + tratto('M-13 -4 H13', K, 3.8) + tratto('M-10 3 Q-7 10 0 10 Q8 10 11 3', '#6b3a30', 1.3); });
   O('grandi', 'Occhioni', 'comune', function (k, a) { return globo(14, 16) + iride(0, 1, 12.6, k); });
-  O('ciglia', 'Ciglia', 'comune', function (k, a) { return globo(11.5, 11) + iride(0, .5, 8.6, k) + tratto('M9 -7 L16 -14 M12 -3 L20 -7 M4 -10 L8 -18', K, 2.6); });
+  O('ciglia', 'Ciglia', 'comune', function (k, a) { return globo(12.5, 9.4) + iride(0, 0, 7.8, k) + tratto('M9 -7 L16 -14 M12 -3 L20 -7 M4 -10 L8 -18', K, 2.6); });
   O('furbi', 'Furbi', 'comune', function (k, a) { return p('M-12 -6 L13 -10 Q12 8 0 8 Q-11 7 -12 -6 Z', '#fffdf8', 1.4) + iride(1, -1, 5.6, k) + tratto('M-13 -5 L14 -11', K, 4); });
   O('occhiaie', 'Notte in bianco', 'comune', function (k, a) { return liscio('M-12 6 Q0 24 13 6 Z', '#7a4f7a', 'opacity=".45"') + globo(11, 11) + iride(0, 1, 5.6, k) + tratto('M-9 14 Q0 20 9 14', '#5a3a4a', 1.6); });
   O('manga', 'Manga', 'raro', function (k) { return liscio('M-11 -8 Q0 -19 12 -8 L10 10 Q0 17 -9 10 Z', '#fff') + liscio('M-8 -8 Q0 -14 8 -8 L7 9 Q0 15 -7 9 Z', k) + liscio('M-8 -8 Q0 -14 8 -8 L7 0 L-7 0 Z', scuro(k, .6)) + lucido(-3, -6, 3.4) + lucido(3, 6, 2) + tratto('M-12 -7 Q0 -20 13 -8 L15 -3', K, 4.5) + tratto('M-7 13 Q0 17 7 13', K, 2.4); });
