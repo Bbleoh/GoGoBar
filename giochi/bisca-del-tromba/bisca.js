@@ -1037,20 +1037,6 @@ function apriStats() {
     '<div class="rarita-head stat-sub">🧤 Il Portiere</div>' + portiereRighe.map(riga).join('') +
     '<div class="rarita-head stat-sub">💣 Mine</div>' + mineRighe.map(riga).join('') +
     Object.values(ORIGINALI).map(g => '<div class="rarita-head stat-sub">' + g.icona + ' ' + g.titolo + '</div>' + g.righeStats(s).map(riga).join('')).join('');
-  const n = TROFEI.filter(t => trofei[t.id]).length;
-  document.getElementById('trofei-count').textContent = `${n} / ${TROFEI.length}`;
-  document.getElementById('trofei-grid').innerHTML = Object.keys(RARITA).map(r => {
-    const lista = TROFEI.filter(t => t.r === r);
-    const presi = lista.filter(t => trofei[t.id]).length;
-    return `<div class="rarita-head r-${r}">${RARITA[r].nome} <small>${presi}/${lista.length}</small></div>` +
-      lista.map(t => {
-        const ok = !!trofei[t.id];
-        const quando = ok ? 'Sbloccato il ' + new Date(trofei[t.id]).toLocaleDateString('it-IT') : 'Ancora da sbloccare';
-        return `<div class="trofeo r-${r} ${ok?'ok':''}" title="${escHtml(quando)}">
-          <span class="trofeo-icon">${ok ? t.icona : '🔒'}</span>
-          <b>${escHtml(t.nome)}</b><small>${escHtml(t.desc)}</small></div>`;
-      }).join('');
-  }).join('');
   document.getElementById('stats-modal').classList.add('show');
   andScheda(AND.scheda);
 }

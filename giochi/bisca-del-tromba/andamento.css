@@ -1,4 +1,4 @@
-/* scheda Andamento della finestra Utente (andamento.js) e le tre schede in alto */
+/* scheda Andamento della finestra Utente (andamento.js) e le due schede in alto */
 #stats-tabs{display:flex;gap:4px;border-bottom:2px solid rgba(255,212,92,.55);margin-bottom:16px;}
 #stats-tabs button{flex:1;min-height:44px;padding:0 6px;background:rgba(0,0,0,.3);border:0;border-radius:3px 3px 0 0;color:var(--muted);
   font:700 .85rem 'Rubik',sans-serif;cursor:pointer;}

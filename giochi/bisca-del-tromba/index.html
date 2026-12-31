@@ -97,7 +97,7 @@
     <div class="tb-left">
       <a class="top-btn" href="../#bisca-del-tromba" title="Torna alla selezione dei giochi" aria-label="Torna ai giochi">←<span class="lbl">Giochi</span></a>
       <button class="top-btn" id="lb-btn" onclick="toggleLeaderboard()" title="Classifica">🏆<span class="lbl">Classifica</span></button>
-      <button class="top-btn" onclick="apriStats()" title="Utente: andamento, statistiche e trofei">📊<span class="lbl">Utente</span></button>
+      <button class="top-btn" onclick="apriStats()" title="Utente: andamento e statistiche">📊<span class="lbl">Utente</span></button>
       <button class="top-btn cashout" id="cashout-btn" onclick="openCashout()" disabled title="Incassa lo stack nel portafogli (dopo 20 giocate)">💰<span class="lbl">Cashout</span></button>
     </div>
     <h1 id="title-bar">La Bisca der Tromba</h1>
@@ -467,7 +467,7 @@
   </section>
 </div>
 
-<!-- ══ UTENTE: STATISTICHE & TROFEI ══ -->
+<!-- ══ UTENTE: ANDAMENTO E STATISTICHE ══ -->
 <div id="stats-modal">
   <div class="modal-box stats-box" role="dialog" aria-labelledby="stats-title">
     <button class="close-x" onclick="chiudiStats()" aria-label="Chiudi">✕</button>
@@ -479,11 +479,9 @@
     <div id="stats-tabs" role="tablist" aria-label="Utente">
       <button type="button" role="tab" id="tab-andamento" data-scheda="andamento" aria-controls="scheda-andamento">Andamento</button>
       <button type="button" role="tab" id="tab-statistiche" data-scheda="statistiche" aria-controls="scheda-statistiche">Statistiche</button>
-      <button type="button" role="tab" id="tab-trofei" data-scheda="trofei" aria-controls="scheda-trofei">Trofei <span id="trofei-count"></span></button>
     </div>
     <div role="tabpanel" id="scheda-andamento" aria-labelledby="tab-andamento"></div>
     <div role="tabpanel" id="scheda-statistiche" aria-labelledby="tab-statistiche" hidden><div id="stats-list"></div></div>
-    <div role="tabpanel" id="scheda-trofei" aria-labelledby="tab-trofei" hidden><div id="trofei-grid"></div></div>
   </div>
 </div>
 <div id="toast" role="status"></div>
