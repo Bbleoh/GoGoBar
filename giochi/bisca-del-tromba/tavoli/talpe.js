@@ -28,7 +28,7 @@ const TL = Object.assign(ogBase('talpe', { titolo: 'Moles', icona: '🔨', pref:
   talpe: 3, fase: 'bet', mano: null, colpiAuto: 3, pausaAuto: 750,
 
   inGioco() { return this.fase === 'play'; },
-  puntataInGioco() { return this.mano && this.fase !== 'bet' ? this.mano.puntata : 0; },
+  puntataInGioco() { return this.mano && this.fase === 'play' ? this.mano.puntata : 0; },
   stato() { return this.fase === 'play' && this.mano ? { g: 'talpe', puntata: this.mano.puntata, molt: tlMolt(this.mano.talpe, this.mano.k) } : null; },
   azzera() { if (this.fase === 'over') { this.fase = 'bet'; this.mano = null; this.pulisciBuche(); } },
   benvenuto() { return 'Scegli quante talpe nascondere. Io lucido il martello.'; },
