@@ -4,7 +4,9 @@
   <meta charset="UTF-8" />
   <!-- filodiffusione: tra le pagine con data-filodiffusione la musica non si ferma (vedi risorse/js/filodiffusione.js) -->
   <script src="risorse/js/filodiffusione.js?v=2"></script>
-  <script src="risorse/js/lingua.js?v=8"></script>
+  <script src="risorse/js/lingua.js?v=9"></script>
+  <script src="risorse/js/app.js?v=1"></script>
+  <link rel="manifest" href="manifest.webmanifest">
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>GoGoBar · Collettivo M.I.A.O.</title>
   <meta name="description" content="Video, musica e giochi del Collettivo M.I.A.O.">
@@ -157,6 +159,8 @@
     @keyframes scrivi { to { clip-path: inset(0 0 0 0); } }
     .cta { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin-top: 2rem; }
     .hero .cta .tasto.grande { min-width: 11rem; }
+    .hero .cta [data-gogobar-app] { min-width: 0; }
+    .cta [hidden] { display: none; }
 
     /* ── NOVITÀ: il tasto nero accanto a Entra e la lista che apre (le voci stanno in novita.json) ── */
     .tasto.nero { background: #0d0d0c; color: var(--gold); border: 2px solid var(--gold); }
@@ -421,7 +425,9 @@
       .hero-text { transform-origin: center; }
       .cta { justify-content: center; }
       .hero .cta { width: min(100%, 23rem); flex-wrap: nowrap; }
-      .hero .cta .tasto.grande { min-width: 0; flex: 1 1 0; padding-left: .5rem; padding-right: .5rem; }
+      .hero .cta { gap: .7rem; }
+      .hero .cta .tasto.grande { min-width: 0; flex: 1 1 auto; padding-left: .5rem; padding-right: .5rem; }
+      .hero .cta [data-gogobar-app] { flex: 0 0 auto; padding: .65rem 1rem; }
       .novita-lista ul { padding-left: 1.6rem; }
       .novita-lista li { grid-template-columns: 1fr; gap: 0; padding: .4rem 0; }
       .porta svg { width: 24vw; filter: drop-shadow(4px 4px 0 var(--red)); }
@@ -493,6 +499,7 @@
     <div class="cta">
       <a class="tasto grande" href="#porte">Entra</a>
       <button type="button" class="tasto grande nero" id="novita-tasto" aria-haspopup="dialog">Novità!</button>
+      <button type="button" class="tasto grande nero" data-gogobar-app hidden aria-label="Installa l'app">App</button>
     </div>
   </div>
 
