@@ -537,7 +537,7 @@ GoGoLingua.testi({
   "Dread": ["Dreadlocks", "Rastas", "Ράστα", "Rasta"],
   "Trecce": ["Braids", "Trenzas", "Πλεξούδες", "Örgü"],
   "Ricci di Marf": ["Marf's curls", "Rizos de Marf", "Οι μπούκλες του Marf", "Marf'ın bukleleri"],
-  "Chioma MaDeLucata": ["MaDeLucated mane", "Melena MaDeLucata", "Χαίτη MaDeLucata", "MaDeLucata yelesi"],
+  "Chioma cattiva": ["Evil mane", "Melena malvada", "Κακιά χαίτη", "Kötü yele"],
   "Testa calda": ["Hothead", "Cabeza caliente", "Θερμοκέφαλος", "Kafası ateşli"],
   "Colata d'oro": ["Molten gold", "Colada de oro", "Λιωμένο χρυσάφι", "Dökme altın"],
   "Samurai": ["Samurai", "Samurái", "Σαμουράι", "Samuray"],
