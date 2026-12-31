@@ -80,7 +80,11 @@
     .mappa .luogo .punto { fill: #f6d77a; stroke: #0b0b0a; vector-effect: non-scaling-stroke; stroke-width: 1; }
     .mappa .luogo.l2 .punto { fill: #d2452f; stroke: #f2ead6; stroke-width: 1.5; }
     .mappa .luogo.l2:hover .punto, .mappa .luogo.l2:focus-visible .punto, .mappa .luogo.l2.scelto .punto { fill: #ff5a3c; stroke: #fff; stroke-width: 2.5; }
-    .mappa .luogo.l1:hover .punto, .mappa .luogo.l1:focus-visible .punto, .mappa .luogo.l1.scelto .punto { stroke: #fff; stroke-width: 1.5; }
+/* i viaggi restano gialli anche scelti: il pallino cresce e il nome è giallo */
+    .mappa .luogo.l1 .punto { fill: #ffc928; transform-box: fill-box; transform-origin: center; transition: transform .2s; }
+    .mappa .luogo.l1:hover .punto, .mappa .luogo.l1:focus-visible .punto { transform: scale(1.25); }
+    .mappa .luogo.l1.scelto .punto { transform: scale(1.7); }
+    .mappa .luogo.l1 text { fill: #ffc928; }
     .mappa .luogo.l2 .onda { fill: none; stroke: #d2452f; stroke-width: 1.5; vector-effect: non-scaling-stroke; transform-box: fill-box; transform-origin: center; animation: onda 2.6s ease-out infinite; pointer-events: none; }
     @keyframes onda { from { transform: scale(.4); opacity: .9; } to { transform: scale(1.5); opacity: 0; } }
     .mappa .luogo text { font-family: var(--display); font-weight: 400; letter-spacing: .02em; fill: var(--ivory); paint-order: stroke; stroke: #0b0b0a; stroke-linejoin: miter; opacity: 0; transition: opacity .2s; pointer-events: none; }
@@ -102,7 +106,7 @@
     .legenda span { display: inline-flex; align-items: center; gap: .5rem; }
     .legenda i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
     .legenda .t0 i { background: #2a2823; border: 1px solid #4a463c; border-radius: 0; }
-    .legenda .t1 i { width: 9px; height: 9px; background: #f6d77a; border: 1px solid #0b0b0a; box-shadow: 0 0 6px 2px rgba(246,177,60,.35); }
+    .legenda .t1 i { width: 10px; height: 10px; background: #ffc928; border: 1px solid #0b0b0a; box-shadow: 0 0 6px 2px rgba(246,177,60,.35); }
     .legenda .t2 i { background: #d2452f; border: 1.5px solid #f2ead6; box-shadow: 0 0 6px 2px rgba(255,106,43,.35); }
 
     /* le facce sotto la mappa: si accende chi è stato (o abita) nel posto cliccato, col contorno a fumetto della home */
@@ -240,9 +244,9 @@
   const px = l => (l.lon + 180) * K, py = l => (NORD - l.lat) * K;
 
   // misure dei segni in pixel sullo schermo: restano uguali a ogni zoom (e l'alone non copre la geografia)
-  const MISURE = { 1: { alone: 7, punto: 2.6 }, 2: { alone: 11, punto: 4.5 } };
-  const ONDA = 11, TESTO = 15;
-  const SPAZIO = 13;   // distanza minima tra due pallini sullo schermo: da lontano si scostano, zoomando tornano al loro posto
+  const MISURE = { 1: { alone: 9, punto: 3.8 }, 2: { alone: 11, punto: 4.5 } };
+  const ONDA = 7, TESTO = 15;
+  const SPAZIO = 16;   // distanza minima tra due pallini sullo schermo: da lontano si scostano, zoomando tornano al loro posto
   const TOCCO = SPAZIO / 2, PORTATA = 22;   // PORTATA: quanto lontano può cadere il dito dal pallino
 
   // ── il posto cliccato: sotto la mappa si accende chi c'è stato (o ci abita) ──
@@ -288,7 +292,7 @@
     const calore = svgEl('g', { class: 'calore' }), sopra = svgEl('g', {});
     const segni = [];   // [elemento, attributo, pixel] da riscalare a ogni zoom
     const posti = [];   // un pallino per luogo: dove sta davvero (x, y) e dove si disegna (vx, vy)
-    luoghi.slice().sort((a, b) => a.livello - b.livello).forEach(function (l) {
+    luoghi.slice().sort((a, b) => b.livello - a.livello).forEach(function (l) {
       const m = MISURE[l.livello];
       const alone = svgEl('circle', { fill: 'url(#cal' + l.livello + ')' });
       calore.append(alone); segni.push([alone, 'r', m.alone]);
