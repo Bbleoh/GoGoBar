@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <!-- filodiffusione: tra le pagine con data-filodiffusione la musica non si ferma (vedi risorse/js/filodiffusione.js) -->
   <script src="../risorse/js/filodiffusione.js?v=2"></script>
-  <script src="../risorse/js/lingua.js?v=3"></script>
+  <script src="../risorse/js/lingua.js?v=4"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Chi siamo · GoGoBar</title>
   <meta name="description" content="Le facce del Collettivo M.I.A.O. e i posti dove siamo passati.">
@@ -48,7 +48,6 @@
     h1 { font-family: var(--display); font-weight: 400; font-size: clamp(3rem, 9vw, 5.6rem); line-height: 1; letter-spacing: .01em; text-transform: uppercase; margin: .6rem 0 .8rem; }
     .intro p:not(.kicker) { color: var(--cream); max-width: 34rem; line-height: 1.5; font-family: var(--mano); font-size: 1.29rem; transform: rotate(-1deg); transform-origin: left center; }
     h2 { font-family: var(--display); font-weight: 400; font-size: 2.46rem; line-height: 1; letter-spacing: .01em; text-transform: uppercase; margin: 2.8rem 0 1.1rem; display: flex; align-items: baseline; gap: .6rem; border-bottom: 3px solid var(--ivory); padding-bottom: .4rem; }
-    #t-banda { scroll-margin-top: 1.2rem; }
     h2 small { font-family: var(--mono); font-weight: 700; font-size: 0.95rem; color: var(--gold); letter-spacing: .03em; text-transform: none; }
 
     /* ── la banda: 10 posti ── */
@@ -80,11 +79,16 @@
     .mappa .luogo { cursor: pointer; outline: none; }
     .mappa .luogo .punto { fill: #f6d77a; stroke: #0b0b0a; vector-effect: non-scaling-stroke; stroke-width: 1; }
     .mappa .luogo.l2 .punto { fill: #d2452f; stroke: #f2ead6; stroke-width: 1.5; }
-    .mappa .luogo.l2:hover .punto, .mappa .luogo.l2:focus-visible .punto, .mappa .luogo.scelto .punto { fill: #ff5a3c; stroke: #fff; stroke-width: 2.5; }
+    .mappa .luogo.l2:hover .punto, .mappa .luogo.l2:focus-visible .punto, .mappa .luogo.l2.scelto .punto { fill: #ff5a3c; stroke: #fff; stroke-width: 2.5; }
+/* i viaggi restano gialli anche scelti: il pallino cresce e il nome è giallo */
+    .mappa .luogo.l1 .punto { fill: #ffc928; transform-box: fill-box; transform-origin: center; transition: transform .2s; }
+    .mappa .luogo.l1:hover .punto, .mappa .luogo.l1:focus-visible .punto { transform: scale(1.25); }
+    .mappa .luogo.l1.scelto .punto { transform: scale(1.7); }
+    .mappa .luogo.l1 text { fill: #ffc928; }
     .mappa .luogo.l2 .onda { fill: none; stroke: #d2452f; stroke-width: 1.5; vector-effect: non-scaling-stroke; transform-box: fill-box; transform-origin: center; animation: onda 2.6s ease-out infinite; pointer-events: none; }
     @keyframes onda { from { transform: scale(.4); opacity: .9; } to { transform: scale(1.5); opacity: 0; } }
     .mappa .luogo text { font-family: var(--display); font-weight: 400; letter-spacing: .02em; fill: var(--ivory); paint-order: stroke; stroke: #0b0b0a; stroke-linejoin: miter; opacity: 0; transition: opacity .2s; pointer-events: none; }
-    .mappa .luogo:hover text, .mappa .luogo:focus text, .mappa .luogo.aperto text, .mappa .luogo.scelto text { opacity: 1; }
+    .mappa .luogo:hover text, .mappa .luogo:focus-visible text, .mappa .luogo.scelto text { opacity: 1; }
     .mappa .carica { padding: 3rem; text-align: center; color: var(--muted); font-family: var(--mono); font-weight: 700; font-size: 0.9rem; letter-spacing: .05em; text-transform: uppercase; }
     @media (prefers-reduced-motion: reduce) { .mappa .luogo.l2 .onda { animation: none; } }
     /* tasti dello zoom: quadrati gialli con l'ombra rossa, come la radio */
@@ -97,25 +101,27 @@
     .zoom button:disabled { opacity: .4; cursor: default; transform: none; box-shadow: 3px 3px 0 #d2452f; }
     .zoom svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: square; }
 
-    .mappa-nota { margin-top: .6rem; font-family: var(--mono); font-weight: 700; font-size: 0.83rem; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+    .mappa-nota { margin-top: 1.2rem; font-family: var(--mono); font-weight: 700; font-size: 0.83rem; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
     .legenda { display: flex; flex-wrap: wrap; gap: .5rem 1.4rem; margin-top: 1rem; font-family: var(--mono); font-weight: 700; font-size: 0.9rem; letter-spacing: .03em; color: var(--cream); }
     .legenda span { display: inline-flex; align-items: center; gap: .5rem; }
     .legenda i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
     .legenda .t0 i { background: #2a2823; border: 1px solid #4a463c; border-radius: 0; }
-    .legenda .t1 i { width: 9px; height: 9px; background: #f6d77a; border: 1px solid #0b0b0a; box-shadow: 0 0 6px 2px rgba(246,177,60,.35); }
+    .legenda .t1 i { width: 10px; height: 10px; background: #ffc928; border: 1px solid #0b0b0a; box-shadow: 0 0 6px 2px rgba(246,177,60,.35); }
     .legenda .t2 i { background: #d2452f; border: 1.5px solid #f2ead6; box-shadow: 0 0 6px 2px rgba(255,106,43,.35); }
 
-    /* chi abita nella città cliccata: lo stesso contorno a fumetto della home (bordo d'inchiostro + ombra rossa piena) */
-    .membro.qui { transform: rotate(0) scale(1.06); z-index: 2; outline: 3px solid #d2452f; outline-offset: 0;
-      box-shadow: 0 0 0 6px var(--inchiostro), 9px 9px 0 6px #d2452f; animation: quiEntra .45s cubic-bezier(.34,1.56,.64,1); }
-    .membro.qui .nome { color: #d2452f; }
-    .banda.filtro .membro:not(.qui) { opacity: .45; filter: grayscale(.7); }
-    .membro { transition: transform .2s, opacity .3s, filter .3s; }
+    /* le facce sotto la mappa: si accende chi è stato (o abita) nel posto cliccato, col contorno a fumetto della home */
+    .facce { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: .8rem; list-style: none; margin-top: 1.4rem; }
+    .faccia { min-width: 0; text-align: center; transition: transform .2s, opacity .3s, filter .3s; }
+    .faccia img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; background: var(--surface); }
+    .faccia span { display: block; margin-top: .65rem; font-family: var(--mono); font-weight: 700; font-size: .83rem; line-height: 1.1; color: var(--cream); overflow-wrap: anywhere; }
+    .facce.filtro .faccia:not(.qui) { opacity: .4; filter: grayscale(.8); }
+    .facce { --segno: #d2452f; }           /* rosso = ci abitiamo */
+    .facce.viaggio { --segno: var(--gold); }   /* giallo = viaggi */
+    .faccia.qui img { outline: 3px solid var(--segno); box-shadow: 5px 5px 0 3px var(--segno); animation: quiEntra .45s cubic-bezier(.34,1.56,.64,1); }
+    .faccia.qui span { color: var(--ivory); }
     @keyframes quiEntra { from { transform: rotate(-3deg) scale(.92); } }
-    .citta-scelta { display: none; margin: 0 0 1rem; font-family: var(--mono); font-weight: 700; font-size: .95rem; letter-spacing: .03em; color: var(--ivory); }
-    .citta-scelta.su { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .8rem; }
-    .citta-scelta b { background: #d2452f; color: var(--carta); padding: .1rem .45rem; box-shadow: 3px 3px 0 var(--inchiostro); text-transform: uppercase; }
-    .citta-scelta button { background: none; border: 0; padding: 0; font: inherit; color: var(--gold); text-decoration: underline; cursor: pointer; }
+    @media (prefers-reduced-motion: reduce) { .faccia.qui img { animation: none; } }
+    .solo-voce { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
     footer { margin-top: 4rem; border-top: 1px solid var(--line); padding: 2rem var(--pad); font-family: var(--mono); font-size: 0.87rem; letter-spacing: .04em; color: var(--muted); }
     footer strong { color: var(--ivory); font-weight: 700; }
@@ -127,6 +133,7 @@
     @media (max-width: 900px) { .banda { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
     @media (max-width: 560px) {
       .banda { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
+      .facce { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .8rem .7rem; }
       .top a.indietro { font-size: .66rem; }
       /* sul telefono il planisfero è più alto e parte già zoomato sulle città dove abitiamo */
       .mappa > svg { aspect-ratio: 4 / 3; }
@@ -152,14 +159,15 @@
 
   <section aria-labelledby="t-banda">
     <h2 id="t-banda">La banda <small data-quanti></small></h2>
-    <p class="citta-scelta" id="citta-scelta" aria-live="polite"></p>
     <ul class="banda" id="banda"></ul>
   </section>
 
   <section aria-labelledby="t-mappa">
     <h2 id="t-mappa">Dove siamo</h2>
     <div class="mappa" id="mappa"><p class="carica">Carico il planisfero...</p></div>
-    <p class="mappa-nota">Zooma con la rotella o con due dita, trascina per spostarti. Clicca un pallino rosso per vedere chi abita lì.</p>
+    <p class="solo-voce" id="posto-scelto" aria-live="polite"></p>
+    <ul class="facce" id="facce"></ul>
+    <p class="mappa-nota">Zooma con la rotella o con due dita, trascina per spostarti. Clicca un pallino per vedere chi c'è stato.</p>
     <div class="legenda" aria-label="Legenda">
       <span class="t0"><i></i>Mai stati</span>
       <span class="t1"><i></i>Visitato</span>
@@ -173,7 +181,7 @@
   <div class="fcm"><img src="../risorse/img/fucine-creative-micidiali.svg" alt="" width="92" height="90"><span>Creato da <strong>Fucine Creative Micidiali</strong></span></div>
 </footer>
 
-<script src="../contenuti.js?v=40"></script>
+<script src="../contenuti.js?v=41"></script>
 <script src="../risorse/js/database.js?v=2"></script>
 <script src="../risorse/js/account.js?v=7"></script>
 <script src="../risorse/js/gogoldbar.js?v=13"></script>
@@ -190,7 +198,7 @@
   const el = (tag, cls, testo) => { const e = document.createElement(tag); if (cls) e.className = cls; if (testo != null) e.textContent = testo; return e; };
 
   // ── la banda ──
-  const banda = document.getElementById('banda');
+  const banda = document.getElementById('banda'), facce = document.getElementById('facce');
   const membri = (DATI.membri || []).slice(0, 10);
   // a ogni visita la banda si mescola (Fisher-Yates); i posti senza foto restano in fondo
   for (let i = membri.length - 1; i > 0; i--) {
@@ -213,9 +221,14 @@
       foto.append(img, el('span', null, 'Foto in arrivo'));
     }
     li.append(foto, el('p', 'nome', nome));
-    // tutti i nomi (anche quelli non pescati), per trovarlo quando si clicca la sua città sul planisfero
-    li.dataset.nomi = [].concat(m.nome || []).map(n => String(n).toLowerCase()).join('|');
     banda.append(li);
+    if (!m.nome) return;
+    // la stessa persona nella fila sotto la mappa, col primo nome (corto); in data-nomi tutti i suoi nomi, anche quelli non pescati
+    const f = el('li', 'faccia'), viso = el('img');
+    viso.src = percorso(m.foto || 'risorse/img/maneki-neko.webp'); viso.alt = ''; viso.loading = 'lazy';
+    f.append(viso, el('span', null, [].concat(m.nome)[0]));
+    f.dataset.nomi = [].concat(m.nome).map(n => String(n).toLowerCase()).join('|');
+    facce.append(f);
   });
   const conFoto = membri.filter(m => m.foto).length;
   document.querySelector('[data-quanti]').textContent = conFoto ? conFoto + ' di 10' : '10 posti';
@@ -231,39 +244,33 @@
   const px = l => (l.lon + 180) * K, py = l => (NORD - l.lat) * K;
 
   // misure dei segni in pixel sullo schermo: restano uguali a ogni zoom (e l'alone non copre la geografia)
-  const MISURE = { 1: { alone: 7, punto: 2.6 }, 2: { alone: 11, punto: 4.5 } };
-  const TOCCO = 13, ONDA = 11, TESTO = 15;
+  const MISURE = { 1: { alone: 9, punto: 3.8 }, 2: { alone: 11, punto: 4.5 } };
+  const ONDA = 7, TESTO = 15;
+  const SPAZIO = 16;   // distanza minima tra due pallini sullo schermo: da lontano si scostano, zoomando tornano al loro posto
+  const TOCCO = SPAZIO / 2, PORTATA = 22;   // PORTATA: quanto lontano può cadere il dito dal pallino
 
-  // ── la città cliccata: sale alla banda ed evidenzia chi abita lì ──
-  const scritta = document.getElementById('citta-scelta');
-  function mostraChi(l, g) {
-    document.querySelectorAll('.mappa .luogo.scelto').forEach(x => x.classList.remove('scelto'));
-    g.classList.add('scelto');
-    const chi = (l.chi || []).map(n => String(n).toLowerCase());
-    const trovati = [];
-    banda.querySelectorAll('.membro').forEach(function (li) {
-      li.classList.remove('qui');
-      const nomi = (li.dataset.nomi || '').split('|');
-      if (chi.some(n => nomi.includes(n))) trovati.push(li);
-    });
-    void banda.offsetWidth;   // così l'animazione riparte anche cliccando due volte la stessa città
-    trovati.forEach(li => li.classList.add('qui'));
-    banda.classList.toggle('filtro', trovati.length > 0);
-    scritta.replaceChildren();
-    const b = el('b', null, l.nome);
-    const chiudi = el('button', null, 'Togli evidenziazione');
-    chiudi.type = 'button';
-    chiudi.onclick = togliChi;
-    scritta.append(b, el('span', null, trovati.length ? (trovati.length === 1 ? 'Ci abita ' : 'Ci abitano in ') + trovati.length : 'Nessuno della banda segnato qui'), chiudi);
-    scritta.classList.add('su');
-    document.getElementById('t-banda').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
-  }
+  // ── il posto cliccato: sotto la mappa si accende chi c'è stato (o ci abita) ──
+  const voce = document.getElementById('posto-scelto');
   function togliChi() {
-    banda.querySelectorAll('.membro.qui').forEach(li => li.classList.remove('qui'));
-    banda.classList.remove('filtro');
-    scritta.classList.remove('su');
-    document.querySelectorAll('.mappa .luogo.scelto').forEach(x => x.classList.remove('scelto'));
+    facce.querySelectorAll('.qui').forEach(f => f.classList.remove('qui'));
+    facce.classList.remove('filtro');
+    voce.textContent = '';
+    document.querySelectorAll('.mappa .luogo.scelto').forEach(x => { x.classList.remove('scelto'); x.setAttribute('aria-pressed', 'false'); });
   }
+  function mostraChi(l, g) {
+    const giaScelto = g.classList.contains('scelto');
+    togliChi();
+    if (giaScelto) return;
+    g.classList.add('scelto');
+    g.setAttribute('aria-pressed', 'true');
+    const chi = (l.chi || []).map(n => String(n).toLowerCase());
+    [...facce.children].forEach(f => f.classList.toggle('qui', f.dataset.nomi.split('|').some(n => chi.includes(n))));
+    facce.classList.add('filtro');
+    facce.classList.toggle('viaggio', l.livello === 1);   // giallo per i viaggi, rosso per dove abitiamo
+    voce.textContent = descrivi(l);
+    facce.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest' });
+  }
+  const descrivi = l => l.nome + ' · ' + LIVELLI[l.livello] + (l.chi && l.chi.length ? ': ' + l.chi.join(', ') : '');
 
   const box = document.getElementById('mappa');
   fetch('../risorse/img/planisfero.svg?v=2').then(r => r.ok ? r.text() : Promise.reject()).then(function (testo) {
@@ -284,25 +291,21 @@
     svg.prepend(defs);
     const calore = svgEl('g', { class: 'calore' }), sopra = svgEl('g', {});
     const segni = [];   // [elemento, attributo, pixel] da riscalare a ogni zoom
-    luoghi.slice().sort((a, b) => a.livello - b.livello).forEach(function (l) {
-      const x = px(l).toFixed(2), y = py(l).toFixed(2), m = MISURE[l.livello];
-      const alone = svgEl('circle', { cx: x, cy: y, fill: 'url(#cal' + l.livello + ')' });
+    const posti = [];   // un pallino per luogo: dove sta davvero (x, y) e dove si disegna (vx, vy)
+    luoghi.slice().sort((a, b) => b.livello - a.livello).forEach(function (l) {
+      const m = MISURE[l.livello];
+      const alone = svgEl('circle', { fill: 'url(#cal' + l.livello + ')' });
       calore.append(alone); segni.push([alone, 'r', m.alone]);
-      const g = svgEl('g', { class: 'luogo l' + l.livello, tabindex: '0', role: 'button' });
+      const g = svgEl('g', { class: 'luogo l' + l.livello, tabindex: '0', role: 'button', 'aria-pressed': 'false' });
       const t = svgEl('title', {});
-      t.textContent = l.nome + ' · ' + LIVELLI[l.livello] + (l.livello === 2 && l.chi && l.chi.length ? ': ' + l.chi.join(', ') : '');
+      t.textContent = descrivi(l);
       g.append(t);
-      if (l.livello === 2) { const o = svgEl('circle', { class: 'onda', cx: x, cy: y }); g.append(o); segni.push([o, 'r', ONDA]); }
-      const tocco = svgEl('circle', { cx: x, cy: y, fill: 'transparent' }); g.append(tocco); segni.push([tocco, 'r', TOCCO]);
-      const punto = svgEl('circle', { class: 'punto', cx: x, cy: y }); g.append(punto); segni.push([punto, 'r', m.punto]);
+      if (l.livello === 2) { const o = svgEl('circle', { class: 'onda' }); g.append(o); segni.push([o, 'r', ONDA]); }
+      const tocco = svgEl('circle', { fill: 'transparent' }); g.append(tocco); segni.push([tocco, 'r', TOCCO]);
+      const punto = svgEl('circle', { class: 'punto' }); g.append(punto); segni.push([punto, 'r', m.punto]);
       const scritto = svgEl('text', {}); scritto.textContent = l.nome; g.append(scritto);
-      scritto._x = +x; scritto._y = +y; segni.push([scritto, 'testo', 0]);
-      const azione = function () {
-        if (l.livello === 2) mostraChi(l, g);
-        else g.classList.toggle('aperto');
-      };
-      g.addEventListener('click', e => { if (!trascinato) azione(); });
-      g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); azione(); } });
+      g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); mostraChi(l, g); } });
+      posti.push({ l: l, g: g, x: px(l), y: py(l), scritto: scritto, cerchi: [alone, ...g.querySelectorAll('circle')] });
       sopra.append(g);
     });
     svg.append(calore, sopra);
@@ -330,16 +333,37 @@
       const blocca = (c, lato, tot) => lato >= tot ? (tot - lato) / 2 : Math.min(Math.max(c, 0), tot - lato);
       return { x: blocca(v.x, w, LARGO), y: blocca(v.y, h, ALTO), w: w };
     }
+    // i pallini troppo vicini si spingono via quel tanto che basta per non coprirsi
+    function scosta(u) {
+      const min = SPAZIO * u;
+      posti.forEach(p => { p.vx = p.x; p.vy = p.y; });
+      for (let giro = 0; giro < 60; giro++) {
+        let mosso = false;
+        for (let i = 0; i < posti.length; i++) for (let j = i + 1; j < posti.length; j++) {
+          const a = posti[i], b = posti[j];
+          let dx = b.vx - a.vx, dy = b.vy - a.vy, d = Math.hypot(dx, dy);
+          if (d >= min * .99) continue;
+          if (!d) { dx = 1; dy = 0; d = 1; }
+          const s = (min - Math.hypot(b.vx - a.vx, b.vy - a.vy)) / 2 / d;
+          a.vx -= dx * s; a.vy -= dy * s; b.vx += dx * s; b.vy += dy * s;
+          mosso = true;
+        }
+        if (!mosso) break;
+      }
+    }
     function disegna() {
       vista = sistema(vista);
       const h = vista.w * rapporto();
       svg.setAttribute('viewBox', vista.x.toFixed(2) + ' ' + vista.y.toFixed(2) + ' ' + vista.w.toFixed(2) + ' ' + h.toFixed(2));
       const u = vista.w / (svg.clientWidth || 1);   // unità della mappa per pixel
       segni.forEach(function ([e, a, n]) {
-        if (a === 'testo') {
-          e.setAttribute('x', (e._x + 8 * u).toFixed(2)); e.setAttribute('y', (e._y - 8 * u).toFixed(2));
-          e.setAttribute('font-size', (TESTO * u).toFixed(3)); e.setAttribute('stroke-width', (3 * u).toFixed(3));
-        } else e.setAttribute(a, (n * u).toFixed(3));
+        e.setAttribute(a, (n * u).toFixed(3));
+      });
+      scosta(u);
+      posti.forEach(function (p) {
+        p.cerchi.forEach(c => { c.setAttribute('cx', p.vx.toFixed(3)); c.setAttribute('cy', p.vy.toFixed(3)); });
+        p.scritto.setAttribute('x', (p.vx + 8 * u).toFixed(3)); p.scritto.setAttribute('y', (p.vy - 8 * u).toFixed(3));
+        p.scritto.setAttribute('font-size', (TESTO * u).toFixed(3)); p.scritto.setAttribute('stroke-width', (3 * u).toFixed(3));
       });
       piu.disabled = vista.w <= MIN_W + .01;
       meno.disabled = vista.w >= maxW() - .01;
@@ -370,7 +394,7 @@
       if (tutto || !casa.length || svg.clientWidth > 700) return sistema({ x: 0, y: 0, w: maxW() });
       const xs = casa.map(px), ys = casa.map(py);
       const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
-      const w = Math.min(maxW(), Math.max(260, (Math.max(...xs) - Math.min(...xs)) * 3));
+      const w = Math.min(maxW(), Math.max(150, (Math.max(...xs) - Math.min(...xs)) * 3));
       return sistema({ x: cx - w / 2, y: cy - w * rapporto() / 2, w: w });
     }
 
@@ -386,6 +410,13 @@
       const passo = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
       zoomA(vista.w * Math.exp(passo * 0.0015), p.x, p.y);
     }, { passive: false });
+    // il clic va al pallino più vicino al dito; sul vuoto spegne
+    svg.addEventListener('click', function (e) {
+      if (trascinato) return;
+      const q = punto(e.clientX, e.clientY), lontano = p => Math.hypot(p.vx - q.x, p.vy - q.y);
+      const p = posti.reduce((a, b) => !a || lontano(b) < lontano(a) ? b : a, null);
+      if (p && lontano(p) <= PORTATA * vista.w / svg.clientWidth) mostraChi(p.l, p.g); else togliChi();
+    });
     svg.addEventListener('dblclick', function (e) {
       if (e.target.closest('.luogo')) return;
       const p = punto(e.clientX, e.clientY);

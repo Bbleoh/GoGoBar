@@ -9,7 +9,7 @@
  *  In italiano non fa niente e non scarica niente.
  *
  *  Per metterlo in una pagina, nel <head> subito dopo filodiffusione.js:
- *      <script src="risorse/js/lingua.js?v=2"></script>            (con ../ se la pagina è in una cartella)
+ *      <script src="risorse/js/lingua.js?v=3"></script>            (con ../ se la pagina è in una cartella)
  *  e in alto il tasto con la bandiera:
  *      <button type="button" class="tasto-lingua" data-gogobar-lingua aria-label="Lingua"></button>
  *
