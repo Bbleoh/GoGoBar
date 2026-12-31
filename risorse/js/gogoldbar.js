@@ -14,8 +14,12 @@
      video:     { idYoutube: data },      ← video visti (per i trofei delle playlist)
      tesori:    { id: data },             ← GoGoldBar nascoste nei giochi (Ritorno al GoGoBar), una volta sola
      oggi: { g, n },                      ← click del giorno (g = 20261231, giorno italiano), per LIMITE_CLICK
+     pezzi: { cat_nome: data }, gatti: { id: data },   ← comprati al Marketplace (nomi e prezzi in avatar.js; nelle chiavi il punto diventa _)
+     av: { ... }, gatto: 'id',            ← l'avatar addosso e il gatto messo in home
      creato
    }
+   vetrina/<idAccount> = { nome, trofei, perClick, av, gatto, quando, saldo? }   ← la parte pubblica, per la pagina FOMO (saldo solo con SALDO_PUBBLICO)
+   banner/<idAccount>  = { nome, testo, quando }   ← la frase comprata: passa nella striscia della home per un giorno
 
    I trofei contano per i primi LIMITE_CLICK click del giorno; poi il gatto dà 1 GGB a click fino a mezzanotte.
 
@@ -40,6 +44,11 @@
                               una volta sola (le regole del database rifiutano la seconda)
      ascoltato(file)        → un brano ascoltato fino in fondo
      visto(idYoutube)       → un video visto fino in fondo
+     compra({ prezzo, pezzi, av, gatti, gatto }) → Promise: paga e indossa, tutto insieme (pezzi e gatti = gli id nuovi)
+     haPezzo(id), haGatto(id) → true se è già comprato
+     compraBanner(testo)    → Promise: PREZZO_BANNER per un giorno di frase nella striscia della home
+     scritte()              → Promise<[{ id, testo, fine }]>: le frasi di oggi
+     saldoPubblico          → true se FOMO mostra le GGB di tutti
      catalogo()             → [{ id, nome, desc, valore, gruppo, ok, data, fatti, totale }]
      SBLOCCHI               → { id: { nome, prezzo, album? } }
      formatta(n)            → '1.234'
@@ -60,9 +69,12 @@
     reedit:    { nome: 'Re-edit 2026', prezzo: 10000, album: 'Re-edit 2026' }
   };
   var LIMITE_CLICK = 2500;           // click al giorno con i trofei che contano
+  var PREZZO_BANNER = 1000000, DURATA_BANNER = 864e5;   // il prezzo è anche in firebase/regole.json
+  var SALDO_PUBBLICO = false;        // true: il saldo di ognuno finisce nella vetrina e quindi in FOMO
   var MEM = 'gogoldbar.v1';          // copia del portafogli per mostrarlo subito e tra le schede
   var PEND = 'gogoldbar.click.v1';   // click non ancora spediti: { id, ggb, click }
   var OGGI = 'gogoldbar.oggi.v1';    // click di oggi: { id, g, n: totale, s: non ancora spediti }
+  var VETRINA = 'gogoldbar.vetrina.v1';   // l'ultima vetrina spedita, per non riscriverla uguale
   var OSPITE = 'gogoldbar.ospite.v1';// brani e video visti prima di avere un account
 
   var d = null, id = null, ascoltatori = [], pronto;
@@ -173,12 +185,12 @@
   }
   function stato() {
     var acc = A && A.attivo ? A.stato().account : null;
-    if (!acc || !d) return { account: acc, saldo: null, perClick: 1, click: 0, guadagnati: 0, spesi: 0, trofei: {}, sbloccati: {}, brani: {}, video: {}, tesori: {} };
+    if (!acc || !d) return { account: acc, saldo: null, perClick: 1, click: 0, guadagnati: 0, spesi: 0, trofei: {}, sbloccati: {}, brani: {}, video: {}, tesori: {}, pezzi: {}, gatti: {}, av: null, gatto: 'classico' };
     var p = pend();
     return {
       account: acc, saldo: (d.saldo || 0) + p.ggb, perClick: rendeOra(),
       click: (d.click || 0) + p.click, guadagnati: (d.guadagnati || 0) + p.ggb, spesi: d.spesi || 0,
-      trofei: d.trofei || {}, sbloccati: d.sbloccati || {}, brani: d.brani || {}, video: d.video || {}, tesori: d.tesori || {}, creato: d.creato || null
+      trofei: d.trofei || {}, sbloccati: d.sbloccati || {}, brani: d.brani || {}, video: d.video || {}, tesori: d.tesori || {}, pezzi: d.pezzi || {}, gatti: d.gatti || {}, av: d.av || null, gatto: d.gatto || 'classico', creato: d.creato || null
     };
   }
   function avvisa() {
@@ -212,6 +224,7 @@
       spedisci();
       spedisciOggi();
       controllaTrofei();
+      esponi();
       return stato();
     }, function () { if (!d) d = {}; avvisa(); return stato(); });
   }
@@ -294,6 +307,75 @@
     });
   }
 
+  /* ── Marketplace: pezzi dell'avatar, skin del gatto, frase nella striscia ── */
+  function haPezzo(p) { return !!(d && d.pezzi && d.pezzi[p.replace('.', '_')]); }
+  function haGatto(g) { return !!(d && d.gatti && d.gatti[g]); }
+  // rifiutato: si ricarica il portafogli; se i soldi c'erano il motivo è un altro (comprato da un altro dispositivo, regole vecchie)
+  function nonComprato(prezzo) {
+    return function (e) {
+      if (!e || !e.negato && !e.insufficiente) throw e;
+      return carica().then(function (s) { throw (s.saldo || 0) < prezzo ? insufficiente() : new Error('Qualcosa è andato storto, riprova.'); });
+    };
+  }
+  function compra(x) {
+    var prezzo = Math.max(0, Math.round(x.prezzo || 0)), extra = {}, chi = id;
+    if (!id || !d) return Promise.reject(new Error('Serve il tuo account GoGoBar.'));
+    if ((stato().saldo || 0) < prezzo) return Promise.reject(insufficiente());
+    (x.pezzi || []).forEach(function (p) { extra['pezzi/' + p.replace('.', '_')] = ORA; });
+    (x.gatti || []).forEach(function (g) { extra['gatti/' + g] = ORA; });
+    if (x.av) extra.av = x.av;
+    if (x.gatto) extra.gatto = x.gatto;
+    return aggiungi(-prezzo, extra).then(function () {
+      if (id !== chi) return;
+      d.pezzi = d.pezzi || {}; d.gatti = d.gatti || {};
+      (x.pezzi || []).forEach(function (p) { d.pezzi[p.replace('.', '_')] = Date.now(); });
+      (x.gatti || []).forEach(function (g) { d.gatti[g] = Date.now(); });
+      if (x.av) d.av = x.av;
+      if (x.gatto) d.gatto = x.gatto;
+      memorizza(); avvisa(); esponi();
+    }, nonComprato(prezzo));
+  }
+  function compraBanner(testo) {
+    testo = String(testo || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+    if (!id || !d) return Promise.reject(new Error('Serve il tuo account GoGoBar.'));
+    if (!testo) return Promise.reject(new Error('Scrivi qualcosa.'));
+    if ((stato().saldo || 0) < PREZZO_BANNER) return Promise.reject(insufficiente());
+    return Promise.resolve(spedisci()).then(function () {
+      var corpo = {};   // frase e pagamento nello stesso aggiornamento: le regole accettano la frase solo se il saldo scende
+      corpo['ggb/' + id + '/saldo'] = inc(-PREZZO_BANNER);
+      corpo['ggb/' + id + '/spesi'] = inc(PREZZO_BANNER);
+      corpo['banner/' + id] = { nome: A.stato().account.nome, testo: testo, quando: ORA };
+      return db('', 'PATCH', corpo);
+    }).then(function () {
+      d.saldo = (d.saldo || 0) - PREZZO_BANNER; d.spesi = (d.spesi || 0) + PREZZO_BANNER;
+      memorizza(); avvisa(); esponi();
+    }, nonComprato(PREZZO_BANNER));
+  }
+  function scritte() {
+    if (!A || !A.leggi) return Promise.resolve([]);
+    return A.leggi('banner').then(function (x) {
+      return Object.keys(x || {}).map(function (k) { return { id: k, testo: String(x[k] && x[k].testo || '').slice(0, 60), fine: (x[k] && Number(x[k].quando) || 0) + DURATA_BANNER }; })
+        .filter(function (s) { return s.testo && s.fine > Date.now(); });
+    }, function () { return []; });
+  }
+  // la vetrina pubblica si riscrive solo se è cambiata
+  var timerVetrina = null;
+  function esponi() {
+    clearTimeout(timerVetrina);
+    timerVetrina = setTimeout(function () {
+      var acc = A.stato().account;
+      if (!id || !d || !acc || acc.id !== id) return;
+      var v = { nome: acc.nome, trofei: Object.keys(d.trofei || {}).filter(function (t) { return !/^rcm_/.test(t); }).length, perClick: perClick() };
+      if (d.av) v.av = d.av;
+      if (d.gatto) v.gatto = d.gatto;
+      if (SALDO_PUBBLICO) v.saldo = Math.max(0, d.saldo || 0);
+      var firma = id + JSON.stringify(v);
+      if (leggiLS(VETRINA) === firma) return;
+      v.quando = ORA;
+      db('vetrina/' + id, 'PUT', v).then(function () { scriviLS(VETRINA, firma); }, function () {});
+    }, 1500);
+  }
+
   function sbloccato(sid) { return !!(d && d.sbloccati && d.sbloccati[sid]); }
   function sblocca(sid) {
     var s = SBLOCCHI[sid];
@@ -362,7 +444,7 @@
     // il platino della Bisca apre anche l'album segreto in Musica (contenuti.js, sblocco 'biscaEpico')
     if (tid === 'bisca_epico') setTimeout(function () { annuncia('🎵 Album sbloccato: La Bisca der Tromba OST, lo trovi in Musica'); }, 4000);
     var corpo = {}; corpo['trofei/' + tid] = ORA;
-    return db('ggb/' + id, 'PATCH', corpo).then(function () { return true; }, function () { return false; });
+    return db('ggb/' + id, 'PATCH', corpo).then(function () { esponi(); return true; }, function () { return false; });
   }
   function controllaTrofei() {
     if (!id || !d) return;
@@ -536,6 +618,7 @@
     pronto: pronto, stato: stato,
     saldo: function () { return stato().saldo; },
     perClick: perClick, clic: clic, aggiungi: aggiungi,
+    compra: compra, haPezzo: haPezzo, haGatto: haGatto, compraBanner: compraBanner, scritte: scritte, PREZZO_BANNER: PREZZO_BANNER, saldoPubblico: SALDO_PUBBLICO,
     sbloccato: sbloccato, sblocca: sblocca, chiediSblocco: chiediSblocco, albumBloccato: albumBloccato, sbloccoDi: sbloccoDi, segui: segui,
     trofeo: trofeo, medaglia: function (tid) { if (id && d) segna('trofei', tid); }, catalogo: catalogo, annuncia: annuncia, trovato: trovato, tesoro: tesoro,
     ascoltato: function (file) { segna('brani', slugBrano(file)); },

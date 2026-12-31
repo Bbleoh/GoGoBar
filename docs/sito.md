@@ -36,6 +36,16 @@ Ogni volta che lo cambi, alza `contenuti.js?v=N` in tutte le pagine.
 - Il simbolo è solo il glifo di Leo (font di un carattere a U+E000 dentro il file, `GoGoldBar.valuta(n)`). Niente lingotto: è stato provato e tolto.
 - I clic in attesa stanno in `localStorage` `gogoldbar.click.v1` e partono con `keepalive`.
 
+## FOMO e Marketplace (fomo/, marketplace/, risorse/js/avatar.js)
+
+- **Gogome** (nome scelto da Leo, non si traduce) = l'omino di ognuno, fatto di pezzi. Pezzi, colori, rarità, prezzi e gatti stanno in `risorse/js/avatar.js`, tutto SVG. Per aggiungerne uno: `P('categoria.nome', ...)` o la scorciatoia della categoria (`H` capelli, `V` vestiti, `T` testa, `M` mano, `Z` gatti...). **Gli id finiscono nel database: mai cambiarli né toglierli.** Solo lettere minuscole e cifre.
+- Prezzi: comune 1.000, raro 10.000, epico 100.000, leggendario 1.000.000, mitico 10.000.000; gatti 10.000; frase nel banner 1.000.000 per 24 ore (`PREZZO_BANNER` in `gogoldbar.js`).
+- **In mano**: il pezzo ha una `presa`. `impugna` = il manico passa nel pugno (palmo dietro, dita davanti); `regge` = l'oggetto sta davanti alla mano. Mai dietro (regola di Leo). Nei gatti la roba in zampa va in `mano`, con le dita della foto ridisegnate sopra.
+- Gatti: colori interi = foto ritinte in `risorse/img/gatti/`; motivi e maglie = `vernice()` / `maglia()`, in multiply sulla foto così resta la ceramica. Per le squadre solo colori e strisce, niente stemmi.
+- Acquisti: `GoGoldBar.compra(...)` e `compraBanner(testo)`. In `ggb/<id>`: `pezzi`, `gatti` (con `_` al posto del punto), `av`, `gatto`.
+- Pubblici: `vetrina/<id>` (nome, trofei, GGB a click, gogome, gatto; la scrive il sito quando cambiano) e `banner/<id>` (le regole la accettano solo se il saldo scende di 1.000.000 nello stesso aggiornamento). Per togliere una frase: Leo può cancellare `banner/<id>`; chi è in `bacheca/bloccati` non può scriverne.
+- Il saldo in FOMO è spento (`SALDO_PUBBLICO` in `gogoldbar.js`): si accende solo con l'ok di Leo.
+
 ## Lingue (risorse/js/lingua.js, risorse/lingue/)
 
 - Italiano, inglese, spagnolo, greco e turco. Si cambia dalla bandiera in alto (`data-gogobar-lingua`), la scelta resta in `localStorage` `gogobar.lingua`. In italiano non si scarica niente.
@@ -47,7 +57,7 @@ Ogni volta che lo cambi, alza `contenuti.js?v=N` in tutte le pagine.
 - In Crivo Mode un tasto accanto alla testa vende una canna: 420 GGB la prima, poi per dieci ogni canna di fila (420, 4.200, 42.000, 420.000, 4.200.000). Ne smaltisce una ogni 5 minuti e il prezzo scende con lui. Costanti in testa alla sezione "le canne".
 - Lo vede fumato solo chi ha pagato: lo stato è in `localStorage` `crivo.canne.v1` `{ id, n, t, giu }`, legato all'account e a quel browser. Nel database cambia solo il portafogli (`GoGoldBar.aggiungi`): niente regole nuove.
 - Nessuna battuta nuova: `guida.json` rallentato (`playbackRate` senza `preservesPitch`), tosse nei silenzi dalla 2ª, blocchi dalla 3ª, risposte sbagliate dalla 4ª, crollo di un minuto alla 5ª.
-- Testa in `testa3d.js`: `fumo(n, giu)`, `canna(q, tira)`, `punti()`, `dopo`. La canna è un cono 3D nella scena della testa, col disegno di `giochi/corri-marf/ogg/canna.webp` avvolto sopra: prende da sola dithering e bordo, e le labbra le passano davanti. Si accorcia col tempo e a ogni tiro (uno dopo ogni battuta). Il fumo lo disegna `crivo.js` in una tela sopra.
+- Testa in `testa3d.js`: `fumo(n, giu)`, `canna(q, tira)`, `punti()`, `dopo`. La canna è un cono 3D nella scena della testa, col disegno di `giochi/corri-marf/ogg/canna.webp` avvolto sopra: prende da sola dithering e bordo, e le labbra le passano davanti. Si accorcia col tempo e a ogni tiro (uno dopo ogni battuta). La tela della testa sborda da `.posto` (`misura` in `testa3d.js` ne tiene conto) e il fumo, disegnato da `crivo.js`, ha una tela sua grande come lo schermo: niente si deve tagliare.
 - Al crollo si prende il trofeo `crivo_ko` (+0 GGB a click).
 
 ## Radio (risorse/js/radio.js)

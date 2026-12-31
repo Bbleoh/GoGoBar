@@ -79,7 +79,7 @@
   /* ── anteprime: giocatore di prova e scritture finte ── */
   function anteprima() {
     var MEM = 'gogobar.anteprima', ID = 'prova', NOME = 'Prova', ORIGINE = URL_DB + '/';
-    var PRIVATI = /^(ggb|account|uid2account|nomi|abbinamenti)(\/|$)/;   // mai chiesti al database vero
+    var PRIVATI = /^(ggb|account|uid2account|abbinamenti)(\/|$)/;   // mai chiesti al database vero
     var vera = window.fetch.bind(window), dati = null;
 
     function oggetto(x) { return !!x && typeof x === 'object'; }
@@ -87,7 +87,7 @@
       try { dati = JSON.parse(localStorage.getItem(MEM)) || dati; } catch (e) {}
       if (!dati) {
         dati = { ggb: {}, account: {}, uid2account: {}, nomi: {} };
-        dati.ggb[ID] = { creato: Date.now(), saldo: 1000000, sbloccati: { corrimarf: Date.now(), reedit: Date.now() } };
+        dati.ggb[ID] = { creato: Date.now(), saldo: 20000000, sbloccati: { corrimarf: Date.now(), reedit: Date.now() } };
         dati.account[ID] = { nome: NOME, creato: Date.now(), dispositivi: {} };
         dati.account[ID].dispositivi[ID] = { nome: NOME, data: Date.now() };
         dati.uid2account[ID] = ID; dati.nomi[chiave(NOME)] = ID;
@@ -125,7 +125,7 @@
     window.fetch = function (url, opz) {
       var u = String(url && url.url || url);
       if (u.indexOf(ORIGINE) !== 0) return vera(url, opz);
-      var x = new URL(u), via = x.pathname.replace(/^\/|\.json$/g, ''), passi = via.split('/').map(decodeURIComponent);
+      var x = new URL(u), via = x.pathname.replace(/^\/|\.json$/g, ''), passi = via.split('/').filter(Boolean).map(decodeURIComponent);
       var metodo = (opz && opz.method || 'GET').toUpperCase(), d = leggi();
       if (metodo === 'GET') {
         if (PRIVATI.test(via)) return Promise.resolve(risposta(unisci(null, prendi(d, passi))));
@@ -140,7 +140,7 @@
         metti(nuovo, p, risolvi(corpo[k], prendi(nuovo, p)));
       });
       else metti(nuovo, passi, metodo === 'DELETE' ? null : risolvi(corpo, prendi(nuovo, passi)));
-      if (passi[0] === 'ggb' && (prendi(nuovo, ['ggb', passi[1], 'saldo']) || 0) < 0) return Promise.resolve(risposta({ error: 'Permission denied' }, 401));
+      if ((prendi(nuovo, ['ggb', ID, 'saldo']) || 0) < 0) return Promise.resolve(risposta({ error: 'Permission denied' }, 401));
       dati = nuovo;
       try { localStorage.setItem(MEM, JSON.stringify(dati)); } catch (e) {}
       return Promise.resolve(risposta(corpo));

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <!-- filodiffusione: tra le pagine con data-filodiffusione la musica non si ferma (vedi risorse/js/filodiffusione.js) -->
   <script src="risorse/js/filodiffusione.js?v=2"></script>
-  <script src="risorse/js/lingua.js?v=5"></script>
+  <script src="risorse/js/lingua.js?v=6"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>GoGoBar · Collettivo M.I.A.O.</title>
   <meta name="description" content="Video, musica e giochi del Collettivo M.I.A.O.">
@@ -170,7 +170,7 @@
     .novita-lista { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 1.2rem 1.4rem; scrollbar-color: var(--gold) transparent; }
     .novita-lista h3 { position: sticky; top: 0; padding: 1.1rem 0 .4rem; background: #0d0d0c; font-family: var(--display); font-weight: 400; font-size: 1.35rem; line-height: 1.2; }
     .novita-lista h4 { margin: .7rem 0 .3rem; font-family: var(--mono); font-weight: 700; font-size: 1rem; color: var(--gold); }
-    .novita-lista ul { list-style: none; margin: 0; padding: 0; }
+    .novita-lista ul { list-style: none; margin: 0; padding: 0 0 0 2.4rem; }
     .novita-lista li { display: grid; grid-template-columns: 6.2rem 1fr; align-items: baseline; gap: .8rem; padding: .3rem 0; line-height: 1.4; }
     .novita-lista li span { font-family: var(--mono); font-weight: 700; font-size: .82rem; color: var(--cream); }
     .novita-lista li .nuovo { color: #ff8a73; }
@@ -178,9 +178,11 @@
 
 
     /* mascotte: si inclina verso il mouse */
-    .mascot { position: relative; justify-self: center; width: min(100%, 420px); aspect-ratio: 1; margin-bottom: 4.5rem; scroll-margin-top: 6rem;
+    .mascot { position: relative; justify-self: center; width: min(100%, 420px); aspect-ratio: 1; margin-bottom: 8rem; scroll-margin-top: 6rem;
       transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .5s var(--morbido); }
-    .mascot:has(.ggb-banco:empty) { margin-bottom: 1rem; }   /* senza saldo da mostrare, niente spazio vuoto sotto il gatto */
+    .mascot:has(.ggb-banco:empty) { margin-bottom: 4.5rem; }   /* senza saldo da mostrare, niente spazio vuoto sotto il gatto */
+    .spese { position: absolute; left: 50%; top: calc(100% + 4.2rem); transform: translateX(-50%); display: flex; gap: .8rem; }
+    .mascot:has(.ggb-banco:empty) .spese { top: calc(100% + 1.2rem); }
     .mascot .sun {
       position: absolute; inset: 6%; border-radius: 50%;
       background: repeating-conic-gradient(from 0deg, var(--gold) 0 15deg, #d79f2a 0 30deg);
@@ -189,8 +191,12 @@
     /* anello e alone stanno fermi: gira solo il disco */
     .mascot::before { content: ''; position: absolute; inset: 6%; border-radius: 50%; box-shadow: 0 0 0 3px var(--gold), 0 0 80px rgba(228,179,60,.25); pointer-events: none; }
     .mascot .float { position: absolute; inset: 0; animation: bob 3.2s ease-in-out infinite; }
-    .mascot .neko { position: absolute; left: 50%; bottom: 23%; width: 58%; height: auto; transform: translateX(-50%);
+    .mascot .neko { position: absolute; left: 50%; bottom: 23%; width: 58%; aspect-ratio: 689 / 900; transform: translateX(-50%);
       filter: drop-shadow(0 6px 10px rgba(0,0,0,.35)); cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; user-select: none; -webkit-user-drag: none; }
+    .mascot .neko img { display: block; width: 100%; height: 100%; -webkit-user-drag: none; }
+    /* la skin comprata al Marketplace: più larga della foto, che resta sotto a prendere i click */
+    .mascot .neko .gatto { position: absolute; left: -25.4%; top: -34.44%; width: 150.94%; height: 134.44%; pointer-events: none; }
+    .mascot .neko.vestito img { opacity: 0; }
     .mascot .neko.tocco { animation: tocco .22s ease-out; }
     .mascot .cloud { position: absolute; left: 50%; bottom: -4%; width: 104%; height: auto; transform: translateX(-50%); filter: drop-shadow(0 10px 14px rgba(0,0,0,.45)); pointer-events: none; }
     @keyframes tocco { 0% { transform: translateX(-50%) scale(1); } 35% { transform: translateX(-50%) scale(.9, .86) translateY(6%); } 100% { transform: translateX(-50%) scale(1); } }
@@ -219,6 +225,7 @@
     .ticker { display: flex; width: max-content; will-change: transform; }
     .ticker span { font-family: var(--display); font-weight: 400; font-size: 1.4rem; text-transform: uppercase; letter-spacing: .05em; padding: 0 1.2rem; white-space: nowrap; }
     .ticker span.dot { padding: 0; }
+    .ticker span.scritta { background: var(--red); color: var(--carta); padding: 0 .8rem; margin: 0 1.2rem; }
     .ticker span.ggb-raro { padding: 0 .6rem; }
     .ticker span.ggb-raro button { pointer-events: auto; cursor: pointer; font: inherit; color: #fff3c4; background: var(--inchiostro); border: 2px solid #fff3c4; padding: .05rem .7rem; animation: brilla 1s ease-in-out infinite alternate; }
     .ticker span.ggb-raro button:disabled { animation: none; cursor: default; opacity: .35; }
@@ -415,6 +422,7 @@
       .cta { justify-content: center; }
       .hero .cta { width: min(100%, 23rem); flex-wrap: nowrap; }
       .hero .cta .tasto.grande { min-width: 0; flex: 1 1 0; padding-left: .5rem; padding-right: .5rem; }
+      .novita-lista ul { padding-left: 1.6rem; }
       .novita-lista li { grid-template-columns: 1fr; gap: 0; padding: .4rem 0; }
       .porta svg { width: 24vw; filter: drop-shadow(4px 4px 0 var(--red)); }
       .passi { grid-auto-columns: 86%; }
@@ -492,10 +500,11 @@
   <div class="mascot" id="neko">
     <div class="sun" aria-hidden="true"></div>
     <div class="float">
-      <img class="neko" src="risorse/img/maneki-neko.webp" alt="Maneki neko: cliccalo per raccogliere GoGoldBar" width="689" height="900" draggable="false">
+      <div class="neko"><img src="risorse/img/maneki-neko.webp" alt="Maneki neko: cliccalo per raccogliere GoGoldBar" width="689" height="900" draggable="false"></div>
       <img class="cloud" src="risorse/img/nuvola.svg" alt="" width="520" height="220" aria-hidden="true">
     </div>
     <div class="ggb-banco" id="ggb-banco" aria-live="polite"></div>
+    <div class="spese"><a class="tasto" href="marketplace/">Marketplace</a><a class="tasto" href="fomo/">FOMO</a></div>
   </div>
 
 </header>
@@ -610,14 +619,14 @@
 
 <script src="contenuti.js?v=42"></script>
 <script src="risorse/js/radio.js?v=17"></script>
-<script src="risorse/js/crivo.js?v=11"></script>
+<script src="risorse/js/crivo.js?v=12"></script>
 <script src="risorse/js/copertina.js?v=4"></script>
 <!-- account GoGoBar senza password (👤 nel menu in alto) -->
-<script src="risorse/js/database.js?v=3"></script>
-<script src="risorse/js/account.js?v=7"></script>
+<script src="risorse/js/database.js?v=4"></script>
+<script src="risorse/js/account.js?v=8"></script>
 <script src="risorse/js/account-ui.js?v=9"></script>
 <script src="risorse/js/bacheca.js?v=1"></script>
-<script src="risorse/js/gogoldbar.js?v=14"></script>
+<script src="risorse/js/gogoldbar.js?v=15"></script>
 <script>
   // dai giochi (es. la bisca) si arriva con #account: apre subito il pannello 👤
   if (location.hash === '#account' && window.GoGoAccountUI && window.GoGoAccount && GoGoAccount.attivo) {
@@ -676,6 +685,7 @@
   const finestra = ticker.parentNode;   // .ticker-wrap: la parte che si vede
   const ridotto = matchMedia('(prefers-reduced-motion: reduce)');
   let prossima = 0;           // la prossima frase da attaccare
+  let scritte = [], turno = 0;
   let posRaro = -1;           // in questo giro il +1 va prima della frase n° posRaro (-1: niente +1)
   let x = 0, prima = 0, giro = 0, visibile = true, piega = '';
   let spinta = 0, ultimoY = window.scrollY;   // accelerazione data dallo scroll
@@ -700,6 +710,11 @@
       b.type = 'button'; b.title = 'Prendilo!';
       sp.append(b, el('span', 'dot', '★'));
       ticker.append(sp);
+    }
+    if (scritte.length && prossima % 4 === 0) {   // le frasi comprate al Marketplace, a turno
+      const s = el('span', 'scritta', scritte[turno++ % scritte.length]);
+      s.setAttribute('translate', 'no');
+      ticker.append(s, el('span', 'dot', '★'));
     }
     ticker.append(el('span', null, frasi[prossima]), el('span', 'dot', '★'));
     prossima = (prossima + 1) % frasi.length;
@@ -754,6 +769,13 @@
   });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(riempiTicker);
   addEventListener('resize', riempiTicker);
+  if (window.GoGoldBar && GoGoldBar.scritte) GoGoldBar.scritte().then(l => {
+    if (!l.length || !ticker.isConnected) return;
+    scritte = l.map(s => s.testo);
+    prossima = 0; posRaro = -1;   // la prossima frase che entra è la prima comprata
+    while (ticker.childElementCount > 2 && ticker.offsetWidth - ticker.lastElementChild.offsetWidth - x > finestra.clientWidth) ticker.lastElementChild.remove();   // via quelle già in coda fuori dallo schermo
+    if (ridotto.matches) { ticker.replaceChildren(); riempiTicker(); }
+  });
 
   // ── utilità ──
   function el(tag, cls, text) {
@@ -881,6 +903,26 @@
   }
   G.suCambio(disegna);
   disegna(G.stato());
+
+  // il gatto comprato al Marketplace: i disegni (avatar.js) si scaricano solo se serve
+  let vestito = 'classico', disegni = null;
+  function vesti(st) {
+    const g = st.gatto || 'classico';
+    if (g === vestito) return;
+    vestito = g;
+    if (g === 'classico') { neko.classList.remove('vestito'); neko.querySelector('.gatto')?.remove(); return; }
+    disegni = disegni || (window.GoGoAvatar ? Promise.resolve() : new Promise((ok, no) => {
+      const s = document.createElement('script'); s.src = 'risorse/js/avatar.js?v=1'; s.setAttribute('data-resta', ''); s.onload = ok; s.onerror = no; document.head.append(s);
+    }));
+    disegni.then(() => {
+      if (g !== vestito || !neko.isConnected) return;
+      neko.querySelector('.gatto')?.remove();
+      neko.insertAdjacentHTML('beforeend', GoGoAvatar.gatto(g));
+      neko.classList.add('vestito');
+    }, () => { disegni = null; vestito = 'classico'; });
+  }
+  G.suCambio(vesti);
+  vesti(G.stato());
 
   // suono della moneta, sintetizzato (nessun file da scaricare)
   let ac = null;

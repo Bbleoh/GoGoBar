@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="it" data-filodiffusione>
+<head>
+  <meta charset="UTF-8" />
+  <!-- filodiffusione: tra le pagine con data-filodiffusione la musica non si ferma (vedi risorse/js/filodiffusione.js) -->
+  <script src="../risorse/js/filodiffusione.js?v=2"></script>
+  <script src="../risorse/js/lingua.js?v=6"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>FOMO · GoGoBar</title>
+  <meta name="theme-color" content="#0f0d0a">
+  <link rel="icon" href="../favicon.ico" sizes="48x48">
+  <link rel="icon" type="image/png" sizes="32x32" href="../risorse/img/icone/favicon-32.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Fredoka:wght@700&family=Archivo:wght@400;500;700&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0f0d0a; --surface: #18150f; --raised: #221d15; --muted: #9a8f76; --line: #3a3226; --ivory: #f0ead6; --cream: #cfc4a8;
+      --gold: #e4b33c; --gold-2: #f6d77a; --red: #d2452f; --carta: #f2ead6; --inchiostro: #1a1408;
+      --mono: 'Courier Prime', 'Courier New', monospace; --display: 'Anton', 'Archivo', Impact, sans-serif; --sans: 'Archivo', system-ui, sans-serif;
+      --pad: clamp(1rem, 4vw, 4rem); color-scheme: dark;
+    }
+    html { font-synthesis: none; }
+    body { background: var(--bg); color: var(--ivory); font-family: var(--sans); min-height: 100vh; overflow-x: clip; }
+    ::selection { background: var(--gold); color: var(--inchiostro); }
+
+    .top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.2rem var(--pad); border-bottom: 1px solid var(--line); }
+    .top a.logo { display: inline-flex; align-items: center; gap: .4rem; font-family: 'Fredoka', 'Archivo', sans-serif; font-size: 1.4rem; font-weight: 700; color: var(--ivory); text-decoration: none; }
+    .top a.logo img { width: 1.15em; height: 1.15em; display: block; }
+    .logo em { color: var(--gold); font-style: normal; }
+    .top-dx { display: flex; align-items: center; gap: .7rem; }
+
+    button { font: inherit; color: inherit; cursor: pointer; }
+    button[disabled] { cursor: default; }
+    :focus-visible { outline: 3px solid var(--gold-2); outline-offset: 2px; }
+    main { padding: 2rem var(--pad) 7rem; max-width: 1360px; margin: auto; }
+    main * { min-width: 0; }
+    h1 { font: 400 clamp(3rem, 9vw, 6.2rem)/.95 var(--display); text-transform: uppercase; }
+    .testa { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.4rem; }
+    .male { color: #ff8b77; }
+    .ordina{display:flex;flex-wrap:wrap}
+    .ordina button{background:none;border:0;border-bottom:3px solid var(--line);font:700 .92rem var(--mono);color:var(--cream);padding:.6rem .8rem;min-height:44px}
+    .ordina button[aria-pressed=true]{color:var(--gold);border-color:var(--gold)}
+    .lista{list-style:none}
+    .lista>li>button{width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:2.6rem 118px minmax(0,1.3fr) minmax(0,2fr) auto;gap:0 1.3rem;align-items:center;padding:.55rem 0;transition:background .15s}
+    .lista>li>button:hover{background:var(--surface)}
+    .lista .pos{font:400 1.7rem var(--display);color:var(--muted);text-align:center}
+    .lista .fig{width:118px;height:118px;overflow:hidden}.lista .fig svg{width:100%;height:100%}
+    .lista .nome{font:400 1.9rem/1.05 var(--display);text-transform:uppercase;overflow-wrap:anywhere}
+    .lista .chi small{display:block;font:700 .84rem var(--mono);margin-top:.3rem}
+    .stat{display:flex;flex-wrap:wrap;gap:.3rem 1.5rem}.stat span{font:400 .84rem var(--mono);color:var(--muted)}.stat b{display:block;font:400 1.15rem var(--display);color:var(--ivory)}
+    .grosso{font:400 1.9rem var(--display);color:var(--gold-2);text-align:right;white-space:nowrap}.grosso small{display:block;font:400 .84rem var(--mono);color:var(--muted)}
+    .lista .primo>button{grid-template-columns:2.6rem 230px minmax(0,1.3fr) minmax(0,2fr) auto;border-bottom:3px solid var(--gold)}
+    .lista .primo .fig{width:230px;height:260px}.lista .primo .nome{font-size:clamp(2.4rem,5vw,4.2rem)}.lista .primo .pos{color:var(--gold);font-size:2.6rem}.lista .primo .grosso{font-size:clamp(1.9rem,3vw,2.9rem)}
+    .nome i{font-style:normal;font:700 .8rem var(--mono);background:var(--red);padding:.05rem .4rem;margin-left:.6rem;vertical-align:middle;text-transform:none}
+    .r-serie{color:#9a8f76}.r-comune{color:#cfc4a8}.r-raro{color:#62b0e0}.r-epico{color:#c58aea}.r-leggendario{color:#f0c14a}.r-mitico{color:#ff6d4f}
+    dialog{margin:auto;border:3px solid var(--gold);background:var(--surface);color:var(--ivory);width:min(880px,94vw);max-height:92vh;overflow:auto;box-shadow:10px 10px 0 #000}
+    dialog::backdrop{background:#000b}
+    .vetrina{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr)}
+    .vetrina .fig{min-height:430px;position:sticky;top:0;align-self:start}.vetrina .fig svg{width:100%;height:100%;min-height:430px}
+    .vetrina .dx{padding:1.3rem 1.4rem}.vetrina h2{font:400 2.6rem/1 var(--display);text-transform:uppercase;margin:0 3rem .8rem 0;overflow-wrap:anywhere}
+    .chiudi{position:absolute;right:.9rem;top:.9rem;z-index:2}
+    .addosso{list-style:none;margin-top:1rem;border-top:1px solid var(--line)}
+    .addosso li{display:flex;align-items:center;gap:.8rem;border-bottom:1px solid var(--line);padding:.45rem 0}.addosso div{flex:1}.addosso b{display:block;font-weight:700;line-height:1.2}.addosso small{font:400 .84rem var(--mono);color:var(--muted)}
+    .addosso a{background:none;border:2px solid var(--gold);color:var(--gold);font:700 .84rem var(--mono);padding:.35rem .6rem;min-height:40px;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center;gap:.3em}.addosso a:hover{background:var(--gold);color:var(--inchiostro)}
+    @media(max-width:820px){
+     .lista>li>button,.lista .primo>button{grid-template-columns:1.7rem 92px minmax(0,1fr);gap:.2rem .8rem;padding:.7rem 0}
+     .lista .fig,.lista .primo .fig{width:92px;height:auto;aspect-ratio:1;grid-row:span 2}.lista .pos,.lista .primo .pos{font-size:1.4rem;grid-row:span 2}
+     .lista .nome,.lista .primo .nome{font-size:1.6rem}.lista .primo .nome{font-size:2.1rem}.lista .primo>button{grid-template-columns:1.7rem 130px minmax(0,1fr)}.lista .primo .fig{width:130px}
+     .lista .stat{display:none}.grosso,.lista .primo .grosso{text-align:left;font-size:1.35rem;align-self:start}.grosso small{display:inline;margin-left:.4rem}.chi{align-self:end}
+     .vetrina{grid-template-columns:1fr}.vetrina .fig{position:static;min-height:0}.vetrina .fig svg{min-height:0;height:300px}
+    }
+    .mercato{display:flex;gap:.8rem;align-items:center}
+    .vuota{color:var(--cream);padding:2rem 0;display:flex;gap:1rem;align-items:center;flex-wrap:wrap}
+    @media(max-width:480px){.testa h1{flex:1}.ordina{width:100%}.ordina button{padding:.5rem .55rem;font-size:.84rem;flex:auto}}
+    [hidden] { display: none !important; }
+    @media (max-width: 480px) { .top a.logo { font-size: 1.15rem; } .top-dx { gap: .5rem; } .top-dx .tasto { padding: .5rem .6rem; font-size: .8rem; } .top-dx .gga-txt { display: none; } }
+  </style>
+  <link rel="stylesheet" href="../risorse/css/tasti.css?v=1">
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="../"><img src="../risorse/img/icone/icona-96.png" alt="" width="40" height="40">Go<em>Go</em>Bar</a>
+  <div class="top-dx">
+    <a class="tasto" href="../">← Home</a>
+    <button type="button" class="tasto-lingua" data-gogobar-lingua aria-label="Lingua"></button>
+    <button type="button" class="tasto q" data-gogobar-radio aria-label="Radio GoGoBar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="12" rx="2.5"/><path d="M7 8l10-4"/><circle cx="15.5" cy="14" r="2.6"/><path d="M6.5 12.5h4M6.5 15.5h4"/></svg></button>
+    <button type="button" class="tasto" data-gogobar-account hidden>👤 Entra</button>
+  </div>
+</header>
+
+<main>
+  <div class="testa"><h1>FOMO</h1><a class="tasto" href="../marketplace/">Marketplace</a><div class="ordina" id="ordina"></div></div>
+  <ol class="lista" id="lista"></ol>
+  <p class="vuota" id="vuota" hidden><span>La lista non risponde.</span> <button type="button" class="tasto" id="riprova">Riprova</button></p>
+  <dialog id="scheda"></dialog>
+</main>
+
+<script src="../contenuti.js?v=41"></script>
+<script src="../risorse/js/database.js?v=4"></script>
+<script src="../risorse/js/account.js?v=8"></script>
+<script src="../risorse/js/account-ui.js?v=9"></script>
+<script src="../risorse/js/gogoldbar.js?v=15"></script>
+<script src="../risorse/js/avatar.js?v=1"></script>
+<script src="../risorse/js/radio.js?v=17"></script>
+<script src="../risorse/js/crivo.js?v=12"></script>
+<script>
+/*
+ * FOMO: tutti gli account del sito con gogome (avatar) e numeri. Tutto pubblico: nomi/, vetrina/<idAccount> (la scrive gogoldbar.js di ognuno),
+ * corrimarf/classifica e bisca/profitti. Chi non ha ancora la vetrina (non è ripassato dal sito) ha un avatar di serie e "–" ai trofei.
+ */
+(function () {
+  const V = window.GoGoAvatar, P = V.PEZZI, G = window.GoGoldBar, A = window.GoGoAccount, $ = id => document.getElementById(id);
+  const E = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt() + ';');
+  const nome = n => `<span translate="no">${E(n)}</span>`;
+  const ggb = n => G.formatta(n) + ' ' + G.icona;
+  const MISURE = {
+    saldo: ['GGB', u => u.saldo, ggb], trofei: ['Trofei', u => u.trofei, G.formatta], valore: ['Addosso', u => u.valore, ggb],
+    marf: ['Corri Marf!', u => u.marf, n => G.formatta(n) + ' m'], bisca: ['Bisca', u => u.bisca, ggb]
+  };
+  if (!G.saldoPubblico) delete MISURE.saldo;
+  const dato = (m, u) => m[1](u) == null ? '–' : m[2](m[1](u));
+  const num = x => x == null || !isFinite(x) ? null : Math.floor(Number(x));
+  const pregio = av => V.CATEGORIE.map(c => av[c.id]).filter(i => P[i] && P[i].prezzo).sort((x, y) => P[y].prezzo - P[x].prezzo);
+  let gente = null, ordine = Object.keys(MISURE)[0], arrivati = null;
+
+  function persone() {
+    const [nomi, vetrine, marf, bisca] = arrivati, st = G.stato(), io = st.account && st.account.id;
+    return Object.keys(nomi).map(k => {
+      const id = nomi[k], v = vetrine[id] || {}, m = marf[k] || {}, b = bisca[k] || {}, tu = id === io;
+      const n = String(tu && st.account.nome || v.nome || m.nome || b.nome || k).slice(0, 20);
+      const av = tu && st.av || v.av;
+      const u = { id, nome: n, tu, av: av ? V.pulisci(av) : V.diSerie(k), saldo: num(v.saldo), trofei: num(v.trofei), click: num(v.perClick), marf: num(m.punti), bisca: num(b.punti) };
+      if (tu && st.saldo != null) { u.click = G.perClick(); u.trofei = Object.keys(st.trofei).filter(t => !/^rcm_/.test(t)).length; if (G.saldoPubblico) u.saldo = st.saldo; }
+      u.valore = V.valore(u.av);
+      return u;
+    });
+  }
+  function disegna() {
+    $('ordina').innerHTML = Object.entries(MISURE).map(([k, m]) => `<button type="button" data-ord="${k}" aria-pressed="${k === ordine}">${m[0]}</button>`).join('');
+    if (!gente) return;
+    const m = MISURE[ordine], v = u => m[1](u) == null ? -Infinity : m[1](u);
+    const l = gente.slice().sort((a, b) => v(b) - v(a) || b.valore - a.valore || (b.marf || 0) - (a.marf || 0) || a.nome.localeCompare(b.nome));
+    $('lista').innerHTML = l.map((u, i) => {
+      const p = pregio(u.av)[0];
+      return `<li class="${i ? '' : 'primo'}"><button type="button" data-chi="${E(u.id)}"><span class="pos">${i + 1}</span><span class="fig" translate="no">${V.svg(u.av, { ritaglio: i ? 'busto' : 'intero', fermo: i > 2 })}</span>`
+        + `<span class="chi"><span class="nome">${nome(u.nome)}${u.tu ? '<i>tu</i>' : ''}</span>${p ? `<small class="r-${P[p].rar}">${P[p].nome}</small>` : ''}</span>`
+        + `<span class="stat">${Object.entries(MISURE).filter(([k]) => k !== ordine).map(([, x]) => `<span><b>${dato(x, u)}</b><span>${x[0]}</span></span>`).join('')}</span>`
+        + `<span class="grosso"><span>${dato(m, u)}</span><small>${m[0]}</small></span></button></li>`;
+    }).join('');
+  }
+  function scheda(id) {
+    const u = gente.find(x => x.id === id), d = $('scheda');
+    if (!u) return;
+    d.innerHTML = `<button type="button" class="tasto q chiudi" data-chiudi aria-label="Chiudi">✕</button><div class="vetrina"><div class="fig" translate="no">${V.svg(u.av)}</div><div class="dx"><h2>${nome(u.nome)}</h2>`
+      + `<div class="stat">${Object.values(MISURE).map(m => `<span><b>${dato(m, u)}</b><span>${m[0]}</span></span>`).join('')}${u.click ? `<span><b>+${u.click}</b><span>a click</span></span>` : ''}</div>`
+      + `<ul class="addosso">${pregio(u.av).map(i => {
+        const q = gente.filter(x => Object.values(x.av).includes(i)).length;
+        return `<li><div><b class="r-${P[i].rar}">${P[i].nome}</b><small><span>${q === 1 ? 'solo ' + nome(u.nome) : q + ' su ' + gente.length}</span>${P[i].da ? ` · <span>${P[i].da}</span>` : ''}</small></div>`
+          + (u.tu ? '' : G.haPezzo(i) ? "<small>ce l'hai</small>" : `<a href="../marketplace/#${i}">${ggb(P[i].prezzo)}</a>`) + '</li>';
+      }).join('')}</ul></div></div>`;
+    d.showModal();
+  }
+  function carica() {
+    $('vuota').hidden = true;
+    const leggi = p => A.leggi(p).then(x => x || {});
+    const forse = p => leggi(p).catch(() => ({}));
+    Promise.all([leggi('nomi'), forse('vetrina'), forse('corrimarf/classifica'), forse('bisca/profitti'), G.pronto]).then(r => {
+      arrivati = r; gente = persone(); disegna();
+    }).catch(() => { $('vuota').hidden = false; });
+  }
+  document.addEventListener('click', e => {
+    if (e.target === $('scheda')) return $('scheda').close();
+    const b = e.target.closest('main button');
+    if (!b) return;
+    if (b.dataset.ord) { ordine = b.dataset.ord; disegna(); $('ordina').querySelector(`[data-ord="${ordine}"]`).focus(); }
+    else if (b.dataset.chi) scheda(b.dataset.chi);
+    else if ('chiudi' in b.dataset) $('scheda').close();
+    else if (b.id === 'riprova') carica();
+  });
+  let chiSono = null;
+  A.suCambio(s => { const id = s.account && s.account.id; if (arrivati && id !== chiSono) { gente = persone(); disegna(); } chiSono = id; });
+  disegna();
+  carica();
+})();
+</script>
+</body>
+</html>
