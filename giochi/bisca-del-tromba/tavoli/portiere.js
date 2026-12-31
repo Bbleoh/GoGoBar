@@ -92,6 +92,7 @@ function ptTira(i) {
   } else {
     stats.ptParate = (stats.ptParate || 0) + 1;
     ptRound = null;
+    andSegnaCoperta('portiere');
   }
   memScrivi();
   // se para si tuffa dove hai tirato, se no da un'altra parte
@@ -155,6 +156,7 @@ function ptEsito(gol) {
     ptVista = null;
     ptRimetti();
     ptAggiorna();
+    andSvela();
     if (!ptRound) fineRun(true);     // fine della serie: bancarotta o salto di tavolo
     if (typeof updateCashoutBtn === 'function') updateCashoutBtn();
   }, 1300);
@@ -174,6 +176,7 @@ function ptIncassa(tutti) {
   if (!r || !r.gol || ptTirando) return;
   const m = ptTorre(r.camp)[r.gol - 1], vincita = Math.floor(r.puntata * m);
   balance += vincita;
+  andSegna('portiere');
   stats.ptIncassi = (stats.ptIncassi || 0) + 1;
   stats.ptVincitaMax = Math.max(stats.ptVincitaMax || 0, vincita);
   stats.ptMoltMax = Math.max(stats.ptMoltMax || 0, m);

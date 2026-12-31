@@ -133,6 +133,7 @@ function mnFine(tipo) {
   const r = mnRound, N = r.griglia * r.griglia;
   const m = tipo === 'boom' ? 0 : mnMolt(N, r.mine, r.k), vincita = Math.floor(r.puntata * m);
   balance += vincita;
+  andSegna('mine');
   mnUltima = vincita - r.puntata;
   mnFase = 'over';
   const pannello = document.querySelector('.mn');

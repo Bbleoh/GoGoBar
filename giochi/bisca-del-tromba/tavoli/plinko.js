@@ -195,6 +195,7 @@ function pArriva(b, ora) {
   pLuci['b' + b.k] = ora;
   const m = pMolt(b.rischio, b.g.n)[b.k], vincita = Math.floor(b.puntata * m);
   balance += vincita;
+  andSegna('plinko', pPalle.reduce((s, x) => s + x.puntata, 0));   // le altre monete sono ancora in volo
   pStoria.unshift(m); pStoria = pStoria.slice(0, 8);
   stats.pPalline = (stats.pPalline || 0) + 1;
   if (vincita > b.puntata) stats.pVinte = (stats.pVinte || 0) + 1;

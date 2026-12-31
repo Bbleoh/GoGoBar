@@ -481,6 +481,7 @@ const TT = Object.assign(ogBase('ttime', { titolo: 'Tromba Time', icona: '🎡',
     st[p + 'Partite'] = (st[p + 'Partite'] || 0) + 1;
     const o = Engine.playRound(this.forza), s = Engine.settle(bets, o), payout = s.payout;
     balance += payout;
+    andSegnaCoperta('ttime');
     this.ultima = payout - total;
     if (payout > total) st[p + 'Vinte'] = (st[p + 'Vinte'] || 0) + 1;
     st[p + 'VincitaMax'] = Math.max(st[p + 'VincitaMax'] || 0, payout);

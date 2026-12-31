@@ -14,6 +14,7 @@ Casinò con il "Tromba" come croupier. Il titolo si scrive "La Bisca der Tromba"
 - **Regole confermate da Leo:** il banco sta su soft 17, A+10 dopo uno split vale blackjack (3:2). La moneta del blackjack (`#moneta-btn`) arrotonda lo stack in modo equo.
 - **RTP:** ogni tavolo è tarato tra ~94% e ~99% (simulazioni). Cap delle vincite 1000×.
 - **Classifica unica:** `bisca/profitti/<chiave>` = `{ nome, punti, tavolo, data }`, `punti` = miglior profitto di un cash-out (cash-out − buy-in), anche negativo. API `window.BiscaClassifica` in `classifica.js`. I salvataggi falliti restano in `localStorage` `biscaClassificaPendenti.v1` e si ritentano.
+- **Andamento** (scheda di 👤 Utente, `andamento.js` + `andamento.css`): grafico della run, verde sopra lo zero e rosso sotto, totale o per gioco. Ogni tavolo chiama `andSegna(id, inAria)` a giocata pagata, prima di `memScrivi` (`andSegnaCoperta` se l'esito si salva prima dell'animazione; `ogBase` lo fa già in `incassa`). Un gioco nuovo va aggiunto in fondo ad `AND_IDS`. I totali sono numeri nelle stats (`ad_*`, online senza regole nuove), la curva sta solo nel browser.
 - **Partite a metà** (mine, portiere, hi-lo, torre, talpe) salvate nelle stats dell'account e chiuse al ricaricamento.
 - Voci del croupier in `assets/voci/`; le battute nei fumetti le scriverà Leo.
 

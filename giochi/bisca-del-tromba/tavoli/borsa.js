@@ -194,7 +194,7 @@ const BP = Object.assign(ogBase('pani', { titolo: 'Borsa dei Pani', icona: '🥖
     startMusic(); balance -= tot; contaGiocata();
     const st = stats, ord = arrivo(C.p), presi = pagate(ord).filter(k => bets[k]);
     let vinto = 0, top = 0; presi.forEach(k => { vinto += Math.floor(bets[k] * C.Q[k] + 1e-6); top = Math.max(top, C.Q[k]); });
-    balance += vinto; this.ultima = vinto - tot;
+    balance += vinto; andSegnaCoperta('pani'); this.ultima = vinto - tot;
     st.bpPartite = (st.bpPartite || 0) + 1; if (vinto > tot) st.bpVinte = (st.bpVinte || 0) + 1;
     st.bpVincitaMax = Math.max(st.bpVincitaMax || 0, vinto); st.bpMoltMax = Math.max(st.bpMoltMax || 0, top);
     memScrivi();
@@ -220,7 +220,7 @@ const BP = Object.assign(ogBase('pani', { titolo: 'Borsa dei Pani', icona: '🥖
     const e = this.$('.bp-esito');
     e.innerHTML = `<ol>${ord.map(i => `<li class="${bets['v' + i] || bets['p' + i] ? 'mio' : ''}">${num(i)}<b>${C.cani[i].nome}</b></li>`).join('')}</ol>` +
       (presi.length ? `<ul>${presi.map(k => `<li><span>${nomeP(k)} <i>${qt(C.Q[k])}</i></span><b>${ggb(Math.floor(bets[k] * C.Q[k] + 1e-6))}</b></li>`).join('')}</ul>` : '') +
-      `<button type="button" class="btn og-gioca bp-altra" onclick="ORIGINALI.pani.gioca()">Altra corsa</button>`;
+      `<button type="button" class="btn s-gioca bp-altra" onclick="ORIGINALI.pani.gioca()">Altra corsa</button>`;
     e.hidden = false;
     const g = vinto - tot, nome = '<b>' + C.cani[ord[0]].nome + '</b>';
     this.mostra(tot, vinto, 'Vince ' + nome + (g > 0 ? ': +' + ggb(g) : g < 0 ? ': −' + ggb(-g) : '.'));
