@@ -1,5 +1,5 @@
 /* GOGOME 3D, le cose: segni sul viso, collo, testa, occhiali, mano, compagnia, effetti. Gli id sono quelli di avatar.js (senza la categoria). */
-import { T, sm, mix, v3, mescola, scuro, chiaro, memo, mat, ORO, oro, metti, uovo, anello, cilindro, P, smax, plastilina, tubo, tela, appoggia, C, bolla } from './gogome3d-attrezzi.js?v=1';
+import { T, sm, mix, v3, mescola, scuro, chiaro, memo, mat, ORO, oro, metti, uovo, anello, cilindro, P, smax, plastilina, tubo, tela, appoggia, C, bolla } from './gogome3d-attrezzi.js?v=2';
 
 const PI = Math.PI, specchio = f => { f(-1); f(1); }, serie = (n, f) => Array.from({ length: n }, (_, i) => f(i, n > 1 ? i / (n - 1) : 0));
 const NERO = '#1f1f24', PANNA = '#f7f3e8', PORPORA = '#8e1f2f', GIALLO = '#f0bc42', ROSSO = '#d2322d', FERRO = '#c3c8d0';
@@ -14,7 +14,7 @@ const RADICE = new URL('../../', import.meta.url).href, SLOT = 'giochi/bisca-del
 }, viste = new Map();
 export function prepara(av) {
   const f = FOTO[av.mano]; if (!f || viste.has(f)) return null;
-  return new Promise(ok => { const i = new Image(); i.onload = () => { const t = new T.Texture(i); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; viste.set(f, t); ok(); }; i.onerror = () => { viste.set(f, null); ok(); }; i.src = RADICE + f; });
+  return fetch(RADICE + f).then(r => r.blob()).then(createImageBitmap).then(i => { const t = tela(i.width, i.height, x => x.drawImage(i, 0, 0)); viste.set(f, t); }).catch(() => { viste.set(f, null); });
 }
 
 /* ── forme ── */
@@ -173,7 +173,7 @@ export const OCCHIALI = {
 /* ════ IN MANO: il gruppo ha il pugno in 0,0,0 (y = lungo il manico). PALMO = l'oggetto sta sul palmo aperto, in su ════ */
 export const PALMO = new Set('suppli vinile fiches santos arancino dado ruota lingotto'.split(' '));
 const canna = (G, l, r, trecce) => { const v = '#8f9a4c', c = '#efe6cc'; tubo([[0, -.12, 0], [0, .1, 0]], r * .62, mat('#d9b673', 'opaco'), G, 6); if (trecce) serie(trecce, k => tubo(serie(26, (i, t) => { const a = t * 11 + k * 2 * PI / trecce; return [Math.cos(a) * r * .75 * mix(.7, 1.1, t), mix(.08, l, t), Math.sin(a) * r * .75 * mix(.7, 1.1, t)]; }), t => r * mix(.6, .8, t), mat(k % 2 ? v : c, 'opaco'), G, 60)); else { tubo([[0, .08, 0], [0, l, 0]], t => r * mix(.72, 1.25, t), mat(c, 'opaco'), G, 10); tubo(serie(24, (i, t) => { const R = r * mix(.72, 1.25, t); return [Math.cos(t * 9) * R, mix(.1, l, t), Math.sin(t * 9) * R]; }), .014, mat(v, 'opaco'), G, 50); } uovo([r * 1.25, r * .8, r * 1.25], neon('#ff5a1a'), [0, l + .02, 0], G); uovo([r * 1.05, r * .75, r * 1.05], mat('#4a4642', 'opaco'), [0, l + .07, 0], G); const f = fumo(G, 0, l + .12, 0, .9); return t => { f.rotation.z = Math.sin(t * 1.6) * .12; f.rotation.y = t * .6; }; };
-const lastra = id => G => { const t = viste.get(FOTO['mano.' + id]), w = .56, h = id === 'polaroid' ? .68 : .82, o = gruppo(G, 0, h / 2 - .06, .02, 0, -.1); scatola(w, h, .035, vi('#fffdf6'), o, [0, 0, 0], .015); if (t) mia(metti(new T.PlaneGeometry(w - .02, h - .02), mat('#ffffff', 'vinile', { map: t }), [0, 0, .0185], o)).material.userData.foto = 1; };
+const lastra = id => G => { const t = viste.get(FOTO['mano.' + id]), w = .56, h = id === 'polaroid' ? .68 : .82, o = gruppo(G, 0, h / 2 - .06, .02, 0, -.1); scatola(w, h, .035, vi('#fffdf6'), o, [0, 0, 0], .015); if (t) mia(metti(new T.PlaneGeometry(w - .02, h - .02), mat('#ffffff', 'vinile', { map: t }), [0, 0, .0185], o)).material.userData.mia = 1; };
 const bandierone = (a, b) => G => { tubo([[0, -.5, 0], [0, 2.1, 0]], .04, vi('#a56a38'), G, 4); uovo(.075, oro(), [0, 2.14, 0], G); const f = (c, y0, y1) => superficie('band' + y0, 30, 6, (u, v) => [u * 1.15, mix(y0, y1, v) + .07 * Math.sin(u * 6) - u * .04, .1 * Math.sin(u * 6 + 1) * u], due(c), G); const l = [f(a, 2.05, 1.66), f(b, 1.66, 1.27)]; return t => l.forEach(x => { x.rotation.y = Math.sin(t * 2.4) * .16; }); };
 export const MANO = {
   birra: G => { const o = gruppo(G, -.02, .06, .24); cilindro(.21, .19, .5, mat('#f2a516', 'lucido'), [0, 0, 0], o); [[0, .28, 0, .17], [.12, .27, .05, .12], [-.12, .28, .04, .13], [.02, .27, .13, .12], [0, .27, -.12, .13], [.17, .18, .1, .06]].forEach(z => uovo(z[3], vi('#fffaf0'), z.slice(0, 3), o)); tubo([[0, .16, -.19], [0, .14, -.33], [0, -.12, -.33], [0, -.15, -.18]], .035, lu('#ffd98a'), o); },

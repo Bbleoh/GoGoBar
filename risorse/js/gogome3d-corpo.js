@@ -1,6 +1,6 @@
 /* GOGOME 3D, il corpo: corporature, braccia, gambe, scarpe e vestiti. Gli id sono quelli di avatar.js (senza la categoria). */
-import { T, sm, mix, v3, mescola, scuro, chiaro, memo, mat, ORO, oro, metti, uovo, anello, cilindro, P, smax, plastilina, tubo, tela, C, bolla } from './gogome3d-attrezzi.js?v=1';
-import { COLLO, MANO, PALMO } from './gogome3d-cose.js?v=1';
+import { T, sm, mix, v3, mescola, scuro, chiaro, memo, mat, ORO, oro, metti, uovo, anello, cilindro, P, smax, plastilina, tubo, tela, lavagna, C, bolla } from './gogome3d-attrezzi.js?v=2';
+import { COLLO, MANO, PALMO } from './gogome3d-cose.js?v=2';
 
 const PI = Math.PI, specchio = f => { f(-1); f(1); };
 const NERO = '#1f1f24', PANNA = '#f7f3e8', PORPORA = '#8e1f2f', GIALLO = '#f0bc42';
@@ -32,7 +32,7 @@ const sy = y => 154 + (-.44 - y) / 1.22 * 84, yy = s => -.44 - (s - 154) / 84 * 
 /* ── stampa: colore e rilievo disegnati insieme ── */
 function stampa(chiave, base, disegna) {
   return memo('stampa' + chiave, () => {
-    const W = 1024, H = 512, u = [0, 1].map(() => { const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.lineCap = x.lineJoin = 'round'; x.scale(W / 192, H / 88); x.translate(-24, -152); return [c, x]; }), [a, b] = u.map(q => q[1]);
+    const W = 1024, H = 512, u = [0, 1].map(() => { const c = lavagna(W, H); const x = c.getContext('2d'); x.lineCap = x.lineJoin = 'round'; x.scale(W / 192, H / 88); x.translate(-24, -152); return [c, x]; }), [a, b] = u.map(q => q[1]);
     a.fillStyle = base; a.fillRect(0, 0, 240, 260); b.fillStyle = '#808080'; b.fillRect(0, 0, 240, 260);
     const gr = al => { const v = Math.round(128 + 50 * al); return `rgb(${v},${v},${v})`; }, s = {
       f(d, col, al = 1) { const q = new Path2D(d); a.fillStyle = col; a.fill(q); b.fillStyle = gr(al); b.fill(q); return s; },

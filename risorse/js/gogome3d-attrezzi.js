@@ -25,16 +25,16 @@ export function pulizia(max = 420) {
   for (const [k, v] of tenuti) { if (tenuti.size <= max) break; tenuti.delete(k); if (v.map) v.map.dispose(); if (v.bumpMap) v.bumpMap.dispose(); if (v.dispose) v.dispose(); }
 }
 
-/* ── materiali ── */
+/* ── materiali: tutti con lo stesso programma (clearcoat sempre acceso, niente sheen), così la scheda video ne prepara pochi ── */
 const TIPI = {
-  pelle:   { roughness: .5, clearcoat: .18, clearcoatRoughness: .45, sheen: .5, sheenRoughness: .5, sheenColor: '#ff9a7a' },
+  pelle:   { roughness: .5, clearcoat: .18, clearcoatRoughness: .45 },
   vinile:  { roughness: .4, clearcoat: .4, clearcoatRoughness: .3 },
   capelli: { roughness: .5, clearcoat: .3, clearcoatRoughness: .4 },
   stoffa:  { roughness: .72, clearcoat: .06, clearcoatRoughness: .5 },
   lucido:  { roughness: .1, clearcoat: 1, clearcoatRoughness: .04 },
-  opaco:   { roughness: .9 },
+  opaco:   { roughness: .9, clearcoat: .001 },
   metallo: { roughness: .24, metalness: 1, clearcoat: .3 },
-  luce:    { roughness: .4, emissiveIntensity: .9 }
+  luce:    { roughness: .4, clearcoat: .001, emissiveIntensity: .9 }
 };
 export function mat(col, tipo = 'vinile', altro) {
   const fai = () => {
@@ -63,20 +63,29 @@ export const cilindro = (r1, r2, h, m, dove, padre) => metti(g('cil' + [r1, r2, 
 
 /* ── plastilina: forme fuse tra loro e trasformate in una pelle sola (surface nets, solo vicino alla superficie) ── */
 export const P = {
-  uovo(c, r) { const m = Math.min(...r); return (x, y, z) => { const a = (x - c[0]) / r[0], b = (y - c[1]) / r[1], d = (z - c[2]) / r[2]; const l = Math.hypot(a, b, d), q = Math.hypot(a / r[0], b / r[1], d / r[2]); return l < 1e-4 ? -m : l * (l - 1) / q; }; },
+  uovo(c, r) { const m = Math.min(...r); return (x, y, z) => { const a = (x - c[0]) / r[0], b = (y - c[1]) / r[1], d = (z - c[2]) / r[2]; const l = Math.sqrt(a * a + b * b + d * d), A = a / r[0], B = b / r[1], D = d / r[2], q = Math.sqrt(A * A + B * B + D * D); return l < 1e-4 ? -m : l * (l - 1) / q; }; },
   // salsicciotto da a a b col raggio che cambia
   cap(a, b, ra, rb) {
     const X = b[0] - a[0], Y = b[1] - a[1], Z = b[2] - a[2], L = X * X + Y * Y + Z * Z || 1e-9;
-    return (x, y, z) => { x -= a[0]; y -= a[1]; z -= a[2]; let t = (x * X + y * Y + z * Z) / L; t = t < 0 ? 0 : t > 1 ? 1 : t; return Math.hypot(x - X * t, y - Y * t, z - Z * t) - ra - (rb - ra) * t; };
+    return (x, y, z) => { x -= a[0]; y -= a[1]; z -= a[2]; let t = (x * X + y * Y + z * Z) / L; t = t < 0 ? 0 : t > 1 ? 1 : t; x -= X * t; y -= Y * t; z -= Z * t; return Math.sqrt(x * x + y * y + z * z) - ra - (rb - ra) * t; };
   },
   // una ciocca: linea morbida per i punti, raggio r(t). È una forma sola: dentro cerca il minimo
   filo(pts, r, n = 9) {
-    const cu = new T.CatmullRomCurve3(pts.map(p => p.isVector3 ? p : v3(...p))).getPoints(n), s = [];
+    const cu = new T.CatmullRomCurve3(pts.map(p => p.isVector3 ? p : v3(...p))).getPoints(n);
     let cx = 0, cy = 0, cz = 0, R = 0;
     for (const q of cu) { cx += q.x / (n + 1); cy += q.y / (n + 1); cz += q.z / (n + 1); }
     for (let i = 0; i <= n; i++) R = Math.max(R, Math.hypot(cu[i].x - cx, cu[i].y - cy, cu[i].z - cz) + r(i / n));
-    for (let i = 0; i < n; i++) s.push(P.cap(cu[i].toArray(), cu[i + 1].toArray(), r(i / n), r((i + 1) / n)));
-    return (x, y, z) => { const f = Math.hypot(x - cx, y - cy, z - cz) - R; if (f > .45) return f; let d = 1e9; for (const q of s) { const e = q(x, y, z); if (e < d) d = e; } return d; };
+    // i salsicciotti in fila, scritti in una tabella di numeri: è il conto più ripetuto di tutti
+    const Q = new Float64Array(n * 9); for (let i = 0; i < n; i++) { const p = cu[i], q = cu[i + 1], X = q.x - p.x, Y = q.y - p.y, Z = q.z - p.z; Q.set([p.x, p.y, p.z, X, Y, Z, 1 / (X * X + Y * Y + Z * Z || 1e-9), r(i / n), r((i + 1) / n) - r(i / n)], i * 9); }
+    return (x, y, z) => {
+      const fx = x - cx, fy = y - cy, fz = z - cz, f = Math.sqrt(fx * fx + fy * fy + fz * fz) - R; if (f > .45) return f;
+      let d = 1e9;
+      for (let i = 0; i < Q.length; i += 9) {
+        const a = x - Q[i], b = y - Q[i + 1], c = z - Q[i + 2], X = Q[i + 3], Y = Q[i + 4], Z = Q[i + 5]; let t = (a * X + b * Y + c * Z) * Q[i + 6]; t = t < 0 ? 0 : t > 1 ? 1 : t;
+        const u = a - X * t, v = b - Y * t, w = c - Z * t, e = Math.sqrt(u * u + v * v + w * w) - Q[i + 7] - Q[i + 8] * t; if (e < d) d = e;
+      }
+      return d;
+    };
   }
 };
 const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * .25; };
@@ -133,9 +142,10 @@ export function tubo(pts, r, m, padre, n = 28, punte = true) {
   const x = metti(G, m, null, padre); x.userData.mia = 1; return x;
 }
 
-/* ── tele ── */
+/* ── tele: nella pagina o nell'operaio ── */
+export function lavagna(w, h) { if (typeof document === 'undefined') return new OffscreenCanvas(w, h); const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
 export function tela(w, h, disegna, dato) {
-  const c = document.createElement('canvas'); c.width = w; c.height = h; disegna(c.getContext('2d'));
+  const c = lavagna(w, h); disegna(c.getContext('2d'));
   const t = new T.CanvasTexture(c); if (!dato) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 
@@ -158,9 +168,12 @@ export function testa(nome) {
     const su = (d, ex = 0) => d.clone().multiplyScalar(R(d.x, d.y, d.z) + ex);
     const punto = (az, al, ex = 0) => su(dir(az, al), ex);
     const normale = (az, al) => { const q = .02; return punto(az + q, al).sub(punto(az - q, al)).cross(punto(az, al + q).sub(punto(az, al - q))).normalize(); };
+    // per la plastilina, che lo chiede milioni di volte: R già calcolato su una griglia di angoli (specchiata) e interpolato
+    const NA = 96, NB = 128, tab = new Float32Array((NA + 1) * (NB + 1)); for (let j = 0; j <= NB; j++) for (let i = 0; i <= NA; i++) { const d = dir(i / NA * Math.PI, (j / NB - .5) * Math.PI); tab[j * (NA + 1) + i] = R(d.x, d.y, d.z); }
+    const svelto = (x, y, z) => { const u = Math.abs(Math.atan2(x, z)) / Math.PI * NA, w = (Math.asin(y < -1 ? -1 : y > 1 ? 1 : y) / Math.PI + .5) * NB, i = Math.min(NA - 1, u | 0), j = Math.min(NB - 1, w | 0), f = u - i, g = w - j, o = j * (NA + 1) + i; return (tab[o] * (1 - f) + tab[o + 1] * f) * (1 - g) + (tab[o + NA + 1] * (1 - f) + tab[o + NA + 2] * f) * g; };
     return { ...c, nome, R, dir, su, punto, normale, bocca: -.39 - (c.h - 1) * .32,
       // distanza (quasi) dalla pelle, per la plastilina
-      dist: (x, y, z) => { const l = Math.hypot(x, y, z) || 1e-6; return (l - R(x / l, y / l, z / l)) * .93; } };
+      dist: (x, y, z) => { const l = Math.hypot(x, y, z) || 1e-6; return (l - svelto(x / l, y / l, z / l)) * .93; } };
   });
 }
 export function pelleTesta(H) {
