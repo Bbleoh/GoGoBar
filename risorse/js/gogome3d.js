@@ -2,39 +2,43 @@
    GOGOME 3D: i gogome di avatar.js come giocattoli di vinile (three.js). Modulo ES, da caricare con import() solo dove servono.
    Catalogo, id, prezzi e colori restano in avatar.js. Qui: la forma.
      foto(av, { vista, lato })  → Promise<canvas>: una foto ferma. vista: 'intero' | 'busto' | 'faccia' | 'corpo' | 'collo' | 'mano' | 'compagnia'. In coda, una per fotogramma
-     palco(dove)                → { metti(av), vista(v), via() }: il personaggio dal vivo dentro l'elemento, si gira col dito o con le frecce
+     palco(tela, opzioni)       → il personaggio dal vivo su una tela: metti(av), vista(v), misura(w, h, densità), prendi/trascina/lascia, guarda(si), via()
      pronto                     → Promise: il carattere dei numeri di maglia è arrivato
      FATTE                      → le categorie già in 3D
-   Un WebGL solo per tutta la pagina: disegna fuori dallo schermo e si copia su canvas normali. Mai pointer lock.
+   Un WebGL solo: disegna fuori dallo schermo e si copia su tele normali. Gira in un Worker (gogome3d-operaio.js); nella pagina solo se il browser non ne è capace. Mai pointer lock.
 ════════════════════════════════════════════════════════════════ */
-import { T, sm, mix, mescola, memo, mat, metti, uovo, plastilina, P, smax, tela, testa, pelleTesta, pulizia } from './gogome3d-attrezzi.js?v=1';
-import { capelli, rasato, SOPR, OCCHI, NASO, BOCCA, BARBA } from './gogome3d-faccia.js?v=1';
-import { montaCorpo } from './gogome3d-corpo.js?v=1';
-import { SEGNI, TESTA, COPRE, OCCHIALI, SPALLA, EFFETTO, prepara } from './gogome3d-cose.js?v=1';
+import { T, sm, mix, mescola, memo, mat, metti, uovo, plastilina, P, smax, tela, lavagna, testa, pelleTesta, pulizia } from './gogome3d-attrezzi.js?v=2';
+import { capelli, rasato, SOPR, OCCHI, NASO, BOCCA, BARBA } from './gogome3d-faccia.js?v=2';
+import { montaCorpo } from './gogome3d-corpo.js?v=2';
+import { SEGNI, TESTA, COPRE, OCCHIALI, SPALLA, EFFETTO, prepara } from './gogome3d-cose.js?v=2';
 
 // le scritte sulle maglie: da aspettare prima di disegnare
-export const pronto = document.fonts ? document.fonts.load('400 40px Anton', '10').catch(() => {}) : Promise.resolve();
+const anton = new FontFace('Anton', 'url(' + new URL('../gogome/anton.woff2', import.meta.url) + ')');
+(self.fonts || document.fonts).add(anton);
+export const pronto = anton.load().catch(() => {});
 export const FATTE = ['viso', 'corpo', 'capelli', 'sopr', 'occhi', 'naso', 'bocca', 'barba', 'vestito', 'segni', 'collo', 'testa', 'occhiali', 'mano', 'spalla', 'effetto'];
 const PI = Math.PI, id = s => (s || '').split('.')[1];
 
 /* ── lo studio: luci morbide da fotografia di giocattoli ── */
-let R, tela0, scena, cam, sole;
+let R, tela0, scena, cam, sole, piano;   // piano = niente scheda video vera
+export function accendi() { try { studio(); return true; } catch (e) { return false; } }
 function studio() {
   if (R) return R;
-  tela0 = document.createElement('canvas');
+  tela0 = lavagna(640, 800);
   R = new T.WebGLRenderer({ canvas: tela0, antialias: true, alpha: true });
-  R.setSize(640, 800, false); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = .86; R.setClearAlpha(0);
+  R.setSize(640, 800, false); R.shadowMap.autoUpdate = false; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = .86; R.setClearAlpha(0);
   scena = new T.Scene();
   const e = new T.Scene(), luce = (x, y, z, w, h, c, f) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(f), side: 2 })); m.position.set(x, y, z); m.lookAt(0, 0, 0); e.add(m); };
   e.add(new T.Mesh(new T.SphereGeometry(20, 24, 16), new T.MeshBasicMaterial({ color: '#a8a2a8', side: 1 })));
   luce(-7, 7, 6, 7, 6, '#fff3e2', 7); luce(8, 3, 4, 3, 8, '#dfe9ff', 3); luce(0, 11, -2, 10, 5, '#ffffff', 3); luce(0, -9, 0, 16, 16, '#ffd9c0', 2); luce(6, 5, -9, 6, 6, '#cfe0ff', 5);
   scena.environment = new T.PMREMGenerator(R).fromScene(e, .03).texture; scena.environmentIntensity = .7;
-  sole = new T.DirectionalLight('#fff0dc', 2.05); sole.position.set(-3.4, 6, 5.6); sole.castShadow = true; sole.shadow.mapSize.set(2048, 2048); Object.assign(sole.shadow.camera, { left: -3.7, right: 3.7, top: 3.7, bottom: -3.7, near: 1, far: 18 }); sole.shadow.radius = 5; sole.shadow.bias = -.0008; sole.shadow.normalBias = .025; scena.add(sole);
+  sole = new T.DirectionalLight('#fff0dc', 2.05); sole.position.set(-3.4, 6, 5.6); sole.castShadow = true; sole.shadow.mapSize.set(1024, 1024); Object.assign(sole.shadow.camera, { left: -3.7, right: 3.7, top: 3.7, bottom: -3.7, near: 1, far: 18 }); sole.shadow.radius = 3; sole.shadow.bias = -.0008; sole.shadow.normalBias = .025; scena.add(sole);
   const dietro = new T.DirectionalLight('#bcd2ff', 1.05); dietro.position.set(4, 3, -4.5); scena.add(dietro);
   // a terra: l'ombra vera e quella morbida sotto i piedi
   const terra = new T.Mesh(new T.PlaneGeometry(14, 14), new T.ShadowMaterial({ opacity: .2, color: '#2a0c18' })); terra.rotation.x = -PI / 2; terra.position.y = -2.65; terra.receiveShadow = true; scena.add(terra);
   const macchia = new T.Mesh(new T.PlaneGeometry(3.2, 2.3), new T.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, map: tela(256, 256, x => { const g = x.createRadialGradient(128, 128, 0, 128, 128, 128); g.addColorStop(0, 'rgba(42,12,24,.55)'); g.addColorStop(.45, 'rgba(42,12,24,.25)'); g.addColorStop(1, 'rgba(42,12,24,0)'); x.fillStyle = g; x.fillRect(0, 0, 256, 256); }) })); macchia.rotation.x = -PI / 2; macchia.position.set(0, -2.645, .05); scena.add(macchia);
   cam = new T.PerspectiveCamera(20, 1, .5, 60);
+  const gl = R.getContext(), i = gl.getExtension('WEBGL_debug_renderer_info'); piano = /swiftshader|basic render|llvmpipe|software/i.test(i ? gl.getParameter(i.UNMASKED_RENDERER_WEBGL) : '');
   return R;
 }
 
@@ -110,30 +114,31 @@ function sviluppa() {
   while (coda.length && performance.now() - t0 < 14) {
     const c = coda.shift(); if (c.serve && !c.serve()) { c.ok(null); continue; }
     studio(); const vivi = scena.children.filter(o => o.userData.gogome); vivi.forEach(o => o.visible = false);
-    const G = monta(c.av), v = c.vista === 'intero' ? intera(G) : taglio(c.vista, G), x = document.createElement('canvas'); x.width = x.height = c.lato; G.rotation.y = c.yaw ?? (c.vista === 'mano' ? -.1 : -.38); scena.add(G);
+    const G = monta(c.av), v = c.vista === 'intero' ? intera(G) : taglio(c.vista, G), x = lavagna(c.lato, c.lato); R.shadowMap.needsUpdate = true; G.rotation.y = c.yaw ?? (c.vista === 'mano' ? -.1 : -.38); scena.add(G);
     inquadra(v[0] + (c.vista === 'intero' ? 0 : G.userData.base * .9), v[1], 1, v[2]); scatta(x.getContext('2d'), c.lato, c.lato); smonta(G); vivi.forEach(o => o.visible = true);
     album.set(c.k, x); if (album.size > 260) album.delete(album.keys().next().value); c.ok(x);
   }
   gira = coda.length ? requestAnimationFrame(sviluppa) : 0; if (!gira) pulizia();
 }
 
-/* ── palco ── */
-export function palco(dove) {
+/* ── palco: disegna su una tela, i gesti arrivano da avatar.js. Quando è fermo da un po' si spegne del tutto ── */
+const VEGLIA = 9000;
+export function palco(x, { quieto, visto } = {}) {
   studio();
-  const x = document.createElement('canvas'), ctx = x.getContext('2d'), quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  x.style.cssText = 'display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab'; x.tabIndex = 0; x.setAttribute('role', 'img'); dove.append(x);
-  let G = null, giro = -.32, vel = 0, presa = null, v = VISTE.intero.slice(), nome = 'intero', prima = 1, meta = v, molla = 1, ultimo = 0, vivo = true, vede = true, sveglio = 1, batti = 2, su = 0, ora;
-  const ro = new ResizeObserver(() => { const r = dove.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); x.width = Math.max(2, Math.round(r.width * d)); x.height = Math.max(2, Math.round(r.height * d)); sveglio = 1; }); ro.observe(dove);
-  const io = new IntersectionObserver(l => { vede = l[0].isIntersecting; sveglio = 1; }); io.observe(dove);
-  x.addEventListener('pointerdown', e => { presa = { x: e.clientX, t: performance.now() }; vel = 0; x.setPointerCapture(e.pointerId); x.style.cursor = 'grabbing'; });
-  x.addEventListener('pointermove', e => { if (!presa) return; const d = (e.clientX - presa.x) / Math.max(160, dove.clientWidth) * PI * 1.5; giro += d; vel = mix(vel, d * 60, .5); presa.x = e.clientX; presa.t = performance.now(); sveglio = 1; });
-  const lascia = () => { if (presa && performance.now() - presa.t > 90) vel = 0; presa = null; x.style.cursor = 'grab'; }; x.addEventListener('pointerup', lascia); x.addEventListener('pointercancel', lascia);
-  x.addEventListener('keydown', e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { vel += d * 3.2; e.preventDefault(); } });
+  const ctx = x.getContext('2d');
+  let G = null, giro = -.38, vel = 0, presa = false, v = VISTE.intero.slice(), nome = 'intero', prima = 1, meta = v, molla = 1, ultimo = 0, vivo = true, vede = true, fine = 0, corre = 0, batti = 2, su = 0, ora, turno = 0;
+  let W = 2, H = 2, D = 1, grana = piano ? .6 : 1, lenti = 0, veloci = 0, n = 0, girato = 9;
+  const taglia = () => { const k = D * grana; x.width = Math.max(2, Math.round(W * k)); x.height = Math.max(2, Math.round(H * k)); };
+  const sveglia = (ms = VEGLIA) => { fine = Math.max(fine, performance.now() + (quieto || piano ? 900 : ms)); if (!corre && vivo && vede) { corre = 1; ultimo = 0; requestAnimationFrame(passo); } };
   function passo(t) {
-    if (!vivo) return; requestAnimationFrame(passo);
-    if (G) meta = nome === 'intero' ? intera(G) : taglio(nome, G);
-    const fermo = !presa && Math.abs(vel) < .02 && molla > .999 && Math.abs(v[1] - meta[1]) < .004; if (!G || !vede || document.hidden || fermo && !sveglio && (quieto || t - ultimo < 32)) return;
-    const dt = Math.min(.05, (t - ultimo) / 1000 || .016); ultimo = t; sveglio = 0;
+    if (!vivo || !vede || performance.now() > fine && !presa && Math.abs(vel) < .02) { corre = 0; return; }
+    requestAnimationFrame(passo); if (!G) return;
+    meta = nome === 'intero' ? intera(G) : taglio(nome, G);
+    const mosso = presa || Math.abs(vel) > .02 || molla < .999 || Math.abs(v[1] - meta[1]) > .004;
+    if (!mosso && t - ultimo < 40) return;
+    // se il computer non ce la fa si disegna più piccolo
+    if (mosso && ultimo && t - ultimo < 400) { t - ultimo > 28 ? lenti++ : veloci++; if (lenti + veloci > 14) { if (lenti > veloci && grana > .5) { grana *= .75; taglia(); } lenti = veloci = 0; } }
+    const dt = Math.min(.05, (t - ultimo) / 1000 || .016); ultimo = t;
     if (!presa) { giro += vel * dt; vel *= Math.exp(-dt * 2.6); }
     const k = quieto || prima ? 1 : 1 - Math.exp(-dt * 7); prima = 0; su = mix(su, nome === 'intero' ? 0 : G.userData.base * .9, k); v = [mix(v[0], meta[0], k), mix(v[1], meta[1], k)];
     molla = Math.min(1, molla + dt / .5); const b = quieto ? 0 : Math.sin(molla * PI * 3) * Math.exp(-molla * 4.5) * (1 - molla) * .16, s = t / 1000, u = G.userData;
@@ -142,12 +147,23 @@ export function palco(dove) {
       u.su.position.y = u.base + Math.sin(s * 1.9) * .012; u.testa.rotation.z = Math.sin(s * .8) * .022; u.testa.rotation.x = Math.sin(s * 1.9 + .6) * .012; u.vita.forEach(f => f(s)); u.mani.forEach((m, i) => { if (i && u.regge) return; m.rotation.z = (i ? 1 : -1) * (Math.sin(s * 1.9 + .3) * .03 + .01); });
       if (s > batti + .16) batti = s + 1.6 + Math.random() * 3; const c = s > batti ? Math.abs((s - batti) / .16 * 2 - 1) : 1; u.occhi.forEach(o => { o.scale.y = Math.max(.08, c); });
     }
-    inquadra(v[0] + su, v[1], x.width / x.height); coda.length || (G.visible = true); scatta(ctx, x.width, x.height);
+    // l'ombra si rifà solo se serve
+    if (Math.abs(giro - girato) > .015 || molla < .999 || u.vita.length && n % 3 === 0 || n % 12 === 0) { R.shadowMap.needsUpdate = true; girato = giro; } n++;
+    inquadra(v[0] + su, v[1], W / H); G.visible = true; scatta(ctx, x.width, x.height); if (visto) { visto(); visto = null; }
   }
-  requestAnimationFrame(passo);
-  return {
-    metti(av) { ora = av; const att = prepara(av); if (att) { att.then(() => ora === av && vivo && this.metti(av)); return; } const n = monta(av); if (G) smonta(G); molla = G ? 0 : 1; G = n; G.userData.gogome = 1; scena.add(G); sveglio = 1; if (!coda.length) pulizia(); },
-    vista(n) { nome = VISTE[n] ? n : 'intero'; sveglio = 1; }, gira(a) { giro = a; vel = 0; sveglio = 1; }, slancio(a) { if (!quieto) vel += a; },
-    via() { vivo = false; ro.disconnect(); io.disconnect(); if (G) smonta(G); x.remove(); }
+  const p = {
+    async metti(av) {
+      ora = av; const io = ++turno; await prepara(av); await 0; if (io !== turno || !vivo) return;
+      const q = monta(av); q.userData.gogome = 1; inquadra(v[0], v[1], 1);
+      try { await R.compileAsync(q, cam, scena); } catch (e) { }
+      if (io !== turno || !vivo) return smonta(q);
+      if (G) smonta(G); molla = G ? 0 : 1; G = q; girato = 9; n = 0; scena.add(G); sveglia(); if (!coda.length) pulizia();
+    },
+    misura(w, h, d) { W = Math.max(1, w); H = Math.max(1, h); D = Math.min(1.5, d || 1, 900 / H); taglia(); sveglia(); },
+    vista(q) { nome = VISTE[q] ? q : 'intero'; sveglia(); }, slancio(a) { if (!quieto) { vel += a; sveglia(); } },
+    prendi() { presa = true; vel = 0; sveglia(); }, trascina(d) { giro += d; vel = mix(vel, d * 60, .5); sveglia(); }, lascia(ferma) { if (ferma) vel = 0; presa = false; sveglia(); },
+    guarda(q) { vede = q; if (q) sveglia(); }, sveglia() { sveglia(); },
+    via() { vivo = false; if (G) smonta(G); G = null; }
   };
+  return p;
 }

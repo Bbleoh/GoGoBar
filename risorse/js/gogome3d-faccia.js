@@ -1,6 +1,6 @@
 /* GOGOME 3D, la faccia: capelli, sopracciglia, occhi, naso, bocca, barba. Gli id sono quelli di avatar.js (senza la categoria).
    Ogni pezzo riceve q = { H: la testa (vedi attrezzi), G: il gruppo dove mettersi, pelle, col: il colore scelto } */
-import { T, sm, mix, v3, mescola, scuro, chiaro, memo, mat, ORO, oro, metti, uovo, anello, cilindro, P, smax, plastilina, tubo, tela, appoggia, linea, C, bolla, toppa } from './gogome3d-attrezzi.js?v=1';
+import { T, sm, mix, v3, mescola, scuro, chiaro, memo, mat, ORO, oro, metti, uovo, anello, cilindro, P, smax, plastilina, tubo, tela, appoggia, linea, C, bolla, toppa } from './gogome3d-attrezzi.js?v=2';
 
 const PI = Math.PI, specchio = f => { f(-1); f(1); };
 const serie = (n, f) => Array.from({ length: n }, (_, i) => f(i, n > 1 ? i / (n - 1) : 0));

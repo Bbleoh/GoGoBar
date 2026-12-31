@@ -13,11 +13,12 @@
      caso(pezzi?)         → un avatar a caso, usando solo gli id passati (o tutti)
      svg(av, opzioni)     → stringa <svg>. opzioni: { ritaglio: 'intero' | 'busto' | 'faccia', fermo: true, sfondo: false }
      figura(av, vista)    → stringa HTML con la foto in 3D (vista: 'intero' | 'busto' | 'faccia' | 'corpo' | 'collo' | 'mano' | 'compagnia'); dopo averla messa in pagina: sviluppa(contenitore)
+     miniatura(cat, id)   → stringa HTML con la miniatura già pronta di un pezzo ('' = senza)
      palco(dove, av)      → il gogome in 3D dal vivo: { metti(av), vista(nome), giro(), via() }. via() quando si toglie
      valore(av)           → quanto valgono i pezzi addosso
      GATTI, gatto(id, fermo) → le skin del gatto della home { id: { nome, prezzo } } e il loro disegno
      radice               → percorso della radice del sito, per le immagini
-   Per aggiungere un pezzo: una riga P('cat.nome', 'Nome', 'rarità', disegno, 'gioco da cui viene') e la sua forma in gogome3d-*.js.
+   Per aggiungere un pezzo: una riga P('cat.nome', 'Nome', 'rarità', disegno, 'gioco da cui viene') e la sua forma in gogome3d-*.js. Poi si rifanno le miniature: node risorse/gogome/rifai.js
 ════════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
@@ -649,57 +650,130 @@
   }
   function valore(av) { return CATEGORIE.reduce(function (s, k) { var z = PEZZI[av[k.id]]; return s + (z ? z.prezzo : 0); }, 0); }
 
-  /* ── in 3D (gogome3d.js, solo dove serve): sotto lo sfondo in SVG, sopra il personaggio. Senza WebGL resta il disegno in SVG ── */
-  var modulo, STILE = 'position:absolute;inset:0;width:100%;height:100%;object-fit:contain';
-  function tre() {
-    return modulo = modulo || new Promise(function (ok) {
-      var g = null;
-      try { g = document.createElement('canvas').getContext('webgl2'); } catch (e) { }
-      if (!g) return ok(null);
-      var x = g.getExtension('WEBGL_lose_context'); if (x) x.loseContext();
-      import(X.radice + 'risorse/js/gogome3d.js?v=1').then(function (m) { return m.pronto.then(function () { ok(m); }); }).catch(function () { ok(null); });
+  /* ── in 3D (gogome3d.js). Le miniature dei pezzi sono immagini già fatte (risorse/gogome/, le rifà rifai.js); il 3D vero serve solo al
+     personaggio dal vivo e alle foto di FOMO, sta in un Worker e parte da solo quando serve. Senza WebGL resta il disegno in SVG ── */
+  var VER = 2, COL = 8, STILE = 'position:absolute;inset:0;width:100%;height:100%;object-fit:contain', modulo, attese = {}, conta = 0;
+  // → { foto(av, vista, lato) → Promise<Blob>, apri(tela, quieto, visto) → ordina(metodo, ...argomenti) } oppure null
+  function tre() { return modulo = modulo || operaio().then(function (o) { return o || inPagina(); }).catch(function () { return null; }); }
+  function operaio() {
+    return new Promise(function (ok) {
+      if (!window.Worker || !window.OffscreenCanvas || !HTMLCanvasElement.prototype.transferControlToOffscreen) return ok(null);
+      var w, t = setTimeout(function () { basta(); }, 20000);
+      function basta() { clearTimeout(t); if (w) w.terminate(); ok(null); }
+      try { w = new Worker(X.radice + 'risorse/js/gogome3d-operaio.js?v=' + VER, { type: 'module' }); } catch (e) { return basta(); }
+      w.onerror = basta;
+      w.onmessage = function (e) {
+        var m = e.data;
+        if (m.t === 'pronto') { if (!m.ok) return basta(); clearTimeout(t); w.onerror = null; ok(api); }
+        else if (m.t === 'foto') { attese['f' + m.n](m.foto); delete attese['f' + m.n]; }
+        else if (m.t === 'visto' && attese['v' + m.k]) { attese['v' + m.k](); delete attese['v' + m.k]; }
+      };
+      var api = {
+        foto: function (av, vista, lato) { var n = ++conta; return new Promise(function (fatto) { attese['f' + n] = fatto; w.postMessage({ t: 'foto', n: n, av: av, vista: vista, lato: lato }); }); },
+        apri: function (tela, quieto, visto) {
+          var k = ++conta, x = tela.transferControlToOffscreen(); attese['v' + k] = visto; w.postMessage({ t: 'apri', k: k, tela: x, quieto: quieto }, [x]);
+          return function (t) { w.postMessage({ t: t, k: k, a: [].slice.call(arguments, 1) }); };
+        }
+      };
+    });
+  }
+  function inPagina() {
+    var g = null;
+    try { g = document.createElement('canvas').getContext('webgl2'); } catch (e) { }
+    if (!g) return null;
+    var x = g.getExtension('WEBGL_lose_context'); if (x) x.loseContext();
+    return import(X.radice + 'risorse/js/gogome3d.js?v=' + VER).then(function (m) {
+      return m.pronto.then(function () {
+        return m.accendi() ? {
+          foto: function (av, vista, lato) { return m.foto(av, { vista: vista, lato: lato }).then(function (c) { return new Promise(function (ok) { c.toBlob(ok, 'image/webp', .9); }); }); },
+          apri: function (tela, quieto, visto) { var p = m.palco(tela, { quieto: quieto, visto: visto }); return function (t) { p[t].apply(p, [].slice.call(arguments, 1)); }; }
+        } : null;
+      });
     });
   }
   function nudo(av) { var a = Object.assign(base(), av); delete a.sfondo; delete a.colsfo; CATEGORIE.forEach(function (k) { if (!av[k.id]) a[k.id] = ''; }); return a; }
-  function fondale(av) { return '<span style="' + STILE + '">' + svg(av, { solo: true, fermo: true }).replace('<svg ', '<svg style="width:100%;height:100%" ') + '</span>'; }
-  // foto ferma: stringa da mettere in pagina, poi sviluppa(contenitore)
-  function figura(av, vista) { return '<span data-gogome="' + JSON.stringify([nudo(av), vista || 'intero']).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;') + '" style="position:relative;display:block;width:100%;height:100%;overflow:hidden">' + fondale(av) + '</span>'; }
-  var occhio;
+  function largo(s) { return s.replace('<svg ', '<svg style="width:100%;height:100%" '); }
+  // tinta unita: basta il CSS
+  function fondale(av) { return '<span style="' + STILE + (av.sfondo && PEZZI[av.sfondo] ? '">' + largo(svg(av, { solo: true, fermo: true })) : ';background:radial-gradient(62% 62% at 50% 42%,#fff6e06b,#fff6e000 88%,#1a0c0833 162%) ' + (av.colsfo || base().colsfo) + '">') + '</span>'; }
+
+  // miniatura di un pezzo ('' = senza): un ritaglio della tavola della categoria. L'ordine è quello di PEZZI
+  var ordini = {};
+  function ordine(cat) { return ordini[cat] = ordini[cat] || (CATEGORIE.find(function (k) { return k.id === cat; }).vuoto ? [''] : []).concat(Object.keys(PEZZI).filter(function (i) { return PEZZI[i].cat === cat; })); }
+  function miniatura(cat, id) {
+    var l = ordine(cat), i = l.indexOf(id), r = Math.ceil(l.length / COL);
+    return '<span style="display:block;width:100%;height:100%;background:url(' + X.radice + 'risorse/gogome/' + cat + '.webp?v=1) ' + i % COL / (COL - 1) * 100 + '% ' + (r > 1 ? Math.floor(i / COL) / (r - 1) * 100 : 0) + '%/' + COL * 100 + '% ' + r * 100 + '%"></span>';
+  }
+
+  // foto ferma: stringa da mettere in pagina, poi sviluppa(contenitore). Le foto fatte restano nella cache del browser
+  var occhio, album = {}, NEUTRO = JSON.stringify(nudo(base()));
+  function figura(av, vista) {
+    var a = JSON.stringify(nudo(av)), v = vista || 'intero', ferma = a === NEUTRO && /intero|busto/.test(v);
+    return '<span ' + (ferma ? '' : 'data-gogome="' + JSON.stringify([JSON.parse(a), v]).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;') + '" ') + 'style="position:relative;display:block;width:100%;height:100%;overflow:hidden">' + fondale(av)
+      + (ferma ? immagine(X.radice + 'risorse/gogome/neutro-' + v + '.webp?v=1') : '') + '</span>';
+  }
+  function immagine(u) { return '<img src="' + u + '" alt="" decoding="async" style="' + STILE + ';object-position:50% 100%">'; }
   function sviluppa(dove) {
-    tre().then(function (m) {
-      occhio = occhio || new IntersectionObserver(function (l) { l.forEach(function (v) { v.target.gogomeVisto = v.isIntersecting; if (v.isIntersecting) scatta(v.target, m); }); }, { rootMargin: '120px' });
-      dove.querySelectorAll('[data-gogome]').forEach(function (x) { occhio.observe(x); });
+    occhio = occhio || new IntersectionObserver(function (l) { l.forEach(function (v) { if (v.isIntersecting) { occhio.unobserve(v.target); scatta(v.target); } }); }, { rootMargin: '150px' });
+    dove.querySelectorAll('[data-gogome]').forEach(function (x) { occhio.observe(x); });
+  }
+  function impronta(chiave) { var h = 5381, i; for (i = 0; i < chiave.length; i++) h = (h * 33 ^ chiave.charCodeAt(i)) >>> 0; return X.radice + 'risorse/gogome/foto/' + h.toString(36) + '-' + chiave.length; }
+  function scatta(x) {
+    var chiave = x.getAttribute('data-gogome'), d = JSON.parse(chiave);
+    (album[chiave] = album[chiave] || negativo(chiave, d)).then(function (u) {
+      x.insertAdjacentHTML('beforeend', u ? immagine(u) : '<span style="' + STILE + '">' + largo(svg(d[0], { ritaglio: /faccia|busto/.test(d[1]) ? d[1] : 'intero', fermo: true, sfondo: false })) + '</span>');
     });
   }
-  function scatta(x, m) {
-    if (x.gogomeFoto) return;
-    x.gogomeFoto = true;
-    var d = JSON.parse(x.getAttribute('data-gogome')), rit = d[1] === 'intero' ? 'intero' : /faccia|busto/.test(d[1]) ? d[1] : 'intero';
-    function piatto() { occhio.unobserve(x); x.insertAdjacentHTML('beforeend', '<span style="' + STILE + '">' + svg(d[0], { ritaglio: rit, fermo: true, sfondo: false }).replace('<svg ', '<svg style="width:100%;height:100%" ') + '</span>'); }
-    if (!m) return piatto();
-    var lato = Math.min(640, Math.ceil(Math.max(x.clientWidth, x.clientHeight) * Math.min(2, window.devicePixelRatio || 1) / 40) * 40) || 240;
-    m.foto(d[0], { vista: d[1], lato: lato, serve: function () { return x.isConnected && x.gogomeVisto; } }).then(function (f) {
-      if (!f) { x.gogomeFoto = false; return; }
-      occhio.unobserve(x);
-      var c = document.createElement('canvas'); c.width = c.height = f.width; c.getContext('2d').drawImage(f, 0, 0); c.style.cssText = STILE + ';object-position:50% 100%'; x.append(c);
-    }, piatto);
+  function negativo(chiave, d) {
+    var nome = 'gogome-foto-' + VER, dove = impronta(chiave), cassa = window.caches ? caches.open(nome).catch(function () { return null; }) : Promise.resolve(null);
+    if (window.caches && !album.pulito) { album.pulito = Promise.resolve(); caches.keys().then(function (l) { l.forEach(function (k) { if (/^gogome-foto-/.test(k) && k !== nome) caches.delete(k); }); }).catch(function () { }); }
+    return cassa.then(function (c) {
+      return (c ? c.match(dove) : Promise.resolve()).then(function (r) { return r && r.blob(); }).catch(function () { }).then(function (b) {
+        return b || tre().then(function (m) { return m && m.foto(d[0], d[1], 400); }).then(function (b) { if (b && c) c.put(dove, new Response(b)).catch(function () { }); return b; });
+      });
+    }).then(function (b) { return b ? URL.createObjectURL(b) : null; }).catch(function () { return null; });
   }
-  // dal vivo: { metti(av), vista(nome), giro(), via() }. Si gira col dito
+
+  // dal vivo: { metti(av), vista(nome), giro(), via() }. Si gira col dito o con le frecce
   function palco(dove, av) {
-    var vivo = true, m3 = null, p = null, vis = 'intero', ora = av;
-    dove.style.position = dove.style.position || 'relative';
+    var vivo = true, o = null, piatta = false, vis = 'intero', ora = Object.assign({}, av), quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    dove.style.position = 'relative';
     dove.innerHTML = '<span data-fondo>' + fondale(av) + '</span><span data-vivo style="' + STILE + '"></span>';
-    var fo = dove.firstChild, vi = dove.lastChild;
-    function piatto() { vi.innerHTML = svg(ora, { sfondo: false }).replace('<svg ', '<svg style="width:100%;height:100%" '); }
+    var fo = dove.firstChild, vi = dove.lastChild, togli = [];
+    function piatto() { vi.innerHTML = largo(svg(ora, { sfondo: false })); }
+    // finché il 3D non è pronto: la foto già fatta, se c'è, grande uguale
+    function attesa() {
+      var a = JSON.stringify(nudo(ora)), k = JSON.stringify([JSON.parse(a), vis]), W = vi.clientWidth, H = vi.clientHeight, S = Math.min(H, W / .82);
+      function metti(u) { if (!vivo || !u || vi.hasAttribute('data-pronto') || vi.querySelector('svg,img')) return; vi.insertAdjacentHTML('afterbegin', '<img src="' + u + '" alt="" style="position:absolute;left:' + (W - S) / 2 + 'px;top:' + (H - S) / 2 + 'px;width:' + S + 'px;height:' + S + 'px;max-width:none">'); }
+      if (a === NEUTRO) metti(X.radice + 'risorse/gogome/neutro-' + vis + '.webp?v=1');
+      else if (album[k]) album[k].then(metti);
+      else if (window.caches) caches.open('gogome-foto-' + VER).then(function (c) { return c.match(impronta(k)); }).then(function (r) { return r && r.blob(); }).then(function (b) { metti(b && URL.createObjectURL(b)); }).catch(function () { });
+    }
+    Promise.resolve().then(attesa);   // dopo la prima vista()
     tre().then(function (m) {
       if (!vivo) return;
-      if (!m) { m3 = 'no'; return piatto(); }
-      m3 = m; p = m.palco(vi); p.metti(nudo(ora)); p.vista(vis);
+      if (!m) { piatta = true; return piatto(); }
+      var x = document.createElement('canvas'), presa = null; x.style.cssText = 'display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab;opacity:0'; x.tabIndex = 0; x.setAttribute('role', 'img'); vi.append(x);
+      o = m.apri(x, quieto, function () { vi.setAttribute('data-pronto', ''); x.style.opacity = 1; var i = vi.querySelector('img'); if (i) i.remove(); });
+      function visibile() { o && o('guarda', dentro && !document.hidden); }
+      var dentro = true, ro = new ResizeObserver(function () { if (o && vi.clientWidth) o('misura', vi.clientWidth, vi.clientHeight, window.devicePixelRatio || 1); }), io = new IntersectionObserver(function (l) { dentro = l[l.length - 1].isIntersecting; visibile(); });
+      ro.observe(vi); io.observe(vi); document.addEventListener('visibilitychange', visibile);
+      togli.push(function () { ro.disconnect(); io.disconnect(); document.removeEventListener('visibilitychange', visibile); });
+      x.addEventListener('pointerenter', function () { o && o('sveglia'); });
+      x.addEventListener('pointerdown', function (e) { presa = { x: e.clientX, t: performance.now() }; x.setPointerCapture(e.pointerId); x.style.cursor = 'grabbing'; o('prendi'); });
+      x.addEventListener('pointermove', function (e) { if (!presa || !o || e.clientX === presa.x) return; o('trascina', (e.clientX - presa.x) / Math.max(160, vi.clientWidth) * Math.PI * 1.5); presa.x = e.clientX; presa.t = performance.now(); });
+      function lascia() { if (presa && o) o('lascia', performance.now() - presa.t > 90); presa = null; x.style.cursor = 'grab'; }
+      x.addEventListener('pointerup', lascia); x.addEventListener('pointercancel', lascia);
+      x.addEventListener('keydown', function (e) { var d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d && o) { o('slancio', d * 3.2); e.preventDefault(); } });
+      o('misura', vi.clientWidth || 300, vi.clientHeight || 400, window.devicePixelRatio || 1); o('vista', vis); o('metti', nudo(ora));
     });
     return {
-      metti: function (a) { if (a.sfondo !== ora.sfondo || a.colsfo !== ora.colsfo) fo.innerHTML = fondale(a); ora = Object.assign({}, a); if (p) p.metti(nudo(a)); else if (m3) piatto(); },
-      vista: function (v) { vis = v; if (p) p.vista(v); }, giro: function () { if (p) p.slancio(16.3); },
-      via: function () { vivo = false; if (p) p.via(); p = null; }
+      metti: function (a) {
+        if (a.sfondo !== ora.sfondo || a.colsfo !== ora.colsfo) fo.innerHTML = fondale(a);
+        var cambia = JSON.stringify(nudo(a)) !== JSON.stringify(nudo(ora)); ora = Object.assign({}, a);
+        if (o) { if (cambia) o('metti', nudo(a)); } else if (piatta) piatto();
+      },
+      vista: function (v) { if (v === vis) return; vis = v; if (o) o('vista', v); }, giro: function () { if (o) o('slancio', 16.3); },
+      via: function () { vivo = false; togli.forEach(function (f) { f(); }); if (o) o('via'); o = null; vi.remove(); }
     };
   }
 
@@ -864,5 +938,5 @@
   st.setAttribute('data-resta', '');   // filodiffusione: resta quando si cambia pagina
   document.head.append(st);
 
-  window.GoGoAvatar = Object.assign(X, { CATEGORIE: CATEGORIE, PEZZI: PEZZI, RARITA: RARITA, COLORI: COLORI, base: base, diSerie: diSerie, pulisci: pulisci, caso: caso, svg: svg, figura: figura, sviluppa: sviluppa, palco: palco, valore: valore, GATTI: GATTI, gatto: gatto });
+  window.GoGoAvatar = Object.assign(X, { CATEGORIE: CATEGORIE, PEZZI: PEZZI, RARITA: RARITA, COLORI: COLORI, base: base, diSerie: diSerie, pulisci: pulisci, caso: caso, svg: svg, figura: figura, fondale: fondale, miniatura: miniatura, ordine: ordine, sviluppa: sviluppa, palco: palco, valore: valore, GATTI: GATTI, gatto: gatto });
 })();

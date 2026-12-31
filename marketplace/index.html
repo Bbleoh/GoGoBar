@@ -98,7 +98,7 @@
 <script src="../risorse/js/account.js?v=8"></script>
 <script src="../risorse/js/account-ui.js?v=9"></script>
 <script src="../risorse/js/gogoldbar.js?v=16"></script>
-<script src="../risorse/js/avatar.js?v=3"></script>
+<script src="../risorse/js/avatar.js?v=4"></script>
 <script src="../risorse/js/radio.js?v=17"></script>
 <script src="../risorse/js/crivo.js?v=12"></script>
 <script>
@@ -151,19 +151,15 @@
   function chiudiScena() { if (scena) scena.via(); scena = null; }
   function vista() { if (scena) scena.vista(FACCIA.test(cat) ? 'busto' : 'intero'); }
   function palco() { if (scena) scena.metti(prova); else { scena = V.palco($('fig'), prova); vista(); } conto(); }
-  // nelle foto dei pezzi si toglie quello che li copre
-  const VISTE = { corpo: 'intero', vestito: 'corpo', capelli: 'busto', testa: 'busto', collo: 'collo', mano: 'mano', spalla: 'compagnia', effetto: 'intero', sfondo: 'intero' };
-  const VIA = { mano: ['spalla', 'effetto'], sfondo: [], spalla: ['effetto'], effetto: ['spalla'], occhiali: ['testa', 'mano', 'spalla', 'effetto'], testa: ['mano', 'spalla', 'effetto'] }, VIA_FACCIA = ['testa', 'occhiali', 'mano', 'spalla', 'effetto'];
   // i pezzi una volta gratis che uno ha addosso: si segnano come suoi al primo cambio
   const ereditati = () => st.av ? Object.values(V.pulisci(st.av)).filter(i => P[i] && P[i].prezzo && !(st.pezzi || {})[i.replace('.', '_')]) : [];
   function pezzi() {
-    const c = V.CATEGORIE.find(x => x.id === cat), senza = Object.fromEntries((VIA[cat] || VIA_FACCIA).map(k => [k, '']));
-    const figura = i => `<span class="fig" translate="no">${V.figura({ ...prova, ...senza, [cat]: i }, VISTE[cat] || 'faccia')}</span>`;
+    const c = V.CATEGORIE.find(x => x.id === cat);
+    const figura = i => `<span class="fig" translate="no">${V.miniatura(cat, i)}</span>`;
     $('cat').innerHTML = V.CATEGORIE.map(x => `<button type="button" data-cat="${x.id}" aria-pressed="${x.id === cat}">${x.nome}</button>`).join('');
     $('colori').innerHTML = c.colore ? K[c.colore[1]].map((k, i) => `<button type="button" data-col="${k}" aria-pressed="${prova[c.colore[0]] === k}" aria-label="Colore ${i + 1}" style="background:${k}"></button>`).join('') : '';
     $('pezzi').innerHTML = (c.vuoto ? `<button type="button" data-pezzo="" aria-pressed="${!prova[cat]}">${figura('')}<b>${c.vuoto}</b></button>` : '')
       + Object.keys(P).filter(i => P[i].cat === cat).map(i => `<button type="button" data-pezzo="${i}" aria-pressed="${prova[cat] === i}">${figura(i)}<b class="r-${P[i].rar}">${P[i].nome}</b><small class="${mio(i) ? 'mio' : ''}">${mio(i) ? (P[i].prezzo ? 'Tuo' : 'Gratis') : ggb(P[i].prezzo)}</small></button>`).join('');
-    V.sviluppa($('pezzi'));
   }
   function pulita() { return Object.fromEntries(Object.entries(prova).filter(([, v]) => v)); }
 
@@ -218,7 +214,7 @@
     const d = b.dataset, era = conferma;
     if (!/^paga/.test(b.id)) { conferma = false; errore(); }
     if (d.cat) { cat = d.cat; vista(); pezzi(); if (era) conto(); $('cat').querySelector(`[data-cat="${cat}"]`).focus({ preventScroll: true }); }
-    else if (d.col) { toccato = true; prova[V.CATEGORIE.find(x => x.id === cat).colore[0]] = d.col; palco(); pezzi(); $('colori').querySelector(`[data-col="${d.col}"]`).focus({ preventScroll: true }); }
+    else if (d.col) { toccato = true; prova[V.CATEGORIE.find(x => x.id === cat).colore[0]] = d.col; palco(); premuto('data-col', b); }
     else if ('pezzo' in d) { toccato = true; prova[cat] = d.pezzo; palco(); premuto('data-pezzo', b); }
     else if ('caso' in d) { toccato = true; prova = V.caso(); palco(); scena.giro(); pezzi(); }
     else if ('via' in d) { toccato = false; prova = addosso(); palco(); pezzi(); }
