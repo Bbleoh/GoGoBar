@@ -22,7 +22,7 @@ const TR = Object.assign(ogBase('torre', { titolo: 'Torre del Drago', icona: 'ðŸ
   diff: 'facile', fase: 'bet', mano: null, meta: 3, pausaAuto: 850,
 
   inGioco() { return this.fase === 'play'; },
-  puntataInGioco() { return this.mano && this.fase !== 'bet' ? this.mano.puntata : 0; },
+  puntataInGioco() { return this.mano && this.fase === 'play' ? this.mano.puntata : 0; },
   stato() { return this.fase === 'play' && this.mano ? { g: 'torre', puntata: this.mano.puntata, molt: trMolt(this.mano.diff, this.mano.k) } : null; },
   azzera() { if (this.fase === 'over') { this.fase = 'bet'; this.mano = null; } },
   benvenuto() { return 'Scala la torre. Il drago si mangia chi sbaglia pietra.'; },
