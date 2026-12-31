@@ -71,7 +71,7 @@ function smonta(G) { G.removeFromParent(); G.traverse(o => { if (!o.isMesh) retu
 /* ── inquadrature: [centro y, altezza inquadrata] ── */
 const VISTE = { intero: [-.27, 6], busto: [.3, 3.9], faccia: [.6, 3.05], corpo: [-1.25, 3.3] };
 // chi è molto alto (o ha i capelli altissimi) si guarda da un po' più lontano
-const intera = G => { const a = Math.max(6, (G.userData.alto + 2.75) * 1.07); return [-2.95 + a * .4467 + (a - 6) * .04, a]; };
+const intera = G => { const a = Math.max(6, (G.userData.alto + 2.75) * 1.14); return [-2.95 + a * .4467 + (a - 6) * .04, a]; };
 function inquadra(cy, alto, asp) { const f = Math.max(alto, alto * .82 / asp); cam.aspect = asp; cam.updateProjectionMatrix(); const d = f / 2 / Math.tan(cam.fov * PI / 360); cam.position.set(0, cy + d * .045, d); cam.lookAt(0, cy, 0); }
 function scatta(ctx, w, h) {
   if (tela0.width < w || tela0.height < h) R.setSize(Math.max(tela0.width, w), Math.max(tela0.height, h), false);
