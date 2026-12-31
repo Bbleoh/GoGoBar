@@ -6,7 +6,9 @@
    - i levrieri sono tubi (loft) ricalcolati a ogni fotogramma: schiena che si piega,
      zampe con cinematica inversa, galoppo a due sospensioni come quello vero;
    - la pista è un ovale (rettilinei A, curve R): pista(s, lat) dà il punto a s metri dal via;
-   - posizioneCane() dà i metri di ogni cane al tempo t: andatura comune + carattere − distacco finale.
+   - posizioneCane() dà i metri di ogni cane al tempo t: andatura comune + carattere − distacco finale;
+   - gli imprevisti (EVENTI) frenano o spingono un cane a metà corsa: tabella() ricalcola i suoi metri e lo
+     riporta al distacco estratto prima dell'arrivo, quindi non cambiano mai il risultato.
    crea(canvas) → { presenta, guarda, corri, salta, podio, attivo, misura }
 ════════════════════════════════════════════════════════════════ */
 import * as THREE from '../../resident-crevil/lib/three.module.min.js';
@@ -49,7 +51,24 @@ const CARATTERI = {
   tardi:   u => -4.6 * gobba(u, -.02, .07, .8),
   scia:    u => (-2.2 + 1.2 * Math.sin(u * 11)) * gobba(u, 0, .25, .96),
 };
+// quanto va il cane rispetto al solito, d secondi dopo l'inizio dell'imprevisto (0 = fermo)
+const spinta = k => d => 1 + k * liscio(0, .4, d) * (1 - liscio(1.9, 2.5, d));
+const EVENTI = {
+  ruzzola:     d => 1 - liscio(0, .7, d) * (1 - liscio(1.15, 1.8, d)),
+  banana:      d => 1 - liscio(.1, .8, d) * (1 - liscio(1.2, 1.9, d)),
+  filone:      d => 1 - liscio(-.4, 0, d) * (1 - liscio(1.0, 1.6, d)),
+  pallina:     d => 1 - .8 * liscio(.15, .6, d) * (1 - liscio(1.3, 2, d)),
+  peperoncino: spinta(.27), calabrone: spinta(.23), skate: spinta(.25),
+};
+const BUONI = { peperoncino: 1, calabrone: 1, skate: 1 }, PASSO = 1 / 60;
+function tabella(c) {
+  const n = Math.ceil(T0 / PASSO), T = new Float32Array(n + 1), e = c.ev, nudo = Object.assign({}, c, { ev: null, tab: null }), w = EVENTI[e.tipo];
+  let p = 0; for (let i = 0; i < n; i++) { T[i] = p; p += Math.max(0, posizioneCane(nudo, (i + 1) * PASSO) - posizioneCane(nudo, i * PASSO)) * w(i * PASSO - e.t); } T[n] = p;
+  const manca = posizioneCane(nudo, T0) - p; for (let i = 0; i <= n; i++) T[i] += manca * liscio(e.t + 2.3, T0 * .965, i * PASSO);
+  return T;
+}
 function posizioneCane(c, t) {
+  if (c.tab && t > 0 && t < T0) { const x = t / PASSO, i = Math.min(c.tab.length - 2, Math.floor(x)); return mix(c.tab[i], c.tab[i + 1], x - i); }
   const f = tt => {
     const u = lim(tt / T0, 0, 1);
     return comune(tt) + (CARATTERI[c.car] || CARATTERI.costante)(u) * c.foga + Math.sin(u * 13 + c.fase) * .7 * gobba(u, 0, .5, .97) - c.dist * Math.pow(u, 2.6);
@@ -208,6 +227,7 @@ class Levriero {
     const pit = mix(mix(-.32, -.10, G) + .05 * Math.sin(TAU * F) * G, -1.0 + dorme * .85, giu), dx = Math.cos(pit), dy = Math.sin(pit), tx = -dy, ty = dx;
     const H = (d, su) => [hx - .035 + dx * d + tx * su, hy + .012 + dy * d + ty * su];
     const RT = [[-.05, .008, .008, .004], [-.035, .038, .034, .004], [0, .058, .050, .006], [.04, .064, .054, .006], [.08, .058, .049, .002], [.115, .047, .038, -.006], [.15, .036, .029, -.012], [.19, .031, .025, -.015], [.23, .028, .022, -.017], [.262, .025, .020, -.018], [.282, .019, .016, -.015], [.292, .004, .004, -.015]];
+    this.muso = H(.185, -.04);
     this.tubo('testa', RT.map(r => { const p = H(r[0], r[3]); return [p[0], p[1], r[1], r[2], 0]; }), giroT);
     const apre = .20 * G + (Math.sin(t * 13 + this.fase * 20) * .05 + .08) * (1 - dorme), mx = [[.06, .02], [.10, .024], [.15, .019], [.20, .016], [.245, .012], [.262, .002]];
     this.tubo('mandibola', mx.map(r => { const p = H(r[0], -.034 - (r[0] - .05) * apre); return [p[0], p[1], r[1] * .62, r[1], 0]; }), giroT);
@@ -346,6 +366,39 @@ function gabbie() {
   B(.1, .6, L + .1, 1.18, 1.98, 0); g.userData.fl = fl; return g;
 }
 
+/* oggetti degli imprevisti: uno per tipo, si riusano */
+function oggetti(scena) {
+  const mat = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .55 }, o)), O = {};
+  const pezzo = (g, geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x || 0, y || 0, z || 0); o.castShadow = true; g.add(o); return o; };
+  const tubo = (pts, r) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), 14, r, 8);
+  { // buccia di banana, spalancata per terra
+    const g = O.banana = new THREE.Group(), gi = mat('#ffd21f', { side: THREE.DoubleSide }), den = mat('#fff3b8');
+    for (let i = 0; i < 4; i++) { const p = new THREE.Group(), l = pezzo(p, tubo([[0, .2, 0], [.09, .2, 0], [.2, .1, 0], [.33, .02, 0], [.42, .05, 0]], .05), gi); l.scale.z = 1.5; const d = pezzo(p, tubo([[.02, .16, 0], [.1, .16, 0], [.2, .065, 0]], .035), den); d.scale.z = 1.2; p.rotation.y = i * TAU / 4 + .4; g.add(p); }
+    pezzo(g, new THREE.CylinderGeometry(.028, .06, .16, 7), gi, 0, .29, 0); pezzo(g, new THREE.CylinderGeometry(.03, .03, .03, 7), mat('#4a3313'), 0, .38, 0);
+  }
+  { // filone
+    const g = O.filone = new THREE.Group(), cr = tela(64, 256, c => { c.fillStyle = '#c67f34'; c.fillRect(0, 0, 64, 256); c.strokeStyle = '#f3d6a0'; c.lineWidth = 9; for (let i = 0; i < 8; i++) { c.beginPath(); c.moveTo(4, 26 + i * 32); c.lineTo(60, 8 + i * 32); c.stroke(); } });
+    const f = pezzo(g, new THREE.CapsuleGeometry(.075, .62, 6, 10), mat('#fff', { map: cr, roughness: .7 })); f.rotation.x = Math.PI / 2;
+  }
+  O.pallina = new THREE.Group(); pezzo(O.pallina, new THREE.SphereGeometry(.1, 16, 12), mat('#d6f02a', { roughness: .8 })); { const a = pezzo(O.pallina, new THREE.TorusGeometry(.098, .007, 6, 24), mat('#fff')); a.rotation.x = .7; }
+  { // peperoncino
+    const g = O.peperoncino = new THREE.Group(); [[-.2, .07, .062], [-.05, .02, .07], [.09, .02, .055], [.2, .07, .036], [.28, .15, .014]].reduce((a, b) => { const n = Math.hypot(b[0] - a[0], b[1] - a[1]), m = pezzo(g, new THREE.CylinderGeometry(b[2], a[2], n * 1.08, 10), mat('#e3170c', { roughness: .22 }), (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0); m.rotation.z = Math.atan2(b[1] - a[1], b[0] - a[0]) - Math.PI / 2; return b; });
+    pezzo(g, new THREE.SphereGeometry(.066, 10, 8), mat('#2f8a2c'), -.215, .075, 0); pezzo(g, tubo([[-.23, .08, 0], [-.3, .13, 0], [-.33, .2, 0]], .018), mat('#2f8a2c'));
+  }
+  { // calabrone
+    const g = O.calabrone = new THREE.Group(), gi = mat('#ffc61a'), ne = mat('#17130f'), al = new THREE.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: .6, side: THREE.DoubleSide, depthWrite: false });
+    [[-.17, .05, ne], [-.11, .085, gi], [-.045, .1, ne], [.02, .1, gi], [.08, .085, ne], [.16, .075, gi]].forEach(p => { const m = pezzo(g, new THREE.SphereGeometry(p[1], 12, 9), p[2], p[0], 0, 0); m.scale.x = .75; });
+    const pu = pezzo(g, new THREE.ConeGeometry(.018, .11, 6), ne, -.25, 0, 0); pu.rotation.z = Math.PI / 2; [-1, 1].forEach(z => pezzo(g, new THREE.SphereGeometry(.03, 8, 6), ne, .2, .025, z * .045));
+    g.userData.ali = [-1, 1].map(z => { const p = new THREE.Group(), m = new THREE.Mesh(new THREE.CircleGeometry(.13, 12), al); m.scale.x = .55; m.rotation.x = Math.PI / 2; m.position.z = z * .13; p.position.y = .08; p.add(m); g.add(p); return p; });
+  }
+  { // skateboard
+    const g = O.skate = new THREE.Group(), ta = mat('#c2361f'), ru = mat('#f6f1dc'), as = mat('#9aa0a6', { metalness: .6 });
+    pezzo(g, new THREE.BoxGeometry(1.25, .035, .34), ta, 0, .17, 0); [-1, 1].forEach(k => { const c = pezzo(g, new THREE.BoxGeometry(.26, .035, .34), ta, k * .73, .205, 0); c.rotation.z = k * .32; pezzo(g, new THREE.BoxGeometry(.1, .05, .26), as, k * .45, .125, 0); [-1, 1].forEach(z => { const r = pezzo(g, new THREE.CylinderGeometry(.075, .075, .07, 14), ru, k * .45, .075, z * .15); r.rotation.x = Math.PI / 2; }); });
+  }
+  Object.values(O).forEach(o => { o.visible = false; scena.add(o); });
+  return O;
+}
+
 /* ════ la scena ════ */
 export function crea(canvas, su) {
   const r = seme(20261231), scena = new THREE.Scene(), cam = new THREE.PerspectiveCamera(40, 2, .1, 600);
@@ -363,13 +416,18 @@ export function crea(canvas, su) {
   const pod = new THREE.Group(), PX = -6, PZ = R - 11; [[0, 1.0, '#e4b33c', '1'], [-2.3, .65, '#d5d8dc', '2'], [2.3, .4, '#c0804a', '3']].forEach(p => { const m = new THREE.Mesh(new THREE.BoxGeometry(2.2, p[1], 1.5), [0, 1, 2, 3, 4, 5].map(k => k === 4 || k === 5 ? new THREE.MeshLambertMaterial({ map: tela(256, 128, c => { c.fillStyle = p[2]; c.fillRect(0, 0, 256, 128); c.fillStyle = 'rgba(0,0,0,.75)'; c.font = '400 92px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(p[3], 128, 70); }) }) : new THREE.MeshLambertMaterial({ color: p[2] }))); m.position.set(p[0], p[1] / 2, 0); m.castShadow = m.receiveShadow = true; pod.add(m); }); pod.position.set(PX, 0, PZ); pod.visible = false; scena.add(pod);
   const NC = 260, cor = new THREE.InstancedMesh(new THREE.PlaneGeometry(.11, .16), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, toneMapped: false }), NC), corD = Array.from({ length: NC }, () => ({ x: 0, y: -9, z: 0, v: 0, a: r() * 9, w: 2 + r() * 6 })); { const c = new THREE.Color(); corD.forEach((d, i) => cor.setColorAt(i, c.set(['#e4b33c', '#c2361f', '#fff', '#2f8f5b', '#2f6fb5'][i % 5]))); } cor.visible = false; cor.frustumCulled = false; scena.add(cor);
   // polvere
-  const NP = 420, pP = new Float32Array(NP * 3).fill(-99), pD = new Float32Array(NP * 2), pV = Array.from({ length: NP }, () => [0, 0, 0, 1, 1]); let pn = 0; const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(pP, 3)); pg.setAttribute('d', new THREE.BufferAttribute(pD, 2));
-  const pm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { h: { value: 400 } }, vertexShader: 'attribute vec2 d;varying float a;uniform float h;void main(){a=d.y;vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=min(d.x*h/max(.4,-p.z),h*.5);}', fragmentShader: 'varying float a;void main(){vec2 q=gl_PointCoord-.5;float r=dot(q,q)*4.;if(r>1.)discard;gl_FragColor=vec4(.86,.70,.49,a*(1.-r)*(1.-r));\n#include <colorspace_fragment>\n}' });
+  const NP = 420, pP = new Float32Array(NP * 3).fill(-99), pD = new Float32Array(NP * 2), pK = new Float32Array(NP), pV = Array.from({ length: NP }, () => [0, 0, 0, 1, 1]); let pn = 0; const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(pP, 3)); pg.setAttribute('d', new THREE.BufferAttribute(pD, 2)); pg.setAttribute('k', new THREE.BufferAttribute(pK, 1));
+  const pm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { h: { value: 400 } }, vertexShader: 'attribute vec2 d;attribute float k;varying float a;varying float f;uniform float h;void main(){a=d.y;f=k;vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=min(d.x*h/max(.4,-p.z),h*.5);}', fragmentShader: 'varying float a;varying float f;void main(){vec2 q=gl_PointCoord-.5;float r=dot(q,q)*4.;if(r>1.)discard;vec3 c=mix(vec3(.86,.70,.49),mix(vec3(1.,.10,.01),vec3(1.,.72,.12),smoothstep(.45,1.05,a*(1.15-r))),f);gl_FragColor=vec4(c,a*(1.-r)*(1.-r));\n#include <colorspace_fragment>\n}' });
   const polv = new THREE.Points(pg, pm); polv.frustumCulled = false; scena.add(polv);
-  function sbuffo(x, y, z, vx, vz, g, a) { const i = pn++ % NP; pP[i * 3] = x; pP[i * 3 + 1] = y; pP[i * 3 + 2] = z; pV[i] = [vx, .5 + Math.random() * .9, vz, 1, g]; pD[i * 2 + 1] = a; pV[i][5] = a; }
+  function sbuffo(x, y, z, vx, vz, g, a, fuoco) { const i = pn++ % NP; pK[i] = fuoco ? 1 : 0; pP[i * 3] = x; pP[i * 3 + 1] = y; pP[i * 3 + 2] = z; pV[i] = [vx, .5 + Math.random() * .9, vz, 1, g]; pD[i * 2 + 1] = a; pV[i][5] = a; }
   // pipì e ricordino
   const pipi = Array.from({ length: 14 }, () => { const m = new THREE.Mesh(new THREE.SphereGeometry(.022, 6, 5), new THREE.MeshBasicMaterial({ color: '#ffe26a' })); m.visible = false; scena.add(m); return m; });
   const cacca = new THREE.Group(); [[.09, .05], [.065, .13], [.04, .19]].forEach(p => { const m = new THREE.Mesh(new THREE.SphereGeometry(p[0], 9, 7), new THREE.MeshStandardMaterial({ color: '#5a3517', roughness: .5 })); m.scale.y = .7; m.position.y = p[1]; m.castShadow = true; cacca.add(m); }); cacca.visible = false; scena.add(cacca);
+
+  const ogg = oggetti(scena), via = () => Object.values(ogg).forEach(o => { o.visible = false; scena.add(o); });
+  // mette l'oggetto in pista a s metri dal via
+  function posa(o, s, lat, y, giro) { if (o.parent !== scena) scena.add(o); pista(S_VIA + s, lat, q2); o.visible = true; o.scale.setScalar(1); o.position.set(q2.x, y, q2.z); o.rotation.set(0, q2.a + (giro || 0), 0); }
+  function inBocca(o, m) { if (o.parent !== m.g) m.g.add(o); o.visible = true; o.position.set(m.muso[0], m.muso[1], 0); o.rotation.set(0, 0, 0); o.scale.setScalar(.72); }
 
   let modo = 'sfilata', lista = [], gara = null, tG = 0, clock = 0, acceso = false, raf = 0, ultimo = 0, foto = null, fuoco = null, fuocoT = 0, podOrd = [];
   const V = new THREE.Vector3(), camP = new THREE.Vector3(0, 3, 12), camL = new THREE.Vector3(), camS = { p: new THREE.Vector3(), l: new THREE.Vector3(), f: 40 }; let scatto = '', q = {}, q2 = {}, larg = 0, alt = 0;
@@ -403,28 +461,43 @@ export function crea(canvas, su) {
     else if (G.arrivato && G.foto) lento = tG < G.tArr + .25 ? .13 : 1;
     else if (!G.arrivato && man < 4 && tG > 1) lento = .5;
     else if (G.arrivato && tG < G.tArr + .5) lento = .5;
+    const bot = G.c.find(c => c.ev && (c.ev.tipo === 'ruzzola' || c.ev.tipo === 'banana') && tG > c.ev.t && tG < c.ev.t + .45); if (bot) lento = Math.min(lento, .5);
     if (G.fermo > 0) { G.fermo -= dt; lento = 0; }
     dt *= lento; clock += dt; tG += dt;
     const pos = G.c.map(c => posizioneCane(c, tG));
     // gabbie, esca
     const ap = liscio(-.05, .16, tG); gab.visible = tG < 6; gab.userData.fl.forEach(f => { f.rotation.z = ap * 1.75; });
-    const testa = Math.max(...pos), se = tG < 0 ? mix(-34, 9, liscio(-2.2, 0, tG)) + tG * 0 : 9 + comune(tG) - 1.2 * liscio(0, 3, tG) + (tG > T0 ? (tG - T0) * 9 : 0);
+    const testa = Math.max(...pos); let se = tG < 0 ? mix(-34, 9, liscio(-2.2, 0, tG)) + tG * 0 : 9 + comune(tG) - 1.2 * liscio(0, 3, tG) + (tG > T0 ? (tG - T0) * 9 : 0);
+    if (tG > 1) se = Math.max(se, testa + 6);   // nessuno prende il pane, neanche col fuoco dietro
     pista(S_VIA + se, -LARGA / 2 - .05, q); esca.visible = carrello.visible = true; const os = Math.sin(clock * 17) * .05; esca.position.set(q.x, .42 + Math.abs(os), q.z); esca.rotation.set(0, q.a, -.16 + os); carrello.position.set(q.x, .3, q.z); carrello.rotation.y = q.a;
     // corsie: si parte larghi, poi tutti cercano lo steccato senza salirsi addosso
     const chi = [0, 1, 2, 3, 4, 5].sort((a, b) => pos[b] - pos[a]);
-    chi.forEach((i, k) => { const c = G.c[i]; if (c.scena && tG >= c.scena.t) return; let l = mix((i - 2.5) * 1.08, -LARGA / 2 + 1.0 + (c.fase % 1) * .5, liscio(1.0, 3.6, tG)); if (tG > T0 * .84) l = mix(l, (i - 2.5) * 1.0, liscio(T0 * .84, T0 * .95, tG)); for (let j = 0; j < k; j++) { const o = chi[j]; if (pos[o] - pos[i] < 2.5 && Math.abs(G.lat[o] - l) < .82) l = G.lat[o] + (tG > T0 * .84 ? Math.sign(l - G.lat[o] || 1) : 1) * .82; } l = lim(l, -LARGA / 2 + .55, LARGA / 2 - .5); G.lat[i] += lim(l - G.lat[i], -2.6 * dt, 2.6 * dt); });
+    chi.forEach((i, k) => { const c = G.c[i]; if (c.scena && tG >= c.scena.t) return;
+      if (c.ev && tG > c.ev.t - 1.4 && tG < c.ev.t + 1.7) { if (c.ev.lat == null) c.ev.lat = G.lat[i]; if (c.ev.tipo === 'pallina') G.lat[i] = mix(c.ev.lat, LARGA / 2 - .7, liscio(.1, .95, tG - c.ev.t)); return; }
+      let l = mix((i - 2.5) * 1.08, -LARGA / 2 + 1.0 + (c.fase % 1) * .5, liscio(1.0, 3.6, tG)); if (tG > T0 * .84) l = mix(l, (i - 2.5) * 1.0, liscio(T0 * .84, T0 * .95, tG)); for (let j = 0; j < k; j++) { const o = chi[j]; if (pos[o] - pos[i] < (G.vel[o] < 9 && tG > 2 ? 14 : 2.5) && Math.abs(G.lat[o] - l) < .82) l = G.lat[o] + (tG > T0 * .84 ? Math.sign(l - G.lat[o] || 1) : 1) * .82; } l = lim(l, -LARGA / 2 + .55, LARGA / 2 - .5); G.lat[i] += lim(l - G.lat[i], -2.6 * dt, 2.6 * dt); });
     cani.forEach((m, i) => {
       const c = G.c[i], v = dt > 0 ? (pos[i] - G.pre[i]) / dt : G.vel[i]; if (dt > 0) { G.vel[i] = v; G.pre[i] = pos[i]; }
       let foga = liscio(.4, 7, v), sc = null; m.fase += (dt * v) / mix(1.6, 5.1, foga);
-      pista(S_VIA + pos[i], G.lat[i], q); let x = q.x, z = q.z, a = q.a, y = 0, rz = 0, rx = 0, posa = '', kp = 0, scod = .3 + (1 - foga) * .7;
+      pista(S_VIA + pos[i], G.lat[i], q); let x = q.x, z = q.z, a = q.a, y = 0, rz = 0, rx = 0, posaC = '', kp = 0, scod = .3 + (1 - foga) * .7;
       const curva = (q.a % Math.PI) > .001 ? 1 : 0; c.piega = mix(c.piega || 0, curva * .16 * foga, 1 - Math.exp(-dt * 5)); rx = -c.piega;
       if (c.scena && tG > c.scena.t) { const d = tG - c.scena.t; sc = c.scena.tipo;
         if (sc === 'fuga') { const g = liscio(.5, 1.5, d), via = Math.max(0, d - 1.1); foga = Math.max(foga * (1 - g), liscio(1.2, 2, d)); const u = q.a - Math.PI * .5 * g; a = u; const sv = 13 * (via - .5 * (1 - Math.exp(-via / .5))); x += Math.cos(u) * sv; z -= Math.sin(u) * sv; m.fase += dt * 13 / 5 * liscio(1.2, 2, d); const dl = sv - (LARGA / 2 - G.lat[i]); y = 1.25 * Math.max(0, 1 - Math.pow((dl - .4) / 2.4, 2)); }
-        else if (sc === 'ruzzola') { const g = lim(d / .95, 0, 1); rz = -TAU * (1 - (1 - g) * (1 - g)); y = Math.sin(g * Math.PI) * .75; posa = 'dorme'; kp = liscio(.1, .5, d) * (1 - liscio(2.2, 2.9, d)); if (d < .9 && Math.random() < .7) sbuffo(x, .2, z, (Math.random() - .5) * 4, (Math.random() - .5) * 4, .7, .5); }
-        else { posa = sc; kp = liscio(1.5, 2.1, d); if (sc !== 'dorme') a = q.a + .0; if (sc === 'cacca' && d > 2.7) { cacca.visible = true; cacca.position.set(x - Math.cos(a) * .72, 0, z + Math.sin(a) * .72); } } }
+        else if (sc === 'ruzzola') { const g = lim(d / .95, 0, 1); rz = -TAU * (1 - (1 - g) * (1 - g)); y = Math.sin(g * Math.PI) * .75; posaC = 'dorme'; kp = liscio(.1, .5, d) * (1 - liscio(2.2, 2.9, d)); if (d < .9 && Math.random() < .7) sbuffo(x, .2, z, (Math.random() - .5) * 4, (Math.random() - .5) * 4, .7, .5); }
+        else { posaC = sc; kp = liscio(1.5, 2.1, d); if (sc !== 'dorme') a = q.a + .0; if (sc === 'cacca' && d > 2.7) { cacca.visible = true; cacca.position.set(x - Math.cos(a) * .72, 0, z + Math.sin(a) * .72); } } }
+      let giu = tG < 0 ? .12 : 0, testa = null; const E = c.ev, d = E ? tG - E.t : -9;
+      if (E && d > -1.4) { const T = E.tipo, o = ogg[T], qui = posizioneCane(c, E.t), k = lim(d / .8, 0, 1);
+        if (T === 'ruzzola' && d > 0) { rz = -TAU * (1 - (1 - k) * (1 - k)); y = Math.sin(k * Math.PI) * .55; posaC = 'dorme'; kp = liscio(.1, .4, d) * (1 - liscio(1.15, 1.6, d)); if (d < .9 && dt > 0 && Math.random() < .7) sbuffo(x, .2, z, (Math.random() - .5) * 4, (Math.random() - .5) * 4, .7, .5); testa = .7 * Math.sin(d * 26) * gobba(d, 1.1, 1.4, 2); }
+        if (T === 'banana') { if (d < 0) posa(o, qui + .3, E.lat, 0); else { const u = 1 - Math.pow(1 - lim(d / 1.25, 0, 1), 2), v = Math.min(d, 1.3); a += TAU * 2 * u; y = Math.sin(lim(d / .5, 0, 1) * Math.PI) * .35; posaC = 'dorme'; kp = liscio(0, .2, d) * (1 - liscio(1.2, 1.7, d)); testa = .8 * Math.sin(d * 9) * gobba(d, 1.2, 1.6, 2.3); posa(o, qui - 2.4 * v, E.lat + .5 * v, Math.max(0, 4.6 * v - 4.9 * v * v)); o.rotation.z = v < .94 ? v * 11 : 0; if (d < 1 && dt > 0 && Math.random() < .5) sbuffo(x, .1, z, (Math.random() - .5) * 3, (Math.random() - .5) * 3, .6, .4); } }
+        if (T === 'filone') { const f = lim((d + 1.3) / 1.05, 0, 1); if (d < 1.25) { posa(o, qui + .98 - (1 - f) * 2, mix(9.5, E.lat, f), .08 + 3.4 * (1 - f) + Math.sin(f * Math.PI) * 2.2); if (f < 1) o.rotation.z = f * 14; else if (d > .2) o.position.y += Math.abs(Math.sin(d * 13)) * .05; } giu = liscio(-.15, .2, d) * (1 - liscio(1.15, 1.5, d)); if (d > .2 && d < 1.2) giu -= Math.abs(Math.sin(d * 13)) * .12; scod = 1.2; }
+        if (T === 'pallina') { const u = lim((d + .35) / 1.25, 0, 1), sp = posizioneCane(c, E.t + .95) + .9; if (d < 1.05) { if (d > -.35) { posa(o, mix(qui + 1.2, sp, u), mix(-LARGA / 2 + .3, LARGA / 2 - .35, u), .1 + Math.abs(Math.sin(u * 8.5)) * .75 * (1 - u)); o.rotation.x = d * 15; } } const g = liscio(.1, .4, d) * (1 - liscio(1.05, 1.6, d)); a -= 1.25 * g; foga = Math.max(foga, .85 * g); m.fase += dt * 2 * g; giu = .8 * gobba(d, .8, 1.02, 1.3); scod = 1; }
+        if (T === 'peperoncino') { if (d < -.03) { posa(o, qui + .95, E.lat, .95 + Math.sin(clock * 5) * .06, clock * 2.5); o.scale.setScalar(1.25); } else { o.visible = false; const f = liscio(.12, .4, d) * (1 - liscio(2, 2.6, d)); if (dt > 0 && f > 0) for (let n = 0; n < 8; n++) if (Math.random() < f) { const w = Math.random() * .035 * v, l = -.72 - Math.random() * .25; sbuffo(x + Math.cos(a) * (l - w), .82 + Math.random() * .16, z - Math.sin(a) * (l - w), Math.cos(a) * v * .45, -Math.sin(a) * v * .45, .42 + Math.random() * .34, .95, true); } } }
+        if (T === 'calabrone') { const via2 = Math.max(0, d - 2.3), arr = 1 - liscio(-1.4, -.1, d), p = 1 - liscio(-.1, .15, d) + .35 + .3 * Math.abs(Math.sin(d * 9)); posa(o, pos[i] - .95 - p * .5 - arr * 5, G.lat[i] + Math.sin(clock * 12) * .16 + arr * 3, 1.0 + Math.sin(clock * 17) * .1 + arr * 2 + via2 * 4); o.scale.setScalar(1.7); o.userData.ali.forEach((w, n) => { w.rotation.x = (n ? 1 : -1) * Math.sin(clock * 95) * .9; }); if (d > 3.4) o.visible = false; if (d > 0 && d < 2.2) { y = Math.abs(Math.sin(d * 9)) * .12; testa = .5 * gobba(d, 0, .2, .7); } }
+        if (T === 'skate') { const su2 = gobba(d, -.02, .12, 2.35); if (d < 0) { posa(o, qui, E.lat, 0); if (d > -.3) y = Math.sin((d + .3) / .3 * Math.PI) * .5; } else if (d < 2.2) { posa(o, pos[i], G.lat[i], 0); o.rotation.z = .02 * Math.sin(clock * 30); y = .19 * 1.35 * liscio(-.02, .1, d); foga *= 1 - liscio(-.05, .12, d); testa = .75 * gobba(d, .5, .8, 1.7); scod = .9; } else { if (E.molla == null) E.molla = pos[i]; posa(o, E.molla + 9 * (1 - Math.exp(-(d - 2.2) * 1.4)), G.lat[i] * 0 + mix(E.lat, LARGA / 2 - .3, liscio(2.2, 4, d)), 0); y = Math.sin(lim((d - 2.2) / .35, 0, 1) * Math.PI) * .4; if (d > 6) o.visible = false; } o.scale.setScalar(1.35); rx *= 1 - .6 * su2; }
+      }
       m.g.visible = !(sc === 'fuga' && tG - c.scena.t > 6); m.g.position.set(x, y, z); m.g.rotation.set(0, a, 0); m.g.rotateX(rx); if (rz) { m.g.translateY(.55); m.g.rotateZ(rz); m.g.translateY(-.55); }
       const at = tG < 0 ? Math.sin(clock * 24 + i * 2) * .012 : 0; m.g.position.x += at;
-      m.posa({ fase: m.fase, foga, t: clock + i, testaGiro: posa ? Math.sin(clock * 1.3) * .6 : foga < .3 ? Math.sin(clock * 1.9 + i) * .5 : 0, giu: tG < 0 ? .12 : 0, scod, posa, kp });
+      m.posa({ fase: m.fase, foga, t: clock + i, testaGiro: testa != null ? testa : posaC ? Math.sin(clock * 1.3) * .6 : foga < .3 ? Math.sin(clock * 1.9 + i) * .5 : 0, giu, scod, posa: posaC, kp });
+      if (E && (E.tipo === 'filone' && d >= 1.25 || E.tipo === 'pallina' && d >= 1.05)) inBocca(ogg[E.tipo], m);
       if (sc === 'piscia') pipi.forEach((p, k) => { const u = ((clock * 1.9 + k / pipi.length) % 1); p.visible = kp > .9 && tG - c.scena.t < 7; V.set(-.36 - .06 * u, .60 - .62 * u * u, -.12 - .42 * u).applyMatrix4(m.g.matrixWorld); p.position.copy(V); });
       // polvere dalle zampe a terra
       if (foga > .5 && !sc && dt > 0) { ['pD', 'pS', 'aD'].forEach(n => { const z0 = m.zampe[n]; if (z0[1] < .03 && Math.random() < dt * 34) { V.set(z0[0], .05, 0).applyMatrix4(m.g.matrixWorld); sbuffo(V.x, .07, V.z, -Math.cos(a) * v * .16 + (Math.random() - .5) * 1.3, Math.sin(a) * v * .16 + (Math.random() - .5) * 1.3, .26 + Math.random() * .3, .30); } }); }
@@ -434,7 +507,8 @@ export function crea(canvas, su) {
     const vivi = chi.slice().sort((a, b) => (tG >= T0 ? G.ord.indexOf(a) - G.ord.indexOf(b) : pos[b] - pos[a]));
     if (G.agg <= 0) { G.agg = .22; amb.tabellone(vivi); if (su.classifica) su.classifica(vivi, lim(pos[vivi[0]] / LUNGA, 0, 1), tG); } G.agg -= Math.max(dt, .004);
     regia(dt, pos, vivi, testa, man);
-    amb.uE.value = mix(.15, 1, Math.max(liscio(-.4, .2, tG) * (1 - liscio(2, 4, tG)), liscio(T0 * .78, T0 * .93, tG)));
+    const cl = G.c.reduce((k, c) => c.ev ? Math.max(k, .8 * gobba(tG - c.ev.t, 0, .4, 2.6)) : k, 0);
+    amb.uE.value = mix(.15, 1, Math.max(cl, liscio(-.4, .2, tG) * (1 - liscio(2, 4, tG)), liscio(T0 * .78, T0 * .93, tG)));
     if (su.volume) su.volume(tG < 0 ? 0 : G.arrivato ? 1 - liscio(G.tArr + 1.2, G.tArr + 3, tG) : 1, lento, amb.uE.value);
     if (!G.via && tG >= 0) { G.via = true; if (su.via) su.via(); }
     if (!G.arrivato && vs >= LUNGA) { G.arrivato = true; G.tArr = tG; G.scattaFoto = G.foto; if (su.arrivo) su.arrivo(G.ord[0], G.foto); }
@@ -455,11 +529,18 @@ export function crea(canvas, su) {
     else if (!G.arrivato && man > (G.foto ? 6 : 8)) { pista(ST + 1.2, -LARGA / 2 - 5.2, q2); inq('finale', q2.x, 1.05, q2.z, q.x + 2, .85, R, 38, dt, 10); mano = .02; }
     else if (!G.arrivato || tG < G.tArr + (G.foto ? .3 : .9)) { inq('traguardo', X_ARRIVO + (G.foto ? 0 : 2.8), G.foto ? 1.0 : 1.6, R - LARGA / 2 - (G.foto ? 5.8 : 6.4), X_ARRIVO + (G.foto ? -.1 : -.6), .85, R, G.foto ? 30 : 42, dt); mano = .004; }
     else { const v = G.ord[0]; pista(S_VIA + pos[v], G.lat[v], q); pista(S_VIA + pos[v] + 3.4 - (tG - G.tArr) * .5, -LARGA / 2 - 2.6, q2); inq('vinc', q2.x, 1.75, q2.z, q.x + .4, .85, q.z, 32, dt, 8); luce(q.x, q.z); }
+    // l'imprevisto: stacco sul cane, poi si torna al gruppo
+    const im = G.c.find(c => c.ev && tG > c.ev.t - .6 && tG < c.ev.t + (BUONI[c.ev.tipo] ? 1.8 : 1.95));
+    if (im) {
+      const i = im.i, T = im.ev.tipo, b = BUONI[T], g = cani[i].g.position, d = tG - im.ev.t, qui = posizioneCane(im, im.ev.t), fisso = d < 0 && ogg[T] && T !== 'calabrone' && T !== 'pallina';   // prima si vede l'oggetto, poi arriva il cane
+      pista(S_VIA + (fisso ? qui : pos[i]) + (b ? 2.8 : 1.6), -LARGA / 2 - (b ? 2.8 : 3), q2); let x = g.x, z = g.z; if (fisso) { pista(S_VIA + qui - 1, G.lat[i], q); x = q.x; z = q.z; }
+      inq('imprevisto' + i, q2.x, 2.15, q2.z, x, .75, z, T === 'pallina' ? mix(33, 21, liscio(.3, .9, d)) : fisso ? 38 : 32, dt, 14); luce(x, z); mano = .012;
+    }
     // la scenetta di chi si ferma: uno sguardo, se in quel momento non succede altro
     const f = G.c.find(c => c.scena); if (f && tG > f.scena.t + (f.scena.tipo === 'ruzzola' ? .02 : .9) && tG < f.scena.t + (f.scena.tipo === 'ruzzola' ? 1.9 : 3.3)) { const i = f.i; pista(S_VIA + pos[i], G.lat[i], q); pista(S_VIA + pos[i] + 1.8, -LARGA / 2 - 3.4, q2); const g = cani[i].g.position; q.x = g.x; q.z = g.z; inq('scena', q2.x, 1.9, q2.z, q.x, .75, q.z, f.scena.tipo === 'fuga' ? 34 : 29, dt, 9); luce(q.x, q.z); mano = .008; }
     applicaCam(mano);
   }
-  function fine() { const o = gara; modo = 'podio'; podOrd = o.ord; scatto = ''; cacca.visible = false; pipi.forEach(p => { p.visible = false; }); cani.forEach(c => { c.freccia.visible = false; }); corD.forEach(d => { d.x = PX + (r() - .5) * 13; d.y = 2 + r() * 8; d.z = PZ + (r() - .5) * 6; d.v = .7 + r() * .9; }); amb.tabellone(podOrd); if (o.fine) o.fine(); }
+  function fine() { const o = gara; via(); modo = 'podio'; podOrd = o.ord; scatto = ''; cacca.visible = false; pipi.forEach(p => { p.visible = false; }); cani.forEach(c => { c.freccia.visible = false; }); corD.forEach(d => { d.x = PX + (r() - .5) * 13; d.y = 2 + r() * 8; d.z = PZ + (r() - .5) * 6; d.v = .7 + r() * .9; }); amb.tabellone(podOrd); if (o.fine) o.fine(); }
   function podioF(dt) {
     pod.visible = cor.visible = true; gab.visible = false; carrello.visible = false; luce(PX, PZ); amb.uE.value = mix(amb.uE.value, .35, dt * .4); if (su.volume) su.volume(0, 1, amb.uE.value);
     const px = [0, -2.3, 2.3], py = [1.0, .65, .4]; cani.forEach((c, i) => { const k = podOrd.indexOf(i); c.g.visible = k < 3; if (k > 2) return; c.g.position.set(PX + px[k] - .1, py[k], PZ); c.g.rotation.set(0, k === 1 ? -.15 : .15, 0); c.posa({ fase: 0, foga: 0, t: clock + i, testaGiro: k ? (k === 1 ? .25 : 2.4) : .9 + Math.sin(clock * 1.3) * .3, scod: k ? .15 : 1.2, giu: 0 }); });
@@ -475,7 +556,7 @@ export function crea(canvas, su) {
     amb.uT.value = clock; amb.band.forEach((f, i) => { const p = f.geometry.attributes.position; for (let k = 0; k < p.count; k++) p.setZ(k, Math.sin(p.getX(k) * 2.6 - clock * 6 + i) * .16 * (p.getX(k) + 1.1) / 2.2); p.needsUpdate = true; });
     const vivo = modo === 'gara' && gara.fermo > 0 ? 0 : dt * (modo === 'gara' && gara.foto && (gara.arrivato ? tG < gara.tArr + .3 : tG > T0 - .4) ? .15 : 1);
     for (let i = 0; i < NP; i++) { const v = pV[i]; if (v[3] <= 0 || pP[i * 3 + 1] < -50) continue; v[3] -= vivo * 1.25; pP[i * 3] += v[0] * vivo; pP[i * 3 + 1] += v[1] * vivo; pP[i * 3 + 2] += v[2] * vivo; v[1] -= vivo * .7; pD[i * 2] = v[4] * (1 + (1 - v[3]) * 2.6); pD[i * 2 + 1] = Math.max(0, v[3]) * (v[5] || .4); if (v[3] <= 0) pP[i * 3 + 1] = -99; }
-    pg.attributes.position.needsUpdate = pg.attributes.d.needsUpdate = true;
+    pg.attributes.position.needsUpdate = pg.attributes.d.needsUpdate = pg.attributes.k.needsUpdate = true;
     ren.render(scena, cam);
     if (modo === 'gara' && gara.scattaFoto) { gara.scattaFoto = false; gara.fermo = 1.9; let u = ''; try { u = canvas.toDataURL('image/jpeg', .85); } catch (e) {} if (su.foto) su.foto(u); }
   }
@@ -490,16 +571,17 @@ export function crea(canvas, su) {
   const ro = new ResizeObserver(misura); ro.observe(canvas);
 
   return {
-    presenta(l) { lista = l; modo = 'sfilata'; fuoco = null; scatto = ''; gara = null; l.forEach((c, i) => cani[i].manto(c.manto, c.seme)); cani.forEach(c => { c.freccia.visible = false; }); cacca.visible = false; pipi.forEach(p => { p.visible = false; }); amb.tabellone([0, 1, 2, 3, 4, 5]); amb.uE.value = .12; },
+    presenta(l) { lista = l; modo = 'sfilata'; fuoco = null; scatto = ''; gara = null; l.forEach((c, i) => cani[i].manto(c.manto, c.seme)); cani.forEach(c => { c.freccia.visible = false; }); via(); cacca.visible = false; pipi.forEach(p => { p.visible = false; }); amb.tabellone([0, 1, 2, 3, 4, 5]); amb.uE.value = .12; },
     guarda(i) { if (i !== fuoco) { fuoco = i; fuocoT = 0; } },
-    /* g = { ord: [indici in ordine d'arrivo], dist: [metri di distacco per cane], foto, scena: {i, tipo}|null, puntati: {i: true}, fine } */
+    /* g = { ord: [indici in ordine d'arrivo], dist: [metri di distacco per cane], foto, scena: {i, tipo, t}|null, eventi: [{i, tipo, t}] (t = secondi dal via), puntati: {i: true}, fine } */
     corri(g) {
-      const c = lista.map((d, i) => ({ i, car: d.car, foga: .8 + Math.random() * .4, fase: Math.random() * 6, dist: g.dist[i], scena: g.scena && g.scena.i === i ? { tipo: g.scena.tipo, t: T0 * (.42 + Math.random() * .2) } : null }));
+      const c = lista.map((d, i) => ({ i, car: d.car, foga: .8 + Math.random() * .4, fase: Math.random() * 6, dist: g.dist[i], scena: g.scena && g.scena.i === i ? { tipo: g.scena.tipo, t: g.scena.t } : null }));
+      (g.eventi || []).forEach(e => { const k = c[e.i]; k.ev = { tipo: e.tipo, t: e.t, lat: null }; k.tab = tabella(k); });
       gara = { c, ord: g.ord, foto: g.foto, puntati: g.puntati || {}, fine: g.fine, lat: c.map((_, i) => (i - 2.5) * 1.08), pre: c.map(() => 0), vel: c.map(() => 0), agg: 0, fermo: 0 }; tG = -3.2; modo = 'gara'; scatto = ''; if (su.gabbia) su.gabbia();
     },
     salta() { if (modo !== 'gara' || gara.finito) return; gara.finito = true; fine(); },
     attivo(si) { if (si === acceso) return; acceso = si; if (si) { ultimo = performance.now(); misura(); raf = requestAnimationFrame(giro); } else cancelAnimationFrame(raf); },
     misura,
-    prova: { passo(dt, n) { for (let i = 0; i < (n || 1); i++) passoScena(dt); return tG; }, vai(t) { let k = 0; while (modo === 'gara' && tG < t && k++ < 4000) corsa(1 / 60); passoScena(1 / 60); return tG; }, get modo() { return modo; }, info: () => ren.info.render },
+    prova: { passo(dt, n) { for (let i = 0; i < (n || 1); i++) passoScena(dt); return tG; }, vai(t) { let k = 0; while (modo === 'gara' && tG < t && k++ < 4000) corsa(1 / 60); passoScena(1 / 60); return tG; }, metri: t => gara.c.map(c => posizioneCane(c, t)), get modo() { return modo; }, info: () => ren.info.render },
   };
 }
