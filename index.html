@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <!-- filodiffusione: tra le pagine con data-filodiffusione la musica non si ferma (vedi risorse/js/filodiffusione.js) -->
   <script src="risorse/js/filodiffusione.js?v=2"></script>
-  <script src="risorse/js/lingua.js?v=6"></script>
+  <script src="risorse/js/lingua.js?v=7"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>GoGoBar · Collettivo M.I.A.O.</title>
   <meta name="description" content="Video, musica e giochi del Collettivo M.I.A.O.">
@@ -912,7 +912,7 @@
     vestito = g;
     if (g === 'classico') { neko.classList.remove('vestito'); neko.querySelector('.gatto')?.remove(); return; }
     disegni = disegni || (window.GoGoAvatar ? Promise.resolve() : new Promise((ok, no) => {
-      const s = document.createElement('script'); s.src = 'risorse/js/avatar.js?v=1'; s.setAttribute('data-resta', ''); s.onload = ok; s.onerror = no; document.head.append(s);
+      const s = document.createElement('script'); s.src = 'risorse/js/avatar.js?v=2'; s.setAttribute('data-resta', ''); s.onload = ok; s.onerror = no; document.head.append(s);
     }));
     disegni.then(() => {
       if (g !== vestito || !neko.isConnected) return;

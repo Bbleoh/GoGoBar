@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <!-- filodiffusione: tra le pagine con data-filodiffusione la musica non si ferma (vedi risorse/js/filodiffusione.js) -->
   <script src="../risorse/js/filodiffusione.js?v=2"></script>
-  <script src="../risorse/js/lingua.js?v=6"></script>
+  <script src="../risorse/js/lingua.js?v=7"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Marketplace · GoGoBar</title>
   <meta name="theme-color" content="#0f0d0a">
@@ -98,7 +98,7 @@
 <script src="../risorse/js/account.js?v=8"></script>
 <script src="../risorse/js/account-ui.js?v=9"></script>
 <script src="../risorse/js/gogoldbar.js?v=15"></script>
-<script src="../risorse/js/avatar.js?v=1"></script>
+<script src="../risorse/js/avatar.js?v=2"></script>
 <script src="../risorse/js/radio.js?v=17"></script>
 <script src="../risorse/js/crivo.js?v=12"></script>
 <script>
@@ -114,7 +114,7 @@
   const LUNGO = 60, BANCHI = [['avatar', 'Gogome'], ['gatto', 'Gatto'], ['banner', 'Banner']];
   let st = G.stato(), banco = 'avatar', cat = 'capelli', conferma = false, pago = false, toccato = false, mia = null;
   const chi = () => st.account && st.account.id || null;
-  const addosso = () => st.av ? V.pulisci(st.av) : V.diSerie(A.chiave(st.account ? st.account.nome : 'gogobar'));
+  const addosso = () => st.av ? V.pulisci(st.av) : V.diSerie();
   const mio = i => !P[i] || !P[i].prezzo || G.haPezzo(i);
   const mioG = i => !V.GATTI[i].prezzo || G.haGatto(i);
   let prova = addosso(), provaG = st.gatto;
@@ -147,7 +147,7 @@
   }
   function palco() { $('fig').innerHTML = V.svg(prova); conto(); }
   function pezzi() {
-    const c = V.CATEGORIE.find(x => x.id === cat), rit = /vestito|mano|spalla|effetto|sfondo/.test(cat) ? 'intero' : /testa|capelli|collo/.test(cat) ? 'busto' : 'faccia';
+    const c = V.CATEGORIE.find(x => x.id === cat), rit = /corpo|vestito|mano|spalla|effetto|sfondo/.test(cat) ? 'intero' : /testa|capelli|collo/.test(cat) ? 'busto' : 'faccia';
     const figura = i => `<span class="fig" translate="no">${V.svg({ ...prova, [cat]: i }, { ritaglio: rit, fermo: true })}</span>`;
     $('cat').innerHTML = V.CATEGORIE.map(x => `<button type="button" data-cat="${x.id}" aria-pressed="${x.id === cat}">${x.nome}</button>`).join('');
     $('colori').innerHTML = c.colore ? K[c.colore[1]].map((k, i) => `<button type="button" data-col="${k}" aria-pressed="${prova[c.colore[0]] === k}" aria-label="Colore ${i + 1}" style="background:${k}"></button>`).join('') : '';

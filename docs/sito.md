@@ -39,6 +39,8 @@ Ogni volta che lo cambi, alza `contenuti.js?v=N` in tutte le pagine.
 ## FOMO e Marketplace (fomo/, marketplace/, risorse/js/avatar.js)
 
 - **Gogome** (nome scelto da Leo, non si traduce) = l'omino di ognuno, fatto di pezzi. Pezzi, colori, rarità, prezzi e gatti stanno in `risorse/js/avatar.js`, tutto SVG. Per aggiungerne uno: `P('categoria.nome', ...)` o la scorciatoia della categoria (`H` capelli, `V` vestiti, `T` testa, `M` mano, `Z` gatti...). **Gli id finiscono nel database: mai cambiarli né toglierli.** Solo lettere minuscole e cifre.
+- Chi non ha ancora salvato il suo ha il gogome neutro (`base()`), uguale per tutti (regola di Leo).
+- **Disegno: una statuina, mai un collage** (regola di Leo). Luce unica dall'alto a sinistra, contorno del colore del pezzo (`orlo`), sfumatura (`luce`, che scrive `@Grrggbb` e `sfuma()` prepara una volta per disegno), ombra dove un livello si appoggia all'altro (filtro `z` in `svg()`). Usando `p`, `c`, `e`, `volume` un pezzo nuovo ce l'ha già. `corpo` cambia larghezza, pancia e statura.
 - Prezzi: comune 1.000, raro 10.000, epico 100.000, leggendario 1.000.000, mitico 10.000.000; gatti 10.000; frase nel banner 1.000.000 per 24 ore (`PREZZO_BANNER` in `gogoldbar.js`).
 - **In mano**: il pezzo ha una `presa`. `impugna` = il manico passa nel pugno (palmo dietro, dita davanti); `regge` = l'oggetto sta davanti alla mano. Mai dietro (regola di Leo). Nei gatti la roba in zampa va in `mano`, con le dita della foto ridisegnate sopra.
 - Gatti: colori interi = foto ritinte in `risorse/img/gatti/`; motivi e maglie = `vernice()` / `maglia()`, in multiply sulla foto così resta la ceramica. Per le squadre solo colori e strisce, niente stemmi.

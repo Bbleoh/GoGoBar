@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <!-- filodiffusione: tra le pagine con data-filodiffusione la musica non si ferma (vedi risorse/js/filodiffusione.js) -->
   <script src="../risorse/js/filodiffusione.js?v=2"></script>
-  <script src="../risorse/js/lingua.js?v=6"></script>
+  <script src="../risorse/js/lingua.js?v=7"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>FOMO · GoGoBar</title>
   <meta name="theme-color" content="#0f0d0a">
@@ -102,13 +102,13 @@
 <script src="../risorse/js/account.js?v=8"></script>
 <script src="../risorse/js/account-ui.js?v=9"></script>
 <script src="../risorse/js/gogoldbar.js?v=15"></script>
-<script src="../risorse/js/avatar.js?v=1"></script>
+<script src="../risorse/js/avatar.js?v=2"></script>
 <script src="../risorse/js/radio.js?v=17"></script>
 <script src="../risorse/js/crivo.js?v=12"></script>
 <script>
 /*
  * FOMO: tutti gli account del sito con gogome (avatar) e numeri. Tutto pubblico: nomi/, vetrina/<idAccount> (la scrive gogoldbar.js di ognuno),
- * corrimarf/classifica e bisca/profitti. Chi non ha ancora la vetrina (non è ripassato dal sito) ha un avatar di serie e "–" ai trofei.
+ * corrimarf/classifica e bisca/profitti. Chi non ha ancora la vetrina (non è ripassato dal sito) ha il gogome neutro e "–" ai trofei.
  */
 (function () {
   const V = window.GoGoAvatar, P = V.PEZZI, G = window.GoGoldBar, A = window.GoGoAccount, $ = id => document.getElementById(id);
@@ -131,7 +131,7 @@
       const id = nomi[k], v = vetrine[id] || {}, m = marf[k] || {}, b = bisca[k] || {}, tu = id === io;
       const n = String(tu && st.account.nome || v.nome || m.nome || b.nome || k).slice(0, 20);
       const av = tu && st.av || v.av;
-      const u = { id, nome: n, tu, av: av ? V.pulisci(av) : V.diSerie(k), saldo: num(v.saldo), trofei: num(v.trofei), click: num(v.perClick), marf: num(m.punti), bisca: num(b.punti) };
+      const u = { id, nome: n, tu, av: av ? V.pulisci(av) : V.diSerie(), saldo: num(v.saldo), trofei: num(v.trofei), click: num(v.perClick), marf: num(m.punti), bisca: num(b.punti) };
       if (tu && st.saldo != null) { u.click = G.perClick(); u.trofei = Object.keys(st.trofei).filter(t => !/^rcm_/.test(t)).length; if (G.saldoPubblico) u.saldo = st.saldo; }
       u.valore = V.valore(u.av);
       return u;
