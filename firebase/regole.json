@@ -417,6 +417,94 @@
           }
         }
       }
+    },
+    "soccerbar": {
+      "partite": {
+        ".read": true,
+        "$p": {
+          ".write": "auth != null && ((!data.exists() && newData.exists() && !newData.child('b').exists() && !newData.child('vince').exists() && newData.child('n').val() == 0 && newData.child('turno').val() == 'a' && root.child('account/' + newData.child('a/id').val() + '/dispositivi/' + auth.uid).exists()) || (data.exists() && !data.child('b').exists() && !newData.exists() && root.child('account/' + data.child('a/id').val() + '/dispositivi/' + auth.uid).exists()) || (data.exists() && !data.child('b').exists() && newData.child('b/id').exists() && newData.child('b/id').val() != data.child('a/id').val() && !newData.child('vince').exists() && newData.child('n').val() == 0 && newData.child('dopo').val() == data.child('dopo').val() && newData.child('turno').val() == 'a' && newData.child('a/id').val() == data.child('a/id').val() && newData.child('serie').val() == data.child('serie').val() && root.child('account/' + newData.child('b/id').val() + '/dispositivi/' + auth.uid).exists()) || (data.child('b').exists() && !data.child('vince').exists() && !newData.child('contata').exists() && newData.child('n').val() == data.child('n').val() + 1 && newData.child('mossa').val() == now && newData.child('b/id').val() == data.child('b/id').val() && newData.child('a/id').val() == data.child('a/id').val() && newData.child('serie').val() == data.child('serie').val() && root.child('account/' + data.child(data.child('turno').val() + '/id').val() + '/dispositivi/' + auth.uid).exists()) || (data.child('b').exists() && !data.child('vince').exists() && !newData.child('contata').exists() && newData.child('vince').val() == 'b' && newData.child('a/id').val() == data.child('a/id').val() && newData.child('serie').val() == data.child('serie').val() && newData.child('b/id').val() == data.child('b/id').val() && newData.child('n').val() == data.child('n').val() && newData.child('dopo').val() == data.child('dopo').val() && (root.child('account/' + data.child('a/id').val() + '/dispositivi/' + auth.uid).exists() || (root.child('account/' + data.child('b/id').val() + '/dispositivi/' + auth.uid).exists() && data.child('turno').val() == 'a' && data.child('mossa').val() + 259200000 < now))) || (data.child('b').exists() && !data.child('vince').exists() && !newData.child('contata').exists() && newData.child('vince').val() == 'a' && newData.child('a/id').val() == data.child('a/id').val() && newData.child('serie').val() == data.child('serie').val() && newData.child('b/id').val() == data.child('b/id').val() && newData.child('n').val() == data.child('n').val() && newData.child('dopo').val() == data.child('dopo').val() && (root.child('account/' + data.child('b/id').val() + '/dispositivi/' + auth.uid).exists() || (root.child('account/' + data.child('a/id').val() + '/dispositivi/' + auth.uid).exists() && data.child('turno').val() == 'b' && data.child('mossa').val() + 259200000 < now))) || (data.child('vince').exists() && !data.child('contata').exists() && newData.child('contata').val() == true && newData.child('vince').val() == data.child('vince').val() && newData.child('a/id').val() == data.child('a/id').val() && newData.child('serie').val() == data.child('serie').val() && newData.child('b/id').val() == data.child('b/id').val() && newData.child('n').val() == data.child('n').val() && newData.child('dopo').val() == data.child('dopo').val() && root.child('account/' + data.child(data.child('vince').val() + '/id').val() + '/dispositivi/' + auth.uid).exists()))",
+          ".validate": "$p.matches(/^[a-z0-9]{12}$/) && newData.hasChildren(['a', 'serie', 'creata', 'mossa', 'n', 'turno', 'dopo'])",
+          "a": {
+            ".validate": "newData.hasChildren(['id', 'nome'])",
+            "id": {
+              ".validate": "newData.isString()"
+            },
+            "nome": {
+              ".validate": "newData.isString() && newData.val().length <= 20 && (newData.val() == data.val() || newData.val() == root.child('account/' + newData.parent().child('id').val() + '/nome').val())"
+            },
+            "$altro": {
+              ".validate": false
+            }
+          },
+          "b": {
+            ".validate": "newData.hasChildren(['id', 'nome'])",
+            "id": {
+              ".validate": "newData.isString()"
+            },
+            "nome": {
+              ".validate": "newData.isString() && newData.val().length <= 20 && (newData.val() == data.val() || newData.val() == root.child('account/' + newData.parent().child('id').val() + '/nome').val())"
+            },
+            "$altro": {
+              ".validate": false
+            }
+          },
+          "serie": {
+            ".validate": "newData.val() == 1 || newData.val() == 3 || newData.val() == 5"
+          },
+          "creata": {
+            ".validate": "newData.val() == now || newData.val() == data.val()"
+          },
+          "mossa": {
+            ".validate": "newData.val() == now || newData.val() == data.val()"
+          },
+          "n": {
+            ".validate": "newData.isNumber()"
+          },
+          "turno": {
+            ".validate": "newData.val() == 'a' || newData.val() == 'b'"
+          },
+          "prima": {
+            ".validate": "newData.isString() && newData.val().length <= 260 && newData.val().matches(/^[-0-9.,;]+[|][01][|][0-3]-[0-3][|][0-3]-[0-3]$/)"
+          },
+          "dopo": {
+            ".validate": "newData.isString() && newData.val().length <= 260 && newData.val().matches(/^[-0-9.,;]+[|][01][|][0-3]-[0-3][|][0-3]-[0-3]$/)"
+          },
+          "tiro": {
+            ".validate": "newData.isString() && newData.val().matches(/^[0-9],-?[0-9.]{1,8},-?[0-9.]{1,8}$/)"
+          },
+          "vince": {
+            ".validate": "newData.val() == 'a' || newData.val() == 'b'"
+          },
+          "contata": {
+            ".validate": "newData.val() == true"
+          },
+          "$altro": {
+            ".validate": false
+          }
+        }
+      },
+      "classifica": {
+        ".read": true,
+        "$k": {
+          ".write": "auth != null && newData.exists() && root.child('account/' + root.child('nomi/' + $k).val() + '/dispositivi/' + auth.uid).exists()",
+          ".validate": "newData.hasChildren(['nome', 'punti', 'partita', 'data']) && ((!data.exists() && newData.child('punti').val() == 1) || newData.child('punti').val() == data.child('punti').val() + 1) && root.child('soccerbar/partite/' + newData.child('partita').val() + '/vince').exists() && !root.child('soccerbar/partite/' + newData.child('partita').val() + '/contata').exists() && newData.parent().parent().child('partite/' + newData.child('partita').val() + '/contata').val() == true && root.child('soccerbar/partite/' + newData.child('partita').val() + '/' + root.child('soccerbar/partite/' + newData.child('partita').val() + '/vince').val() + '/id').val() == root.child('nomi/' + $k).val()",
+          "nome": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 20"
+          },
+          "punti": {
+            ".validate": "newData.isNumber()"
+          },
+          "partita": {
+            ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9]{12}$/)"
+          },
+          "data": {
+            ".validate": "newData.val() == now"
+          },
+          "$altro": {
+            ".validate": false
+          }
+        }
+      }
     }
   }
 }

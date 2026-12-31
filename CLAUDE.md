@@ -50,6 +50,7 @@ Leo vuole limitare l'uso. Valgono sempre:
 | `giochi/corri-marf/` | "Corri Marf!", endless runner 2D su canvas, un solo `index.html` |
 | `giochi/resident-crevil/` | "Resident Crevil: morte sul greppo", horror 3D in three.js r170 (in `lib/`) |
 | `giochi/gogobarty/` | "GoGoBarty", party game a parole e dadi passando il telefono |
+| `giochi/soccer-bar/` | "Soccer Bar", calcio coi tappi a turni: contro il bot, in due, online a partite aperte |
 | `giochi/ritorno-al-gogobar/` | "Ritorno al GoGoBar", con i suoi `PROGETTO.md` e `TODO.md` |
 | `risorse/css/tasti.css` | Il tasto del sito: quadrato giallo con ombra rossa (`class="tasto"`). Usalo per ogni pulsante di navigazione, anche "← Giochi" nei giochi |
 | `musica/brani/`, `musica/copertine/`, `risorse/img/` | Media |

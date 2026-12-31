@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a130c">
+  <title>Soccer Bar · GoGoBar</title>
+  <meta name="description" content="Calcio coi tappi, a turni.">
+  <meta property="og:title" content="Soccer Bar · GoGoBar">
+  <meta property="og:image" content="copertina.jpg">
+  <link rel="icon" href="../../favicon.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Courier+Prime:wght@700&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../risorse/css/tasti.css?v=1">
+  <link rel="stylesheet" href="stile.css?v=1">
+</head>
+<body>
+  <canvas id="c" aria-label="Campo di gioco"></canvas>
+  <button id="via" class="tasto q" type="button" aria-label="Torna alla lobby">←</button>
+  <div id="attesa" hidden><p>Aspettiamo un avversario</p><button id="copia" class="tasto" type="button">Copia il link</button></div>
+
+  <main id="lobby">
+    <a class="tasto indietro" href="../#soccer-bar">← Giochi</a>
+    <section class="gioca">
+      <h1><span>Soccer</span> <span>Bar</span></h1>
+      <div class="scelta" id="serie" role="group" aria-label="Modalità">
+        <button type="button" value="1">Secca</button><button type="button" value="3">Al meglio di 3</button><button type="button" value="5">Al meglio di 5</button>
+      </div>
+      <div class="modo">
+        <button id="bot" class="tasto grande" type="button">Contro il bot</button>
+        <div class="scelta" id="livello" role="group" aria-label="Difficoltà del bot">
+          <button type="button" value="facile">Facile</button><button type="button" value="normale">Normale</button><button type="button" value="difficile">Difficile</button>
+        </div>
+      </div>
+      <button id="due" class="tasto grande" type="button">In due qui</button>
+    </section>
+    <section id="online" class="online" hidden>
+      <div class="testa"><h2>Online</h2><button id="crea" class="tasto rosso" type="button">Crea partita</button><a id="entra" class="tasto rosso" href="../../#account">Entra</a></div>
+      <ul id="elenco"></ul>
+      <div id="classifica" hidden><h2>Vittorie</h2><ol id="podio"></ol></div>
+    </section>
+    <p id="errore" role="alert"></p>
+  </main>
+
+  <script src="../../risorse/js/database.js?v=3"></script>
+  <script src="../../risorse/js/account.js?v=7"></script>
+  <script src="campo.js?v=1"></script>
+  <script src="bot.js?v=1"></script>
+  <script src="online.js?v=1"></script>
+  <script src="lobby.js?v=1"></script>
+</body>
+</html>

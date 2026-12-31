@@ -82,7 +82,7 @@ Navigazione senza ricaricare la pagina tra home, musica, video, profilo e chi-si
 ## Firebase
 
 - Progetto `gogobar-ed267`, database `https://gogobar-ed267-default-rtdb.europe-west1.firebasedatabase.app`.
-- Rami: `bisca`, `corrimarf`, `residentcrevil`, `account`, `uid2account`, `nomi`, `abbinamenti`, `ggb`, `bacheca`, `suggerimenti` (ognuno legge i suoi, li legge tutti solo l'account col nome `leo`; uno ogni 30 secondi per account).
+- Rami: `bisca`, `corrimarf`, `residentcrevil`, `account`, `uid2account`, `nomi`, `abbinamenti`, `ggb`, `bacheca`, `soccerbar`, `suggerimenti` (ognuno legge i suoi, li legge tutti solo l'account col nome `leo`; uno ogni 30 secondi per account).
 - Le regole sono in `firebase/regole.json`. Non c'è deploy automatico: **Leo le incolla a mano** in Console Firebase → Realtime Database → Regole. Chi le cambia lo scrive nella PR.
 - Le classifiche hanno lettura pubblica e scrittura solo se il punteggio è valido (e di solito solo se migliora). Niente cancellazioni dal client.
 - Accesso alla console Firebase: chiedere a Leo.
