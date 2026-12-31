@@ -626,7 +626,7 @@
 <script src="risorse/js/account.js?v=8"></script>
 <script src="risorse/js/account-ui.js?v=9"></script>
 <script src="risorse/js/bacheca.js?v=1"></script>
-<script src="risorse/js/gogoldbar.js?v=15"></script>
+<script src="risorse/js/gogoldbar.js?v=16"></script>
 <script>
   // dai giochi (es. la bisca) si arriva con #account: apre subito il pannello 👤
   if (location.hash === '#account' && window.GoGoAccountUI && window.GoGoAccount && GoGoAccount.attivo) {
@@ -912,7 +912,7 @@
     vestito = g;
     if (g === 'classico') { neko.classList.remove('vestito'); neko.querySelector('.gatto')?.remove(); return; }
     disegni = disegni || (window.GoGoAvatar ? Promise.resolve() : new Promise((ok, no) => {
-      const s = document.createElement('script'); s.src = 'risorse/js/avatar.js?v=2'; s.setAttribute('data-resta', ''); s.onload = ok; s.onerror = no; document.head.append(s);
+      const s = document.createElement('script'); s.src = 'risorse/js/avatar.js?v=3'; s.setAttribute('data-resta', ''); s.onload = ok; s.onerror = no; document.head.append(s);
     }));
     disegni.then(() => {
       if (g !== vestito || !neko.isConnected) return;

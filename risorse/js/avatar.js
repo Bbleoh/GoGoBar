@@ -1,6 +1,6 @@
 /* ════════════════════════════════════════════════════════════════
    AVATAR: il personaggino di ogni account, fatto a pezzi.
-   Script classico, senza dipendenze. Disegna in SVG; gli oggetti dei giochi sono le immagini vere dei giochi.
+   Script classico, senza dipendenze. Qui catalogo, prezzi, sfondi, gatti e la versione piatta in SVG; i gogome in 3D li fa gogome3d.js, caricato da solo quando serve.
 
    API (window.GoGoAvatar):
      CATEGORIE            → [{ id, nome, vuoto?, colore? }]  nell'ordine dell'editor
@@ -12,10 +12,12 @@
      pulisci(av)          → lo stesso avatar con solo pezzi e colori che esistono (sempre, su quello che arriva dal database)
      caso(pezzi?)         → un avatar a caso, usando solo gli id passati (o tutti)
      svg(av, opzioni)     → stringa <svg>. opzioni: { ritaglio: 'intero' | 'busto' | 'faccia', fermo: true, sfondo: false }
+     figura(av, vista)    → stringa HTML con la foto in 3D (vista: 'intero' | 'busto' | 'faccia' | 'corpo' | 'collo' | 'mano' | 'compagnia'); dopo averla messa in pagina: sviluppa(contenitore)
+     palco(dove, av)      → il gogome in 3D dal vivo: { metti(av), vista(nome), giro(), via() }. via() quando si toglie
      valore(av)           → quanto valgono i pezzi addosso
      GATTI, gatto(id, fermo) → le skin del gatto della home { id: { nome, prezzo } } e il loro disegno
      radice               → percorso della radice del sito, per le immagini
-   Per aggiungere un pezzo: una riga P('cat.nome', 'Nome', 'rarità', disegno, 'gioco da cui viene').
+   Per aggiungere un pezzo: una riga P('cat.nome', 'Nome', 'rarità', disegno, 'gioco da cui viene') e la sua forma in gogome3d-*.js.
 ════════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
@@ -57,8 +59,12 @@
     { id: 'effetto', nome: 'Effetti', vuoto: 'Niente' },
     { id: 'sfondo', nome: 'Sfondo', vuoto: 'Tinta unita', colore: ['colsfo', 'sfondo'] }
   ];
+  // gratis solo i pezzi del gogome neutro (base()); tutto il resto costa almeno 1.000 GGB (Leo, 31/12/2026)
+  var NEUTRI = ['viso.tondo', 'corpo.medio', 'capelli.corti', 'sopr.dritte', 'occhi.puntini', 'naso.punto', 'bocca.sorriso', 'vestito.maglietta'];
   var PEZZI = {};
-  function P(id, nome, rar, f, da) { PEZZI[id] = { cat: id.split('.')[0], nome: nome, rar: rar, prezzo: RARITA[rar].prezzo, da: da || '', f: f }; }
+  function P(id, nome, rar, f, da) {
+    if (rar === 'serie' && NEUTRI.indexOf(id) < 0) rar = 'comune';
+    PEZZI[id] = { cat: id.split('.')[0], nome: nome, rar: rar, prezzo: RARITA[rar].prezzo, da: da || '', f: f }; }
 
   /* ── attrezzi ── */
   // Statuina, non collage: una luce sola (in alto a sinistra), contorno del colore del pezzo, ombra morbida dove un pezzo si appoggia a un altro.
@@ -587,6 +593,7 @@
     var inMano = fa('mano'), alza = !!inMano, b = fa('corpo') || { l: 1, pancia: 0, su: 0 };
     var s = '';
     if (o.sfondo !== false) s += '<path d="M-60 -60H300V360H-60Z" fill="' + a.colsfo + '"/>' + (a.sfondo ? '' : '<path d="M-60 -60H300V360H-60Z" fill="url(#' + i + 'l)"/>') + fa('sfondo', a.colsfo);
+    if (o.solo) return chiudi('xMidYMax');
     if (sp.dietro) s += '<g filter="url(#' + i + 'z)">' + sp.dietro + '</g>';
     if (o.sfondo !== false) s += e(120, 283, 52, 7, K).replace('/>', ' opacity=".28"/>');
     // dietro alla testa
@@ -628,6 +635,8 @@
     sp = typeof sp === 'string' ? sp : sp.davanti || '';
     if (sp) s += '<g filter="url(#' + i + 'z)">' + sp + '</g>';
     s += fa('effetto');
+    return chiudi('xMidYMid');
+    function chiudi(dove) {
     var oro = '<linearGradient id="' + i + 'o" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbe9a0"/><stop offset=".45" stop-color="#e4b33c"/><stop offset="1" stop-color="#a86f14"/></linearGradient><linearGradient id="' + i + 'p" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3bf"/><stop offset=".5" stop-color="#efc24e"/><stop offset="1" stop-color="#b77c18"/></linearGradient>';
     oro += '<radialGradient id="' + i + 'l" cx=".5" cy=".42" r=".62"><stop offset="0" stop-color="#fff6e0" stop-opacity=".42"/><stop offset=".55" stop-color="#fff6e0" stop-opacity="0"/><stop offset="1" stop-color="#1a0c08" stop-opacity=".3"/></radialGradient>';
     // z = l'ombra che ogni strato fa su quello sotto; q = il busto più scuro verso il basso; r = le guance
@@ -635,9 +644,64 @@
     var sf = sfuma(s, i); s = sf[0]; oro += sf[1];
     s = s.replace(/@ORO2/g, 'url(#' + i + 'p)').replace(/@ORO/g, 'url(#' + i + 'o)');
     var vb = { intero: '0 -20 240 320', busto: '20 -20 200 200', faccia: '50 28 140 140' }[o.ritaglio || 'intero'];
-    return '<svg class="avatar' + (o.fermo ? ' fermo' : '') + '" viewBox="' + vb + '" preserveAspectRatio="xMidYMid slice" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><defs>' + oro + '</defs>' + s + '</svg>';
+    return '<svg class="avatar' + (o.fermo ? ' fermo' : '') + '" viewBox="' + vb + '" preserveAspectRatio="' + dove + ' slice" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><defs>' + oro + '</defs>' + s + '</svg>';
+    }
   }
   function valore(av) { return CATEGORIE.reduce(function (s, k) { var z = PEZZI[av[k.id]]; return s + (z ? z.prezzo : 0); }, 0); }
+
+  /* ── in 3D (gogome3d.js, solo dove serve): sotto lo sfondo in SVG, sopra il personaggio. Senza WebGL resta il disegno in SVG ── */
+  var modulo, STILE = 'position:absolute;inset:0;width:100%;height:100%;object-fit:contain';
+  function tre() {
+    return modulo = modulo || new Promise(function (ok) {
+      var g = null;
+      try { g = document.createElement('canvas').getContext('webgl2'); } catch (e) { }
+      if (!g) return ok(null);
+      var x = g.getExtension('WEBGL_lose_context'); if (x) x.loseContext();
+      import(X.radice + 'risorse/js/gogome3d.js?v=1').then(function (m) { return m.pronto.then(function () { ok(m); }); }).catch(function () { ok(null); });
+    });
+  }
+  function nudo(av) { var a = Object.assign(base(), av); delete a.sfondo; delete a.colsfo; CATEGORIE.forEach(function (k) { if (!av[k.id]) a[k.id] = ''; }); return a; }
+  function fondale(av) { return '<span style="' + STILE + '">' + svg(av, { solo: true, fermo: true }).replace('<svg ', '<svg style="width:100%;height:100%" ') + '</span>'; }
+  // foto ferma: stringa da mettere in pagina, poi sviluppa(contenitore)
+  function figura(av, vista) { return '<span data-gogome="' + JSON.stringify([nudo(av), vista || 'intero']).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;') + '" style="position:relative;display:block;width:100%;height:100%;overflow:hidden">' + fondale(av) + '</span>'; }
+  var occhio;
+  function sviluppa(dove) {
+    tre().then(function (m) {
+      occhio = occhio || new IntersectionObserver(function (l) { l.forEach(function (v) { v.target.gogomeVisto = v.isIntersecting; if (v.isIntersecting) scatta(v.target, m); }); }, { rootMargin: '120px' });
+      dove.querySelectorAll('[data-gogome]').forEach(function (x) { occhio.observe(x); });
+    });
+  }
+  function scatta(x, m) {
+    if (x.gogomeFoto) return;
+    x.gogomeFoto = true;
+    var d = JSON.parse(x.getAttribute('data-gogome')), rit = d[1] === 'intero' ? 'intero' : /faccia|busto/.test(d[1]) ? d[1] : 'intero';
+    function piatto() { occhio.unobserve(x); x.insertAdjacentHTML('beforeend', '<span style="' + STILE + '">' + svg(d[0], { ritaglio: rit, fermo: true, sfondo: false }).replace('<svg ', '<svg style="width:100%;height:100%" ') + '</span>'); }
+    if (!m) return piatto();
+    var lato = Math.min(640, Math.ceil(Math.max(x.clientWidth, x.clientHeight) * Math.min(2, window.devicePixelRatio || 1) / 40) * 40) || 240;
+    m.foto(d[0], { vista: d[1], lato: lato, serve: function () { return x.isConnected && x.gogomeVisto; } }).then(function (f) {
+      if (!f) { x.gogomeFoto = false; return; }
+      occhio.unobserve(x);
+      var c = document.createElement('canvas'); c.width = c.height = f.width; c.getContext('2d').drawImage(f, 0, 0); c.style.cssText = STILE + ';object-position:50% 100%'; x.append(c);
+    }, piatto);
+  }
+  // dal vivo: { metti(av), vista(nome), giro(), via() }. Si gira col dito
+  function palco(dove, av) {
+    var vivo = true, m3 = null, p = null, vis = 'intero', ora = av;
+    dove.style.position = dove.style.position || 'relative';
+    dove.innerHTML = '<span data-fondo>' + fondale(av) + '</span><span data-vivo style="' + STILE + '"></span>';
+    var fo = dove.firstChild, vi = dove.lastChild;
+    function piatto() { vi.innerHTML = svg(ora, { sfondo: false }).replace('<svg ', '<svg style="width:100%;height:100%" '); }
+    tre().then(function (m) {
+      if (!vivo) return;
+      if (!m) { m3 = 'no'; return piatto(); }
+      m3 = m; p = m.palco(vi); p.metti(nudo(ora)); p.vista(vis);
+    });
+    return {
+      metti: function (a) { if (a.sfondo !== ora.sfondo || a.colsfo !== ora.colsfo) fo.innerHTML = fondale(a); ora = Object.assign({}, a); if (p) p.metti(nudo(a)); else if (m3) piatto(); },
+      vista: function (v) { vis = v; if (p) p.vista(v); }, giro: function () { if (p) p.slancio(16.3); },
+      via: function () { vivo = false; if (p) p.via(); p = null; }
+    };
+  }
 
   /* ── le skin del gatto della home: la foto del maneki neko (anche ridipinta, in risorse/img/gatti/) più, se serve, i pezzi disegnati sopra ── */
   var GATTI = {}, PREZZO_GATTO = 10000;
@@ -800,5 +864,5 @@
   st.setAttribute('data-resta', '');   // filodiffusione: resta quando si cambia pagina
   document.head.append(st);
 
-  window.GoGoAvatar = Object.assign(X, { CATEGORIE: CATEGORIE, PEZZI: PEZZI, RARITA: RARITA, COLORI: COLORI, base: base, diSerie: diSerie, pulisci: pulisci, caso: caso, svg: svg, valore: valore, GATTI: GATTI, gatto: gatto });
+  window.GoGoAvatar = Object.assign(X, { CATEGORIE: CATEGORIE, PEZZI: PEZZI, RARITA: RARITA, COLORI: COLORI, base: base, diSerie: diSerie, pulisci: pulisci, caso: caso, svg: svg, figura: figura, sviluppa: sviluppa, palco: palco, valore: valore, GATTI: GATTI, gatto: gatto });
 })();

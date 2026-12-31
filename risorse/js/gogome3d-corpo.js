@@ -1,5 +1,6 @@
 /* GOGOME 3D, il corpo: corporature, braccia, gambe, scarpe e vestiti. Gli id sono quelli di avatar.js (senza la categoria). */
-import { T, sm, mix, v3, mescola, scuro, chiaro, memo, mat, ORO, oro, metti, uovo, anello, cilindro, P, smax, plastilina, tubo, tela, C, bolla } from './gogome3d-attrezzi.js';
+import { T, sm, mix, v3, mescola, scuro, chiaro, memo, mat, ORO, oro, metti, uovo, anello, cilindro, P, smax, plastilina, tubo, tela, C, bolla } from './gogome3d-attrezzi.js?v=1';
+import { COLLO, MANO, PALMO } from './gogome3d-cose.js?v=1';
 
 const PI = Math.PI, specchio = f => { f(-1); f(1); };
 const NERO = '#1f1f24', PANNA = '#f7f3e8', PORPORA = '#8e1f2f', GIALLO = '#f0bc42';
@@ -146,6 +147,9 @@ function sarta(B, G, spalla) {
 const manoGeo = () => memo('mano', () => plastilina([P.uovo([0, -.06, 0], [.17, .19, .13]), P.filo([[-.08, .0, .05], [-.15, -.07, .13], [-.13, -.15, .17]], () => .062)], { k: .05, h: .025, da: [-.35, -.4, -.3], a: [.35, .3, .35], dopo: (x, y, z, d) => { [-.055, .015, .085].forEach(q => { d = smax(d, -(Math.hypot(x - q, y + .27) - .018), .05); }); return d; } }));
 const scarpaGeo = (alta, sotto) => memo('scarpa' + alta + sotto, () => plastilina(sotto ? [P.uovo([0, 0, .17], [.275, .3, .3]), P.uovo([0, 0, -.1], [.245, .3, .25])] : [P.uovo([0, .02, .18], [.25, .21, .26]), P.uovo([0, .05, -.1], [.22, .24, .22]), P.cap([0, .1, -.06], [0, alta ? .42 : .2, -.07], alta ? .25 : .21, alta ? .275 : .2)], { k: .1, h: .03, da: [-.4, -.25, -.5], a: [.4, .8, .6], dopo: (x, y, z, d) => sotto ? smax(d, Math.abs(y + .1) - .045, .04) : smax(smax(d, -.1 - y, .02), y - (alta ? .46 : .24), .05) }));
 
+// la mano che regge: pugno attorno a un manico (in 0,0,0, lungo y) o palmo in su
+const DITA = [.095, .032, -.032, -.095], pugnoGeo = () => memo('pugno', () => plastilina([P.uovo([0, 0, -.01], [.15, .165, .13]), ...DITA.map(y => P.filo([[.12, y, -.02], [.1, y, .11], [0, y, .15], [-.08, y, .11]], () => .042)), P.filo([[-.12, .06, 0], [-.12, .12, .1], [-.02, .12, .17]], () => .05)], { k: .03, h: .024, da: [-.3, -.3, -.3], a: [.3, .3, .3] }));
+const palmoGeo = () => memo('palmo', () => plastilina([P.uovo([0, -.03, 0], [.2, .085, .18]), ...[-.1, -.03, .045, .115].map(z => P.filo([[.1, -.03, z * .9], [.22, .01, z], [.27, .08, z]], () => .045)), P.filo([[-.06, -.02, .12], [-.02, .03, .22], [.06, .09, .24]], () => .05)], { k: .04, h: .026, da: [-.35, -.25, -.35], a: [.4, .25, .35] }));
 export function montaCorpo(av, G) {
   const B = corpo((av.corpo || '').split('.')[1]), id = (av.vestito || 'vestito.maglietta').split('.')[1], f = VESTITI[id] || VESTITI.maglietta, v = f(av.colvest, av);
   const su = new T.Group(); su.position.y = B.su; G.add(su);
@@ -155,10 +159,10 @@ export function montaCorpo(av, G) {
   metti(B.geo, mb, null, su);
   // braccia
   const pelle = mat(av.pelle, 'pelle'), mt = v.lucida ? 'capelli' : tipo, mm = v.brilla ? mat(v.m, 'vinile', { roughness: .25, metalness: .3 }) : mat(v.m, mt), lar = Math.max(0, B.p) * .9 + (v.fuori || 0);
-  const mani = [];
+  const mani = [], vita = [], mo = (av.mano || '').split('.')[1], regge = MANO[mo], palmo = PALMO.has(mo);
   specchio(q => {
     const br = new T.Group(); br.position.set(q * spalla, -.7, 0); su.add(br);
-    const A = v3(0, 0, 0), M = v3(q * (.27 + lar), -.36, .05), C2 = v3(q * (.36 + lar), -.76, .14), l = [A, v3(q * (.16 + lar * .6), -.15, .015), M, C2];
+    const A = v3(0, 0, 0), M = v3(q * (.27 + lar), -.36, .05), C2 = v3(q * (.36 + lar), -.76, .14), su2 = regge && q > 0, l = su2 ? [A, v3(.2 + lar * .7, -.24, .02), v3(.4 + lar, -.43, .1), v3(.62 + lar, -.36, .28), v3(.69 + lar, -.24, .4)] : [A, v3(q * (.16 + lar * .6), -.15, .015), M, C2];
     if (v.lun) {
       tubo(l, t => v.ampie ? mix(.18, .26, t) : mix(.185, .165, t), mm, br);
       if (v.righe) [.4, .58, .76].forEach(t => { const cu = new T.CatmullRomCurve3(l); tubo([cu.getPoint(t - .04), cu.getPoint(t), cu.getPoint(t + .04)], u => mix(.185, .165, t) + .012 * Math.sin(PI * mix(.12, .88, u)), mat(v.righe, tipo), br, 10, false); });
@@ -167,8 +171,9 @@ export function montaCorpo(av, G) {
       tubo(l, t => mix(.15, .135, t), pelle, br);
       if (!v.nuda) { const cu = new T.CatmullRomCurve3(l), c = serie(5, (i, t) => cu.getPoint(t * .5)); tubo(c, t => mix(.19, .215, t), mm, br); const o = anello(.19, .045, v.polso ? mat(v.polso, tipo) : mm, cu.getPoint(.52).toArray(), br); o.quaternion.setFromUnitVectors(v3(0, 0, 1), cu.getTangent(.52)); }
     }
-    const h = metti(manoGeo(), v.guanti ? mat(v.guanti, v.guanti === ORO ? 'metallo' : 'vinile') : v.zampe ? mat(PANNA, 'vinile') : pelle, [q * (.385 + lar), -.86, .17], br); h.rotation.set(-.25, q > 0 ? -.35 : .35, q * .18); h.scale.x = q;
-    if (v.zampe) [[0, -.08, .13, .06], [-.07, -.17, .1, .03], [0, -.2, .1, .03], [.07, -.17, .1, .03]].forEach(([x, y, z, r]) => uovo([r, r, .02], mat('#f08fa4', 'vinile'), [x, y, z], h));
+    const h = metti(su2 ? palmo ? palmoGeo() : pugnoGeo() : manoGeo(), v.guanti ? mat(v.guanti, v.guanti === ORO ? 'metallo' : 'vinile') : v.zampe ? mat(PANNA, 'vinile') : pelle, [q * (.385 + lar), -.86, .17], br); h.rotation.set(-.25, q > 0 ? -.35 : .35, q * .18); h.scale.x = q;
+    if (su2) { h.position.set(.72 + lar, -.12, .47); h.rotation.set(palmo ? .1 : .16, palmo ? .25 : 0, palmo ? -.05 : -.13); const o = new T.Group(); o.position.copy(h.position); if (palmo) o.position.y += .02; o.rotation.set(palmo ? 0 : .16, 0, palmo ? 0 : -.13); br.add(o); const f = regge(o); if (f) vita.push(f); }
+    if (v.zampe && !su2) [[0, -.08, .13, .06], [-.07, -.17, .1, .03], [0, -.2, .1, .03], [.07, -.17, .1, .03]].forEach(([x, y, z, r]) => uovo([r, r, .02], mat('#f08fa4', 'vinile'), [x, y, z], h));
     mani.push(br);
   });
   // gambe: l'anca segue la corporatura, i piedi restano a terra
@@ -184,5 +189,6 @@ export function montaCorpo(av, G) {
     if (v.pantofole) { uovo(.09, mat('#fff', 'opaco'), [0, .2, .3], o); }
   });
   if (v.giu) v.giu(b);
-  return { su, mani, B };
+  const k = COLLO[(av.collo || '').split('.')[1]]; if (k) { G.updateMatrixWorld(true); k(b); }
+  return { su, mani, B, vita, regge: !!regge };
 }

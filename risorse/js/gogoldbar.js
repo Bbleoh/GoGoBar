@@ -308,7 +308,8 @@
   }
 
   /* ── Marketplace: pezzi dell'avatar, skin del gatto, frase nella striscia ── */
-  function haPezzo(p) { return !!(d && d.pezzi && d.pezzi[p.replace('.', '_')]); }
+  // quello che si ha addosso è già proprio (i pezzi gratis di prima del 31/12/2026)
+  function haPezzo(p) { return !!(d && (d.pezzi && d.pezzi[p.replace('.', '_')] || d.av && d.av[p.split('.')[0]] === p)); }
   function haGatto(g) { return !!(d && d.gatti && d.gatti[g]); }
   // rifiutato: si ricarica il portafogli; se i soldi c'erano il motivo è un altro (comprato da un altro dispositivo, regole vecchie)
   function nonComprato(prezzo) {

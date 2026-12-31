@@ -58,7 +58,7 @@
     dialog{margin:auto;border:3px solid var(--gold);background:var(--surface);color:var(--ivory);width:min(880px,94vw);max-height:92vh;overflow:auto;box-shadow:10px 10px 0 #000}
     dialog::backdrop{background:#000b}
     .vetrina{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr)}
-    .vetrina .fig{min-height:430px;position:sticky;top:0;align-self:start}.vetrina .fig svg{width:100%;height:100%;min-height:430px}
+    .vetrina .fig{min-height:430px;position:sticky;top:0;align-self:start}
     .vetrina .dx{padding:1.3rem 1.4rem}.vetrina h2{font:400 2.6rem/1 var(--display);text-transform:uppercase;margin:0 3rem .8rem 0;overflow-wrap:anywhere}
     .chiudi{position:absolute;right:.9rem;top:.9rem;z-index:2}
     .addosso{list-style:none;margin-top:1rem;border-top:1px solid var(--line)}
@@ -69,7 +69,7 @@
      .lista .fig,.lista .primo .fig{width:92px;height:auto;aspect-ratio:1;grid-row:span 2}.lista .pos,.lista .primo .pos{font-size:1.4rem;grid-row:span 2}
      .lista .nome,.lista .primo .nome{font-size:1.6rem}.lista .primo .nome{font-size:2.1rem}.lista .primo>button{grid-template-columns:1.7rem 130px minmax(0,1fr)}.lista .primo .fig{width:130px}
      .lista .stat{display:none}.grosso,.lista .primo .grosso{text-align:left;font-size:1.35rem;align-self:start}.grosso small{display:inline;margin-left:.4rem}.chi{align-self:end}
-     .vetrina{grid-template-columns:1fr}.vetrina .fig{position:static;min-height:0}.vetrina .fig svg{min-height:0;height:300px}
+     .vetrina{grid-template-columns:1fr}.vetrina .fig{position:relative;min-height:0;height:300px}
     }
     .mercato{display:flex;gap:.8rem;align-items:center}
     .vuota{color:var(--cream);padding:2rem 0;display:flex;gap:1rem;align-items:center;flex-wrap:wrap}
@@ -101,8 +101,8 @@
 <script src="../risorse/js/database.js?v=4"></script>
 <script src="../risorse/js/account.js?v=8"></script>
 <script src="../risorse/js/account-ui.js?v=9"></script>
-<script src="../risorse/js/gogoldbar.js?v=15"></script>
-<script src="../risorse/js/avatar.js?v=2"></script>
+<script src="../risorse/js/gogoldbar.js?v=16"></script>
+<script src="../risorse/js/avatar.js?v=3"></script>
 <script src="../risorse/js/radio.js?v=17"></script>
 <script src="../risorse/js/crivo.js?v=12"></script>
 <script>
@@ -144,16 +144,17 @@
     const l = gente.slice().sort((a, b) => v(b) - v(a) || b.valore - a.valore || (b.marf || 0) - (a.marf || 0) || a.nome.localeCompare(b.nome));
     $('lista').innerHTML = l.map((u, i) => {
       const p = pregio(u.av)[0];
-      return `<li class="${i ? '' : 'primo'}"><button type="button" data-chi="${E(u.id)}"><span class="pos">${i + 1}</span><span class="fig" translate="no">${V.svg(u.av, { ritaglio: i ? 'busto' : 'intero', fermo: i > 2 })}</span>`
+      return `<li class="${i ? '' : 'primo'}"><button type="button" data-chi="${E(u.id)}"><span class="pos">${i + 1}</span><span class="fig" translate="no">${V.figura(u.av, i ? 'busto' : 'intero')}</span>`
         + `<span class="chi"><span class="nome">${nome(u.nome)}${u.tu ? '<i>tu</i>' : ''}</span>${p ? `<small class="r-${P[p].rar}">${P[p].nome}</small>` : ''}</span>`
         + `<span class="stat">${Object.entries(MISURE).filter(([k]) => k !== ordine).map(([, x]) => `<span><b>${dato(x, u)}</b><span>${x[0]}</span></span>`).join('')}</span>`
         + `<span class="grosso"><span>${dato(m, u)}</span><small>${m[0]}</small></span></button></li>`;
     }).join('');
+    V.sviluppa($('lista'));
   }
   function scheda(id) {
     const u = gente.find(x => x.id === id), d = $('scheda');
     if (!u) return;
-    d.innerHTML = `<button type="button" class="tasto q chiudi" data-chiudi aria-label="Chiudi">✕</button><div class="vetrina"><div class="fig" translate="no">${V.svg(u.av)}</div><div class="dx"><h2>${nome(u.nome)}</h2>`
+    d.innerHTML = `<button type="button" class="tasto q chiudi" data-chiudi aria-label="Chiudi">✕</button><div class="vetrina"><div class="fig" translate="no"></div><div class="dx"><h2>${nome(u.nome)}</h2>`
       + `<div class="stat">${Object.values(MISURE).map(m => `<span><b>${dato(m, u)}</b><span>${m[0]}</span></span>`).join('')}${u.click ? `<span><b>+${u.click}</b><span>a click</span></span>` : ''}</div>`
       + `<ul class="addosso">${pregio(u.av).map(i => {
         const q = gente.filter(x => Object.values(x.av).includes(i)).length;
@@ -161,7 +162,12 @@
           + (u.tu ? '' : G.haPezzo(i) ? "<small>ce l'hai</small>" : `<a href="../marketplace/#${i}">${ggb(P[i].prezzo)}</a>`) + '</li>';
       }).join('')}</ul></div></div>`;
     d.showModal();
+    chiudiScena(); scena = V.palco(d.querySelector('.fig'), u.av);
   }
+  let scena = null;
+  function chiudiScena() { if (scena) scena.via(); scena = null; }
+  $('scheda').addEventListener('close', chiudiScena);
+  if (window.GoGoFilo) GoGoFilo.alUscita(chiudiScena);
   function carica() {
     $('vuota').hidden = true;
     const leggi = p => A.leggi(p).then(x => x || {});

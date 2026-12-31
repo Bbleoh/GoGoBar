@@ -1,6 +1,6 @@
 /* GOGOME 3D, la faccia: capelli, sopracciglia, occhi, naso, bocca, barba. Gli id sono quelli di avatar.js (senza la categoria).
    Ogni pezzo riceve q = { H: la testa (vedi attrezzi), G: il gruppo dove mettersi, pelle, col: il colore scelto } */
-import { T, sm, mix, v3, mescola, scuro, chiaro, memo, mat, ORO, oro, metti, uovo, anello, cilindro, P, smax, plastilina, tubo, tela, appoggia, linea, C, bolla, toppa } from './gogome3d-attrezzi.js';
+import { T, sm, mix, v3, mescola, scuro, chiaro, memo, mat, ORO, oro, metti, uovo, anello, cilindro, P, smax, plastilina, tubo, tela, appoggia, linea, C, bolla, toppa } from './gogome3d-attrezzi.js?v=1';
 
 const PI = Math.PI, specchio = f => { f(-1); f(1); };
 const serie = (n, f) => Array.from({ length: n }, (_, i) => f(i, n > 1 ? i / (n - 1) : 0));
@@ -57,13 +57,16 @@ const CAPELLI = {
   undercut: H => pl(raggiera(H, [-.5, 1.1], [[-.3, .56], [.05, .5], [.4, .36], [.72, .1], [1.05, -.12], [1.4, -.2], [1.8, -.2], [2.2, -.25], [2.6, .1]], { r: .25, r1: .08, sp: .12, onda: -.16, alza: .1 }).concat([calotta(H, .1, a => a > -.5 && a < 2.7 ? att(.55, .2, 0)(a) : 1.05)]), { rasato: .5 }),
   arcobaleno: H => pl([calotta(H, .12, att(.55, .1)), ...lunghe(H, -1.15, -.1, .24, 11), ...raggiera(H, [0, 1.45], [[-1.25, -.05], [-.95, .28], [-.6, .46], [-.2, .5], [.2, .5], [.6, .46], [.95, .28], [1.25, -.05]], { r: .2, r1: .09, sp: .1, alza: .08 })], { k: .045, colore: (x, y, z) => new T.Color().setHSL(((Math.atan2(x, z) / PI / 2 + .5) * 2 % 1 + 1) % 1, .85, .55) })
 };
-export function capelli(id, q) {
-  const f = CAPELLI[id] || CAPELLI.corti, G = q.G, d = memo('cap' + id + q.H.nome, () => {
+// sotto un cappello i capelli si schiacciano: sotto = da che altezza in su
+export function capelli(id, q, sotto) {
+  const f = CAPELLI[id] || CAPELLI.corti, G = q.G, d = memo('cap' + id + q.H.nome + (sotto ?? ''), () => {
     const r = f(q.H);
-    return { ...r, geo: r.f && plastilina(r.f, { ...r, dopo: r.faccia ? (x, y, z, e) => smax(e, -(Math.hypot(x / .98, (y + .3) / 1.02, (z - 1) / .95) - 1) * .8, .12) : undefined }) };
+    return { ...r, geo: r.f && plastilina(r.f, { ...r, dopo: r.faccia || sotto != null ? (x, y, z, e) => { if (r.faccia) e = smax(e, -(Math.hypot(x / .98, (y + .3) / 1.02, (z - 1) / .95) - 1) * .8, .12); return sotto == null || y < sotto - .3 ? e : smax(e, q.H.dist(x, y, z) - mix(.6, .055, sm(sotto - .3, sotto, y)), .05); } : undefined }) };
   });
   if (d.geo) metti(d.geo, d.colore ? mat('#fff', d.tipo || 'capelli', { vertexColors: true }) : mat(d.fisso || q.col, d.tipo || 'capelli'), null, G);
-  (d.piu || []).forEach(x => x(G, q));
+  const n = G.children.length; (d.piu || []).forEach(x => x(G, q));
+  // fiocchi, spilloni e fiori che starebbero dentro al cappello
+  if (sotto != null) G.children.slice(n).forEach(o => { const b = new T.Box3().setFromObject(o); if (b.max.y - G.getWorldPosition(v3(0, 0, 0)).y > sotto + .15) { o.removeFromParent(); } });
 }
 export const rasato = id => ({ rasati: .6, cresta: .5, undercut: .5 })[id] || 0;
 
