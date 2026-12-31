@@ -467,6 +467,7 @@ function rRisultato(n) {
     if (R_PUNTATE[k].vince(n)) { incasso += v * R_PUNTATE[k].paga; vincenti.push(k); }
   });
   balance += incasso;
+  andSegna('roulette');
   const netto = incasso - tot;
 
   // storia e casella vincente

@@ -306,6 +306,7 @@ function sRisultato(g, gratis) {
   const v = sValuta(g, puntata, gratis ? 2 : 1);
   const vincita = v.totale;
   balance += vincita;
+  andSegna('slot');
   if (gratis) sGratisTot += vincita;
   document.getElementById('s-vincita').textContent = gratis ? ggb(sGratisTot) : (vincita ? ggb(vincita) : '—');
 
