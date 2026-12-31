@@ -6,3 +6,9 @@ Modifiche: forma adattata ai video, colori sostituiti, superficie convertita in 
 
 voci/
 Voci sintetiche generate con AI, con la voce di Crivo.
+
+voci/tosse-1..5.mp3
+Colpi di tosse da freesound.org, licenza Creative Commons 0 (tagliati, resi mono e portati allo stesso volume):
+1: freesound.org/people/qubodup/sounds/743360      2: freesound.org/people/dastudiospr/sounds/537150
+3: freesound.org/people/aldenroth2/sounds/272029   4: freesound.org/people/Drkvixn91/sounds/317439
+5: freesound.org/people/jmbland94/sounds/466874

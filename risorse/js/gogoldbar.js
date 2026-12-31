@@ -13,14 +13,18 @@
      brani:     { slug: data },           ← brani ascoltati (per i trofei degli album)
      video:     { idYoutube: data },      ← video visti (per i trofei delle playlist)
      tesori:    { id: data },             ← GoGoldBar nascoste nei giochi (Ritorno al GoGoBar), una volta sola
+     oggi: { g, n },                      ← click del giorno (g = 20261231, giorno italiano), per LIMITE_CLICK
      creato
    }
+
+   I trofei contano per i primi LIMITE_CLICK click del giorno; poi il gatto dà 1 GGB a click fino a mezzanotte.
 
    API (window.GoGoldBar):
      pronto                 → Promise, risolta quando il portafogli è caricato (o non c'è account)
      stato()                → { account, saldo, perClick, click, guadagnati, spesi, trofei, sbloccati, brani, video }
+                              (perClick = quanto rende il prossimo click, limite del giorno compreso)
      saldo()                → numero, oppure null senza account
-     perClick()             → GGB guadagnate a ogni click sul maneki neko
+     perClick()             → GGB a click con i trofei che hai, senza il limite del giorno
      clic()                 → registra un click; ritorna le GGB guadagnate (0 senza account)
      aggiungi(n)            → Promise<saldo>: n positivo o negativo (la bisca); rifiuta se il saldo andrebbe sotto zero
      sbloccato(id)          → true se 'corrimarf' / 'reedit' è già sbloccato
@@ -55,8 +59,10 @@
     corrimarf: { nome: 'Corri Marf!', prezzo: 5000 },
     reedit:    { nome: 'Re-edit 2026', prezzo: 10000, album: 'Re-edit 2026' }
   };
+  var LIMITE_CLICK = 2500;           // click al giorno con i trofei che contano
   var MEM = 'gogoldbar.v1';          // copia del portafogli per mostrarlo subito e tra le schede
   var PEND = 'gogoldbar.click.v1';   // click non ancora spediti: { id, ggb, click }
+  var OGGI = 'gogoldbar.oggi.v1';    // click di oggi: { id, g, n: totale, s: non ancora spediti }
   var OSPITE = 'gogoldbar.ospite.v1';// brani e video visti prima di avere un account
 
   var d = null, id = null, ascoltatori = [], pronto;
@@ -77,7 +83,7 @@
 
   /* ── trofei ── */
   // valore in GGB per click, deciso dall'id: così vale anche nelle pagine senza contenuti.js
-  function valore(tid) { return /^rcm_/.test(tid) ? 0 : /^(cm_|bisca_|rc_)/.test(tid) ? 5 : 1; }   // rcm_ = gli achievement di Resident Crevil: si salvano qui ma non valgono GGB
+  function valore(tid) { return /^(rcm_|crivo_)/.test(tid) ? 0 : /^(cm_|bisca_|rc_)/.test(tid) ? 5 : 1; }   // rcm_ = gli achievement di Resident Crevil: si salvano qui ma non valgono GGB. crivo_ = quello di Crivo, di pura gloria
   var TROFEI_GIOCHI = [
     { id: 'cm_epico',          gruppo: 'Giochi', nome: 'Corri Marf! · Platino',     desc: 'Completa tutti gli achievement comuni, rari ed epici di Corri Marf!' },
     { id: 'cm_leggendario',    gruppo: 'Giochi', nome: 'Corri Marf! · Leggenda',    desc: 'Completa tutti gli achievement leggendari di Corri Marf!' },
@@ -112,6 +118,7 @@
         fatti: lista.filter(function (v) { return video[chiaveVideo(v.youtube)]; }).length, totale: lista.length });
     });
     out.push({ id: 'banner', gruppo: 'Home', nome: 'Occhio lungo', desc: 'Prendi il +1 che ogni tanto passa nel banner della home' });
+    out.push({ id: 'crivo_ko', gruppo: 'Home', nome: 'Crivo collassato', desc: 'Fai fumare cinque canne di fila a Crivo' });
     TROFEI_GIOCHI.forEach(function (x) { out.push(Object.assign({}, x)); });
     out.forEach(function (x) { x.valore = valore(x.id); x.ok = !!t[x.id]; x.data = t[x.id] || null; });
     return out;
@@ -119,6 +126,44 @@
   function perClick() {
     var t = d && d.trofei || {};
     return 1 + Object.keys(t).reduce(function (s, tid) { return s + valore(tid); }, 0);
+  }
+
+  /* ── limite del giorno ── */
+  var formatoGiorno = null;
+  function giorno() {   // 20261231, a mezzanotte italiana per tutti
+    try {
+      formatoGiorno = formatoGiorno || new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit' });
+      return Number(formatoGiorno.format(new Date()).replace(/\D/g, ''));
+    } catch (e) { var t = new Date(); return t.getFullYear() * 10000 + (t.getMonth() + 1) * 100 + t.getDate(); }
+  }
+  function oggi() {
+    var o = leggiLS(OGGI), g = giorno();
+    return o && o.id === id && o.g === g ? o : { id: id, g: g, n: 0, s: 0 };
+  }
+  function rendeOra() { return oggi().n < LIMITE_CLICK ? perClick() : 1; }
+  function unisciOggi(x) {   // i click fatti oggi da altri dispositivi
+    var o = oggi();
+    if (x && x.g === o.g) { o.n = Math.max(o.n, (Number(x.n) || 0) + o.s); scriviLS(OGGI, o); }
+  }
+  // scrittura a parte da quella del saldo: se viene rifiutata, i click guadagnati si salvano lo stesso
+  var oggiInVolo = false;
+  function spedisciOggi() {
+    var o = oggi(), chi = id;
+    if (!id || !o.s || oggiInVolo) return;
+    oggiInVolo = true;
+    var via = 'ggb/' + chi + '/oggi', mandati = 0;
+    db(via).then(function (x) {
+      if (id !== chi) return;
+      unisciOggi(x);
+      var q = oggi();
+      if (q.g !== o.g || !q.s) return;
+      mandati = q.s;
+      return x && x.g === q.g ? db(via, 'PATCH', { n: inc(mandati) }) : db(via, 'PUT', { g: q.g, n: q.n });
+    }).then(function () {
+      oggiInVolo = false;
+      var q = oggi();
+      if (mandati && id === chi && q.g === o.g) { q.s = Math.max(0, q.s - mandati); scriviLS(OGGI, q); }
+    }, function () { oggiInVolo = false; });
   }
 
   /* ── stato ── */
@@ -131,7 +176,7 @@
     if (!acc || !d) return { account: acc, saldo: null, perClick: 1, click: 0, guadagnati: 0, spesi: 0, trofei: {}, sbloccati: {}, brani: {}, video: {}, tesori: {} };
     var p = pend();
     return {
-      account: acc, saldo: (d.saldo || 0) + p.ggb, perClick: perClick(),
+      account: acc, saldo: (d.saldo || 0) + p.ggb, perClick: rendeOra(),
       click: (d.click || 0) + p.click, guadagnati: (d.guadagnati || 0) + p.ggb, spesi: d.spesi || 0,
       trofei: d.trofei || {}, sbloccati: d.sbloccati || {}, brani: d.brani || {}, video: d.video || {}, tesori: d.tesori || {}, creato: d.creato || null
     };
@@ -161,9 +206,11 @@
       return x;
     }).then(function (x) {
       d = x || {};
+      unisciOggi(d.oggi);
       memorizza(); avvisa();
       travasaOspite();
       spedisci();
+      spedisciOggi();
       controllaTrofei();
       return stato();
     }, function () { if (!d) d = {}; avvisa(); return stato(); });
@@ -173,9 +220,10 @@
   var timerSped = null, inVolo = null;
   function clic() {
     if (!id || !d) return 0;
-    var n = perClick(), p = pend();
+    var n = rendeOra(), p = pend(), o = oggi();
     p.ggb += n; p.click += 1;
-    scriviLS(PEND, p);
+    o.n += 1; o.s += 1;
+    scriviLS(PEND, p); scriviLS(OGGI, o);
     avvisa();
     clearTimeout(timerSped);
     timerSped = setTimeout(spedisci, 1200);
@@ -190,6 +238,7 @@
     memorizza();
     inVolo = db('ggb/' + id, 'PATCH', { saldo: inc(p.ggb), click: inc(p.click), guadagnati: inc(p.ggb) }, { keepalive: true }).then(function () {
       inVolo = null;
+      spedisciOggi();
       if (pend().ggb) timerSped = setTimeout(spedisci, 1200);
     }, function () {
       inVolo = null;   // offline: i click tornano in coda e riparto più tardi
@@ -309,7 +358,7 @@
     if (d.trofei[tid]) return Promise.resolve(false);
     d.trofei[tid] = Date.now(); memorizza(); avvisa();
     var x = catalogo().find(function (c) { return c.id === tid; });
-    annuncia('🏆 ' + (x ? x.nome : 'Nuovo trofeo') + ' · ora guadagni ' + perClick() + ' ' + G + ' a click');
+    annuncia('🏆 ' + (x ? x.nome : 'Nuovo trofeo') + (valore(tid) ? ' · ora guadagni ' + perClick() + ' ' + G + ' a click' : ''));
     // il platino della Bisca apre anche l'album segreto in Musica (contenuti.js, sblocco 'biscaEpico')
     if (tid === 'bisca_epico') setTimeout(function () { annuncia('🎵 Album sbloccato: La Bisca der Tromba OST, lo trovi in Musica'); }, 4000);
     var corpo = {}; corpo['trofei/' + tid] = ORA;
@@ -382,7 +431,7 @@
   document.addEventListener('gogofilo:pagina', function () { agganciaFont(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(agganciaFont); });
   var CSS = '' +
     '.ggb-ico{width:.95em;height:.9em;vertical-align:-.08em;display:inline-block}' +
-    '.ggb-toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,140%);z-index:2147483000;background:#18150f;color:#f4efe2;' +
+    '.ggb-toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,140%);z-index:2147483640;background:#18150f;color:#f4efe2;' +
     'border:2px solid #e4b33c;border-radius:0;padding:.7rem 1.2rem;font:700 1.05rem Archivo,"DM Sans",system-ui,sans-serif;font-synthesis:none;' +
     'box-shadow:5px 5px 0 #000;transition:transform .45s cubic-bezier(.2,1.4,.4,1);max-width:calc(100vw - 32px);text-align:center}' +
     '.ggb-toast.on{transform:translate(-50%,0)}' +

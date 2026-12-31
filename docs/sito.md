@@ -28,8 +28,9 @@ Ogni volta che lo cambi, alza `contenuti.js?v=N` in tutte le pagine.
 
 ## GoGoldBar, la valuta (risorse/js/gogoldbar.js)
 
-- Un portafogli per account, uguale su tutto il sito: `ggb/<idAccount>` `{ saldo, click, guadagnati, spesi, trofei, sbloccati, brani, video }`. I numeri cambiano solo con incrementi lato server.
+- Un portafogli per account, uguale su tutto il sito: `ggb/<idAccount>` `{ saldo, click, guadagnati, spesi, trofei, sbloccati, brani, video, oggi }`. I numeri cambiano solo con incrementi lato server.
 - Si guadagna cliccando il maneki neko in home: 1 GGB a clic più i trofei (+1 per album base ascoltato tutto, +1 per playlist vista tutta, +1 per il "+1" raro nel ticker, +5 per gruppi di trofei di Corri Marf e della Bisca).
+- Limite del giorno: i trofei contano per i primi 2.500 click (`LIMITE_CLICK`), poi 1 GGB a click fino a mezzanotte italiana. Il conto sta in `ggb/<idAccount>/oggi` `{ g, n }` e vale su tutti i dispositivi; senza le regole Firebase nuove resta solo nel browser.
 - Sblocchi a pagamento: Corri Marf 5.000 GGB (gratis per chi aveva già progressi), Re-edit 2026 10.000 GGB.
 - La Bisca usa GGB: il buy-in esce dal portafogli e il cash-out ci torna.
 - Il simbolo è solo il glifo di Leo (font di un carattere a U+E000 dentro il file, `GoGoldBar.valuta(n)`). Niente lingotto: è stato provato e tolto.
@@ -40,6 +41,14 @@ Ogni volta che lo cambi, alza `contenuti.js?v=N` in tutte le pagine.
 - Italiano, inglese, spagnolo, greco e turco. Si cambia dalla bandiera in alto (`data-gogobar-lingua`), la scelta resta in `localStorage` `gogobar.lingua`. In italiano non si scarica niente.
 - Il codice delle pagine non sa niente delle lingue: un MutationObserver vede i testi italiani che entrano nella pagina (anche nello shadow DOM di radio, Crivo e bacheca) e mette la traduzione di `testi.js`. Per questo i dati e gli script restano in italiano.
 - Il greco manca nei font del sito: `risorse/lingue/font/` ha i glifi greci, agganciati alle stesse famiglie. Il pennarello (Permanent Marker) non ha neanche ğ, ı, ş: in turco le frasi scritte col pennarello vanno formulate senza.
+
+## Le canne di Crivo (risorse/js/crivo.js)
+
+- In Crivo Mode un tasto accanto alla testa vende una canna: 420 GGB la prima, poi per dieci ogni canna di fila (420, 4.200, 42.000, 420.000, 4.200.000). Ne smaltisce una ogni 5 minuti e il prezzo scende con lui. Costanti in testa alla sezione "le canne".
+- Lo vede fumato solo chi ha pagato: lo stato è in `localStorage` `crivo.canne.v1` `{ id, n, t, giu }`, legato all'account e a quel browser. Nel database cambia solo il portafogli (`GoGoldBar.aggiungi`): niente regole nuove.
+- Nessuna battuta nuova: `guida.json` rallentato (`playbackRate` senza `preservesPitch`), tosse nei silenzi dalla 2ª, blocchi dalla 3ª, risposte sbagliate dalla 4ª, crollo di un minuto alla 5ª.
+- Testa in `testa3d.js`: `fumo(n, giu)`, `canna(q, tira)`, `punti()`, `dopo`. La canna è un cono 3D nella scena della testa, col disegno di `giochi/corri-marf/ogg/canna.webp` avvolto sopra: prende da sola dithering e bordo, e le labbra le passano davanti. Si accorcia col tempo e a ogni tiro (uno dopo ogni battuta). Il fumo lo disegna `crivo.js` in una tela sopra.
+- Al crollo si prende il trofeo `crivo_ko` (+0 GGB a click).
 
 ## Radio (risorse/js/radio.js)
 
