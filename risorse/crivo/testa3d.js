@@ -8,6 +8,9 @@
  *   t.smorfia(nome)      cupo, ghigno, sgranato, perplesso, disgusto, beato, furbo, minaccia, sorpreso; senza nome una a caso
  *   t.finitura(nome)     adesivo (di partenza) o foto
  *   t.colpo()            un sobbalzo
+ *   t.fumo(0..5, giu)    quante canne ha in corpo: palpebre, occhi rossi, ciondolio; giu = crollato, dorme a testa bassa
+ *   t.labbro()           dove finisce il labbro nel riquadro: { x, y, dx, dy } in pixel CSS (dx, dy = verso in cui sporge una canna, lungo quanto lei)
+ *   t.dopo = fn          chiamata dopo ogni posa disegnata
  *   t.ferma() / t.riparti()
  * volto.bin: 31 byte a gaussiana (posizione, peso mascella, palpebra, scala, opacità, rotazione, colore, occhio, triangolo del viso che segue, quanta pelle prende dal video), dalla più importante.
  * muscoli.bin: le smorfie vere di Crivo, prese da un video: il movimento di 468 punti del viso, 20 quadri al secondo.
@@ -83,7 +86,7 @@ export async function crea(canvas, base, versione) {
         float gr = ru(vP*2.2)*.5 + ru(vP*6.)*.3 + ru(vP*17.)*.2;
         diffuseColor.rgb *= .80 + .38*gr; diffuseColor.rgb *= 1. - .34*smoothstep(.80,.95,ru(vP*46.));`);
   };
-  const uAperta = { value: 0 }, uPalp = { value: 0 }, uVista = { value: new T.Vector2(1, 1) }, uLab = { value: new T.Vector3((H.bocca.a[0] + H.bocca.b[0]) / 2, H.bocca.m[1], (H.bocca.b[0] - H.bocca.a[0]) / 2) };
+  const uAperta = { value: 0 }, uPalp = { value: 0 }, uRossi = { value: 0 }, uVista = { value: new T.Vector2(1, 1) }, uLab = { value: new T.Vector3((H.bocca.a[0] + H.bocca.b[0]) / 2, H.bocca.m[1], (H.bocca.b[0] - H.bocca.a[0]) / 2) };
   const matSplat = new T.ShaderMaterial({
     uniforms: { A: { value: tex(tA, T.FloatType) }, B: { value: tex(tB, T.FloatType) }, C: { value: tex(tC, T.FloatType) }, D: { value: tex(tD, T.UnsignedByteType) }, E: { value: tex(tE, T.FloatType) }, F: { value: texM }, G: { value: tex(tG, T.FloatType) }, V: { value: faccia }, P: { value: punti(tP) }, U: { value: punti(tU) }, uOra, uPrima, uAperta, uApri, uCern, uPalp, uVista, uLab },
     vertexShader: `precision highp sampler2D; uniform sampler2D A, B, C, D, E, F, G, P, U; uniform vec3 uOra, uPrima; varying vec3 vG;
@@ -218,7 +221,7 @@ export async function crea(canvas, base, versione) {
   // ── marionetta: ogni grado di libertà è una molla poco smorzata, tirata a strattoni ──
   const molla = (v, k, c) => ({ v, m: v, d: 0, k, c, passo(dt) { this.d += ((this.m - this.v) * this.k - this.d * this.c) * dt; this.v += this.d * dt; } });
   const S = { x: molla(0, 46, 3.4), y: molla(-9, 60, 6.5), rx: molla(0, 70, 5), ry: molla(0, 60, 5.4), rz: molla(0, 42, 2.9), apri: molla(0, 900, 42) };
-  let fuori = false, parlando = false, sguardo = { x: 0, y: 0 }, strattone = 0, tic = { x: 0, rx: 0, ry: 0, rz: 0 }, palp = 0, prossimoBattito = 1.5, tempo = 0;
+  let canne = 0, crollato = false, fuori = false, parlando = false, sguardo = { x: 0, y: 0 }, strattone = 0, tic = { x: 0, rx: 0, ry: 0, rz: 0 }, palp = 0, prossimoBattito = 1.5, tempo = 0;
   const CIMA = -7.25, SU = .1;                             // altezza della testa: solo la cima, tutta
   const calmo = matchMedia('(prefers-reduced-motion: reduce)');
   const caso = q => calmo.matches ? 0 : (Math.random() * 2 - 1) * q;
@@ -232,20 +235,24 @@ export async function crea(canvas, base, versione) {
     }
     S.x.m = tic.x + sguardo.x * .35 + Math.sin(tempo * 1.3) * .05; S.y.m = (fuori ? SU : CIMA) + (fuori ? Math.sin(tempo * 1.9) * .05 : 0);
     S.rx.m = -sguardo.y * .34 + tic.rx + .04; S.ry.m = sguardo.x * .62 + tic.ry; S.rz.m = -sguardo.x * .10 + tic.rz;
+    if (canne && !calmo.matches) { const q = canne * .2; S.rz.m += Math.sin(tempo * .75) * .20 * q; S.rx.m += (.5 + .5 * Math.sin(tempo * .53)) * .16 * q; S.x.m += Math.sin(tempo * .6 + 1) * .16 * q; }
+    if (crollato) { S.x.m = 0; S.y.m = (fuori ? -1.1 : CIMA) + Math.sin(tempo * 1.1) * .09; S.rx.m = .62; S.ry.m = .12; S.rz.m = .30; }   // dorme: respira e basta
     for (let i = 0; i < 4; i++) for (const q in S) if (q !== 'apri') S[q].passo(dt / 4);
     prossimoBattito -= dt; if (prossimoBattito <= 0) { palp = 1; prossimoBattito = 1.6 + Math.random() * 3.4; } else palp = Math.max(0, palp - dt * 9);
   }
   // ── recitazione: i pezzi del video come li ha fatti lui, stessa forza e stessa velocità; di nostro c'è solo la dissolvenza fra uno e l'altro ──
   let atto = null, forza = 0, colpoMuscoli = [0, 0, 0, 0], prossima = 2.5;
   function smorfia(n) {
+    if (crollato) return;
+    if (canne > 1 && !n && Math.random() < .7) n = ['beato', 'perplesso', 'cupo'][Math.floor(Math.random() * 3)];
     const nomi = Object.keys(M.pezzi); if (!M.pezzi[n] && !(atto && atto.n === 'ghigno') && Math.random() < .75) n = 'ghigno';   // la sua faccia di casa
     if (!M.pezzi[n]) do n = nomi[Math.floor(Math.random() * nomi.length)]; while (atto && atto.n === n);
     partenza.set(tM); uPrima.value.set(uOra.value.x, uOra.value.y, 0); testaPrima = colpoMuscoli.slice(); scia = 1;
     const [a, b] = M.pezzi[n]; atto = { n, b, q: a }; forza = 1;
   }
   function recita(dt) {
-    prossima -= dt; if (fuori && !atto && prossima <= 0) smorfia();
-    if (atto) { atto.q += dt * 20; if (atto.q >= atto.b) { atto.q = atto.b; if (parlando && fuori) smorfia(); else atto.via = true; } if (!fuori) atto.via = true; }
+    prossima -= dt; if (fuori && !crollato && !atto && prossima <= 0) smorfia();
+    if (atto) { atto.q += dt * 20; if (atto.q >= atto.b) { atto.q = atto.b; if (parlando && fuori) smorfia(); else atto.via = true; } if (!fuori || crollato) atto.via = true; }
     if (atto && atto.via) { forza = Math.max(0, forza - dt * 3.5); if (!forza) { atto = null; prossima = 3 + Math.random() * 4; } }
     const f = forza * forza * (3 - 2 * forza); colpoMuscoli = tira(atto ? atto.q : 0, atto ? f : 0);
     scia = Math.max(0, scia - dt * 4); const s = scia * scia * (3 - 2 * scia);
@@ -258,7 +265,7 @@ export async function crea(canvas, base, versione) {
   const giu = new T.Vector3(), alto = new T.Vector3(), dir = new T.Vector3(), tg = new T.Vector3(), pt = new T.Vector3();
   function posa() {
     testa.position.set(S.x.v, S.y.v, 0); testa.rotation.set(S.rx.v + colpoMuscoli[2], S.ry.v + colpoMuscoli[1], S.rz.v + colpoMuscoli[3], 'YXZ'); testa.updateMatrixWorld();
-    const a = Math.min(.36, Math.max(0, S.apri.v) * .30 + colpoMuscoli[0]); uApri.value = a; perno.rotation.x = a; { const g = tM[13 * 4 + 1] - tM[14 * 4 + 1] + a * 1.9, v = g > .03; uAperta.value = T.MathUtils.smoothstep(g, .02, .07); denti.forEach(d => { d.visible = v; }); } uPalp.value = Math.min(1, palp * 1.3);
+    const a = Math.min(.36, Math.max(0, S.apri.v) * .30 + colpoMuscoli[0]); uApri.value = a; perno.rotation.x = a; { const g = tM[13 * 4 + 1] - tM[14 * 4 + 1] + a * 1.9, v = g > .03; uAperta.value = T.MathUtils.smoothstep(g, .02, .07); denti.forEach(d => { d.visible = v; }); } uPalp.value = crollato ? 1 : Math.min(1, Math.max(palp * 1.3, [0, .34, .44, .54, .62, .70][canne])); uRossi.value += ((crollato ? 0 : [0, 0, .4, .7, 1, 1][canne]) - uRossi.value) * .1;
     // il collo parte fermo in basso e arriva sotto la testa, con la sua inclinazione
     alto.set(COLLO.x, COLLO.y + .10, COLLO.z).applyMatrix4(testa.matrixWorld); dir.set(0, -1, 0).transformDirection(testa.matrixWorld);
     giu.set(0, S.y.v - 11, -.4);
@@ -268,9 +275,9 @@ export async function crea(canvas, base, versione) {
   const FINITURE = { foto: 0, adesivo: 1 }, GRANA = { adesivo: 2 };                                   // pixel grandi quanti pixel CSS
   let finitura = 'adesivo', copia = null;
   const matFin = new T.ShaderMaterial({
-    uniforms: { uF: { value: 0 }, uT: { value: null }, uMis: { value: new T.Vector2(1, 1) }, uDpr: { value: 1 }, uTempo: { value: 0 } }, depthTest: false, depthWrite: false, blending: T.NoBlending, transparent: true, toneMapped: false,
+    uniforms: { uF: { value: 0 }, uT: { value: null }, uMis: { value: new T.Vector2(1, 1) }, uDpr: { value: 1 }, uTempo: { value: 0 }, uRossi, uOcchi: { value: [new T.Vector4(), new T.Vector4()] } }, depthTest: false, depthWrite: false, blending: T.NoBlending, transparent: true, toneMapped: false,
     vertexShader: 'void main() { gl_Position = vec4(position.xy, 0., 1.); }',
-    fragmentShader: `uniform int uF; uniform sampler2D uT; uniform vec2 uMis; uniform float uDpr, uTempo;
+    fragmentShader: `uniform int uF; uniform sampler2D uT; uniform vec2 uMis; uniform float uDpr, uTempo, uRossi; uniform vec4 uOcchi[2];
       vec4 leggi(vec2 p) { vec4 c = texture2D(uT, p / uMis); return vec4(c.a > .003 ? c.rgb / c.a : vec3(0.), c.a); }
       float lum(vec3 c) { return dot(c, vec3(.299, .587, .114)); }
       float bayer(vec2 p) { ivec2 q = ivec2(mod(p, 8.)); int x = q.x ^ q.y, y = q.y, v = 0; for (int i = 0; i < 3; i++) { v = (v << 2) | (((x >> i) & 1) << 1) | ((y >> i) & 1); } return (float(v) + .5) / 64.; }
@@ -285,6 +292,10 @@ export async function crea(canvas, base, versione) {
             float n = l * 4. + b - .5; o = n < .55 ? N : n < 1.35 ? S : n < 2.15 ? R : n < 3.05 ? G : C;          // la pelle: nero, bordeaux, rosso, oro, avorio
             if (molla) { float w = tono(c.rgb / max(c.a, .01)) * 3.4 + b - .5; o = w < .45 ? N : w < 1.05 ? S : w < 1.7 ? R : w < 2.7 ? G : G2; }
             else if (rosso > .35 + .4 * b && l < .60) o = l * 3. + b < 1.0 ? S : R;                                // labbra e orecchie accese
+          if (uRossi > .1) for (int i = 0; i < 2; i++) {     // occhi iniettati di sangue: resta scura solo la pupilla
+            vec2 v = p - uOcchi[i].xy; vec2 u = uOcchi[i].zw; float x = dot(v, u) / dot(u, u), y = dot(v, vec2(-u.y, u.x)) / dot(u, u);
+            float e = x * x + y * y * 7.; if (a > .5 && e < 1.) o = x * x + y * y * 3. < .09 ? N : e < .3 + .7 * uRossi ? R : o;
+          }
           if (a < .5) {                         // adesivo: bordo avorio e ombra rossa netta, come i tasti
             float f = 0., d = 0.; for (int i = 0; i < 12; i++) { float w = float(i) * .5236; vec2 v = vec2(cos(w), sin(w)); f = max(f, max(leggi(p + v * 3.).a, leggi(p + v * 1.6).a)); d = max(d, leggi(p + v * 3. + vec2(-5., 5.)).a); }
             if (f > .5) { o = C; a = 1.; } else if (d > .5) { o = R; a = 1.; }
@@ -294,6 +305,7 @@ export async function crea(canvas, base, versione) {
       }`
   });
   const scenaFin = new T.Scene(), camFin = new T.Camera(), telo = new T.Mesh(new T.PlaneGeometry(2, 2), matFin); telo.frustumCulled = false; scenaFin.add(telo);
+  const pO = new T.Vector3(), pB = new T.Vector3();
   function disegna() {
     matPietra.color.set(finitura === 'adesivo' ? 0xffb52e : 0xffffff);   // la molla d'oro
     renderer.autoClear = true; renderer.render(scena, camera); if (finitura === 'foto') return;
@@ -301,6 +313,7 @@ export async function crea(canvas, base, versione) {
     if (!copia || copia.image.width !== w || copia.image.height !== h) { if (copia) copia.dispose(); copia = new T.FramebufferTexture(w, h); copia.minFilter = copia.magFilter = GRANA[finitura] ? T.NearestFilter : T.LinearFilter; }
     renderer.copyFramebufferToTexture(copia);
     const u = matFin.uniforms; u.uF.value = FINITURE[finitura]; u.uT.value = copia; u.uMis.value.set(w, h); u.uDpr.value = renderer.getPixelRatio(); u.uTempo.value = tempo;
+    H.occhi.forEach((o, i) => { pO.set(o[0], o[1] - .02, o[2]).applyMatrix4(testa.matrixWorld).project(camera); pB.set(o[0] + .27, o[1] - .02, o[2]).applyMatrix4(testa.matrixWorld).project(camera); u.uOcchi.value[i].set((pO.x + 1) / 2 * w, (pO.y + 1) / 2 * h, (pB.x - pO.x) / 2 * w, (pB.y - pO.y) / 2 * h); });
     renderer.autoClear = false; renderer.render(scenaFin, camFin);
   }
   function misura(w, h) {                                  // la vista è alta una volta e mezza la larghezza; il resto continua sotto, col collo
@@ -316,15 +329,24 @@ export async function crea(canvas, base, versione) {
     if (!w || !h) return;
     if (w !== l0 || h !== h0) { l0 = w; h0 = h; misura(w, h); }
     S.apri.v += (S.apri.m - S.apri.v) * .75; uVista.value.set(canvas.width, canvas.height);
-    pensa(accumulo); recita(accumulo); accumulo = 0; posa(); ordina(); disegna();
+    pensa(accumulo); recita(accumulo); accumulo = 0; posa(); ordina(); disegna(); if (api.dopo) api.dopo();
   }
+  const pL = new T.Vector3(), pF = new T.Vector3();
   const api = {
+    dopo: null,
     modo(v) { fuori = v; if (v) { S.y.d = 26; S.rz.d = caso(5); S.rx.d = -3; } else { S.y.d = -6; sguardo = { x: 0, y: 0 }; } },
     bocca(v) { S.apri.m = v; }, parla(v) { parlando = v; strattone = 0; if (v && !atto) prossima = 0; if (!v) S.apri.m = 0; },
     smorfia(n) { smorfia(n); },
     guarda(x, y) { sguardo = { x: Math.max(-1, Math.min(1, x)), y: Math.max(-1, Math.min(1, y)) }; },
     finitura(n) { if (n in FINITURE) { finitura = n; l0 = 0; if (copia) { copia.dispose(); copia = null; } } return Object.keys(FINITURE); },
     colpo() { S.y.d += 7; S.rz.d += caso(4); },
+    fumo(n, giu) { canne = Math.max(0, Math.min(5, n)); crollato = !!giu; },
+    labbro() {
+      const a = uApri.value * .6, w = canvas.clientWidth, h = canvas.clientHeight, m = uLab.value;
+      pL.set(m.x - m.z * .42, m.y - a * 1.1, H.bocca.m[2] + .02); pF.copy(pL).add(new T.Vector3(-.62, -.10, .85));
+      pL.applyMatrix4(testa.matrixWorld).project(camera); pF.applyMatrix4(testa.matrixWorld).project(camera);
+      return { x: (pL.x + 1) / 2 * w, y: (1 - pL.y) / 2 * h, dx: (pF.x - pL.x) / 2 * w, dy: (pL.y - pF.y) / 2 * h };
+    },
     // le posizioni sono in unità della scena, non in pixel
     ferma() { cancelAnimationFrame(rAF); rAF = 0; }, riparti() { if (!rAF) { vecchio = performance.now(); rAF = requestAnimationFrame(quadro); } }
   };

@@ -41,6 +41,13 @@ Ogni volta che lo cambi, alza `contenuti.js?v=N` in tutte le pagine.
 - Il codice delle pagine non sa niente delle lingue: un MutationObserver vede i testi italiani che entrano nella pagina (anche nello shadow DOM di radio, Crivo e bacheca) e mette la traduzione di `testi.js`. Per questo i dati e gli script restano in italiano.
 - Il greco manca nei font del sito: `risorse/lingue/font/` ha i glifi greci, agganciati alle stesse famiglie. Il pennarello (Permanent Marker) non ha neanche ğ, ı, ş: in turco le frasi scritte col pennarello vanno formulate senza.
 
+## Le canne di Crivo (risorse/js/crivo.js)
+
+- In Crivo Mode un tasto accanto alla testa vende una canna: 420 GGB la prima, poi per dieci ogni canna di fila (420, 4.200, 42.000, 420.000, 4.200.000). Ne smaltisce una ogni 5 minuti e il prezzo scende con lui. Costanti in testa alla sezione "le canne".
+- Lo vede fumato solo chi ha pagato: lo stato è in `localStorage` `crivo.canne.v1` `{ id, n, t, giu }`, legato all'account e a quel browser. Nel database cambia solo il portafogli (`GoGoldBar.aggiungi`): niente regole nuove.
+- Nessuna battuta nuova: `guida.json` rallentato (`playbackRate` senza `preservesPitch`), tosse nei silenzi dalla 2ª, blocchi dalla 3ª, risposte sbagliate dalla 4ª, crollo di un minuto alla 5ª.
+- Testa in `testa3d.js`: `fumo(n, giu)`, `labbro()`, `dopo`. Canna e fumo sono disegnati da `crivo.js` in una tela sopra la testa, sempre in stile adesivo.
+
 ## Radio (risorse/js/radio.js)
 
 Il lettore unico del sito, con UI in shadow DOM.

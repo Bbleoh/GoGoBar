@@ -352,6 +352,7 @@ GoGoLingua.testi({
   "Nessun account su questo dispositivo.": ["No account on this device.", "No hay ninguna cuenta en este dispositivo.", "Δεν υπάρχει λογαριασμός σε αυτή τη συσκευή.", "Bu cihazda hesap yok."],
 
   // ── Crivo Mode (risorse/crivo/guida.json): la voce resta in italiano, si traduce il fumetto ──
+  "Offri una canna a Crivo": ["Offer Crivo a joint", "Invita a Crivo a un porro", "Κέρασε τον Crivo ένα τσιγαριλίκι", "Crivo'ya bir cigaralık ısmarla"],
   "Eccomi. Clicca sulle cose e ti dico cosa fanno.": ["Here I am. Click on things and I'll tell you what they do.", "Aquí estoy. Haz clic en las cosas y te digo qué hacen.", "Εδώ είμαι. Κάνε κλικ στα πράγματα και θα σου πω τι κάνουν.", "Geldim. Bir şeylere tıkla, ne işe yaradıklarını söyleyeyim."],
   "Che vuoi sapere? Tu indica, io spiego.": ["What do you want to know? You point, I explain.", "¿Qué quieres saber? Tú señala, yo explico.", "Τι θες να μάθεις; Εσύ δείχνεις, εγώ εξηγώ.", "Ne öğrenmek istiyorsun? Sen göster, ben anlatayım."],
   "Modalità Crivo. Adesso tutto ha un senso, più o meno.": ["Crivo Mode. Now everything makes sense, more or less.", "Modo Crivo. Ahora todo tiene sentido, más o menos.", "Λειτουργία Crivo. Τώρα όλα βγάζουν νόημα, πάνω κάτω.", "Crivo Modu. Artık her şeyin bir anlamı var, az çok."],
