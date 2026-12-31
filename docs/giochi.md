@@ -86,6 +86,7 @@ Calcio coi tappi a turni, come Soccer Stars: cinque tappi a testa con le foto di
 - **La fisica è deterministica** (passo fisso, solo + - * / e radice): online si manda il tiro e l'altro telefono lo rivede identico. Se cambi numeri o urti, le partite aperte rivedono l'ultimo tiro diverso ma si riallineano da sole a `dopo`.
 - **Dal calcio d'inizio non si segna** (Leo): se il primo tiro finisce in porta è fallo, si torna in formazione e batte l'altro. `campo.js` lo capisce dalle posizioni, nel database non c'è niente in più.
 - **Un tappo fermo in porta** torna sulla linea a fine tiro. Dopo un gol tira chi l'ha preso; nella serie comincia chi ha perso la partita.
+- **Il primo calcio d'inizio lo decide la moneta** (Leo). Online non la lancia nessuno dei due: vale l'ora del server in `creata` (pari = chi ha creato, dispari = chi entra) e le regole rifiutano il contrario.
 - **Database:** `soccerbar/partite/<id>` e `soccerbar/classifica/<chiave>` (vittorie), forma in testa a `online.js`. Chi non tira per 3 giorni può perdere: l'altro preme "Vinci". Finché mancano le regole la parte online resta nascosta.
 - Mancano: suoni, posta in GGB, cose da comprare, avviso "tocca a te" nel resto del sito.
 

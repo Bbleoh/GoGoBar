@@ -8,9 +8,11 @@
    Stato come testo: 'x,y;x,y;...(10 tappi, poi la palla)|turno|gol-gol|vinte-vinte'. Tiro: 'indice,vx,vy'.
 
    window.SoccerCampo:
-     avvia({ tipo, serie, nomi, umani: [bool, bool], stato?, attendi?, suTurno(turno), suTiro({ prima, tiro, dopo, vince }), suFine(chi), suUscita() })
+     avvia({ tipo, serie, nomi, umani: [bool, bool], stato?, attendi?, moneta?, suTurno(turno), suTiro({ prima, tiro, dopo, vince }), suFine(chi), suUscita() })
+       moneta: true = lancio di moneta prima del calcio d'inizio (senza stato decide lei chi batte, con lo stato mostra chi batte)
      simula(stato, tiro) → { dopo, gol (0, 1 o null), vince (0, 1 o null), palla, fallo? }
-     mostraMira(indice, dx, dy), tira(indice, vx, vy), riproduci(prima, tiro, dopo), chiudi(chi), stato(), fase()   */
+     mostraMira(indice, dx, dy), tira(indice, vx, vy), riproduci(prima, tiro, dopo), chiudi(chi), stato(), fase()
+     ritratto(canvas, squadra, nome)   un tappo (o 'palla', 'bot-facile', ...) disegnato su un altro canvas   */
 (function () {
   'use strict';
   function ip(a, b) { return Math.sqrt(a * a + b * b); }
@@ -23,7 +25,7 @@
   var tela = document.getElementById('c'), x = tela.getContext('2d');
   var scala = 1, ox = 0, oy = 0, girato = false, dpr = 1, W = 0, H = 0;
   var tappi, palla, turno, gol, mira = null, fase = 'mira', attesa = 0, polvere = [], tempo = 0, chi = 0, tavolo, foto = {};
-  var DURATA_GOL = 2.6, DURATA_FALLO = 1.7, RIENTRO = .4, tocco = [null, null], marcatore = null, scossa = 0, rientri = [], battuta = false, tiratore = null;
+  var DURATA_GOL = 2.6, DURATA_FALLO = 1.7, DURATA_MONETA = 3, VOLO = 1.35, RIENTRO = .4, tocco = [null, null], marcatore = null, scossa = 0, rientri = [], battuta = false, tiratore = null;
   var reti = [{ y: 280, a: 0, v: 0 }, { y: 280, a: 0, v: 0 }], cifre = [{ da: 0, a: 0, t: 1 }, { da: 0, a: 0, t: 1 }], accesa = [1, 0];
   var calmo = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -309,6 +311,37 @@
     m = molla((eta - .05) / .7); if (m > .15) tappone(tiratore, L / 2 - 270, A / 2, 88 * m, 0);
     x.restore();
   }
+  // ---- moneta: oro col gatto = gialli, rossa col pallone = rossi
+  function faccia(s, r) {
+    var c = COLORI[s], g = x.createLinearGradient(-r, -r, r, r), i; g.addColorStop(0, c[2]); g.addColorStop(.5, c[0]); g.addColorStop(1, c[1]);
+    x.fillStyle = g; x.beginPath(); x.arc(0, 0, r, 0, 6.284); x.fill();
+    x.fillStyle = c[1]; for (i = 0; i < 40; i++) { var a = i / 40 * 6.2832; x.beginPath(); x.arc(Math.cos(a) * r * .92, Math.sin(a) * r * .92, r * .025, 0, 6.284); x.fill(); }
+    x.beginPath(); x.arc(0, 0, r * .83, 0, 6.284); x.fillStyle = s ? '#a51f27' : '#c8932a'; x.fill(); x.lineWidth = r * .035; x.strokeStyle = c[2]; x.stroke();
+    if (s) disegnaPalla({ x: 0, y: 0, r: r * .5, rot: [1, 0, 0, 0, 1, 0, 0, 0, 1] });
+    else if (foto.neko.width) { var h = r * 1.4, w = h * foto.neko.width / foto.neko.height; x.drawImage(foto.neko, -w / 2, -h / 2, w, h); }
+  }
+  function moneta() {
+    var eta = (calmo ? 1.6 : DURATA_MONETA) - attesa, p = calmo ? 1 : Math.min(1, eta / VOLO), dopo = eta - (calmo ? 0 : VOLO), c = COLORI[turno], velo = Math.min(1, eta / .25, attesa / .3), m;
+    var alto = 4 * p * (1 - p), giri = (12 + turno) * Math.PI * (1 - Math.pow(1 - p, 1.6)), k = Math.cos(giri), sy = Math.max(.03, Math.abs(k)), r = 92 + alto * 66, cy = A / 2 - 34 - alto * 70;
+    if (dopo > 0) sy = 1 - (calmo ? 0 : Math.sin(Math.min(1, dopo / .45) * 9.42) * .16 * Math.max(0, 1 - dopo / .45));
+    x.fillStyle = 'rgba(2,20,9,' + .74 * velo + ')'; x.fillRect(0, 0, L, A);
+    x.save(); x.globalAlpha = Math.max(0, velo);
+    if (dopo > 0) {
+      x.save(); x.translate(L / 2, cy); x.globalAlpha = .13 * velo * Math.min(1, dopo / .2); x.fillStyle = '#fff'; x.beginPath(); x.rect(-L / 2, -cy, L, A); x.clip();
+      for (var i = 0; i < 14; i++) { var g = i / 14 * 6.2832 + (calmo ? 0 : tempo * .3); x.beginPath(); x.moveTo(0, 0); x.lineTo(Math.cos(g) * 900, Math.sin(g) * 900); x.lineTo(Math.cos(g + .22) * 900, Math.sin(g + .22) * 900); x.fill(); }
+      x.restore();
+    }
+    x.fillStyle = 'rgba(0,0,0,.4)'; x.beginPath(); x.ellipse(L / 2, A / 2 + 74, 84 * (1 - alto * .45), 15 * (1 - alto * .45), 0, 0, 6.284); x.fill();
+    x.save(); x.translate(L / 2, cy); if (girato) x.rotate(-Math.PI / 2);
+    x.save(); x.translate(0, 13 * (1 - sy) + 5); x.scale(1, sy); x.fillStyle = COLORI[k >= 0 ? 0 : 1][1]; x.beginPath(); x.arc(0, 0, r, 0, 6.284); x.fill(); x.restore();
+    x.scale(1, sy); faccia(k >= 0 ? 0 : 1, r);
+    x.restore();
+    if (dopo > 0) {
+      if (P.nomi[turno]) lettere(P.nomi[turno], L / 2, A / 2 + 142, 84, c[2], dopo + .12);
+      else tappi.filter(function (t) { return t.s === turno; }).forEach(function (t, q) { m = molla((dopo - q * .06) / .7); if (m > .2) tappone(t, L / 2 + (q - 2) * 118, A / 2 + 152 - (calmo ? 0 : Math.abs(Math.sin(dopo * 5 - q * .7)) * 14), 48 * m, 0); });
+    }
+    x.restore();
+  }
   function finale() {
     var eta = -attesa, c = COLORI[chi], i, m;
     x.fillStyle = 'rgba(2,20,9,' + Math.min(.72, eta * 2) + ')'; x.fillRect(0, 0, L, A);
@@ -323,7 +356,7 @@
   function ombra(o) { x.fillStyle = 'rgba(0,20,5,.38)'; x.beginPath(); x.ellipse(o.x + 5, o.y + 8, o.r * 1.02, o.r * .98, 0, 0, 6.284); x.fill(); }
   function disegnaTappo(o) {
     var c = COLORI[o.s], r = o.r;
-    if (fase === 'mira' && P.umani[turno] && o.s === turno && !mira) {
+    if (fase === 'mira' && P.umani[turno] && o.s === turno && !mira && !o.ritratto) {
       x.strokeStyle = c[2]; x.globalAlpha = .45 + .35 * Math.sin(tempo * 4.5); x.lineWidth = 4;
       x.beginPath(); x.arc(o.x, o.y, r + 7, 0, 6.284); x.stroke(); x.globalAlpha = 1;
     }
@@ -377,6 +410,7 @@
     tappi.forEach(ombra); ombra(palla);
     tappi.forEach(disegnaTappo); disegnaPalla(palla); disegnaRete(0); disegnaRete(1);
     if (mira) disegnaMira();
+    if (fase === 'moneta') moneta();
     if (fase === 'gol') festa();
     if (fase === 'fallo') fischio();
     if (fase === 'fine') finale();
@@ -430,6 +464,33 @@
   addEventListener('resize', misura);
   SQUADRE[0].concat(SQUADRE[1]).forEach(function (n) { var i = new Image(); i.src = window.SOCCER_FOTO ? SOCCER_FOTO[n] : '../../risorse/img/membri/' + n + '.webp'; foto[n] = i; });
 
+  foto.neko = new Image(); foto.neko.src = window.SOCCER_FOTO ? SOCCER_FOTO.neko : '../../risorse/img/maneki-neko.webp';
+  // la faccia del bot, una per livello
+  ['facile', 'normale', 'difficile'].forEach(function (l, i) {
+    var t = foto['bot-' + l] = document.createElement('canvas'), g = t.getContext('2d'), luce = ['#7dffa0', '#8fe3ff', '#ff5a4d'][i];
+    t.width = t.height = 200; g.fillStyle = '#26343a'; g.fillRect(0, 0, 200, 200); g.lineCap = 'round'; g.lineJoin = 'round';
+    g.strokeStyle = '#aebcc2'; g.lineWidth = 7; g.beginPath(); g.moveTo(100, 60); g.lineTo(100, 34); g.stroke(); g.fillStyle = luce; g.beginPath(); g.arc(100, 29, 10, 0, 6.284); g.fill();
+    g.fillStyle = '#8b9ba2'; g.fillRect(26, 92, 148, 34); g.fillStyle = '#d5dfe3'; g.beginPath(); g.roundRect(42, 56, 116, 104, 16); g.fill();
+    g.fillStyle = '#11191c'; g.beginPath(); g.roundRect(54, 70, 92, 76, 9); g.fill();
+    g.strokeStyle = g.fillStyle = luce; g.lineWidth = 8;
+    [78, 122].forEach(function (a, k) {
+      var d = k ? 1 : -1; g.beginPath();
+      if (i === 0) { g.arc(a, 100, 9, 3.3, 6.12); g.stroke(); } else if (i === 1) { g.arc(a, 96, 9, 0, 6.284); g.fill(); }
+      else { g.moveTo(a + d * 13, 84); g.lineTo(a - d * 11, 94); g.stroke(); g.beginPath(); g.arc(a, 103, 7, 0, 6.284); g.fill(); }
+    });
+    g.beginPath(); if (i === 0) g.arc(100, 114, 16, .3, 2.84); else if (i === 1) { g.moveTo(86, 126); g.lineTo(114, 126); } else { g.moveTo(80, 132); [90, 100, 110, 120].forEach(function (a, k) { g.lineTo(a, k % 2 ? 132 : 122); }); } g.stroke();
+  });
+  function ritratto(su, s, nome) {
+    var f = foto[nome], mio = x, storto = girato, r = su.width / 2 - 3;
+    function fai() {
+      mio = x; storto = girato; x = su.getContext('2d'); girato = false;
+      x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, su.width, su.height); x.translate(su.width / 2, su.height / 2);
+      if (nome === 'palla') disegnaPalla({ x: 0, y: 0, r: r, rot: [.8, 0, .6, 0, 1, 0, -.6, 0, .8] });
+      else { x.scale(r / R, r / R); disegnaTappo({ x: 0, y: 0, r: R, s: s, n: nome, a: 0, ritratto: true }); }
+      x = mio; girato = storto;
+    }
+    if (f && f.complete === false) f.addEventListener('load', fai); fai();
+  }
   function termina() {
     fase = 'fine'; attesa = 0; ultima = vinte[chi] >= servono(); atteso = ultima ? null : atteso;
     coriandoli(0, A / 2, 1, chi, 90); coriandoli(L, A / 2, -1, chi, 90);
@@ -437,9 +498,9 @@
   }
   function avvia(opzioni, inizia) {
     P = opzioni; atteso = null; mira = null; ultima = false; polvere = []; scossa = 0; resto = 0;
-    if (P.stato) leggi(P.stato); else { gol = [0, 0]; vinte = [0, 0]; segna(0); segna(1); turno = inizia || 0; schiera(); }
+    if (P.stato) leggi(P.stato); else { gol = [0, 0]; vinte = [0, 0]; segna(0); segna(1); turno = P.moneta ? (Math.random() < .5 ? 0 : 1) : inizia || 0; schiera(); }
     chi = 1 - turno;
-    if (P.attendi) fase = 'attendi'; else entraMira();
+    if (P.attendi) fase = 'attendi'; else if (P.moneta) { fase = 'moneta'; attesa = calmo ? 1.6 : DURATA_MONETA; } else entraMira();
   }
 
   var prima = 0, resto = 0;
@@ -447,6 +508,7 @@
     var dt = Math.min(.05, (ora - prima) / 1000 || 0); prima = ora; tempo += dt;
     if (fase === 'corsa' || fase === 'gol' || fase === 'fallo') { resto += fase === 'gol' && DURATA_GOL - attesa < .5 && !calmo ? dt * .35 : dt; while (resto >= PASSO) { passo(); resto -= PASSO; } }
     if (fase === 'gol' && (attesa -= dt) <= 0) { if (gol[chi] >= GOL_VITTORIA) { vinte[chi]++; termina(); } else { schiera(); entraMira(); } }
+    else if (fase === 'moneta') { if ((attesa -= dt) <= 0) entraMira(); }
     else if (fase === 'fallo') { if ((attesa -= dt) <= 0) { schiera(); entraMira(); } }
     else if (fase === 'fine') {
       attesa -= dt;
@@ -462,7 +524,7 @@
     cifre.forEach(function (c) { c.t += dt / .55; });
     [0, 1].forEach(function (s) {
       var n = reti[s]; n.v += (-n.a * 320 - n.v * 9) * dt; n.a = Math.max(-10, Math.min(24, n.a + n.v * dt));
-      var acc = fase === 'gol' || fase === 'fine' ? chi === s : turno === s; accesa[s] += ((acc ? 1 : 0) - accesa[s]) * Math.min(1, dt * 7);
+      var acc = fase === 'moneta' ? attesa < DURATA_MONETA - VOLO && turno === s : fase === 'gol' || fase === 'fine' ? chi === s : turno === s; accesa[s] += ((acc ? 1 : 0) - accesa[s]) * Math.min(1, dt * 7);
     });
     polvere = polvere.filter(function (p) { p.t -= dt * 1.8; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .94; p.vy *= .94; if (p.g !== undefined) { p.g += p.vg * dt; p.y += 45 * dt; } return p.t > 0; });
     disegna(); requestAnimationFrame(giro);
@@ -471,7 +533,7 @@
   if (document.fonts && document.fonts.load) document.fonts.load('700 40px Fredoka');
   window.SoccerCampo = {
     L: L, A: A, R: R, RP: RP, V_MAX: V_MAX, TIRO_MAX: TIRO_MAX, INIZIO: formazione() + '|0|0-0|0-0',
-    avvia: avvia, simula: simula, tira: tira, riproduci: riproduci, stato: scrivi,
+    avvia: avvia, simula: simula, tira: tira, riproduci: riproduci, ritratto: ritratto, SQUADRE: SQUADRE, stato: scrivi,
     fase: function () { return fase; }, serie: function () { return P.serie; }, partita: function () { return P; },
     mostraMira: function (i, dx, dy) { if (fase === 'mira') mira = { o: tappi[i], dx: dx, dy: dy, id: 'mostra' }; },
     // partita chiusa senza un tiro: abbandono o tempo scaduto

@@ -22,24 +22,32 @@
 
   <main id="lobby">
     <a class="tasto indietro" href="../#soccer-bar">← Giochi</a>
-    <section class="gioca">
-      <h1><span>Soccer</span> <span>Bar</span></h1>
+    <header class="cima">
+      <h1 aria-label="Soccer Bar"><span aria-hidden="true">S<canvas class="palla" width="200" height="200"></canvas>ccer</span> <span aria-hidden="true">Bar</span></h1>
       <div class="scelta" id="serie" role="group" aria-label="Modalità">
         <button type="button" value="1">Secca</button><button type="button" value="3">Al meglio di 3</button><button type="button" value="5">Al meglio di 5</button>
       </div>
-      <div class="modo">
-        <button id="bot" class="tasto grande" type="button">Contro il bot</button>
+    </header>
+    <div class="tavoli">
+      <section class="carta">
+        <div class="scena" aria-hidden="true"><canvas class="t" data-squadra="0" width="280" height="280"></canvas><canvas class="palla" width="120" height="120"></canvas><canvas class="t" id="robot" width="280" height="280"></canvas></div>
         <div class="scelta" id="livello" role="group" aria-label="Difficoltà del bot">
           <button type="button" value="facile">Facile</button><button type="button" value="normale">Normale</button><button type="button" value="difficile">Difficile</button>
         </div>
-      </div>
-      <button id="due" class="tasto grande" type="button">In due qui</button>
-    </section>
-    <section id="online" class="online" hidden>
-      <div class="testa"><h2>Online</h2><button id="crea" class="tasto rosso" type="button">Crea partita</button><a id="entra" class="tasto rosso" href="../../#account">Entra</a></div>
-      <ul id="elenco"></ul>
-      <div id="classifica" hidden><h2>Vittorie</h2><ol id="podio"></ol></div>
-    </section>
+        <button id="bot" class="tasto grande" type="button">Contro il bot</button>
+      </section>
+      <section class="carta">
+        <div class="scena" aria-hidden="true"><canvas class="t" data-squadra="0" width="280" height="280"></canvas><canvas class="palla" width="120" height="120"></canvas><canvas class="t" data-squadra="1" width="280" height="280"></canvas></div>
+        <button id="due" class="tasto grande" type="button">In due qui</button>
+      </section>
+      <section id="online" class="carta" hidden>
+        <h2>Online</h2>
+        <div class="scena" aria-hidden="true"><canvas class="t" data-squadra="0" width="280" height="280"></canvas><canvas class="palla" width="120" height="120"></canvas><span class="t vuoto">?</span></div>
+        <ul id="elenco"></ul>
+        <button id="crea" class="tasto grande rosso" type="button">Crea partita</button><a id="entra" class="tasto grande rosso" href="../../#account">Entra</a>
+      </section>
+    </div>
+    <div id="classifica" hidden><h2>Vittorie</h2><ol id="podio"></ol></div>
     <p id="errore" role="alert"></p>
   </main>
 

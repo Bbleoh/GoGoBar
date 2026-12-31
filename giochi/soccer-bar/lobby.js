@@ -5,6 +5,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var MEM = 'soccerBar.scelte', scelte = { serie: 1, livello: 'normale' };
   try { Object.assign(scelte, JSON.parse(localStorage.getItem(MEM)) || {}); } catch (e) {}
+  var lanciate = {};                                                   // partite online di cui si è già vista la moneta
   var aperta = null, vista = 0, chiusa = false, inviando = null;       // la partita online sullo schermo
 
   function el(tag, cls, testo) { var e = document.createElement(tag); if (cls) e.className = cls; if (testo !== undefined) e.textContent = testo; return e; }
@@ -15,26 +16,35 @@
     var tasti = $(id).querySelectorAll('button');
     function segna() { tasti.forEach(function (b) { b.setAttribute('aria-pressed', String(b.value === String(scelte[chiave]))); }); }
     tasti.forEach(function (b) {
-      b.onclick = function () { scelte[chiave] = chiave === 'serie' ? +b.value : b.value; try { localStorage.setItem(MEM, JSON.stringify(scelte)); } catch (e) {} segna(); };
+      b.onclick = function () { scelte[chiave] = chiave === 'serie' ? +b.value : b.value; try { localStorage.setItem(MEM, JSON.stringify(scelte)); } catch (e) {} segna(); if (chiave === 'livello') robot(); };
     });
     segna();
   }
-  gruppo('serie', 'serie'); gruppo('livello', 'livello');
+  // ---- i tappi della lobby: facce diverse a ogni visita
+  function facce() {
+    var da = Math.random() * 5 | 0;
+    document.querySelectorAll('[data-squadra]').forEach(function (t, i) { var s = +t.dataset.squadra; C.ritratto(t, s, C.SQUADRE[s][(da + i * 2) % 5]); });
+    robot();
+  }
+  function robot() { C.ritratto($('robot'), 1, 'bot-' + scelte.livello); }
+  document.querySelectorAll('.palla').forEach(function (t) { C.ritratto(t, 0, 'palla'); });
+  document.querySelectorAll('.scena').forEach(function (s) { s.onclick = function () { var b = s.parentNode.querySelector('.tasto.grande:not([hidden])'); if (b) b.click(); }; });
+  gruppo('serie', 'serie'); gruppo('livello', 'livello'); facce();
 
   // ---- partite sullo stesso dispositivo
   function entraInCampo() { document.body.classList.add('in-campo'); errore(); }
   function mioNome() { var i = O.io(); return i ? i.nome : ''; }
   function demo() { C.avvia({ tipo: 'demo', serie: 1, nomi: ['', ''], umani: [false, false], suTurno: function () { B.gioca('facile'); } }, 0); }
   function lobby() {
-    aperta = null; inviando = null; B.ferma(); $('attesa').hidden = true; document.body.classList.remove('in-campo');
+    aperta = null; inviando = null; B.ferma(); $('attesa').hidden = true; document.body.classList.remove('in-campo'); facce();
     if (location.hash) history.replaceState(history.state, '', location.pathname + location.search);
     demo(); disegna(); podio();
   }
   $('bot').onclick = function () {
     var l = scelte.livello; entraInCampo();
-    C.avvia({ tipo: 'bot', serie: scelte.serie, nomi: [mioNome(), 'Bot'], umani: [true, false], suTurno: function (t) { if (t === 1) B.gioca(l); } }, 0);
+    C.avvia({ tipo: 'bot', serie: scelte.serie, nomi: [mioNome(), 'Bot'], umani: [true, false], moneta: true, suTurno: function (t) { if (t === 1) B.gioca(l); } }, 0);
   };
-  $('due').onclick = function () { B.ferma(); entraInCampo(); C.avvia({ tipo: 'due', serie: scelte.serie, nomi: ['', ''], umani: [true, true] }, 0); };
+  $('due').onclick = function () { B.ferma(); entraInCampo(); C.avvia({ tipo: 'due', serie: scelte.serie, nomi: ['', ''], umani: [true, true], moneta: true }, 0); };
   $('via').onclick = lobby;
 
   // ---- partita online
@@ -53,10 +63,12 @@
     if (vista < 0) {
       // ultimo tiro dell'altro: si rivede; il proprio no
       var rivedi = p.n > 0 && p.prima && (+p.prima.split('|')[1] !== io || solo);
-      vista = p.n;
-      C.avvia({ tipo: 'online', serie: p.serie, nomi: [p.a.nome, p.b ? p.b.nome : ''], umani: [!solo && io === 0, !solo && io === 1], stato: rivedi ? p.prima : p.dopo, attendi: !p.b || rivedi || !!p.vince,
+      // chi apre per la prima volta vede la moneta, poi (da controlla) l'eventuale primo tiro
+      var moneta = !!p.b && !p.vince && p.n <= (rivedi ? 1 : 0) && !lanciate[aperta]; if (moneta) lanciate[aperta] = true;
+      vista = moneta ? 0 : p.n;
+      C.avvia({ tipo: 'online', serie: p.serie, nomi: [p.a.nome, p.b ? p.b.nome : ''], umani: [!solo && io === 0, !solo && io === 1], stato: rivedi ? p.prima : p.dopo, moneta: moneta, attendi: !p.b || (rivedi && !moneta) || !!p.vince,
         suTiro: function (m) { tirato(p, m); }, suTurno: function () { controlla(); }, suUscita: lobby });
-      if (p.b) { if (rivedi) C.riproduci(p.prima, p.tiro, p.vince ? null : p.dopo); else if (p.vince) { chiusa = true; C.chiudi(p.vince === 'b' ? 1 : 0); } }
+      if (p.b && !moneta) { if (rivedi) C.riproduci(p.prima, p.tiro, p.vince ? null : p.dopo); else if (p.vince) { chiusa = true; C.chiudi(p.vince === 'b' ? 1 : 0); } }
       return;
     }
     if (p.b && C.fase() === 'attendi') { vista = -1; return mostra(p); }
@@ -95,7 +107,8 @@
       var g = p.dopo.split('|')[2].split('-'), v = p.dopo.split('|')[3].split('-'); if (l === 'b') { g.reverse(); v.reverse(); }
       sotto.textContent += ' · ' + g.join('-') + (p.serie > 1 ? ' (' + v.join('-') + ')' : '');
     }
-    var testo = el('span', 'testo'); testo.append(chi, sotto); li.append(testo);
+    var testo = el('span', 'testo'), faccia = el('canvas', 'faccina'), s = l === 'a' && p.b ? 1 : 0, n = 0; testo.append(chi, sotto);
+    faccia.width = faccia.height = 96; id.split('').forEach(function (c) { n += c.charCodeAt(0); }); C.ritratto(faccia, s, C.SQUADRE[s][n % 5]); li.append(faccia, testo);
     if (l && !p.vince) {
       via = el('button', 'lascia', '×'); via.type = 'button'; via.setAttribute('aria-label', p.b ? 'Abbandona' : 'Annulla');
       via.onclick = function () {
@@ -122,12 +135,13 @@
     }).sort(function (x, y) { return peso(tutte[x]) - peso(tutte[y]) || tutte[y].mossa - tutte[x].mossa; }).slice(0, 30);
     var firma = JSON.stringify(ids.map(function (id) { var p = tutte[id]; return [id, p.n, p.turno, p.b && p.b.nome, p.vince, O.scaduta(p)]; })) + (io && io.id);
     if (firma !== disegna.firma) { disegna.firma = firma; $('elenco').replaceChildren.apply($('elenco'), ids.map(function (id) { return riga(id, tutte[id]); })); }
+    $('online').classList.toggle('piena', ids.length > 0);
     var tocca = ids.filter(function (id) { return peso(tutte[id]) === 0; }).length;
     document.title = (tocca ? '(' + tocca + ') ' : '') + 'Soccer Bar · GoGoBar';
   }
   function podio() {
     if (!O.attivo) return;
-    O.classifica(5).then(function (r) {
+    O.classifica(3).then(function (r) {
       $('podio').replaceChildren.apply($('podio'), r.map(function (x) { var li = el('li'), n = el('b', '', x.nome); n.translate = false; li.append(n, el('span', '', x.punti)); return li; }));
       $('classifica').hidden = !r.length;
     });

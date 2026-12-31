@@ -2,7 +2,8 @@
 
    Database (regole in firebase/regole.json)
      soccerbar/partite/<id> = {
-       a: { id, nome }, b: { id, nome },   a crea la partita, gioca coi gialli e tira per primo; senza b è una proposta
+       a: { id, nome }, b: { id, nome },   a crea la partita, gioca coi gialli; senza b è una proposta
+       chi batte il calcio d'inizio: la moneta è l'ora del server in creata, pari = a, dispari = b (le regole lo controllano)
        serie: 1 | 3 | 5, creata, mossa,    mossa = ora dell'ultimo tiro
        n, turno: 'a' | 'b',                n = tiri fatti, turno = a chi tocca
        prima, tiro, dopo,                  l'ultimo tiro, scritto come in campo.js: chi apre la partita lo rivede da qui
@@ -59,7 +60,10 @@
     var i = io(), id = nuovoId();
     return A.db(RAMO + id, 'PUT', { a: { id: i.id, nome: i.nome }, serie: serie, creata: ORA, mossa: ORA, n: 0, turno: 'a', dopo: stato }).then(function () { return id; });
   }
-  function entra(id) { var i = io(); return A.db(RAMO + id, 'PATCH', { b: { id: i.id, nome: i.nome }, mossa: ORA }); }
+  function entra(id) {
+    var i = io(), p = partite[id], croce = p.creata % 2 === 1;
+    return A.db(RAMO + id, 'PATCH', { b: { id: i.id, nome: i.nome }, mossa: ORA, turno: croce ? 'b' : 'a', dopo: croce ? p.dopo.replace('|0|0-0|0-0', '|1|0-0|0-0') : p.dopo });
+  }
   function manda(id, n, m) {
     var c = { n: n, prima: m.prima, tiro: m.tiro, dopo: m.dopo, turno: m.dopo.split('|')[1] === '0' ? 'a' : 'b', mossa: ORA };
     if (m.vince !== null) c.vince = m.vince ? 'b' : 'a';
