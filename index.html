@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <!-- filodiffusione: tra le pagine con data-filodiffusione la musica non si ferma (vedi risorse/js/filodiffusione.js) -->
   <script src="risorse/js/filodiffusione.js?v=2"></script>
-  <script src="risorse/js/lingua.js?v=4"></script>
+  <script src="risorse/js/lingua.js?v=5"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>GoGoBar · Collettivo M.I.A.O.</title>
   <meta name="description" content="Video, musica e giochi del Collettivo M.I.A.O.">
@@ -621,11 +621,11 @@
 <script src="risorse/js/crivo.js?v=11"></script>
 <script src="risorse/js/copertina.js?v=4"></script>
 <!-- account GoGoBar senza password (👤 nel menu in alto) -->
-<script src="risorse/js/database.js?v=3"></script>
-<script src="risorse/js/account.js?v=7"></script>
+<script src="risorse/js/database.js?v=4"></script>
+<script src="risorse/js/account.js?v=8"></script>
 <script src="risorse/js/account-ui.js?v=9"></script>
 <script src="risorse/js/bacheca.js?v=1"></script>
-<script src="risorse/js/gogoldbar.js?v=14"></script>
+<script src="risorse/js/gogoldbar.js?v=15"></script>
 <script>
   // dai giochi (es. la bisca) si arriva con #account: apre subito il pannello 👤
   if (location.hash === '#account' && window.GoGoAccountUI && window.GoGoAccount && GoGoAccount.attivo) {
@@ -772,6 +772,7 @@
     if (!l.length || !ticker.isConnected) return;
     scritte = l.map(s => s.testo);
     prossima = 0; posRaro = -1;   // la prossima frase che entra è la prima comprata
+    while (ticker.childElementCount > 2 && ticker.offsetWidth - ticker.lastElementChild.offsetWidth - x > finestra.clientWidth) ticker.lastElementChild.remove();   // via quelle già in coda fuori dallo schermo
     if (ridotto.matches) { ticker.replaceChildren(); riempiTicker(); }
   });
 

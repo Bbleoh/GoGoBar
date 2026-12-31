@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <!-- filodiffusione: tra le pagine con data-filodiffusione la musica non si ferma (vedi risorse/js/filodiffusione.js) -->
   <script src="../risorse/js/filodiffusione.js?v=2"></script>
-  <script src="../risorse/js/lingua.js?v=4"></script>
+  <script src="../risorse/js/lingua.js?v=5"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Marketplace · GoGoBar</title>
   <meta name="theme-color" content="#0f0d0a">
@@ -71,6 +71,8 @@
     }
     [hidden] { display: none !important; }
     @media (max-width: 480px) { .top a.logo { font-size: 1.15rem; } .top-dx { gap: .5rem; } .top-dx .tasto { padding: .5rem .6rem; font-size: .8rem; } .top-dx .gga-txt { display: none; } }
+    .pezzi button { content-visibility: auto; contain-intrinsic-size: auto 200px; }
+    .pezzi.gatti button { contain-intrinsic-size: auto 290px; }
   </style>
   <link rel="stylesheet" href="../risorse/css/tasti.css?v=1">
 </head>
@@ -92,16 +94,16 @@
 </main>
 
 <script src="../contenuti.js?v=41"></script>
-<script src="../risorse/js/database.js?v=3"></script>
-<script src="../risorse/js/account.js?v=7"></script>
+<script src="../risorse/js/database.js?v=4"></script>
+<script src="../risorse/js/account.js?v=8"></script>
 <script src="../risorse/js/account-ui.js?v=9"></script>
-<script src="../risorse/js/gogoldbar.js?v=14"></script>
+<script src="../risorse/js/gogoldbar.js?v=15"></script>
 <script src="../risorse/js/avatar.js?v=1"></script>
 <script src="../risorse/js/radio.js?v=17"></script>
 <script src="../risorse/js/crivo.js?v=11"></script>
 <script>
 /*
- * MARKETPLACE: pezzi dell'avatar, skin del gatto della home, frase nella striscia della home. Disegni e prezzi in risorse/js/avatar.js,
+ * MARKETPLACE: pezzi del gogome (l'omino di ognuno), skin del gatto della home, frase nella striscia della home. Disegni e prezzi in risorse/js/avatar.js,
  * acquisti in risorse/js/gogoldbar.js (compra, compraBanner). Si prova tutto gratis, anche senza account; il tasto Compra chiede conferma una volta.
  * Indirizzi: #avatar, #gatto, #banner, oppure #<idPezzo> (da FOMO) per aprirlo già addosso.
  */
@@ -109,7 +111,7 @@
   const V = window.GoGoAvatar, P = V.PEZZI, K = V.COLORI, G = window.GoGoldBar, A = window.GoGoAccount, $ = id => document.getElementById(id);
   const E = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt() + ';');
   const ggb = n => `<span>${G.formatta(n)} ${G.icona}</span>`;
-  const LUNGO = 60, BANCHI = [['avatar', 'Avatar'], ['gatto', 'Gatto'], ['banner', 'Banner']];
+  const LUNGO = 60, BANCHI = [['avatar', 'Gogome'], ['gatto', 'Gatto'], ['banner', 'Banner']];
   let st = G.stato(), banco = 'avatar', cat = 'capelli', conferma = false, pago = false, toccato = false, mia = null;
   const chi = () => st.account && st.account.id || null;
   const addosso = () => st.av ? V.pulisci(st.av) : V.diSerie(A.chiave(st.account ? st.account.nome : 'gogobar'));
