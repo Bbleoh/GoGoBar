@@ -62,13 +62,16 @@ export function monta(av) {
   const q = { H, G: Te, pelle: av.pelle, col: av.colcap }, fa = (T2, k, col) => { const f = T2[id(av[k])]; return f ? f({ ...q, col }) : null; };
   if (av.capelli) capelli(id(av.capelli), q);
   const occhi = fa(OCCHI, 'occhi', av.colocc) || []; fa(SOPR, 'sopr', av.colcap); fa(NASO, 'naso', av.colcap); fa(BOCCA, 'bocca', av.colcap); fa(BARBA, 'barba', av.colcap);
-  G.userData = { testa: Te, su, mani, occhi, base: su.position.y, ty: Te.position.y };
+  G.userData = { testa: Te, su, mani, occhi, base: su.position.y, alto: 2 };
+  G.updateMatrixWorld(true); G.userData.alto = new T.Box3().setFromObject(su).max.y;
   return G;
 }
 function smonta(G) { G.removeFromParent(); G.traverse(o => { if (!o.isMesh) return; if (o.userData.mia) o.geometry.dispose(); const m = o.material; if (m.userData.mia) { if (m.map && !m.bumpMap) m.map.dispose(); m.dispose(); } }); }
 
 /* ── inquadrature: [centro y, altezza inquadrata] ── */
 const VISTE = { intero: [-.27, 6], busto: [.3, 3.9], faccia: [.6, 3.05], corpo: [-1.25, 3.3] };
+// chi è molto alto (o ha i capelli altissimi) si guarda da un po' più lontano
+const intera = G => { const a = Math.max(6, (G.userData.alto + 2.75) * 1.07); return [-2.95 + a * .4467 + (a - 6) * .04, a]; };
 function inquadra(cy, alto, asp) { const f = Math.max(alto, alto * .82 / asp); cam.aspect = asp; cam.updateProjectionMatrix(); const d = f / 2 / Math.tan(cam.fov * PI / 360); cam.position.set(0, cy + d * .045, d); cam.lookAt(0, cy, 0); }
 function scatta(ctx, w, h) {
   if (tela0.width < w || tela0.height < h) R.setSize(Math.max(tela0.width, w), Math.max(tela0.height, h), false);
@@ -88,7 +91,7 @@ function sviluppa() {
   while (coda.length && performance.now() - t0 < 14) {
     const c = coda.shift(); if (c.serve && !c.serve()) { c.ok(null); continue; }
     studio(); const vivi = scena.children.filter(o => o.userData.gogome); vivi.forEach(o => o.visible = false);
-    const G = monta(c.av), v = VISTE[c.vista], x = document.createElement('canvas'); x.width = x.height = c.lato; G.rotation.y = c.yaw ?? -.38; scena.add(G);
+    const G = monta(c.av), v = c.vista === 'intero' ? intera(G) : VISTE[c.vista], x = document.createElement('canvas'); x.width = x.height = c.lato; G.rotation.y = c.yaw ?? -.38; scena.add(G);
     inquadra(v[0] + (c.vista === 'intero' ? 0 : G.userData.base * .9), v[1], 1); scatta(x.getContext('2d'), c.lato, c.lato); smonta(G); vivi.forEach(o => o.visible = true);
     album.set(c.k, x); if (album.size > 260) album.delete(album.keys().next().value); c.ok(x);
   }
@@ -110,9 +113,9 @@ export function palco(dove) {
   function passo(t) {
     if (!vivo) return; requestAnimationFrame(passo);
     const fermo = !presa && Math.abs(vel) < .02 && molla > .999 && Math.abs(v[1] - meta[1]) < .004; if (!G || !vede || document.hidden || fermo && !sveglio && (quieto || t - ultimo < 32)) return;
-    const dt = Math.min(.05, (t - ultimo) / 1000 || .016); ultimo = t; sveglio = 0;
+    if (meta === VISTE.intero || meta.tutta) { meta = intera(G); meta.tutta = 1; } const dt = Math.min(.05, (t - ultimo) / 1000 || .016); ultimo = t; sveglio = 0;
     if (!presa) { giro += vel * dt; vel *= Math.exp(-dt * 2.6); }
-    const k = quieto ? 1 : 1 - Math.exp(-dt * 7); su = mix(su, meta === VISTE.intero ? 0 : G.userData.base * .9, k); v = [mix(v[0], meta[0], k), mix(v[1], meta[1], k)];
+    const k = quieto ? 1 : 1 - Math.exp(-dt * 7); su = mix(su, meta.tutta ? 0 : G.userData.base * .9, k); v = [mix(v[0], meta[0], k), mix(v[1], meta[1], k)];
     molla = Math.min(1, molla + dt / .5); const b = quieto ? 0 : Math.sin(molla * PI * 3) * Math.exp(-molla * 4.5) * (1 - molla) * .16, s = t / 1000, u = G.userData;
     G.rotation.y = giro; G.scale.set(1 - b * .6, 1 + b, 1 - b * .6); G.position.y = 2.65 * b;
     if (!quieto) {
