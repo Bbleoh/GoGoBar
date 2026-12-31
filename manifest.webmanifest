@@ -1,0 +1,44 @@
+{
+  "id": "./",
+  "name": "GoGoBar",
+  "short_name": "GoGoBar",
+  "description": "Video, musica e giochi del Collettivo M.I.A.O.",
+  "lang": "it",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0f0d0a",
+  "theme_color": "#0f0d0a",
+  "icons": [
+    {
+      "src": "risorse/img/icone/app-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "risorse/img/icone/app-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "risorse/img/icone/app-maschera-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Giochi",
+      "url": "giochi/"
+    },
+    {
+      "name": "Musica",
+      "url": "musica/"
+    },
+    {
+      "name": "Video",
+      "url": "video/"
+    }
+  ]
+}

@@ -94,6 +94,13 @@ Navigazione senza ricaricare la pagina tra home, musica, video, profilo e chi-si
 - Eventi su `document`: `gogofilo:uscita` e `gogofilo:pagina`.
 - Un video YouTube che parte mette in pausa la radio, e viceversa.
 
+## App installabile (manifest.webmanifest, sw.js, offline.html, risorse/js/app.js)
+
+- Il sito si installa come app (PWA). `app.js` e `<link rel="manifest">` stanno nel `<head>` delle pagine del sito, non nei giochi (che dentro l'app si aprono comunque).
+- `sw.js` non tiene in cache il sito, apposta: ogni merge si vede subito anche nell'app. Salva solo `offline.html`; se la cambi alza il numero di `CACHE` in `sw.js`.
+- Il tasto **App** in home (`data-gogobar-app`) compare solo dove si può installare. Su iPhone apre i due passaggi da fare e il codice per l'account, perché lì l'app non vede la memoria di Safari.
+- Icone: `risorse/img/icone/app-*.png` (`app-maschera-512.png` è quella che Android ritaglia).
+
 ## Firebase
 
 - Progetto `gogobar-ed267`, database `https://gogobar-ed267-default-rtdb.europe-west1.firebasedatabase.app`.

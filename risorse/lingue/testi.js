@@ -883,4 +883,12 @@ GoGoLingua.testi({
   "Ametista": ["Amethyst", "Amatista", "Αμέθυστος", "Ametist"],
   "Menta": ["Mint", "Menta", "Μέντα", "Nane"],
   "Rubino": ["Ruby", "Rubí", "Ρουμπίνι", "Yakut"],
+
+  // ── l'app (risorse/js/app.js) ──
+  "Installa l'app": ["Install the app", "Instala la app", "Εγκατάσταση της εφαρμογής", "Uygulamayı yükle"],
+  "App": ["App", "App", "App", "App"],
+  "Condividi, o prima ··· e poi Condividi": ["Share, or ··· first and then Share", "Compartir, o primero ··· y luego Compartir", "Κοινή χρήση, ή πρώτα ··· και μετά Κοινή χρήση", "Paylaş, ya da önce ··· sonra Paylaş"],
+  "Aggiungi alla schermata Home": ["Add to Home Screen", "Añadir a pantalla de inicio", "Προσθήκη στην οθόνη Αφετηρίας", "Ana Ekrana Ekle"],
+  "Nell'app: 👤 → \"Ho già un account\"": ["In the app: 👤 → \"I already have an account\"", "En la app: 👤 → \"Ya tengo cuenta\"", "Στην εφαρμογή: 👤 → \"Έχω ήδη λογαριασμό\"", "Uygulamada: 👤 → \"Zaten hesabım var\""],
+  "Dammi il codice": ["Give me the code", "Dame el código", "Δώσε μου τον κωδικό", "Kodu ver"],
 });

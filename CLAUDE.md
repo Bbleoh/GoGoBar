@@ -46,6 +46,7 @@ Leo vuole limitare l'uso. Valgono sempre:
 | `risorse/js/filodiffusione.js` | Navigazione "morbida" tra le pagine così la musica non si ferma |
 | `risorse/js/lingua.js`, `risorse/lingue/` | Cambio lingua (it, en, es, el, tr) con la bandiera in alto; le traduzioni sono in `testi.js` (regola 12) |
 | `risorse/js/copertina.js` | Copertine segnaposto disegnate per gli album senza immagine |
+| `manifest.webmanifest`, `sw.js`, `offline.html`, `risorse/js/app.js` | GoGoBar come app installabile. `sw.js` non tiene in cache il sito, apposta: dettagli in docs/sito.md |
 | `firebase/regole.json` | Regole del database. **Leo le incolla a mano** nella console Firebase |
 | `giochi/bisca-del-tromba/` | Casinò "La Bisca der Tromba" (blackjack, roulette, slot, plinko, mine, ...) |
 | `giochi/corri-marf/` | "Corri Marf!", endless runner 2D su canvas, un solo `index.html` |
