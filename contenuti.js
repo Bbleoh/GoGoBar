@@ -65,6 +65,13 @@ const CONTENUTI = {
       link: 'giochi/gogobarty/',
       immagine: 'giochi/gogobarty/copertina.jpg?v=2',
     },
+    {
+      titolo: 'Soccer Bar',
+      descrizione: 'Calcio coi tappi, un tiro a testa.',
+      tag: ['Calcio', 'Tappi', 'Online'],
+      link: 'giochi/soccer-bar/',
+      immagine: 'giochi/soccer-bar/copertina.jpg?v=1',
+    },
   ],
 
   // I video sono divisi in playlist, nell'ordine in cui appaiono sul sito.

@@ -78,6 +78,19 @@ Horror 3D in prima persona di notte nei boschi di Capricchia (vicino ad Amatrice
 - **Debug:** `window.__crevil` (`PROVA.congela`, `PROVA.tempo`, `stato()`, `caccia()`, ...), `?veloce` accorcia le attese.
 - Leo decide la direzione un pezzo alla volta: costruisci solo quello che chiede.
 
+## Soccer Bar · `giochi/soccer-bar/`
+
+Calcio coi tappi a turni, come Soccer Stars: cinque tappi a testa con le foto di Chi siamo, si tira indietro il dito e si lascia. Nome provvisorio.
+
+- **Decise da Leo:** tavolo verde e orizzontale (su telefono in verticale si disegna girato), si vince a 3 gol, partita secca o al meglio di 3 o 5, i tappi entrano in porta. Le partite online restano aperte: botta e risposta anche a distanza di giorni, quasi in tempo reale se ci sono tutti e due.
+- **File:** `campo.js` fisica, disegno, regole (API in testa); `bot.js` prova i tiri con la stessa fisica, tre livelli; `online.js` database; `lobby.js` collega tutto.
+- **La fisica è deterministica** (passo fisso, solo + - * / e radice): online si manda il tiro e l'altro telefono lo rivede identico. Se cambi numeri o urti, le partite aperte rivedono l'ultimo tiro diverso ma si riallineano da sole a `dopo`.
+- **Dal calcio d'inizio non si segna** (Leo): se il primo tiro finisce in porta è fallo, si torna in formazione e batte l'altro. `campo.js` lo capisce dalle posizioni, nel database non c'è niente in più.
+- **Un tappo fermo in porta** torna sulla linea a fine tiro. Dopo un gol tira chi l'ha preso; nella serie comincia chi ha perso la partita.
+- **Il primo calcio d'inizio lo decide la moneta** (Leo). Online non la lancia nessuno dei due: vale l'ora del server in `creata` (pari = chi ha creato, dispari = chi entra) e le regole rifiutano il contrario.
+- **Database:** `soccerbar/partite/<id>` e `soccerbar/classifica/<chiave>` (vittorie), forma in testa a `online.js`. Chi non tira per 3 giorni può perdere: l'altro preme "Vinci". Finché mancano le regole la parte online resta nascosta.
+- Mancano: suoni, posta in GGB, cose da comprare, avviso "tocca a te" nel resto del sito.
+
 ## Strumenti fuori dalla repo
 
 Alcuni script di preparazione asset (ritaglio personaggi, sprite audio, texture PS1, preparazione musica, prove Playwright) e i file sorgente pesanti (WAV, ZIP dei modelli) stanno nei file di progetto di Leo, non in questa repo. Se ti servono, chiedili a Leo.

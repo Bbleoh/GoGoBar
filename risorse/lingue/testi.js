@@ -128,6 +128,9 @@ GoGoLingua.testi({
   "Passatevi il telefono, tirate i dadi e fate indovinare la parola con meno parole possibile.": ["Pass the phone around, roll the dice and get the others to guess the word using as few words as possible.", "Pasaos el móvil, tirad los dados y haced adivinar la palabra con las menos palabras posibles.", "Δώστε το κινητό γύρω γύρω, ρίξτε τα ζάρια και κάντε τους άλλους να βρουν τη λέξη με όσο λιγότερες λέξεις γίνεται.", "Telefonu elden ele dolaştırın, zarları atın ve kelimeyi olabildiğince az kelimeyle anlattırın."],
   "Party": ["Party", "Fiesta", "Πάρτι", "Parti"],
   "Dadi": ["Dice", "Dados", "Ζάρια", "Zar"],
+  "Calcio coi tappi, un tiro a testa.": ["Bottle-cap football, one shot each.", "Fútbol con chapas, un tiro cada uno.", "Ποδόσφαιρο με καπάκια, μια βολή ο καθένας.", "Gazoz kapağıyla futbol, sırayla birer atış."],
+  "Calcio": ["Football", "Fútbol", "Ποδόσφαιρο", "Futbol"],
+  "Tappi": ["Bottle caps", "Chapas", "Καπάκια", "Kapaklar"],
   "Dal vivo": ["In person", "En persona", "Από κοντά", "Yüz yüze"],
 
   // ── bacheca ──
