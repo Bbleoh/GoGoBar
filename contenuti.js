@@ -218,19 +218,23 @@ const CONTENUTI = {
     ],
     // planisfero: dove siamo stati. livello 1 = visitato, 2 = ci abitiamo adesso (0 = mai stati, non serve scriverlo).
     // lat/lon in gradi decimali (si trovano su Google Maps: tasto destro sul punto).
-    // chi: chi abita lì, con i nomi scritti come in membri (basta uno dei nomi della lista).
-    // Cliccando il pallino rosso la pagina sale alla banda ed evidenzia queste persone.
+    // chi: chi ci abita o c'è stato, con i nomi scritti come in membri (basta uno dei nomi della lista).
+    // Cliccando il pallino si accendono queste persone nella fila di facce sotto la mappa.
     luoghi: [
       { nome: 'Roma',   lat: 41.9028, lon: 12.4964, livello: 2, chi: ['Leo', 'Cele', 'Marf', 'Tromba', 'Gian', 'Gianni', 'Flavio'] },
       { nome: 'Zurigo', lat: 47.3769, lon: 8.5417,  livello: 2, chi: ['Vito'] },
       { nome: 'Jena',   lat: 50.9271, lon: 11.5892, livello: 2, chi: ['Marco'] },
       { nome: 'Torino', lat: 45.0703, lon: 7.6869,  livello: 2, chi: ['Crivo'] },
-      // paesi visitati: il punto sta più o meno al centro
-      { nome: 'Cina',     lat: 35.86, lon: 104.19, livello: 1 },
-      { nome: 'Colombia', lat: 4.57,  lon: -74.30, livello: 1 },
-      { nome: 'Germania', lat: 51.17, lon: 10.45,  livello: 1 },
-      { nome: 'Grecia',   lat: 39.07, lon: 21.82,  livello: 1 },
-      { nome: 'Svizzera', lat: 46.82, lon: 8.23,   livello: 1 },
+      // viaggi (Grecia e Svizzera: il punto sta al centro del paese)
+      { nome: 'Beijing',         lat: 39.9042, lon: 116.4074, livello: 1, chi: ['Cele'] },
+      { nome: 'Medellín',        lat: 6.2442, lon: -75.5812, livello: 1, chi: ['Vito'] },
+      { nome: 'Berlino',         lat: 52.52, lon: 13.405, livello: 1, chi: ['Marf', 'Gian', 'Crivo', 'Cele', 'Gianni', 'Marco', 'Tromba'] },
+      { nome: 'Grecia',          lat: 39.07, lon: 21.82, livello: 1, chi: ['Marco', 'Tromba', 'Cele', 'Gianni'] },
+      { nome: 'Svizzera',        lat: 46.82, lon: 8.23, livello: 1, chi: ['Vito', 'Crivo', 'Leo'] },
+      { nome: 'Reykjavik',       lat: 64.1466, lon: -21.9426, livello: 1, chi: ['Vito'] },
+      { nome: 'San Pier Niceto', lat: 38.16, lon: 15.35, livello: 1, chi: ['Marf', 'Leo', 'Gianni', 'Crivo', 'Cele'] },
+      { nome: 'Castiglioncello', lat: 43.405, lon: 10.41, livello: 1, chi: ['Cele', 'Crivo', 'Flavio', 'Gianni', 'Leo', 'Marco', 'Marf', 'Tromba', 'Vito'] },
+      { nome: 'Davoli Marina',   lat: 38.655, lon: 16.55, livello: 1, chi: ['Marf', 'Cele', 'Marco', 'Crivo', 'Leo', 'Tromba', 'Gianni', 'Gian'] },
     ],
   },
 

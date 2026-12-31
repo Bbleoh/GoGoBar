@@ -9,7 +9,7 @@ Script classico che definisce `CONTENUTI` e le liste piatte `TUTTI_I_VIDEO` e `T
 - `giochi`: card `{ titolo, descrizione, link, immagine, tag, inEvidenza, inArrivo }`.
 - `video`: playlist `{ playlist, video: [{ titolo, youtube }] }` (Manicalde, Memozzi, Kasti, Sketch, D'autore, Videoclip). Video YouTube "non in elenco".
 - `musica`: album `{ album, copertina, retro?, mappa?, sblocco?, brani: [{ titolo, artisti, prod?, file, durata }] }`. Album: "OG Tracks", "MSF EP", "Re-edit 2026" (a pagamento in GGB), più album segreti sbloccabili giocando ("Corri Marf! OST", "La Bisca der Tromba OST"). `copertina` vuota = segnaposto disegnato da `risorse/js/copertina.js`. `mappa` = zone `[left, top, w, h]` in % sul retro, una per brano: la tracklist cliccabile.
-- `chiSiamo`: `membri` (10 × `{ nome, foto }`, foto in `risorse/img/membri/`) e `luoghi` (`{ nome, lat, lon, livello }`, livello 0/1/2) per la mappa a calore su `risorse/img/planisfero.svg`.
+- `chiSiamo`: `membri` (10 × `{ nome, foto }`, foto in `risorse/img/membri/`) e `luoghi` (`{ nome, lat, lon, livello, chi }`, livello 0/1/2, `chi` = i membri che si accendono sotto la mappa al clic) per la mappa a calore su `risorse/img/planisfero.svg`.
 
 Ogni volta che lo cambi, alza `contenuti.js?v=N` in tutte le pagine.
 
