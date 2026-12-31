@@ -1,0 +1,11 @@
+Suoni di "Borsa dei Pani"
+
+Tutti da Freesound, licenza CC0 1.0 (pubblico dominio), tagliati e filtrati:
+- galoppo.mp3: "Horses running final", https://freesound.org/s/583261/
+- boato.mp3: "Crowd Cheer", https://freesound.org/s/397434/
+- brusio.mp3: "Fenway Ambience 1", https://freesound.org/s/424295/
+- latrati.mp3: "dogs barking OWI", https://freesound.org/s/543162/
+- gabbie.mp3: "Metallic Slam Bang from Closing Gate", https://freesound.org/s/833566/
+- scatto.mp3: "Camera Shutter Click", https://freesound.org/s/271010/
+
+I cani, l'ippodromo e la borsa del pane sono disegnati dal codice (tavoli/ippodromo.js).

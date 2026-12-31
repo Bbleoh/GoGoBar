@@ -10,7 +10,7 @@ function slotOccupata() { return typeof sOccupata === 'function' && sOccupata();
 function plinkoOccupato() { return typeof pOccupata === 'function' && pOccupata(); }
 function portiereOccupato() { return typeof ptOccupato === 'function' && ptOccupato(); }
 function mineOccupato() { return typeof mnOccupato === 'function' && mnOccupato(); }
-// Hi-Lo, Dice, Torre del Drago, Moles, Keno, Tromba Time e Poker si registrano qui (originali.js): id → gioco
+// Hi-Lo, Dice, Torre del Drago, Moles, Keno, Tromba Time, Borsa dei Pani e Poker si registrano qui (originali.js): id → gioco
 const ORIGINALI = {};
 function originaliOccupati() { return Object.values(ORIGINALI).some(g => g.occupato()); }
 function tavoloLibero() { return phase === 'bet' && !rouletteOccupata() && !slotOccupata() && !plinkoOccupato() && !portiereOccupato() && !mineOccupato() && !originaliOccupati(); }
@@ -1666,7 +1666,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && document.getElementById('lb-panel').classList.contains('open')) { toggleLeaderboard(); return; }
   if (document.getElementById('overlay').classList.contains('show')) return;
   if (gioco === 'lobby') {
-    const t = { b: 'blackjack', r: 'roulette', s: 'slot', p: 'plinko', g: 'portiere', m: 'mine', h: 'hilo', d: 'dado', t: 'torre', o: 'talpe', k: 'keno', w: 'ttime', e: 'poker', c: 'colombo' }[e.key.toLowerCase()];
+    const t = { b: 'blackjack', r: 'roulette', s: 'slot', p: 'plinko', g: 'portiere', m: 'mine', h: 'hilo', d: 'dado', t: 'torre', o: 'talpe', k: 'keno', w: 'ttime', e: 'poker', c: 'colombo', n: 'pani' }[e.key.toLowerCase()];
     if (t && run) { e.preventDefault(); vaiA(t); }
     return;
   }
