@@ -60,12 +60,14 @@
     { id: 'effetto', nome: 'Effetti', vuoto: 'Niente' },
     { id: 'sfondo', nome: 'Sfondo', vuoto: 'Tinta unita', colore: ['colsfo', 'sfondo'] }
   ];
-  // gratis solo i pezzi del gogome neutro (base()); tutto il resto costa almeno 1.000 GGB (Leo, 31/12/2026)
+  // gratis solo i pezzi del gogome neutro (base()); i comuni del corpo (CORPO) costano 100 GGB, gli altri comuni 1.000 (Leo, 01/01/2027)
   var NEUTRI = ['viso.tondo', 'corpo.medio', 'capelli.corti', 'sopr.dritte', 'occhi.puntini', 'naso.punto', 'bocca.sorriso', 'vestito.maglietta'];
+  var CORPO = ['viso', 'corpo', 'capelli', 'sopr', 'occhi', 'naso', 'bocca', 'barba'];
   var PEZZI = {};
   function P(id, nome, rar, f, da) {
     if (rar === 'serie' && NEUTRI.indexOf(id) < 0) rar = 'comune';
-    PEZZI[id] = { cat: id.split('.')[0], nome: nome, rar: rar, prezzo: RARITA[rar].prezzo, da: da || '', f: f }; }
+    var cat = id.split('.')[0];
+    PEZZI[id] = { cat: cat, nome: nome, rar: rar, prezzo: rar === 'comune' && CORPO.indexOf(cat) >= 0 ? 100 : RARITA[rar].prezzo, da: da || '', f: f }; }
 
   /* ── attrezzi ── */
   // Statuina, non collage: una luce sola (in alto a sinistra), contorno del colore del pezzo, ombra morbida dove un pezzo si appoggia a un altro.
