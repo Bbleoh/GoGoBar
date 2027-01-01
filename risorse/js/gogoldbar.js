@@ -516,8 +516,8 @@
     '.ggb-ico{width:.95em;height:.9em;vertical-align:-.08em;display:inline-block}' +
     '.ggb-toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,140%);z-index:2147483640;background:#18150f;color:#f4efe2;' +
     'border:2px solid #e4b33c;border-radius:0;padding:.7rem 1.2rem;font:700 1.05rem Archivo,"DM Sans",system-ui,sans-serif;font-synthesis:none;' +
-    'box-shadow:5px 5px 0 #000;transition:transform .45s cubic-bezier(.2,1.4,.4,1);max-width:calc(100vw - 32px);text-align:center}' +
-    '.ggb-toast.on{transform:translate(-50%,0)}' +
+    'box-shadow:5px 5px 0 #000;visibility:hidden;transition:transform .45s cubic-bezier(.2,1.4,.4,1),visibility 0s .45s;max-width:calc(100vw - 32px);text-align:center}' +
+    '.ggb-toast.on{transform:translate(-50%,0);visibility:visible;transition-delay:0s}' +
     '.ggb-dlg{margin:auto;border:2px solid #e4b33c;border-radius:0;background:#18150f;color:#f4efe2;padding:1.4rem 1.3rem;width:min(400px,calc(100vw - 32px));' +
     'font-family:Archivo,"DM Sans",system-ui,sans-serif;font-synthesis:none;box-shadow:8px 8px 0 #000}' +
     '.ggb-dlg::backdrop{background:rgba(0,0,0,.65)}' +
@@ -539,10 +539,18 @@
     if (!document.body) return;
     if (!toast) { toast = document.createElement('div'); toast.className = 'ggb-toast'; toast.setAttribute('role', 'status'); toast.setAttribute('data-resta', ''); document.body.appendChild(toast); }
     toast.textContent = testo;
-    requestAnimationFrame(function () { toast.classList.add('on'); });
-    clearTimeout(timerToast);
+    clearTimeout(timerToast); timerToast = null;
+    if (!document.hidden) mostraAnnuncio();
+  }
+  // a scheda nascosta (es. album ascoltato in sottofondo) l'annuncio aspetta che torni visibile
+  function mostraAnnuncio() {
+    void toast.offsetWidth;   // niente requestAnimationFrame: a scheda nascosta partirebbe dopo il timer che lo toglie
+    toast.classList.add('on');
     timerToast = setTimeout(function () { toast.classList.remove('on'); }, 4200);
   }
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && toast && !timerToast) mostraAnnuncio();
+  });
 
   /* ── finestra "Sblocca per N GGB" ── */
   function chiediSblocco(sid) {
